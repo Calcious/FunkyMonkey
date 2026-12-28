@@ -106,11 +106,11 @@ namespace FunkyMonkey
         public void Deflect(Vector2 point, float towardsAttacker)
         {
             if (!Active || fx == null) return;
-            fx.Play(Vfx.ShieldRipple, boss.transform.position, 1f, FxOrder.Shield + 1, boss.transform, Start(Vfx.ShieldRipple), look.flame);
+            fx.Play(Vfx.ShieldRipple, boss.transform.position, 1f, FxOrder.Shield + 1, boss.transform, FirstFrame(Vfx.ShieldRipple), look.flame);
             fx.Play(Vfx.Deflect, point, towardsAttacker);
         }
 
-        private int Start(string effect) => flashes == null || flashes.Allow(Time.unscaledTime) ? 0 : fx.CalmStart(effect);
+        private int FirstFrame(string effect) => flashes == null || flashes.Allow(Time.unscaledTime) ? 0 : fx.CalmStart(effect);
 
         private void LateUpdate()
         {
@@ -134,13 +134,13 @@ namespace FunkyMonkey
             back.color = Palette.Alpha(Palette.Ink, backAlpha);
             plates.color = Palette.Alpha(look.metal, plateAlpha);
             for (int i = 0; i < moteState.Length; i++) moteState[i].age = -(i + 1) * moteLife / moteState.Length - raiseSeconds;
-            if (fx != null) fx.Play(Vfx.ShieldUp, boss.transform.position, 1f, FxOrder.Shield, boss.transform, Start(Vfx.ShieldUp), look.metal);
+            if (fx != null) fx.Play(Vfx.ShieldUp, boss.transform.position, 1f, FxOrder.Shield, boss.transform, FirstFrame(Vfx.ShieldUp), look.metal);
             changed?.Invoke(true);
         }
 
         private void Break(Vector3 feet)
         {
-            if (fx != null) fx.Play(Vfx.ShieldBreak, feet, 1f, FxOrder.Shield, null, Start(Vfx.ShieldBreak), look.metal);
+            if (fx != null) fx.Play(Vfx.ShieldBreak, feet, 1f, FxOrder.Shield, null, FirstFrame(Vfx.ShieldBreak), look.metal);
             changed?.Invoke(false);
         }
 
