@@ -16,11 +16,16 @@ namespace FunkyMonkey.UI
             Pause.InShrine = true;
             Pause.Loadout = Loadout;
             AreaTitle = gameObject.AddComponent<AreaTitleCard>();
+            gameObject.AddComponent<LocationLabel>();
             gameObject.AddComponent<InteractionPrompt>();
             gameObject.AddComponent<SaveToast>();
         }
 
-        private void Start() => AreaTitle.Show(BossCatalog.Shrine.Name, "Home of style");
+        private void Start()
+        {
+            AreaTitle.Show(BossCatalog.Shrine.Name, "Home of style");
+            GameEvents.LocationEntered?.Invoke(BossCatalog.Shrine.Name);
+        }
 
         /// <summary>Call from the Shrine's loadout spot.</summary>
         public void OpenLoadout() => Loadout.Show(false);

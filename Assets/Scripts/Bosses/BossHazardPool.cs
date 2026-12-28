@@ -4,22 +4,32 @@ using UnityEngine;
 
 namespace FunkyMonkey
 {
+    /// <summary>Art for one kind of hazard. The warning frames show until it becomes dangerous.</summary>
+    [Serializable]
+    public class HazardArt
+    {
+        public BossHazardKind kind;
+        public Sprite[] warning = new Sprite[0];
+        public Sprite[] frames = new Sprite[0];
+        public float fps = 13f;
+        public Color placeholder = Color.white;
+    }
+
     /// <summary>
-    /// Owns a boss's skulls and shockwaves. Art hooks: assign the sprites, or listen to
+    /// Owns a boss's projectiles and floor dangers. Art hooks: fill the art list, or listen to
     /// Spawned / Launched / Ended and decorate the hazard's GameObject.
     /// </summary>
     public class BossHazardPool : MonoBehaviour
     {
-        public Sprite skullSprite;
-        public Sprite shockwaveSprite;
-        [Tooltip("Optional loops. Empty shows the single sprite.")] public Sprite[] skullFrames, shockwaveFrames;
-        public float framesPerSecond = 13f;
+        public List<HazardArt> art = new List<HazardArt>();
         public string sortingLayerName = "Default";
         public int sortingOrder = 20;
 
         public Action<BossHazard> Spawned, Launched, Ended;
 
         public bool Paused { get; set; }
+        /// <summary>True while everything is being removed at once, so nothing should leave a trace behind.</summary>
+        public bool Clearing { get; private set; }
         public int ActiveCount { get; private set; }
         public IReadOnlyList<BossHazard> All => all;
 
@@ -33,18 +43,14 @@ namespace FunkyMonkey
                 if (!all[i].InUse) hazard = all[i];
             if (hazard == null) hazard = Create();
 
-            Sprite art = spec.Kind == BossHazardKind.Skull ? skullSprite : shockwaveSprite;
+            HazardArt look = Look(spec.Kind);
+            bool drawn = look != null && look.frames.Length > 0;
             SpriteRenderer sr = hazard.spriteRenderer;
-            sr.sprite = art != null ? art : PlaceholderSprite.Square;
-            sr.color = art != null ? Color.white : Palette.Ember;
+            sr.sprite = drawn ? look.frames[0] : PlaceholderSprite.Square;
+            sr.color = drawn ? Color.white : Palette.Ember;
             sr.flipX = spec.Velocity.x < 0f;
-            var strip = hazard.GetComponent<LoopingStrip>();
-            if (strip != null)
-            {
-                strip.fps = framesPerSecond;
-                strip.frames = spec.Kind == BossHazardKind.Skull ? skullFrames : shockwaveFrames;
-            }
-            hazard.transform.localScale = art != null ? Vector3.one : new Vector3(spec.Size.x, spec.Size.y, 1f);
+            hazard.transform.localScale = drawn ? Vector3.one : new Vector3(spec.Size.x, spec.Size.y, 1f);
+            Show(hazard, look, spec.ArmDelay > 0f);
 
             hazard.Begin(this, in spec);
             hazard.gameObject.SetActive(true);
@@ -53,19 +59,38 @@ namespace FunkyMonkey
             return hazard;
         }
 
+        private HazardArt Look(BossHazardKind kind) => art.Find(a => a.kind == kind);
+
+        private static void Show(BossHazard hazard, HazardArt look, bool warning)
+        {
+            var strip = hazard.GetComponent<LoopingStrip>();
+            if (strip == null) return;
+            strip.fps = look != null ? look.fps : 0f;
+            strip.Play(look == null ? null : warning && look.warning.Length > 0 ? look.warning : look.frames);
+        }
+
+        internal void NotifyLaunched(BossHazard hazard)
+        {
+            Show(hazard, Look(hazard.Spec.Kind), false);
+            Launched?.Invoke(hazard);
+        }
+
         public void Release(BossHazard hazard)
         {
             if (!hazard.InUse) return;
             hazard.End();
             ActiveCount--;
-            Ended?.Invoke(hazard);
+            // Before the event: a listener may reuse this very object for the next hazard.
             hazard.gameObject.SetActive(false);
+            Ended?.Invoke(hazard);
         }
 
         public void Clear()
         {
+            Clearing = true;
             for (int i = 0; i < all.Count; i++)
                 if (all[i] != null) Release(all[i]);
+            Clearing = false;
         }
 
         public void Tick(float dt)

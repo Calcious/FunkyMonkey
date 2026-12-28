@@ -166,6 +166,12 @@ namespace FunkyMonkey
             float wave = PresentationSettings.ReducedFlashing ? 0.5f : Mathf.Round((Mathf.Sin(time * pulseRate * Mathf.PI * 2f) * 0.5f + 0.5f) * 5f) / 5f;
             if (bossFlash != null) bossFlash.Steady = Palette.Alpha(look.body, Mathf.Lerp(bodyAlphaMin, bodyAlphaMax, wave));
 
+            if (!boss.ShowsBarrier)
+            {
+                back.enabled = flame.enabled = plates.enabled = false;
+                foreach (SpriteRenderer mote in moteRenderers) mote.enabled = false;
+                return;
+            }
             bool closed = time >= raiseSeconds;
             back.enabled = back.sprite != null;
             flame.enabled = closed && flameClip != null;

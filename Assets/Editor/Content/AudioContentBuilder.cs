@@ -71,6 +71,16 @@ namespace FunkyMonkey.EditorTools
                 case "sfx.goat.skull": e.maxSimultaneous = 3; e.minInterval = 0.1f; e.volume = 0.7f; break;
                 case "sfx.goat.infernal_solo.impact": e.maxSimultaneous = 1; e.minInterval = 1.2f; e.volume = 0.75f; break;
                 case "sfx.goat.infernal_solo.telegraph": e.maxSimultaneous = 1; e.volume = 0.75f; break;
+                case "sfx.goat.spike": e.maxSimultaneous = 3; e.minInterval = 0.07f; e.volume = 0.6f; e.pitchVariation = 0.05f; break;
+                case "sfx.goat.wave": e.maxSimultaneous = 2; e.minInterval = 0.12f; e.volume = 0.65f; break;
+                case "sfx.goat.meteor": e.maxSimultaneous = 3; e.minInterval = 0.1f; e.volume = 0.6f; e.pitchVariation = 0.05f; break;
+                case "sfx.goat.pillar": e.maxSimultaneous = 2; e.minInterval = 0.12f; e.volume = 0.65f; break;
+                case "sfx.goat.crash": e.maxSimultaneous = 2; e.minInterval = 0.15f; e.volume = 0.75f; e.pitchVariation = 0.06f; break;
+                case "sfx.goat.stampede.impact":
+                case "sfx.goat.stage_dive.impact": e.maxSimultaneous = 1; e.minInterval = 1f; break;
+                case "sfx.goat.skull_riff.impact": e.maxSimultaneous = 1; e.minInterval = 0.8f; e.volume = 0.75f; break; // also sent by every skull
+                case "sfx.crowd.cheer": e.maxSimultaneous = 1; e.minInterval = 1.5f; e.volume = 0.7f; break;
+                case "sfx.ambience.crowd": e.volume = 0.5f; break;
                 case "sfx.player.evade": e.maxSimultaneous = 1; e.minInterval = 0.25f; e.pitchVariation = 0f; break;
                 case "sfx.player.swing_light":
                 case "sfx.player.swing_heavy": e.minInterval = 0.05f; e.volume = 0.75f; break;

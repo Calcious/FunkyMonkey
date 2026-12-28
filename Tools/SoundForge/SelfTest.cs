@@ -13,7 +13,7 @@ public static class SelfTest
             ("clav", new[] { 52, 62, 69, 76 }, m => Ins.Clav(r, m, 0.5, 0.8, false)), ("electric piano", new[] { 53, 64, 76 }, m => Ins.EPiano(m, 0.8, 0.6)),
             ("brass", new[] { 55, 67, 76, 81 }, m => Ins.Brass(r, m, 0.5, 0.8)), ("koto", new[] { 69, 76, 81, 88 }, m => Ins.Koto(r, m, 0.8, 0.7, false)),
             ("flute", new[] { 67, 76, 79 }, m => Ins.Flute(r, m, 0.6, 0.7)), ("organ", new[] { 62, 70 }, m => Ins.Organ(m, 0.6, 0.7, r)), ("pad", new[] { 69, 74 }, m => Ins.Pad(r, m, 0.8, 0.7, 0.1, 2500)),
-            ("electric guitar", new[] { 40, 47, 52, 64, 76, 88 }, m => Ins.Electric(r, m, 0.8, 0.8, false, false)),
+            ("crowd voice", new[] { 52, 59, 64, 69 }, m => Ins.Shout(r, m, 0.8, 0.8, 0)), ("electric guitar", new[] { 40, 47, 52, 64, 76, 88 }, m => Ins.Electric(r, m, 0.8, 0.8, false, false)),
             ("guitar through amp", new[] { 40, 52, 76, 84 }, m => { var x = Ins.Electric(r, m, 0.8, 0.8, false, false); Dsp.Run(x, false, new Amp(20).P); return x; }),
         };
         foreach (var (name, notes, f) in ins)

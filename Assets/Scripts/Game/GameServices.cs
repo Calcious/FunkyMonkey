@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using FunkyMonkey.UI;
 
@@ -59,9 +60,9 @@ namespace FunkyMonkey
         // ---------------------------------------------------------------- progress
 
         public bool HasSave => GameProgress.HasSave;
-        // The prototype locked beaten bosses. Kept until the replay rule is decided.
-        public bool AllowRematch => false;
+        public bool ShowRematches => SceneFlow.Rematches;
         public bool IsCleared(string bossId) => GameProgress.IsCleared(bossId);
+        public DuelRecord Record(string bossId) => GameProgress.Record(bossId);
         public bool IsAvailable(string bossId) => Array.IndexOf(Playable, bossId) >= 0;
         public Sprite Portrait(string id, int size) => portraits != null ? portraits.Find(id, size) : null;
         // What a victory unlocks is still an open design decision, so nothing is promised here.
@@ -74,34 +75,19 @@ namespace FunkyMonkey
         {
             new MoveView(MoveTechIds.Dodge, "Dodge", "A low sidestep that slips through attacks. Cancels straight into a slash.")
         };
-        // Each boss teaches Funky a remix in its style. The moves are not designed yet, so they stay unnamed.
-        public IReadOnlyList<LockedView> LockedMoves => Lessons(_ => "Unknown remix");
-        public IReadOnlyList<LockedView> LockedTechs => Lessons(TechName);
+        // Each boss teaches Funky a remix in its style. Only Metal Goat's remixes have names so far; none can be used yet.
+        public IReadOnlyList<LockedView> LockedMoves(ComboSlot slot) => Lessons(id => RemixNames.Move(id, slot));
+        public IReadOnlyList<LockedView> LockedTechs => Lessons(RemixNames.Tech);
 
         private static List<LockedView> Lessons(Func<string, string> name)
         {
             var list = new List<LockedView>();
-            foreach (BossCard boss in BossCatalog.Bosses)
+            // Bosses that can be fought today come first, so their lessons are the ones a player sees.
+            foreach (BossCard boss in BossCatalog.Bosses.OrderByDescending(b => Array.IndexOf(Playable, b.Id) >= 0))
                 list.Add(new LockedView(boss.Id, name(boss.Id), GameProgress.IsCleared(boss.Id)
                     ? boss.Name + " is beaten. This lesson is still in the works."
                     : "Beat " + boss.Name + " to learn it. Coming in a later update."));
             return list;
-        }
-
-        private static string TechName(string bossId)
-        {
-            switch (bossId)
-            {
-                case BossIds.SynthHawk: return "Phase Shift";
-                case BossIds.BassPeacock: return "Bass Drop";
-                case BossIds.McBamboo: return "Parry";
-                case BossIds.KurtCrowbain: return "Shoulder Rush";
-                case BossIds.EmoOwl: return "Shadow Glide";
-                case BossIds.PunkRat: return "Scurry";
-                case BossIds.MetalGoat: return "Iron Guard";
-                case BossIds.ElectroPopFlamingo: return "Spotlight Step";
-                default: return "Unknown technique";
-            }
         }
 
         public string MoveIn(ComboSlot slot) => GameProgress.Loadout[(int)slot];
@@ -131,6 +117,8 @@ namespace FunkyMonkey
         public void GoToShrine() => SceneFlow.Load(EncounterSession.ShrineScene);
         public void GoToTitle() => SceneFlow.Load(TitleScene);
         public void StartBoss(string bossId) { if (IsAvailable(bossId)) SceneFlow.Load(bossId); }
+
+        public void OpenRematches() => SceneFlow.Load(BossSelectScene, rematches: true);
 
         public void RetryBoss(string bossId) { if (IsAvailable(bossId)) SceneFlow.Load(bossId, true); }
 
@@ -173,6 +161,8 @@ namespace FunkyMonkey
             get => GameplaySettings.HoldToAttack;
             set { GameplaySettings.HoldToAttack = value; ControlsChanged?.Invoke(); }
         }
+
+        public bool ComboCallouts { get => GameplaySettings.ComboCallouts; set => GameplaySettings.ComboCallouts = value; }
 
         public void Save() => PlayerPrefs.Save();
     }

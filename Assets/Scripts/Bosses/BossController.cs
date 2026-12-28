@@ -15,6 +15,7 @@ namespace FunkyMonkey
         public BossDefinition definition;
         public BossArena arena;
         public BossHazardPool hazards;
+        [Tooltip("Optional. The places a fight moves through.")] public BossStages stages;
         public SpriteAnimator animator;
         public SpriteRenderer spriteRenderer;
         [Tooltip("Zero picks a different seed each fight.")]
@@ -33,6 +34,9 @@ namespace FunkyMonkey
 
         public Team Team => Team.Boss;
         public bool IsAlive { get { Initialize(); return State != BossState.Defeated; } }
+        /// <summary>False while he is untouchable but the dome would hide what matters. The glow stays.</summary>
+        public virtual bool ShowsBarrier => true;
+
         public virtual bool IsInvulnerable =>
             !IsFighting || State == BossState.Dormant || State == BossState.Intro || State == BossState.PhaseTransition || State == BossState.Defeated;
 
@@ -86,6 +90,16 @@ namespace FunkyMonkey
                 spriteRenderer.transform.localPosition = new Vector3(0f, definition.bodySize.y * 0.5f, 0f);
             }
             ApplyFacing();
+        }
+
+        /// <summary>Puts the boss somewhere else, for example when the fight moves to another place.</summary>
+        public void MoveTo(Vector2 position, BossArena where)
+        {
+            Initialize();
+            if (where != null) arena = where;
+            Position = position;
+            transform.position = position;
+            if (body != null) body.position = position;
         }
 
         public void SetSeed(int value) => Rng = new System.Random(value);
@@ -441,6 +455,12 @@ namespace FunkyMonkey
         protected void FallToFloor(float dt)
         {
             if (Position.y > FloorY) Position = new Vector2(Position.x, Mathf.Max(FloorY, Position.y - 18f * dt));
+        }
+
+        protected void Face(int side)
+        {
+            Facing = side;
+            ApplyFacing();
         }
 
         /// <returns>True when the facing changed.</returns>

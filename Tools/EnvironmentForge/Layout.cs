@@ -33,7 +33,7 @@ public sealed class LayoutDoc
 public sealed class Location
 {
     public const double Top = 10.5, Bottom = -2.5;
-    public const int H = 416;
+    public const int H = 416, MaxTexture = 8192;
     public readonly LayoutDoc Doc = new();
     readonly Dictionary<string, PixelCanvas> art = new();
     readonly string dir;
@@ -49,11 +49,17 @@ public sealed class Location
     public static int Y(double wy) => (int)Math.Round((Top - wy) * 32);
     public static int X(double wx) => (int)Math.Round((wx + 1) * 32);
 
-    public void Save(string file, PixelCanvas c) { art[file] = c; c.SavePng(Path.Combine(dir, file)); }
+    public void Save(string file, PixelCanvas c) { if (c.Width > MaxTexture || c.Height > MaxTexture) throw new Exception($"{Doc.id}/{file}: {c.Width}x{c.Height} is over the {MaxTexture} px texture limit"); art[file] = c; c.SavePng(Path.Combine(dir, file)); }
     public void Layer(string id, double parallax, int order, PixelCanvas c, double y = Bottom)
     {
         Save(id + ".png", c);
         Doc.layers.Add(new(id, id + ".png", parallax, -1, y, c.Width / 32.0, c.Height / 32.0, order));
+    }
+    /// <summary>Repeats one seamless tile across the whole camera travel: one file, layers id_0, id_1, ... The tile must wrap at its edges.</summary>
+    public void TiledLayer(string id, double parallax, int order, PixelCanvas tile, double y = Bottom, double startX = -1)
+    {
+        Save(id + ".png", tile); double w = tile.Width / 32.0, end = 21 + (Doc.widthUnits - 20) * (1 - parallax); int k = 0;
+        for (double x = startX; x < end; x += w) Doc.layers.Add(new($"{id}_{k++}", id + ".png", parallax, x, y, w, tile.Height / 32.0, order));
     }
     public void Slices(string id, PixelCanvas l, PixelCanvas m, PixelCanvas r)
     {
@@ -73,20 +79,25 @@ public sealed class Location
     /// <summary>Fails the build if any camera position shows a hole or a platform is out of single-jump reach.</summary>
     public void Check()
     {
-        foreach (double x in new[] { 10, Doc.widthUnits / 2, Doc.widthUnits - 10 }) foreach (double y in new[] { 3.625, 4.375 })
+        if (Doc.layers.GroupBy(l => l.id).Any(g => g.Count() > 1) || Doc.props.GroupBy(q => q.id).Any(g => g.Count() > 1)) throw new Exception($"{Doc.id}: duplicate layer or prop id");
+        var cams = new List<double> { 10, Doc.widthUnits / 2, Doc.widthUnits - 10 }; for (double x = 17; x < Doc.widthUnits - 10; x += 7) cams.Add(x);
+        foreach (double x in cams) foreach (double y in new[] { 3.625, 4.375 })
             if (Mock(x, y, 0, (_, _, _) => { }).Px.Any(p => p.R == 255 && p.G == 0 && p.B == 255)) throw new Exception($"{Doc.id}: uncovered pixels with the camera at {x}, {y}");
         foreach (var p in Doc.platforms.Where(p => p.collision == "oneway"))
             if (!Doc.platforms.Any(q => q != p && q.y < p.y && p.y - q.y <= 2.6)) throw new Exception($"{Doc.id}: {p.id} is unreachable");
     }
 
-    public PixelCanvas Mock(double camX, double camY, int tick, Action<PixelCanvas, Func<double, int>, Func<double, int>> actors, Func<PropDef, int?> frameOf = null)
+    public PixelCanvas Art(string file) => art[file];
+    public IEnumerable<string> Files => art.Keys;
+
+    public PixelCanvas Mock(double camX, double camY, int tick, Action<PixelCanvas, Func<double, int>, Func<double, int>> actors, Func<PropDef, int?> frameOf = null, Action<PixelCanvas, Func<double, int>, Func<double, int>> behind = null)
     {
         var s = new PixelCanvas(640, 360); s.Fill(Rgba.Hex("FF00FF"));
         double left = camX - 10, top = camY + 5.625;
         int Sx(double wx, double p) => (int)Math.Round((wx + (camX - Doc.parallaxOriginX) * p - left) * 32);
         int Sy(double wy) => (int)Math.Round((top - wy) * 32);
         var draws = new List<(int order, int seq, Action run)>(); int n = 0;
-        foreach (var l in Doc.layers) draws.Add((l.order, n++, () => s.Blit(art[l.file], Sx(l.x, l.parallax), Sy(l.y + l.height))));
+        foreach (var l in Doc.layers) { int lx = Sx(l.x, l.parallax); if (lx < 640 && lx + art[l.file].Width > 0) draws.Add((l.order, n++, () => s.Blit(art[l.file], lx, Sy(l.y + l.height)))); }
         foreach (var p in Doc.platforms.Where(p => p.sprite != null)) draws.Add((p.order, n++, () =>
         {
             var d = Doc.platformSprites[p.sprite]; int k = (int)p.width;
@@ -96,8 +107,10 @@ public sealed class Location
         {
             var a = art[p.file]; int fw = a.Width / p.frames, f = frameOf?.Invoke(p) ?? (p.autoplay ? (int)(tick / 60.0 * p.fps) % p.frames : 0);
             int x0 = Sx(p.x, p.parallax) - fw / 2, y0 = p.pivot switch { "top-center" => Sy(p.y), "center" => Sy(p.y) - a.Height / 2, _ => Sy(p.y) - a.Height };
+            if (x0 >= 640 || x0 + fw <= 0) return;
             for (int y = 0; y < a.Height; y++) for (int x = 0; x < fw; x++) s.Set(x0 + x, y0 + y, a.Get(f * fw + (p.flipX ? fw - 1 - x : x), y));
         }));
+        if (behind != null) draws.Add((-20, n++, () => behind(s, x => Sx(x, 0), Sy)));
         draws.Add((1, n++, () => actors(s, x => Sx(x, 0), Sy)));
         foreach (var d in draws.OrderBy(d => d.order).ThenBy(d => d.seq)) d.run();
         return s;

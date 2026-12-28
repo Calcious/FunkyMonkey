@@ -14,9 +14,9 @@ public static class Props
         var skull = Enumerable.Range(0, 4).Select(Skull).ToList(); var wave = Enumerable.Range(0, 4).Select(Wave).ToList();
         string dir = Path.Combine(art, "Characters", "goat", "fx"); PixelCanvas a = PixelCanvas.Strip(skull), b = PixelCanvas.Strip(wave); a.SavePng(Path.Combine(dir, "goat_skull.png")); b.SavePng(Path.Combine(dir, "goat_shockwave.png"));
         File.WriteAllText(Path.Combine(dir, "goat_skull.anims.json"), Json("goat_skull", 24, 24, 0, 12)); File.WriteAllText(Path.Combine(dir, "goat_shockwave.anims.json"), Json("goat_shockwave", 32, 24, 0, 14));
-        var o = new PixelCanvas(128, 48); o.Fill(CorePalette.Midnight); o.Blit(a, 0, 0); o.Blit(b, 0, 24); o.Upscale(8).SavePng(Path.Combine(prev, "props_8x.png"));
+        var o = new PixelCanvas(128, 48); o.Fill(CorePalette.Midnight); o.Blit(a, 0, 0); o.Blit(b, 0, 24); o.Upscale(8).SavePng(Path.Combine(prev, "props_8x.png")); Hazards.Save(dir, prev);
     }
-    static string Json(string id, int w, int h, int foot, int fps) => $"{{\n  \"id\":\"{id}\",\"frameWidth\":{w},\"frameHeight\":{h},\"footY\":{foot},\n  \"clips\":[\n    {{\"name\":\"loop\",\"file\":\"{id}.png\",\"frames\":4,\"fps\":{fps},\"loop\":true}}\n  ]\n}}\n";
+    public static string Json(string id, int w, int h, int foot, int fps, int n = 4) => $"{{\n  \"id\":\"{id}\",\"frameWidth\":{w},\"frameHeight\":{h},\"footY\":{foot},\n  \"clips\":[\n    {{\"name\":\"loop\",\"file\":\"{id}.png\",\"frames\":{n},\"fps\":{fps},\"loop\":true}}\n  ]\n}}\n";
 
     static PixelCanvas Skull(int k)
     {

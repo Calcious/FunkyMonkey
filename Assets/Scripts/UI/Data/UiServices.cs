@@ -7,13 +7,15 @@ namespace FunkyMonkey.UI
     public interface IProgressView
     {
         bool HasSave { get; }
-        /// <summary>Whether a cleared boss may be fought again. The replay policy is the owner's decision.</summary>
-        bool AllowRematch { get; }
+        /// <summary>True when the board was opened from the Shrine jukebox, to fight beaten bosses again.</summary>
+        bool ShowRematches { get; }
         bool IsCleared(string bossId);
         /// <summary>True only when the encounter is built and playable.</summary>
         bool IsAvailable(string bossId);
         /// <summary>Unscaled portrait (48 or 96 px) for a boss id or BossCatalog.FunkyId. Null uses the emblem icon.</summary>
         Sprite Portrait(string id, int size);
+        /// <summary>Fights with a boss so far. Null when there were none.</summary>
+        DuelRecord Record(string bossId);
         /// <summary>What a first clear granted, in player words. Empty shows nothing.</summary>
         string RewardText(string bossId);
     }
@@ -36,7 +38,7 @@ namespace FunkyMonkey.UI
     {
         IReadOnlyList<MoveView> OwnedMoves { get; }
         IReadOnlyList<MoveView> OwnedTechs { get; }
-        IReadOnlyList<LockedView> LockedMoves { get; }
+        IReadOnlyList<LockedView> LockedMoves(ComboSlot slot);
         IReadOnlyList<LockedView> LockedTechs { get; }
         string MoveIn(ComboSlot slot);
         string EquippedTech { get; }
@@ -53,6 +55,8 @@ namespace FunkyMonkey.UI
         void GoToShrine();
         void GoToTitle();
         void StartBoss(string bossId);
+        /// <summary>Opens the boss board with the bosses that were already beaten.</summary>
+        void OpenRematches();
         /// <summary>Straight back into the arena: no leisure area and no opening dialogue.</summary>
         void RetryBoss(string bossId);
         void Quit();
@@ -69,6 +73,8 @@ namespace FunkyMonkey.UI
         bool Fullscreen { get; set; }
         /// <summary>Holding attack keeps the combo going.</summary>
         bool HoldToAttack { get; set; }
+        /// <summary>The words that pop up over Funky for each combo step.</summary>
+        bool ComboCallouts { get; set; }
         void Save();
     }
 

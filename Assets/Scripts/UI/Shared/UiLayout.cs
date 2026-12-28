@@ -63,8 +63,8 @@ namespace FunkyMonkey.UI
             public const int FlaskStep = 15, ComboStep = 52;
             public static readonly UiRect BossName = new UiRect(396, 28, 180, 10);
             public static readonly UiRect BossHealth = new UiRect(396, 10, 234, 16);
-            public static readonly UiRect Act = new UiRect(586, 28, 12, 12);
-            public const int ActStep = 14;
+            public static readonly UiRect Act = new UiRect(560, 28, 12, 12);
+            public const int ActStep = 14, Acts = 5;
             public static readonly UiRect Untouchable = new UiRect(494, 44, 136, 16);
         }
 
@@ -79,11 +79,15 @@ namespace FunkyMonkey.UI
 
         public static class Result
         {
-            public static readonly UiRect Banner = new UiRect(130, 84, 380, 44);
-            public static readonly UiRect Portrait = new UiRect(272, 140, 96, 96);
-            public static readonly UiRect Line = new UiRect(120, 246, 400, 34);
-            public static readonly UiRect Button = new UiRect(230, 292, 180, 22);
-            public static readonly UiRect FirstOfTwo = new UiRect(230, 278, 180, 22);
+            public static readonly UiRect Banner = new UiRect(130, 28, 380, 44);
+            public static readonly UiRect Portrait = new UiRect(104, 88, 96, 96);
+            public static readonly UiRect Panel = new UiRect(92, 80, 456, 114);
+            public static readonly UiRect Stat = new UiRect(222, 94, 108, 12), StatValue = new UiRect(332, 94, 96, 12);
+            public const int StatStep = 22;
+            public static readonly UiRect Grade = new UiRect(440, 82, 96, 84), GradeNote = new UiRect(428, 170, 120, 12);
+            public static readonly UiRect Line = new UiRect(120, 204, 400, 34);
+            public static readonly UiRect Button = new UiRect(230, 262, 180, 22);
+            public static readonly UiRect FirstOfTwo = new UiRect(230, 250, 180, 22);
             public const int ButtonStep = 27;
         }
 
@@ -98,8 +102,8 @@ namespace FunkyMonkey.UI
         {
             public static readonly UiRect Panel = new UiRect(110, 48, 420, 278);
             public static readonly UiRect Rows = new UiRect(130, 60, 380, 24);
-            public const int Step = 27;
-            public static readonly UiRect Note = new UiRect(154, 246, 350, 12);
+            public const int Step = 25;
+            public static readonly UiRect Note = new UiRect(154, 260, 350, 12);
             public static readonly UiRect Controls = new UiRect(134, 284, 170, 22);
             public static readonly UiRect Back = new UiRect(326, 284, 170, 22);
         }
@@ -136,6 +140,21 @@ namespace FunkyMonkey.UI
             public const int BulletIndent = 12, ScrollStep = 26;
         }
 
+        public static class Records
+        {
+            public static readonly UiRect List = new UiRect(16, 54, 172, 22);
+            public const int ListStep = 27, LineStep = 14;
+            public static readonly UiRect Panel = new UiRect(214, 52, 410, 272);
+            // Inside the panel:
+            public static readonly UiRect Portrait = new UiRect(14, 12, 96, 96);
+            public static readonly UiRect Name = new UiRect(124, 16, 180, 52);
+            public static readonly UiRect Tally = new UiRect(124, 84, 180, 12);
+            public static readonly UiRect Grade = new UiRect(314, 14, 80, 84);
+            public static readonly UiRect Best = new UiRect(18, 120, 370, 12);
+            public static readonly UiRect Recent = new UiRect(18, 176, 370, 12);
+            public static readonly UiRect Empty = new UiRect(18, 124, 370, 40);
+        }
+
         public static class Callout
         {
             /// <summary>Closest the callout may come to the top (health bars) and bottom (floor telegraphs) of the screen.</summary>
@@ -153,6 +172,7 @@ namespace FunkyMonkey.UI
         public static class Overlay
         {
             public static readonly UiRect AreaBand = new UiRect(0, 96, 330, 48);
+            public static readonly UiRect Location = new UiRect(10, 344, 176, 11);
             public static readonly UiRect Toast = new UiRect(500, 306, 124, 22);
             public static readonly UiRect Prompt = new UiRect(240, 296, 160, 22);
         }

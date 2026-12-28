@@ -4,9 +4,9 @@ using FunkyMonkey.UI;
 
 namespace FunkyMonkey
 {
-    public enum ShrineSpotKind { Loadout, Venture }
+    public enum ShrineSpotKind { Loadout, Venture, Rematch }
 
-    /// <summary>A place in the Shrine where Interact does something: the loadout altar or the Venture gate.</summary>
+    /// <summary>A place in the Shrine where Interact does something: the loadout altar, the Venture gate or the Boss Select jukebox.</summary>
     [RequireComponent(typeof(Collider2D))]
     public class ShrineSpot : MonoBehaviour
     {
@@ -48,6 +48,13 @@ namespace FunkyMonkey
             if (kind == ShrineSpotKind.Loadout) { ui.OpenLoadout(); return; }
             leaving = true;
             if (ui != null && ui.Pause != null) ui.Pause.CanPause = false;
+            if (kind == ShrineSpotKind.Rematch)
+            {
+                player?.SetControlEnabled(false);
+                UiSignals.PlaySound(UiSignals.SoundConfirm);
+                UiServices.Navigation.OpenRematches();
+                return;
+            }
             StartCoroutine(Venture());
         }
 

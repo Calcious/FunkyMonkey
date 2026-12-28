@@ -129,9 +129,9 @@ public static class Arena
         for (int x = 0; x < w; x++) { double h = 19 + Noise(x / 10.0, 2, 3) * 7; for (int y = 0; y < h; y++) c.Set(x, y, d[0]); } return c;
     }
 
-    static PixelCanvas Can() { var c = new PixelCanvas(28, 34); c.Rect(12, 0, 4, 10, Iron[3]); c.Rect(6, 9, 16, 3, Iron[2]); c.Rect(7, 12, 14, 13, Iron[1]); c.Rect(7, 12, 3, 13, Iron[3]); c.Rect(5, 25, 18, 4, Iron[2]); c.Rect(7, 29, 14, 2, C("FFDCA0")); c.Outline(Ink); return c; }
+    internal static PixelCanvas Can() { var c = new PixelCanvas(28, 34); c.Rect(12, 0, 4, 10, Iron[3]); c.Rect(6, 9, 16, 3, Iron[2]); c.Rect(7, 12, 14, 13, Iron[1]); c.Rect(7, 12, 3, 13, Iron[3]); c.Rect(5, 25, 18, 4, Iron[2]); c.Rect(7, 29, 14, 2, C("FFDCA0")); c.Outline(Ink); return c; }
 
-    static PixelCanvas Jet() => PixelCanvas.Strip(Frames(10, 40, 144, (c, i, t) =>
+    internal static PixelCanvas Jet() => PixelCanvas.Strip(Frames(10, 40, 144, (c, i, t) =>
     {
         double k = new[] { 0, .3, .75, 1, .95, 1, .8, .5, .25, .1 }[i]; for (int y = 0; y < 136; y++) for (int x = 0; x < 40; x++) { double v = (136 - y) / (130 * k); if (!(v <= 1)) continue; double hw = .5 + (4 + 9 * Math.Sin(v * Math.PI * .8)) * (1 - Math.Pow(v, 4)), dx = Math.Abs(x + .5 - 20 - Math.Sin(v * 6 + i) * 2 * v) / hw, f = 1.1 - dx - v * .4 + (Noise(x / 4.0, y / 9.0 + i * 1.3, 4) - .5) * .7; if (f > .25) c.Set(x, y, Pick(Fire, .1 + f * .8, x, y, .3)); }
         Box(c, 11, 134, 18, 9, Iron, 2); c.Outline(Ink);

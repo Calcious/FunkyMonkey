@@ -55,18 +55,22 @@ namespace FunkyMonkey.Tests.BossEdit
             Assert.AreEqual(EncounterState.Fighting, director.State);
         }
 
-        private void BeatToActThree()
+        /// <summary>This rig has no hallway, so the chase is skipped.</summary>
+        private void BeatToFinale()
         {
             rig.Hit(5000f);
-            Run(24f);
-            Assert.AreEqual(3, rig.Boss.Act);
+            Run(26f);
+            Assert.AreEqual(4, rig.Boss.Act);
+            rig.Hit(5000f);
+            Run(3f);
+            Assert.AreEqual(5, rig.Boss.Act);
         }
 
         [Test]
         public void VictoryPath_RewardsOnceAndLeavesOnce()
         {
             ReachFight();
-            BeatToActThree();
+            BeatToFinale();
             rig.Hit(5000f);
             Run(40f);
             CollectionAssert.AreEqual(new[] { BossIds.MetalGoat }, sink.Victories);
@@ -75,6 +79,7 @@ namespace FunkyMonkey.Tests.BossEdit
             {
                 EncounterState.OuterArea, EncounterState.GateOpening, EncounterState.Intro, EncounterState.Fighting,
                 EncounterState.PhaseTransition, EncounterState.Fighting, EncounterState.PhaseTransition, EncounterState.Fighting,
+                EncounterState.PhaseTransition, EncounterState.Fighting,
                 EncounterState.Victory, EncounterState.Leaving
             }, states);
         }
@@ -100,7 +105,7 @@ namespace FunkyMonkey.Tests.BossEdit
         public void SimultaneousDeath_IsADefeat()
         {
             ReachFight();
-            BeatToActThree();
+            BeatToFinale();
             Assert.AreEqual(HitOutcome.Killed, rig.Hit(5000f));
             rig.Player.alive = false;
             Run(20f);

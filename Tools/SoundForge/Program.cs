@@ -28,6 +28,7 @@ int Analyze()
     {
         ["music.title"] = (104, 0.16, "E F# G A B C C# D"), ["music.shrine"] = (80, 0.3, "C D E F G A B"), ["music.select"] = (112, 0.1, "D Eb E F G A Bb C"),
         ["music.metal.lounge"] = (76, 0, "E F F# G A B C D"), ["music.metal.duel"] = (168, 0, "E F F# G A B C D"),
+        ["music.metal.chase"] = (190, 0, "E F F# G A B C D"), ["music.metal.concert"] = (108, 0, "E F F# G A B C D"), ["music.metal.inferno"] = (184, 0, "E F F# G A B C D"),
     };
     Console.WriteLine("file                                 sec   peak    RMS   loud  crest     DC  seam/typ   low%  mid%  high%  grid-ms on-grid  key-rank");
     foreach (var f in Directory.GetFiles(music, "*.wav").Concat(Directory.GetFiles(sfx, "*.wav")).Order())

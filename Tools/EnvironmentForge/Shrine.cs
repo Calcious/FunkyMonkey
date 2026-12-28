@@ -32,6 +32,8 @@ public static class Shrine
         L.Prop("loadout_altar", "loadout_altar.png", 6, 0, -20, 6, 8, interact: "loadout"); L.Prop("altar_incense", "incense.png", 7.05, 1.5, -21, 10, 8);
         L.Prop("venture_gate", "venture_gate.png", 26.5, 0, -20, 12, 14, loop: false, autoplay: false, interact: "venture", idle: "venture_gate_idle.png");
         L.Prop("lava_lamp", "lava_lamp.png", 3.2, 0, -21, 8, 6);
+        // Rivals jukebox. x 19 belongs to the speaker stack; 16 is the only free floor between 16 and 22.
+        L.Save("rival_jukebox.png", Jukebox()); L.Prop("rival_jukebox", "rival_jukebox.png", 16, 0, -20, 6, 6, interact: "rematch");
         foreach (var (x, y, i) in new[] { (1.6, 6.0, 0), (4.6, 6.0, 1), (23.0, 6.9, 3), (29.3, 6.4, 4) }) L.Prop("lantern_" + i, "lantern.png", x, y, -26, 6, 7, "top-center");
         L.Prop("banner", "banner.png", 22.1, 0, -22, 6, 7);
         L.Prop("stone_lantern_a", "stone_lantern.png", 12.7, 0, -24); L.Prop("stone_lantern_b", "stone_lantern.png", 17.3, 0, -24, flip: true);
@@ -40,7 +42,7 @@ public static class Shrine
         L.Platform("floor", 0, 0, 30, null); L.Platform("loft", 1, 2.5, 4, "deck");
         foreach (var (x, i) in new[] { (1.3, 0), (4.7, 1) }) L.Prop("post_" + i, "platform_post.png", x, 0, -12);
 
-        L.Doc.spawns = new() { ["player"] = new(12, 0), ["loadout"] = new(6, 0), ["venture"] = new(26.5, 0), ["exit"] = new(26.5, 0), ["returnFromBoss"] = new(24.2, 0) };
+        L.Doc.spawns = new() { ["player"] = new(12, 0), ["loadout"] = new(6, 0), ["venture"] = new(26.5, 0), ["exit"] = new(26.5, 0), ["returnFromBoss"] = new(24.2, 0), ["rematch"] = new(16, 0) };
         L.Light(15, 5.6, "#ECC174", 7, .55); L.Light(6, 3.4, "#F7BC52", 5.5, .8); L.Light(7, 4.8, "#F0227A", 3, .4); L.Light(26.5, 2.6, "#F0227A", 4, .6);
         L.Light(23, 5.9, "#F2B134", 3, .6); L.Light(29.3, 5.4, "#F2B134", 3, .6);
         L.WriteJson(); return L;
@@ -305,6 +307,28 @@ public static class Shrine
         }
         c.Rect(50, 47, 12, 8, C("1B2A32")); for (int k = 0; k < 4; k++) { int h = 1 + (int)(Hash(k, i, 6) * 5); c.Rect(52 + k * 2 + k / 2, 53 - h, 1, h, k == 3 ? Mag : C("35B5A2")); }
         foreach (int x in new[] { 8, 102 }) { c.Rect(x - 1, 46, 4, 8, Cream); c.Rect(x + 1, 46, 2, 8, C("B9A98C")); int h = 5 + (i * (x == 8 ? 1 : 2)) % 3; c.Limb(new(x + 1, 45), new(x + 1 + (i % 2), 45 - h), 2, .5, C("F7BC52")); c.Set(x + 1, 43, C("FFF6DC")); }
+        c.Outline(Ink);
+    }));
+
+    /// <summary>Boss Select: a jukebox whose records are the rivals already beaten.</summary>
+    static PixelCanvas Jukebox() => PixelCanvas.Strip(Frames(6, 48, 96, (c, i, t) =>
+    {
+        double Half(int y) => y < 32 ? Math.Sqrt(Math.Max(0, 1 - Math.Pow((32 - y) / 25.0, 2))) * 22 : 22;
+        c.Shade(0, 7, 47, 91, (x, y) =>
+        {
+            double d = Half(y) - Math.Abs(x + .5 - 24); if (y < 32) d = Math.Min(d, (1 - Math.Sqrt(Math.Pow((x + .5 - 24) / 22, 2) + Math.Pow((32 - y) / 25.0, 2))) * 22); if (d < 0) return Rgba.Clear;
+            if (d < 2) return Wood[4]; if (d < 6 && y < 78) { double run = ((y + (x < 24 ? 0 : 40)) / 80.0 + t) % 1; return d < 3 || d >= 5 ? (run < .5 ? C("B01A5C") : C("B9762A")) : run < .12 ? C("FFF6DC") : run < .5 ? Mag : Gold; } return d < 7 ? Wood[0] : Red[1];
+        });
+        // Glass: a record with the rival's horned face, struck through once beaten
+        c.Shade(9, 15, 38, 46, (x, y) => Half(y) - Math.Abs(x + .5 - 24) > 7.5 ? C("2A1430") : Rgba.Clear);
+        c.Ellipse(new(24, 31), 13, 13, (u, v) => { double d = Math.Sqrt(u * u + v * v), a = Math.Atan2(v, u) + t * Math.PI; return d > .92 ? C("3D5560") : Math.Abs(Math.Cos(a)) > .95 ? C("5E7C82") : (int)(d * 13) % 3 == 0 ? C("1D2A34") : C("111A20"); });
+        c.Ellipse(new(24, 31), 8, 8, Gold); foreach (int s in new[] { -1, 1 }) { c.Limb(new(24 + s * 2, 28), new(24 + s * 6, 26), 1.6, 1, Ink); c.Limb(new(24 + s * 6, 26), new(24 + s * 6, 30), 1, .5, Ink); }
+        c.Poly(new Pt[] { new(21, 27), new(27, 27), new(26, 34), new(24, 37), new(22, 34) }, Ink); c.Set(22, 30, Gold); c.Set(25, 30, Gold); c.Limb(new(15, 39), new(33, 23), 1.1, 1.1, Mag);
+        // Selector keys: one per rival
+        c.Rect(7, 49, 34, 11, C("22303A")); c.Rect(7, 49, 34, 1, C("6D8F92")); for (int k = 0; k < 8; k++) c.Rect(9 + k % 4 * 8, 51 + k / 4 * 4, 6, 3, k == i ? Cream : k % 3 == 0 ? Gold : k % 3 == 1 ? C("35B5A2") : C("C93A72"));
+        // Speaker grille
+        c.Rect(9, 62, 30, 22, Ink); for (int x = 10; x < 38; x += 4) c.Rect(x, 63, 2, 20, Red[2]); c.Ellipse(new(24, 73), 7, 7, Gold); c.Ellipse(new(24, 73), 5.5, 5.5, Red[1]); c.Ellipse(new(24, 73), i % 3 == 0 ? 3 : 2.2, i % 3 == 0 ? 3 : 2.2, Mag);
+        c.Rect(2, 86, 44, 9, Wood[2]); c.Rect(2, 86, 44, 1, Gold); c.Rect(2, 92, 44, 3, Wood[0]); c.Rect(20, 3, 8, 5, Gold); c.Rect(22, 1, 4, 3, C("FCE3A0"));
         c.Outline(Ink);
     }));
 

@@ -13,8 +13,20 @@ namespace FunkyMonkey.UI
         public UiPreviewData(bool withSamples) => samples = withSamples;
 
         public bool HasSave => samples;
-        public bool AllowRematch => false;
+        public bool ShowRematches { get; set; }
         public bool IsCleared(string bossId) => samples && bossId == BossIds.ElectroPopFlamingo;
+        public DuelRecord Record(string bossId)
+        {
+            if (!samples || bossId != BossIds.MetalGoat && bossId != BossIds.ElectroPopFlamingo) return null;
+            var record = new DuelRecord { bossId = bossId };
+            foreach (var (seconds, hits, flasks, won) in new[] { (97f, 6, 1, false), (341f, 9, 2, true), (263f, 2, 0, true) })
+            {
+                var stats = new DuelStats { seconds = seconds, hitsTaken = hits, flasksUsed = flasks, act = won ? 5 : 3 };
+                int score = DuelGrading.Score(stats, 300f);
+                record.Add(new DuelRun { stats = stats, score = score, grade = won ? DuelGrading.Grade(score) : DuelGrade.None });
+            }
+            return record;
+        }
         public bool IsAvailable(string bossId) => samples && (bossId == BossIds.MetalGoat || bossId == BossIds.ElectroPopFlamingo);
         public Sprite Portrait(string id, int size) => null;
         public string RewardText(string bossId) => "";
@@ -28,7 +40,7 @@ namespace FunkyMonkey.UI
             new MoveView(MoveIds.Execution, "Execution", "Sheathe the blade. The cut lands a beat later.")
         };
         public IReadOnlyList<MoveView> OwnedTechs { get; } = new[] { new MoveView(MoveTechIds.Dodge, "Dodge", "A low sidestep that slips through attacks. Cancels straight into a slash.") };
-        public IReadOnlyList<LockedView> LockedMoves { get; } = System.Array.ConvertAll(BossCatalog.Bosses, b => new LockedView(b.Id, "Unknown remix", "Beat " + b.Name + " to learn it."));
+        public IReadOnlyList<LockedView> LockedMoves(ComboSlot slot) => System.Array.ConvertAll(BossCatalog.Bosses, b => new LockedView(b.Id, RemixNames.Move(b.Id, slot), "Beat " + b.Name + " to learn it."));
         public IReadOnlyList<LockedView> LockedTechs { get; } = System.Array.ConvertAll(BossCatalog.Bosses, b => new LockedView(b.Id, "Unknown technique", "Beat " + b.Name + " to learn it."));
         public string MoveIn(ComboSlot slot) => slots[(int)slot];
         public string EquippedTech { get; private set; } = MoveTechIds.Dodge;
@@ -41,6 +53,7 @@ namespace FunkyMonkey.UI
         public void GoToShrine() => Report("Shrine");
         public void GoToTitle() => Report("Title");
         public void StartBoss(string bossId) => Report("Boss " + bossId);
+        public void OpenRematches() => Report("Boss Select");
         public void RetryBoss(string bossId) => Report("Retry " + bossId);
         public void Quit() => Report("Quit");
         private static void Report(string action) => Debug.LogWarning("UI preview: no navigation connected for " + action + ".");
@@ -52,6 +65,7 @@ namespace FunkyMonkey.UI
         public bool ReducedFlashing { get; set; }
         public bool Fullscreen { get; set; } = true;
         public bool HoldToAttack { get; set; }
+        public bool ComboCallouts { get; set; } = true;
         public void Save() { }
 
         public void UseTech() => techUsedAt = Time.time;

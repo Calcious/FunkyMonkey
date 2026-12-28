@@ -1,0 +1,31 @@
+namespace FunkyMonkey
+{
+    /// <summary>
+    /// What each boss teaches Funky, one move per combo slot plus a Move Tech, named after the design document.
+    /// Names only: how the remixes behave is not designed yet.
+    /// </summary>
+    public static class RemixNames
+    {
+        public const string Unknown = "Unknown remix";
+
+        private static readonly string[] MetalGoat = { "Horn Rush Remix", "Iron Cleave Remix", "Forge Hammer Remix", "Steel Tempest Remix", "Apocalypse Remix" };
+
+        public static string Move(string bossId, ComboSlot slot) => bossId == BossIds.MetalGoat ? MetalGoat[(int)slot] : Unknown;
+
+        public static string Tech(string bossId)
+        {
+            switch (bossId)
+            {
+                case BossIds.SynthHawk: return "Phase Shift";
+                case BossIds.BassPeacock: return "Bass Drop";
+                case BossIds.McBamboo: return "Parry";
+                case BossIds.KurtCrowbain: return "Shoulder Rush";
+                case BossIds.EmoOwl: return "Shadow Glide";
+                case BossIds.PunkRat: return "Scurry";
+                case BossIds.MetalGoat: return "Iron Guard";
+                case BossIds.ElectroPopFlamingo: return "Spotlight Step";
+                default: return "Unknown technique";
+            }
+        }
+    }
+}

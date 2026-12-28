@@ -2,11 +2,12 @@ using static SoundForge.Dsp;
 namespace SoundForge;
 
 /// <summary>Original compositions. Each method returns a finished stereo track.</summary>
-public static class Songs
+public static partial class Songs
 {
     public static readonly Dictionary<string, Func<Track>> All = new()
     {
         ["music.title"] = Title, ["music.shrine"] = Shrine, ["music.select"] = Select, ["music.metal.lounge"] = Lounge, ["music.metal.duel"] = Duel,
+        ["music.metal.chase"] = Chase, ["music.metal.concert"] = Concert, ["music.metal.inferno"] = Inferno,
         ["sting.victory"] = Victory, ["sting.defeat"] = Defeat, ["sting.gate"] = Gate,
     };
 
@@ -195,12 +196,12 @@ public static class Songs
             }, vel, 3);
         }
     }
-    static void AmpRhythm(Track t, double drive, double bright)
+    static void AmpRhythm(Track t, double drive, double bright, double cross = 0.12)
     {
         foreach (var (bus, side) in new[] { ("gtrL", 0), ("gtrR", 1) })
         { // mono amp per performance, then placed at one side
             var b = t.Bus(bus); var amp = new Amp(drive * (side == 0 ? 1 : 0.9), 115, bright * (side == 0 ? 1 : 0.93)); Run(b[0], t.Loop, amp.P);
-            var g = t.Bus("guitars"); for (int i = 0; i < t.N; i++) { g[side][i] += b[0][i]; g[1 - side][i] += b[0][i] * 0.12f; }
+            var g = t.Bus("guitars"); for (int i = 0; i < t.N; i++) { g[side][i] += b[0][i]; g[1 - side][i] += b[0][i] * (float)cross; }
         }
     }
     static void Lead(Track t, int bar, string p, double vel = 0.8, string bus = "lead", int tr = 0) => t.Play(bar, p, n =>
@@ -213,6 +214,8 @@ public static class Songs
         for (int i = 0; i < t.N; i++) { double x = b[0][i], w = dry[i] * 0.3; b[0][i] = (float)(x * gl + w * gr); b[1][i] = (float)(x * gr + w * gl); }
     }
     const string Phryg = "E F F# G A B C D";
+    /// <summary>The bass plays the riff one octave down; the octave digit always sits right before the colon.</summary>
+    static string BassOf(string p) => string.Join(' ', p.Split(' ').Select(x => { var q = x.Split(':'); q[1] = q[1][..^1] + (char)(q[1][^1] - 1); return string.Join(':', q); }));
 
     // ---------- METAL LOUNGE: the duel riff heard through a wall, 76 BPM, 16 bars ----------
     static Track Lounge()
@@ -236,6 +239,11 @@ public static class Songs
         t.Finish(-18, 0.87, 0.4, glue: 1.8); return t;
     }
 
+    // the duel's chorus, which returns as the payoff of the inferno
+    static readonly string[] DuelRoots = { "E2", "C3", "G2", "D3", "E2", "C3", "A2", "B2" },
+        DuelLead = { "0:B4:6! 6:D5:2 8:E5:8v", "0:G5:6! 6:F#5:2 8:E5:4 12:C5:4", "0:D5:8! 8:B4:4 12:G4:2 14:A4:2", "0:A4:6! 6:B4:2 8:D5:4 12:F#5:4", "0:G5:6! 6:F#5:2 8:E5:4 12:B4:4", "0:C5:6! 6:E5:2 8:G5:8v", "0:A5:6! 6:G5:2 8:E5:4 12:C5:4", "0:B4:4! 4:D#5:4~ 8:F#5:8v" },
+        DuelHarmony = { "0:G4:6! 6:B4:2 8:C5:8v", "0:E5:6! 6:D5:2 8:C5:4 12:G4:4", "0:B4:8! 8:G4:4 12:D4:2 14:F#4:2", "0:F#4:6! 6:G4:2 8:A4:4 12:D5:4", "0:E5:6! 6:D5:2 8:B4:4 12:G4:4", "0:G4:6! 6:C5:2 8:E5:8v", "0:E5:6! 6:E5:2 8:C5:4 12:A4:4", "0:F#4:4! 4:B4:4 8:D#5:8v~" };
+
     // ---------- METAL DUEL: 168 BPM, 40 bars ----------
     static Track Duel()
     {
@@ -245,8 +253,6 @@ public static class Songs
         string kA = "x.xxx.x.xxx.x.x.", kA4 = "x.xxx.x.x.x.x.x.", s24 = "....X.......X...";
         string[] riff = { A1, A2, A1, A4 };
         void Bass(int b, string p) => Finger(t, b, p, 0.8, 0.8);
-        // the bass plays the riff one octave down; the octave digit always sits right before the colon
-        string BassOf(string p) => string.Join(' ', p.Split(' ').Select(x => { var q = x.Split(':'); q[1] = q[1][..^1] + (char)(q[1][^1] - 1); return string.Join(':', q); }));
         void MetalKit(int b, string k, string s, bool ride) { Kit(t, b, k, s, ride ? "................" : "x...x...x...x...", null, true, 0.4); if (ride) t.Drum(b, "X.x.X.x.X.x.X.x.", (v, g) => Ins.Cymbal(t.R, v, 3), "drums", 0.4, 0.4); }
         for (int b = 0; b < 16; b++)
         { // 0-7 riff, 8-15 riff under a solo
@@ -254,15 +260,12 @@ public static class Songs
             MetalKit(b, q == 3 ? kA4 : kA, fill ? "....X...X.X.XXXX" : s24, b >= 8); if (fill) TomFill(t, b, "........1.2.33.4", 0.7);
         }
         // chorus: sustained chords, constant double kick, singing lead in thirds
-        string[] cr = { "E2", "C3", "G2", "D3", "E2", "C3", "A2", "B2" };
-        string[] mel = { "0:B4:6! 6:D5:2 8:E5:8v", "0:G5:6! 6:F#5:2 8:E5:4 12:C5:4", "0:D5:8! 8:B4:4 12:G4:2 14:A4:2", "0:A4:6! 6:B4:2 8:D5:4 12:F#5:4", "0:G5:6! 6:F#5:2 8:E5:4 12:B4:4", "0:C5:6! 6:E5:2 8:G5:8v", "0:A5:6! 6:G5:2 8:E5:4 12:C5:4", "0:B4:4! 4:D#5:4~ 8:F#5:8v" };
-        string[] har = { "0:G4:6! 6:B4:2 8:C5:8v", "0:E5:6! 6:D5:2 8:C5:4 12:G4:4", "0:B4:8! 8:G4:4 12:D4:2 14:F#4:2", "0:F#4:6! 6:G4:2 8:A4:4 12:D5:4", "0:E5:6! 6:D5:2 8:B4:4 12:G4:4", "0:G4:6! 6:C5:2 8:E5:8v", "0:E5:6! 6:E5:2 8:C5:4 12:A4:4", "0:F#4:4! 4:B4:4 8:D#5:8v~" };
         for (int pass = 0; pass < 2; pass++) for (int i = 0; i < 8; i++)
         {
-            int b = (pass == 0 ? 16 : 32) + i; string r = cr[i]; string p = $"0:{r}:6! 6:{r}:2 8:{r}:4! 12:{r}:1m 13:{r}:1m 14:{r}:2!"; bool last = i == 7;
+            int b = (pass == 0 ? 16 : 32) + i; string r = DuelRoots[i]; string p = $"0:{r}:6! 6:{r}:2 8:{r}:4! 12:{r}:1m 13:{r}:1m 14:{r}:2!"; bool last = i == 7;
             Rhythm(t, b, p); Bass(b, BassOf($"0:{r}:2! 2:{r}:2 4:{r}:2 6:{r}:2 8:{r}:2! 10:{r}:2 12:{r}:2 14:{r}:2"));
             MetalKit(b, last && pass == 1 ? "X.X.X.X.xxxxxxxx" : "XoxoXoxoXoxoXoxo", last ? "....X...X.X.XXXX" : s24, true); if (last) TomFill(t, b, pass == 0 ? "..........1.2.4." : "1.1.2.2.3333444.", 0.75);
-            Lead(t, b, mel[i], 0.85); Lead(t, b, har[i], 0.7, "harm");
+            Lead(t, b, DuelLead[i], 0.85); Lead(t, b, DuelHarmony[i], 0.7, "harm");
         }
         // 24-31 half-time breakdown, then a climbing build
         string D1 = "0:E2:3! 3:E2:1m 6:E2:1m 7:E2:1m 10:F2:2! 12:E2:1m 14:E2:1m 15:E2:1m", D2 = "0:E2:3! 3:E2:1m 6:E2:1m 7:E2:1m 10:G2:2! 12:F2:4!";

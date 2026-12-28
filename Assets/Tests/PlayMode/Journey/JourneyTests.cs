@@ -124,11 +124,12 @@ namespace FunkyMonkey.Tests
             }
 
             // Then finish quickly; the player is topped up so the result does not depend on luck
-            float end = Time.time + 60f;
+            float end = Time.time + 110f;
             bool sawActTwo = false;
             while (director.State != EncounterState.Victory && Time.time < end)
             {
                 Player().Vitals.RefillForEncounter();
+                if (director.boss.Act == 3) ((MetalGoatBoss)director.boss).chase.length = 0f; // FiveActTests runs the chase for real
                 if (director.State == EncounterState.PhaseTransition && !sawActTwo)
                 {
                     sawActTwo = true;
@@ -348,6 +349,8 @@ namespace FunkyMonkey.Tests
             Release();
             yield return Seconds(0.3f);
         }
+
+        public static IEnumerator Capture(string name) => Shot(name);
 
         /// <summary>Headless runs have no screen, so menus are drawn through the camera for the picture.</summary>
         private static IEnumerator Shot(string name)

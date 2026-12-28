@@ -32,6 +32,10 @@
     "returnFromBoss": {
       "x": 24.2,
       "y": 0
+    },
+    "rematch": {
+      "x": 16,
+      "y": 0
     }
   },
   "layers": [
@@ -282,6 +286,26 @@
       "width": 1,
       "height": 1.75,
       "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "rival_jukebox",
+      "file": "rival_jukebox.png",
+      "x": 16,
+      "y": 0,
+      "pivot": "bottom-center",
+      "order": -20,
+      "frames": 6,
+      "fps": 6,
+      "loop": true,
+      "autoplay": true,
+      "parallax": 0,
+      "flipX": false,
+      "width": 1.5,
+      "height": 3,
+      "interact": "rematch",
       "idleFile": null,
       "idleFrames": 0,
       "idleFps": 0

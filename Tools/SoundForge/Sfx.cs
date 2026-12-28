@@ -125,6 +125,47 @@ public static class Sfx
         Def("sfx.dialogue.funky", 3, -23, 0.09, (s, v) => s.Voice(0, 0.07, 260 + v * 45, 290 + v * 30, 700 + v * 160, 950, 0.8, 0.08));
         Def("sfx.dialogue.goat", 3, -21, 0.13, (s, v) => s.Voice(0, 0.11, 84 + v * 9, 74 + v * 6, 420 + v * 90, 340, 0.9, 0.35));
 
+        // ---- Metal Goat, acts 3 to 5. Keep new entries below older ones: the seed counts up, so inserting changes existing files. ----
+        // Each wind-up has its own gesture: hooves, chugs, feedback, rising crowd, bone rattle, bell, roar.
+        Def("sfx.goat.stampede.telegraph", 1, -13, 1.2, (s, v) =>
+        {
+            s.Voice(0, 0.35, 88, 66, 480, 330, 0.8, 0.6); double t = 0.2; for (int i = 0; i < 9; i++) { double g = 0.45 + i * 0.06; s.Thump(t, 150, 52, 0.02, 0.045, g).Crack(t, 300, 2200, 0.025, g); t += 0.17 - i * 0.012; }
+            s.Guitar(0.3, 28, 0.88, 0.4, 10, 24).Whoosh(0.2, 1.0, 180, 1400, 0.9, 0.5, 0.95);
+        });
+        Def("sfx.goat.stampede.impact", 2, -10, 1.3, (s, v) =>
+        {
+            s.Voice(0, 0.8, 120 + v * 10, 85, 750, 450, 0.7, 0.5, 0.05).Guitar(0, 28, 1.1, 0.45, 0, 30).Crack(0, 200, 5000, 0.07, 0.9).Thump(0, 220, 38, 0.04, 0.18, 1.2, 2.6);
+            for (int i = 0; i < 6; i++) s.Thump(0.2 + i * 0.13 + (i % 3 == 0 ? 0 : 0.03), 150, 50 + v * 3, 0.02, 0.05, 0.75 - i * 0.07).Crack(0.2 + i * 0.13, 250, 1800, 0.03, 0.4 - i * 0.04); s.Room(0.2, 0.78);
+        });
+        Def("sfx.goat.spike_riff.telegraph", 1, -14, 0.75, (s, v) => { int[] n = { 40, 40, 41, 40, 40, 43 }; for (int i = 0; i < 6; i++) s.Guitar(i * 0.11, n[i], i == 5 ? 0.18 : 0.06, 0.6, 0, 26).Metal(i * 0.11, 1500 + i * 260, 0.025, 0.28); });
+        Def("sfx.goat.spike_riff.impact", 2, -11.5, 0.95, (s, v) => { int[] n = { 64, 65, 68, 71, 76 }; for (int i = 0; i < 5; i++) s.Guitar(0.03 + i * 0.06, n[i] + v * 3, i == 4 ? 0.5 : 0.07, 0.4, i == 4 ? -2 : 0, 24, false); s.Guitar(0, 40, 0.6, 0.5, 0, 30).Thump(0, 200, 48, 0.03, 0.1, 1).Metal(0, 720 + v * 60, 0.18, 0.5).Crack(0, 900, 7000, 0.03, 0.7).Room(0.15); });
+        Def("sfx.goat.power_chord.telegraph", 1, -15, 0.8, (s, v) => s.Tone(0, Hz(88), Hz(88), 0.78, 9, 0.5, 1, 0.55, 0.012).Tone(0.25, Hz(95), Hz(95), 0.53, 9, 0.28, 0, 0.4, 0.012).Tone(0, 55, 55, 0.78, 9, 0.3, 2, 0.3).Crack(0, 1500, 6000, 0.006, 0.6));
+        Def("sfx.goat.power_chord.impact", 2, -9.5, 1.7, (s, v) => s.Guitar(0, 28, 1.6, 0.6, 0, 32).Guitar(0.006, 40, 1.6, 0.6, 0, 30).Guitar(0.012, 52, 1.4, 0.3, 0, 26, false).Thump(0, 240, 38 + v * 3, 0.05, 0.25, 1.3, 2.8).Crack(0, 1500, 10000, 0.12, 0.45).Room(0.3, 0.84));
+        Def("sfx.goat.stage_dive.telegraph", 1, -15, 0.7, (s, v) => { for (int i = 0; i < 9; i++) s.Add(Ins.Shout(s.R, 50 + i * 2.1, 0.45 + s.R.NextDouble() * 0.1, 0.35 + 0.04 * i, 0), i * 0.012, 0.5); s.Whoosh(0, 0.68, 350, 3800, 1.4, 0.9, 0.9).Thump(0, 140, 60, 0.02, 0.06, 0.6); });
+        // The landing warning starts 1.0 s before the slam: a cheer, then the fall.
+        Def("sfx.goat.stage_dive_land.telegraph", 1, -15, 1.0, (s, v) => { Cheer(s, 0, 0.7, 14, 0.35, 0.8); s.Tone(0.45, 1150, 210, 0.54, 9, 0.16, 1, 0.15).Whoosh(0.4, 0.6, 3200, 420, 1.3, 0.6, 0.92); });
+        Def("sfx.goat.stage_dive.impact", 2, -9.5, 1.0, (s, v) =>
+            s.Thump(0, 240, 34 + v * 3, 0.05, 0.24, 1.6, 3).Crack(0, 200, 6500, 0.07, 1.2).Guitar(0, 28, 0.75, 0.4, 0, 30).Metal(0, 420 + v * 40, 0.25, 0.5).Room(0.2, 0.8));
+        Def("sfx.goat.skull_riff.telegraph", 1, -14.5, 0.65, (s, v) => { for (int i = 0; i < 9; i++) { double t = 0.55 * (1 - Math.Pow(1 - i / 9.0, 1.5)); s.Add(Ins.Block(880 + (i % 3) * 310, 0.9, 0.012), t, 0.8).Crack(t, 1800, 7000, 0.005, 0.35); } int[] n = { 76, 73, 70, 67 }; for (int i = 0; i < 4; i++) s.Guitar(0.05 + i * 0.12, n[i], i == 3 ? 0.2 : 0.11, 0.35, 0, 20, false); });
+        Def("sfx.goat.skull_riff.impact", 2, -12.5, 0.8, (s, v) => { int[] n = { 76, 71, 65, 64 }; for (int i = 0; i < 4; i++) s.Guitar(i * 0.07, n[i] + v * 3, i == 3 ? 0.4 : 0.09, 0.45, 0, 24, false); s.Guitar(0, 40 + v * 3, 0.55, 0.5, -2, 28).Thump(0, 180, 50, 0.025, 0.09, 0.9).Voice(0, 0.4, 330, 480, 850, 1300, 0.3, 0.5).Room(0.15); });
+        Def("sfx.goat.hellgate.telegraph", 1, -14, 1.0, (s, v) => s.Metal(0, 196, 0.3, 0.9, 0.93).Metal(0, 392, 0.2, 0.35, 0.97).Metal(0.48, 185, 0.3, 1, 0.93).Metal(0.48, 370, 0.2, 0.4, 0.97).Tone(0, 46, 65, 0.98, 9, 0.45, 1, 0.6).Whoosh(0.1, 0.88, 120, 700, 0.8, 0.7, 0.95));
+        Def("sfx.goat.hellgate.impact", 2, -9.5, 1.5, (s, v) => s.Metal(0, 340 + v * 30, 0.35, 0.8, 1.04).Thump(0, 230, 34 + v * 2, 0.05, 0.28, 1.4, 3).Crack(0, 250, 6500, 0.06, 1).Whoosh(0.06, 1.3, 260, 1500, 0.6, 1.1, 0.25).Whoosh(0.1, 1.2, 2200, 700, 0.8, 0.35, 0.2).Room(0.25, 0.82));
+        Def("sfx.goat.brimstone.telegraph", 1, -13, 1.0, (s, v) => { s.Voice(0, 0.98, 92, 168, 450, 980, 0.95, 0.55, 0.05).Voice(0.03, 0.95, 61, 112, 400, 800, 0.5, 0.6); for (int i = 0; i < 12; i++) s.Crack(0.25 + s.R.NextDouble() * 0.7, 1500, 6000, 0.006, 0.25); });
+        Def("sfx.goat.brimstone.impact", 2, -11, 1.5, (s, v) => { s.Voice(0, 0.7, 165 + v * 12, 90, 950, 500, 0.6, 0.5, 0.06).Thump(0, 170, 32, 0.08, 0.3, 1.1, 2.4).Crack(0, 90, 1100, 0.3, 0.9).Whoosh(0.05, 1.3, 1900, 260, 0.7, 0.8, 0.12); for (int i = 0; i < 9; i++) s.Crack(0.1 + s.R.NextDouble() * 1.1, 1200, 6000, 0.008, 0.3); s.Room(0.25, 0.82); });
+        // hazards overlap, so they are short, quieter and leave the lowest octave to the impacts
+        Def("sfx.goat.spike", 2, -16, 0.32, (s, v) => s.Metal(0, 1250 + v * 170, 0.05, 0.7, 1.05).Whoosh(0, 0.12, 900, 4200, 1.5, 0.7, 0.3).Crack(0, 500, 3500, 0.015, 0.6).Thump(0, 210, 95, 0.012, 0.025, 0.5));
+        Def("sfx.goat.wave", 2, -16, 0.5, (s, v) => { double p = 0; var r = s.R; s.Gen(0, 0.45, x => { p += Tau * (150 + v * 18 - 60 * x / 0.45) / SR; return Math.Tanh(Math.Sin(p + 1.5 * Math.Sin(p * 2)) * 2) * (0.6 + 0.4 * Math.Sin(Tau * 24 * x)) * Math.Min(1, x / 0.01) * Math.Exp(-x / 0.14) * 0.7; }); s.Whoosh(0, 0.42, 500, 1500, 0.9, 0.5, 0.2); });
+        Def("sfx.goat.meteor", 2, -16.5, 0.55, (s, v) => { s.Whoosh(0, 0.5, 2300 + v * 300, 420, 1.2, 1, 0.15).Tone(0, 900 + v * 90, 330, 0.42, 0.2, 0.14, 1, 0.02); for (int i = 0; i < 5; i++) s.Crack(s.R.NextDouble() * 0.35, 1800, 6500, 0.005, 0.3); });
+        Def("sfx.goat.pillar", 2, -14.5, 0.8, (s, v) => { var a = new Svf(); var r = s.R; s.Gen(0, 0.75, x => { a.P(r.Bi(), 420 + v * 60 + 500 * Math.Exp(-x / 0.12), 0.8); return a.Band * (0.8 + 0.2 * Math.Sin(Tau * 17 * x)) * Math.Min(1, x / 0.012) * Math.Exp(-x / 0.22) * 1.6; }); s.Thump(0, 150, 62, 0.03, 0.07, 0.6).Whoosh(0, 0.3, 700, 3200, 1, 0.5, 0.25); });
+        Def("sfx.goat.crash", 3, -12.5, 1.0, (s, v) =>
+        { // 1 amps and wood, 2 steel truss, 3 glass and lights
+            var r = s.R; s.Thump(0, 190, 50 + v * 8, 0.025, v == 2 ? 0.05 : 0.09, v == 2 ? 0.5 : 1, 2.2).Crack(0, 300, v == 2 ? 9000 : 5000, 0.04, 1); if (v == 1) s.Metal(0, 430, 0.22, 0.7, 1.06).Metal(0.09, 610, 0.14, 0.4); if (v == 0) s.Guitar(0, 33, 0.4, 0.35, -5, 20);
+            for (int i = 0; i < 9; i++) { double t = 0.05 + Math.Pow(r.NextDouble(), 1.4) * 0.65, g = 0.5 * (1 - t); if (v == 0) s.Crack(t, 350, 2400, 0.018, g).Thump(t, 260 + r.NextDouble() * 160, 130, 0.01, 0.02, g); else if (v == 1) s.Metal(t, 700 + r.NextDouble() * 900, 0.05, g * 0.8); else s.Metal(t, 2300 + r.NextDouble() * 2200, 0.035, g * 1.3).Crack(t, 3500, 11000, 0.008, g * 1.2); }
+            s.Room(0.12);
+        });
+        Def("sfx.crowd.cheer", 2, -15, 2.4, (s, v) => { Cheer(s, 0, 2.3, 34, 1, v == 0 ? 0.3 : 0.45); s.Room(0.35, 0.86); });
+        Def("sfx.player.air_jump", 2, -20, 0.24, (s, v) => s.Whoosh(0, 0.2, 1100 + v * 120, 4200, 1.2, 0.8, 0.25).Whoosh(0.03, 0.18, 3200, 6800, 1.6, 0.35, 0.4).Tone(0, 330 + v * 20, 700, 0.13, 0.05, 0.22));
+
         // ---- ambience loops (stereo, circular) ----
         All.Add(new Def("sfx.ambience.lava", -25, true, () => Amb(12, 900, (s, side) =>
         {
@@ -142,6 +183,20 @@ public static class Sfx
             var bell = new Random(5); for (int i = 0; i < 4; i++) { double t = bell.NextDouble() * T, f = Hz(new[] { 88, 91, 93, 95 }[i]); s.Tone(t, f, f, 1.6, 0.5, 0.035).Tone(t, f * 2.76, f * 2.76, 0.6, 0.15, 0.012); }
             s.Room(0.3, 0.85);
         })));
+        All.Add(new Def("sfx.ambience.crowd", -26, true, () => Amb(12, 902, (s, side) =>
+        {
+            var a = new Svf(); var b = new Svf(); double T = 12; var n = s.R; var x = s.X; for (int i = 0; i < x.Length; i++) x[i] = (float)n.Bi(); int k = 0;
+            Run(x, true, v => { double t = (k++ % x.Length) / (double)SR, w = 0.8 + 0.2 * Math.Sin(Tau * t * 2 / T + side * 1.3) * Math.Sin(Tau * t * 3 / T + 0.5); a.P(v, 620 + 120 * Math.Sin(Tau * t * 3 / T + side), 0.9); b.P(v, 1500, 1); return (a.Band * 0.5 + b.Band * 0.22) * w; });
+            for (int i = 0; i < 150; i++) s.Add(Ins.Shout(n, 50 + n.NextDouble() * 24, 0.35 + n.NextDouble() * 0.9, 0.3 + 0.5 * n.NextDouble(), n.Next(3)), n.NextDouble() * T, 0.11);
+            for (int i = 0; i < 5; i++) { double f = 1900 + n.NextDouble() * 700; s.Tone(n.NextDouble() * T, f, f * 1.25, 0.3 + n.NextDouble() * 0.3, 1, 0.03, 0, 0.04, 0.01); }
+            s.Room(0.5, 0.88);
+        })));
+    }
+    /// <summary>A crowd roaring: a swell of breathy noise with separate voices inside it. peak = loudest point, 0..1.</summary>
+    static void Cheer(S s, double t, double dur, int voices, double g, double peak)
+    {
+        s.Whoosh(t, dur, 560, 760, 0.8, 0.7 * g, peak).Whoosh(t, dur, 1500, 1900, 1, 0.4 * g, peak);
+        for (int i = 0; i < voices; i++) { double len = dur * (0.3 + 0.35 * s.R.NextDouble()), at = (dur - len - 0.12) * s.R.NextDouble(), u = (at + len / 2) / dur, e = u < peak ? 0.4 + 0.6 * u / peak : 1 - 0.8 * (u - peak) / (1 - peak); s.Add(Ins.Shout(s.R, 50 + s.R.NextDouble() * 24, len, e, s.R.Next(2)), t + at, 0.16 * g); }
     }
     static S2 Amb(double sec, int seed, Action<S, int> f) => new(Enumerable.Range(0, 2).Select(side => { var s = new S(sec, seed + side * 50, true); f(s, side); return s.X; }).ToArray());
 

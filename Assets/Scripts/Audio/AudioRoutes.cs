@@ -7,7 +7,7 @@ namespace FunkyMonkey
     {
         public const string TitleMusic = "music.title", ShrineMusic = "music.shrine", SelectMusic = "music.select",
             VictorySting = "sting.victory", DefeatSting = "sting.defeat", GateSting = "sting.gate",
-            GateOpen = "sfx.gate.open", ShrineAmbience = "sfx.ambience.shrine", LavaAmbience = "sfx.ambience.lava",
+            GateOpen = "sfx.gate.open", CrowdAmbience = "sfx.ambience.crowd", CrowdCheer = "sfx.crowd.cheer", AirJump = "sfx.player.air_jump", ShrineAmbience = "sfx.ambience.shrine", LavaAmbience = "sfx.ambience.lava",
             SwingLight = "sfx.player.swing_light", SwingHeavy = "sfx.player.swing_heavy", Dodge = "sfx.player.dodge",
             Evade = "sfx.player.evade", Jump = "sfx.player.jump", Land = "sfx.player.land", Footstep = "sfx.player.footstep",
             Hurt = "sfx.player.hurt", Flask = "sfx.player.flask", Death = "sfx.player.death",
@@ -35,6 +35,16 @@ namespace FunkyMonkey
         public static bool IsBoss(string id) => Array.IndexOf(BossIds.Standard, id) >= 0;
         public static string LoungeMusic(string bossId) => "music." + bossId.ToLowerInvariant() + ".lounge";
         public static string DuelMusic(string bossId) => "music." + bossId.ToLowerInvariant() + ".duel";
+
+        /// <summary>The track for one act of a duel.</summary>
+        public static string ActMusic(string bossId, int act)
+        {
+            if (bossId != BossIds.MetalGoat || act < 3) return DuelMusic(bossId);
+            return "music.metal." + (act == 3 ? "chase" : act == 4 ? "concert" : "inferno");
+        }
+
+        /// <summary>Background sound for one act, or null to keep the scene's own.</summary>
+        public static string ActAmbience(string bossId, int act) => bossId == BossIds.MetalGoat && act >= 4 ? CrowdAmbience : null;
 
         /// <summary>The name a boss uses inside sound ids: sfx.goat.*, sfx.dialogue.goat.</summary>
         public static string BossVoice(string bossId) => bossId == BossIds.MetalGoat ? "goat" : (bossId ?? "").ToLowerInvariant();

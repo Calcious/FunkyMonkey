@@ -13,10 +13,37 @@ MonoBehaviour:
   m_Name: AudioLibrary
   m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.AudioLibrary
   entries:
+  - id: music.metal.chase
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: 1fed9978040d53e498cc27b2163d3ea8, type: 3}
+    volume: 0.6
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 1
+  - id: music.metal.concert
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: 7abdd261539cdec4fbff39995e3df6c0, type: 3}
+    volume: 0.6
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 1
   - id: music.metal.duel
     bus: 1
     clips:
     - {fileID: 8300000, guid: f4356fb14f2bf3741b0e124ed3e47c1d, type: 3}
+    volume: 0.6
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 1
+  - id: music.metal.inferno
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: 0f3f0bfca02140d4b97d0983b2501b56, type: 3}
     volume: 0.6
     pitchVariation: 0
     maxSimultaneous: 1
@@ -58,6 +85,15 @@ MonoBehaviour:
     maxSimultaneous: 1
     minInterval: 0.5
     loop: 1
+  - id: sfx.ambience.crowd
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: c13c1e802c19be646978fdad1413fa1e, type: 3}
+    volume: 0.5
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.03
+    loop: 1
   - id: sfx.ambience.lava
     bus: 2
     clips:
@@ -76,6 +112,16 @@ MonoBehaviour:
     maxSimultaneous: 1
     minInterval: 0.03
     loop: 1
+  - id: sfx.crowd.cheer
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: c831650b39f17a44682744c022988bb4, type: 3}
+    - {fileID: 8300000, guid: 67da619d66e69e849ab559d6f73e2049, type: 3}
+    volume: 0.7
+    pitchVariation: 0.04
+    maxSimultaneous: 1
+    minInterval: 1.5
+    loop: 0
   - id: sfx.dialogue.funky
     bus: 2
     clips:
@@ -135,6 +181,36 @@ MonoBehaviour:
     maxSimultaneous: 2
     minInterval: 0.06
     loop: 0
+  - id: sfx.goat.brimstone.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 636ac3850b90ba249a341d87f3106d99, type: 3}
+    - {fileID: 8300000, guid: b53f3bb0aa0d71647b1ddb03fd8247ef, type: 3}
+    volume: 0.9
+    pitchVariation: 0.03
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.goat.brimstone.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: e289f0638382b8545943e82601d88c5a, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.goat.crash
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 5a3cf73790f02f548b39b42f3259ca44, type: 3}
+    - {fileID: 8300000, guid: d4848a0eed20658489eb0dbcb4d16e29, type: 3}
+    - {fileID: 8300000, guid: 3dcdd0f887e2e4545a5fa1b679d25492, type: 3}
+    volume: 0.75
+    pitchVariation: 0.06
+    maxSimultaneous: 2
+    minInterval: 0.15
+    loop: 0
   - id: sfx.goat.defeat
     bus: 2
     clips:
@@ -158,6 +234,25 @@ MonoBehaviour:
     bus: 2
     clips:
     - {fileID: 8300000, guid: 6057ad7d210c0f247a27f48e4f563ec0, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.goat.hellgate.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 78577b2d1e4b0be49ad72e38238d520e, type: 3}
+    - {fileID: 8300000, guid: 210162b6816b428448a6114b0734b559, type: 3}
+    volume: 0.9
+    pitchVariation: 0.03
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.goat.hellgate.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: ff2189f99788b7a42a585b0f735a752c, type: 3}
     volume: 0.9
     pitchVariation: 0
     maxSimultaneous: 2
@@ -220,6 +315,45 @@ MonoBehaviour:
     maxSimultaneous: 2
     minInterval: 0.06
     loop: 0
+  - id: sfx.goat.meteor
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: a805fd9f39aeccf4599ae14b4da11004, type: 3}
+    - {fileID: 8300000, guid: c804eb414d6bb864ab6bf9b96019b7d1, type: 3}
+    volume: 0.6
+    pitchVariation: 0.05
+    maxSimultaneous: 3
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.goat.pillar
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 2b03546db0d31514b805d29a3a21399b, type: 3}
+    - {fileID: 8300000, guid: 3cbc71008cd112c44a2e37032b1f935f, type: 3}
+    volume: 0.65
+    pitchVariation: 0.03
+    maxSimultaneous: 2
+    minInterval: 0.12
+    loop: 0
+  - id: sfx.goat.power_chord.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 13d01bc007baa484888144fc14ebc1cb, type: 3}
+    - {fileID: 8300000, guid: 609ea4976e7fbdd4bbf245d36893be5a, type: 3}
+    volume: 0.9
+    pitchVariation: 0.03
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.goat.power_chord.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 3e399deeb29540e49a7494d902c707ae, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
   - id: sfx.goat.shockwave
     bus: 2
     clips:
@@ -240,6 +374,101 @@ MonoBehaviour:
     maxSimultaneous: 3
     minInterval: 0.1
     loop: 0
+  - id: sfx.goat.skull_riff.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 3ec2a5ebccf717e4c8d6dfaedef3f9fb, type: 3}
+    - {fileID: 8300000, guid: 4eaca70e28bb1444182c807f0dfad620, type: 3}
+    volume: 0.75
+    pitchVariation: 0.03
+    maxSimultaneous: 1
+    minInterval: 0.8
+    loop: 0
+  - id: sfx.goat.skull_riff.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: e64db594749bfd3479c151001fe2bc67, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.goat.spike
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: c3ca1ef23b7d6bb4bbcd24e98fab8f6a, type: 3}
+    - {fileID: 8300000, guid: 51ca08c7ca0fec347b4138885b6d84e6, type: 3}
+    volume: 0.6
+    pitchVariation: 0.05
+    maxSimultaneous: 3
+    minInterval: 0.07
+    loop: 0
+  - id: sfx.goat.spike_riff.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 8ca050262432ae748b3d2e1ae42a51fd, type: 3}
+    - {fileID: 8300000, guid: 8e846564e61992547a11731ee219380a, type: 3}
+    volume: 0.9
+    pitchVariation: 0.03
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.goat.spike_riff.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 0b2d4a9dfbdbe3241aae6e6b31e81e77, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.goat.stage_dive.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 8b04ecef64473514997e878c60899237, type: 3}
+    - {fileID: 8300000, guid: 8032509d67923bb4c838c6f10bb7a9a5, type: 3}
+    volume: 0.9
+    pitchVariation: 0.03
+    maxSimultaneous: 1
+    minInterval: 1
+    loop: 0
+  - id: sfx.goat.stage_dive.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: ae452a639f0212f45924e57c964e1adf, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.goat.stage_dive_land.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 39a5450f5374fe44ba26e4c6e25c13ea, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.goat.stampede.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 3bcecf1c4d814cf4b8dacd5a585284ae, type: 3}
+    - {fileID: 8300000, guid: a5118881a517e594b90504005b93181d, type: 3}
+    volume: 0.9
+    pitchVariation: 0.03
+    maxSimultaneous: 1
+    minInterval: 1
+    loop: 0
+  - id: sfx.goat.stampede.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: a80c0dcd105df974093b9a755bd63d2a, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
   - id: sfx.goat.steel_tempest.impact
     bus: 2
     clips:
@@ -259,6 +488,16 @@ MonoBehaviour:
     pitchVariation: 0
     maxSimultaneous: 2
     minInterval: 0.06
+    loop: 0
+  - id: sfx.goat.wave
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 2e2757481378f6f49975d0f8587bd6ee, type: 3}
+    - {fileID: 8300000, guid: d4725cd7d481d8747a54c2b528a30a8b, type: 3}
+    volume: 0.65
+    pitchVariation: 0.03
+    maxSimultaneous: 2
+    minInterval: 0.12
     loop: 0
   - id: sfx.hit.guard
     bus: 2
@@ -287,6 +526,16 @@ MonoBehaviour:
     - {fileID: 8300000, guid: ab83fddde4422d14f8181524445edc50, type: 3}
     - {fileID: 8300000, guid: 6ec29219ba80da4449590dd4dcb59db1, type: 3}
     - {fileID: 8300000, guid: 9a929991e46673f47bdecf6beb770e21, type: 3}
+    volume: 0.9
+    pitchVariation: 0.04
+    maxSimultaneous: 3
+    minInterval: 0.03
+    loop: 0
+  - id: sfx.player.air_jump
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: b7875090471c12545801003d0ab4548c, type: 3}
+    - {fileID: 8300000, guid: f1846d7bdcd99fc43a44522c734ffd32, type: 3}
     volume: 0.9
     pitchVariation: 0.04
     maxSimultaneous: 3

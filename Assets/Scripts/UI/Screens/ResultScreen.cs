@@ -10,6 +10,7 @@ namespace FunkyMonkey.UI
     {
         protected Image Portrait, Slash;
         protected PixelText Line;
+        protected RectTransform Extra;
         private readonly List<UiControl> buttons = new List<UiControl>();
         private Action[] actions;
 
@@ -28,9 +29,11 @@ namespace FunkyMonkey.UI
             UiKit.Fill(Root, Palette.Alpha(Palette.Ink, .68f)).transform.SetAsFirstSibling();
             UiKit.Img(Frame, Banner, UiLayout.Result.Banner);
             UiKit.Label(Frame, Title, UiLayout.Result.Banner, TitleColor, TextAlign.Center, big: true);
+            UiKit.Img(Frame, "panel_teal", UiLayout.Result.Panel);
             Portrait = UiKit.Icon(Frame, "icon_funky_96", UiLayout.Result.Portrait);
             Slash = UiKit.Icon(Frame, "slash_big", UiLayout.Result.Portrait);
             Line = UiKit.Label(Frame, "", UiLayout.Result.Line, Palette.Cream, TextAlign.Center, TextAlign.Start, wrap: true);
+            Extra = UiKit.Group(Frame, "Stats", UiLayout.Full);
             for (int i = 0; i < Choices.Length; i++)
             {
                 int index = i;
@@ -47,6 +50,19 @@ namespace FunkyMonkey.UI
             Open();
             actions = next;
             UiKit.SetIcon(Portrait, UiTheme.Portrait(pictureId, 96), UiLayout.Result.Portrait);
+        }
+
+        /// <summary>Time, hits and flasks of the fight, plus one line of the screen's own.</summary>
+        protected void ShowStats(DuelRun run, string lastName, string lastValue)
+        {
+            UiKit.Clear(Extra);
+            if (run == null) return;
+            string[,] rows = { { "Time", DuelGrading.Clock(run.stats.seconds) }, { "Hits taken", run.stats.hitsTaken.ToString() }, { "Flasks used", run.stats.flasksUsed.ToString() }, { lastName, lastValue } };
+            for (int i = 0; i < rows.GetLength(0); i++)
+            {
+                UiKit.Label(Extra, rows[i, 0], UiLayout.Result.Stat.Row(i, UiLayout.Result.StatStep), UiTheme.Dim);
+                UiKit.Label(Extra, rows[i, 1], UiLayout.Result.StatValue.Row(i, UiLayout.Result.StatStep), Palette.Cream);
+            }
         }
 
         /// <summary>The screen stays up until the next scene loads, so only the first choice counts.</summary>

@@ -9,7 +9,7 @@ namespace CharacterForge;
 /// </summary>
 public static class FunkyClips
 {
-    static readonly Rgba White = Rgba.Hex("FFF8E6"), Mag = CorePalette.Magenta, Pink = Rgba.Hex("FF7DB0"), Wine = Rgba.Hex("7A1553"), Plum = CorePalette.Plum, Gold = CorePalette.Gold, Rust = Rgba.Hex("B0621F");
+    static readonly Rgba White = Rgba.Hex("FFF8E6"), Mag = CorePalette.Magenta, Pink = Rgba.Hex("FF7DB0"), Wine = Rgba.Hex("7A1530"), Plum = Rgba.Hex("4A1420"), Gold = CorePalette.Gold, Rust = Rgba.Hex("B0621F");
     const int CX = FunkyRig.CX, G = FunkyRig.Ground;
     static double Sin(double t) => Math.Sin(t * Math.PI * 2);
     static double Cos(double t) => Math.Cos(t * Math.PI * 2);
@@ -28,7 +28,7 @@ public static class FunkyClips
     public static IEnumerable<Clip> All()
     {
         yield return Make("idle", 10, true, Idle()); yield return Make("idle_fidget", 12, false, Fidget()); yield return Make("run", 16, true, Run());
-        yield return Make("jump", 20, false, Jump()); yield return Make("fall", 12, true, Fall()); yield return Make("land", 16, false, Land());
+        yield return Make("jump", 20, false, Jump()); yield return Make("air_jump", 17, false, AirJump()); yield return Make("fall", 12, true, Fall()); yield return Make("land", 16, false, Land());
         yield return Make("dodge", 20, false, Dodge()); yield return Make("hurt", 12, false, Hurt()); yield return Make("death", 11, false, Death());
         yield return Make("heal", 12, false, Heal());
         yield return Make("quick_draw", 28, false, QuickDraw()); yield return Make("rake", 21, false, Rake()); yield return Make("banana_boogie", 20, false, Boogie());
@@ -103,6 +103,22 @@ public static class FunkyClips
         yield return Stand.With(p => { p.HipY = -36; p.HipX = -2; p.Lean = 16; Legs(p, -9, 29, 7, 21, 55, 20); p.HNX = 9; p.HNY = -21; p.FarHandOnHilt = false; p.HFX = 13; p.HFY = -18; p.EF = -1; p.Lift = -8; p.Hat = 6; p.Tail = 130; p.Bend = 20; p.Curl = 0; });
         for (int i = 1; i <= 5; i++) { int k = i; yield return Spin(Tuck.With(p => { p.Drag = 3; p.Hat = -12; p.HatY = 1.5; }), k * 68 - 10, 0, 20); }
         yield return Spread.With(p => { p.Lift = -2; p.HatY = 1; p.Hat = 4; p.HNX = -20; p.HNY = 5; p.Tail = 170; p.Bend = 60; });
+    }
+    // 6 frames, 0.35 s. He stamps on thin air (a record-shaped ripple marks the spot), then whips over backwards with one leg kicked out.
+    static IEnumerable<FunkyPose> AirJump()
+    {
+        void Ripple(Fig g, double k, Rgba a, Rgba b)
+        {
+            for (int y = 0; y < g.H; y++) for (int x = 0; x < g.W; x++)
+            {
+                Pt q = new Pt(x + .5, y + .5) - At(0, 7); double r = Math.Sqrt(q.X * q.X / (k * k) + q.Y * q.Y / (k * k * .07));
+                if (y < G && g.C.Get(x, y).A == 0 && (r > .82 && r < 1.02 || r > .45 && r < .56 && (x / 3) % 2 == 0)) g.C.Set(x, y, r > .8 ? a : b);
+            }
+        }
+        var kick = Tuck.With(p => { p.HipY = -18; p.Lean = 30; p.HNX = -20; p.HNY = -6; p.HFX = 18; p.HFY = -10; p.EN = -1; p.EF = -1; p.Hat = -10; p.HatY = 1.5; p.Drag = 4; Legs(p, 17, 16, 8, 9, 20, 25); p.Tail = 200; p.Bend = 40; p.Curl = 30; });
+        yield return Fx(Stand.With(p => { p.FarHandOnHilt = false; p.HipX = 0; p.HipY = -22; p.OffY = -8; p.Lean = 26; Legs(p, -10, 15, 12, 13, 10, -5); p.HNX = -17; p.HNY = 10; p.HFX = 17; p.HFY = 9; p.EF = -1; p.Lift = 7; p.HatY = 4; p.Hat = -8; p.Tail = 240; p.Bend = 10; p.Curl = 40; }), (g, r) => Ripple(g, 20, White, Gold));
+        for (int i = 1; i <= 4; i++) { int k = i; yield return Fx(Spin(kick, -k * 72, 0, 20), (g, r) => { if (k < 4) Ripple(g, 20 + k * 6, k < 2 ? Gold : CorePalette.BrightTeal, Rust); g.Smear(At(3, 46), 41, 39, 0, 130 - k * 72 + 170, 130 - k * 72, 4, White, CorePalette.BrightTeal, CorePalette.DeepTeal, true); }); }
+        yield return Spread.With(p => { p.Lift = 0; p.HatY = 2; p.Hat = 6; p.HNX = -20; p.HNY = -2; p.HFX = 19; p.HFY = -3; p.Tail = 180; p.Bend = 50; p.Curl = 60; });
     }
     // Everything spread wide, one hand on the hat as if it were a parachute.
     static IEnumerable<FunkyPose> Fall()

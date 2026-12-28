@@ -6,7 +6,7 @@ namespace FunkyMonkey.UI
     /// <summary>Development only: shows one screen in an empty scene with sample data. Do not put it in a shipped scene.</summary>
     public sealed class UiPreviewHost : MonoBehaviour
     {
-        public enum Screen { Title, BossSelect, Story, Options, Credits, Loadout, LoadoutReadOnly, Battle, Dialogue, Victory, Defeat, Shrine, Controls, PatchNotes }
+        public enum Screen { Title, BossSelect, Story, Options, Credits, Loadout, LoadoutReadOnly, Battle, Dialogue, Victory, Defeat, Shrine, Controls, Records, PatchNotes }
         [SerializeField] private Screen screen = Screen.Title;
 
         private void Awake()
@@ -30,8 +30,9 @@ namespace FunkyMonkey.UI
                 case Screen.Credits: gameObject.AddComponent<CreditsScreen>().Open(); break;
                 case Screen.Loadout: gameObject.AddComponent<LoadoutScreen>().Show(false); break;
                 case Screen.LoadoutReadOnly: gameObject.AddComponent<LoadoutScreen>().Show(true); break;
-                case Screen.Victory: gameObject.AddComponent<VictoryScreen>().Show(BossIds.MetalGoat, true, null); break;
-                case Screen.Defeat: gameObject.AddComponent<DefeatScreen>().Show(null, null); break;
+                case Screen.Victory: gameObject.AddComponent<VictoryScreen>().Show(BossIds.MetalGoat, true, Sample(1), null); break;
+                case Screen.Defeat: gameObject.AddComponent<DefeatScreen>().Show(Sample(2), null, null); break;
+                case Screen.Records: gameObject.AddComponent<RecordsScreen>().Open(); break;
                 case Screen.Controls: gameObject.AddComponent<ControlsScreen>().Open(); break;
                 case Screen.PatchNotes: gameObject.AddComponent<PatchNotesScreen>().Open(); break;
                 case Screen.Shrine: gameObject.AddComponent<ShrineUi>(); UiSignals.InteractionPrompt?.Invoke("Open the duel board"); break;
@@ -41,6 +42,12 @@ namespace FunkyMonkey.UI
                     GameEvents.DialogueLine?.Invoke("Metal Goat", "This is a sample line, long enough to wrap onto a second row of the speech panel.");
                     break;
             }
+        }
+
+        private static DuelResult Sample(int recent)
+        {
+            DuelRecord record = UiServices.Progress.Record(BossIds.MetalGoat);
+            return record == null ? null : new DuelResult { Run = record.recent[recent], PreviousBest = record.best };
         }
 
         private IEnumerator FakeFight()

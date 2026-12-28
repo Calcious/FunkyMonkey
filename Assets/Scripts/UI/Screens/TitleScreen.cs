@@ -46,13 +46,6 @@ namespace FunkyMonkey.UI
         protected override void Build()
         {
             if (keyArt != null) BuildArt(); else BuildFallback();
-            var shade = UiKit.Node(Root, "Shade").gameObject.AddComponent<Image>();
-            shade.sprite = UiTheme.Get("shade_down");
-            shade.type = Image.Type.Tiled;
-            shade.raycastTarget = false;
-            RectTransform s = shade.rectTransform;
-            s.anchorMin = Vector2.zero; s.anchorMax = new Vector2(1f, 0f); s.pivot = new Vector2(.5f, 0f);
-            s.sizeDelta = new Vector2(0f, 160f); s.anchoredPosition = Vector2.zero;
 
             RectTransform left = UiKit.Frame(Root, Vector2.zero), right = UiKit.Frame(Root, new Vector2(1f, 0f));
             UiKit.Img(right, "banner_sub", UiLayout.Title.Subtitle);
@@ -62,6 +55,7 @@ namespace FunkyMonkey.UI
             bool hasSave = UiServices.Progress.HasSave;
             var items = new List<(string, System.Action)> { ("New Game", OnNewGame) };
             if (hasSave) items.Add(("Continue", () => Leave(() => UiServices.Navigation.Continue())));
+            if (hasSave) items.Add(("Records", () => UiKit.Ensure<RecordsScreen>(gameObject).Open()));
             items.Add(("Options", () => options.Open()));
             items.Add(("Controls", () => UiKit.Ensure<ControlsScreen>(gameObject).Open()));
             items.Add((PatchNotesText, () => patchNotes.Open()));

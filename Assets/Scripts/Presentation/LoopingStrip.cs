@@ -20,6 +20,15 @@ namespace FunkyMonkey
             if (randomStart && frames != null && fps > 0f) time = Random.Range(0, frames.Length) / fps;
         }
 
+        /// <summary>Switches to another loop from its first frame.</summary>
+        public void Play(Sprite[] next)
+        {
+            frames = next;
+            time = 0f;
+            shown = -1;
+            if (spriteRenderer != null && next != null && next.Length > 0) spriteRenderer.sprite = next[0];
+        }
+
         private void Update()
         {
             if (frames == null || frames.Length == 0) return;

@@ -47,6 +47,81 @@ namespace FunkyMonkey.Tests
             Assert.AreEqual(8, GameProgress.ClearedCount);
         }
 
+        private static DuelStats Fight(float seconds, int hits, int flasks) => new DuelStats { seconds = seconds, hitsTaken = hits, flasksUsed = flasks, act = 5 };
+
+        [TestCase(263f, 2, 0, DuelGrade.S)]
+        [TestCase(300f, 1, 1, DuelGrade.S)]
+        [TestCase(300f, 5, 1, DuelGrade.A)]
+        [TestCase(300f, 10, 2, DuelGrade.B)]
+        [TestCase(420f, 14, 3, DuelGrade.C)]
+        [TestCase(3000f, 0, 0, DuelGrade.A)]
+        [TestCase(3000f, 90, 3, DuelGrade.C)]
+        public void GradesFollowTheScale(float seconds, int hits, int flasks, DuelGrade expected) =>
+            Assert.AreEqual(expected, DuelGrading.Grade(DuelGrading.Score(Fight(seconds, hits, flasks), 300f)));
+
+        [Test]
+        public void RecordsKeepTheBestRunAndSurviveRestart()
+        {
+            GameProgress.NewGame();
+            Assert.IsNull(GameProgress.Record(BossIds.MetalGoat));
+            Assert.IsFalse(GameProgress.RecordDuel(BossIds.MetalGoat, Fight(60f, 9, 3), false, 300f).NewBest, "a loss is never a best run");
+            Assert.IsTrue(GameProgress.RecordDuel(BossIds.MetalGoat, Fight(280f, 2, 0), true, 300f).NewBest);
+            DuelResult quick = GameProgress.RecordDuel(BossIds.MetalGoat, Fight(200f, 12, 3), true, 300f);
+            Assert.IsFalse(quick.NewBest);
+            Assert.IsTrue(quick.NewFastest);
+            Assert.AreEqual(DuelGrade.S, quick.PreviousBest.grade);
+            for (int i = 0; i < 6; i++) GameProgress.RecordDuel(BossIds.MetalGoat, Fight(50f, 5, 0), false, 300f);
+            Restart();
+            DuelRecord r = GameProgress.Record(BossIds.MetalGoat);
+            Assert.AreEqual(DuelGrade.S, r.best.grade);
+            Assert.AreEqual(280f, r.best.stats.seconds);
+            Assert.AreEqual(200f, r.fastestSeconds);
+            Assert.AreEqual(2, r.wins);
+            Assert.AreEqual(7, r.losses);
+            Assert.AreEqual(DuelRecord.RecentLimit, r.recent.Count);
+            Assert.IsNull(GameProgress.RecordDuel("Level1", Fight(1f, 0, 0), true, 300f));
+        }
+
+        [Test]
+        public void SaveFromBeforeRecordsStillLoads()
+        {
+            File.WriteAllText(file, "{\"version\":2,\"completedLevels\":[\"" + BossIds.MetalGoat + "\"]}");
+            Restart();
+            Assert.IsTrue(GameProgress.IsCleared(BossIds.MetalGoat));
+            Assert.IsNull(GameProgress.Record(BossIds.MetalGoat));
+        }
+
+        [Test]
+        public void TrackerCountsOnlyTheFight()
+        {
+            GameEvents.ResetAll();
+            GameProgress.NewGame();
+            var host = new UnityEngine.GameObject("Tracker");
+            var tracker = host.AddComponent<DuelTracker>();
+            typeof(DuelTracker).GetMethod("OnEnable", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(tracker, null);
+            var hit = new DamageInfo { Team = Team.Boss, Amount = 5f };
+            DuelResult result = null;
+            GameEvents.DuelFinished += (id, r) => result = r;
+            GameEvents.FlasksChanged(3, 3);
+            GameEvents.HitResolved(hit, HitOutcome.Hit, host);
+            GameEvents.EncounterStateChanged(BossIds.MetalGoat, EncounterState.Intro);
+            GameEvents.EncounterStateChanged(BossIds.MetalGoat, EncounterState.Fighting);
+            GameEvents.HitResolved(hit, HitOutcome.Hit, host);
+            GameEvents.HitResolved(hit, HitOutcome.Evaded, host);
+            GameEvents.FlasksChanged(2, 3);
+            GameEvents.BossPhaseChanged(BossIds.MetalGoat, 2);
+            GameEvents.EncounterStateChanged(BossIds.MetalGoat, EncounterState.PhaseTransition);
+            GameEvents.EncounterStateChanged(BossIds.MetalGoat, EncounterState.Fighting);
+            GameEvents.EncounterStateChanged(BossIds.MetalGoat, EncounterState.Defeat);
+            Assert.AreEqual(1, result.Run.stats.hitsTaken);
+            Assert.AreEqual(1, result.Run.stats.flasksUsed);
+            Assert.AreEqual(2, result.Run.stats.act);
+            Assert.IsFalse(result.Run.Won);
+            Assert.AreEqual(1, GameProgress.Record(BossIds.MetalGoat).losses);
+            UnityEngine.Object.DestroyImmediate(host);
+            GameEvents.ResetAll();
+        }
+
         [Test]
         public void NewGameClearsProgress()
         {

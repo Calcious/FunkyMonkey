@@ -46,6 +46,24 @@ namespace FunkyMonkey.Tests
             if (!threatened && bestCost < 100f && player.Vitals.Health < 60f && player.Vitals.Flasks > 0) { input.Move = Vector2.zero; input.PressHeal(); }
         }
 
+        /// <summary>Acts 4 and 5: hop over what rolls in low, walk out of marked ground.</summary>
+        private static void AvoidHazards(PlayerController player, BossController goat, ScriptedPlayerInput input, float skill)
+        {
+            Vector2 me = player.transform.position;
+            foreach (BossHazard h in goat.hazards.All)
+            {
+                if (h == null || !h.InUse || Mathf.Abs(h.Position.x - me.x) > 3f) continue;
+                float dx = h.Position.x - me.x;
+                if (Mathf.Abs(h.Spec.Velocity.x) > 0.1f)
+                {
+                    bool coming = dx * h.Spec.Velocity.x < 0f, low = h.Position.y < goat.FloorY + 1.4f;
+                    if (coming && low && Mathf.Abs(dx) < 2.4f && player.IsGrounded && Random.value < skill) input.PressJump();
+                }
+                else if (Mathf.Abs(dx) < h.Spec.Size.x * 0.5f + 0.5f && me.y < goat.FloorY + 2f)
+                    input.Move = new Vector2(dx > 0f ? -1f : 1f, 0f);
+            }
+        }
+
         private static IEnumerator Duel(string label, float dodgeChance)
         {
             string save = Path.Combine(Application.temporaryCachePath, "duel.json");
@@ -58,6 +76,7 @@ namespace FunkyMonkey.Tests
             var input = new ScriptedPlayerInput();
             player.Input = input;
             Random.InitState(7);
+            Time.captureDeltaTime = 1f / 60f; // steady steps, as fast as the computer allows
 
             float until = Time.time + 25f;
             input.Move = Vector2.right;
@@ -67,7 +86,9 @@ namespace FunkyMonkey.Tests
 
             var hurt = new Dictionary<string, float>();
             int telegraphs = 0;
-            float dodgeAt = -1f, start = Time.time, act2 = -1f, act3 = -1f;
+            float dodgeAt = -1f, start = Time.time;
+            var acts = new List<string>();
+            int act = 0;
             var outcomes = new Dictionary<string, int>();
             void Tell(GameObject boss, string id, float seconds) { telegraphs++; dodgeAt = Random.value < dodgeChance ? Time.time + Mathf.Max(0.22f, seconds - 0.05f + Random.Range(-0.08f, 0.08f)) : -1f; }
             void Hit(DamageInfo hit, HitOutcome outcome, GameObject target)
@@ -81,23 +102,31 @@ namespace FunkyMonkey.Tests
             GameEvents.HitResolved += Hit;
             BossController goat = director.boss;
             float nextPress = 0f;
-            while ((director.State == EncounterState.Fighting || director.State == EncounterState.PhaseTransition) && Time.time - start < 220f)
+            while ((director.State == EncounterState.Fighting || director.State == EncounterState.PhaseTransition) && Time.time - start < 420f)
             {
-                if (goat.Act == 2 && act2 < 0f) act2 = Time.time - start;
-                if (goat.Act == 3 && act3 < 0f) act3 = Time.time - start;
+                if (goat.Act != act)
+                {
+                    act = goat.Act;
+                    acts.Add($"act {act} at {Time.time - start:0}s with {player.Vitals.Health:0} health and {player.Vitals.Flasks} flasks");
+                }
                 float gap = goat.transform.position.x - player.transform.position.x;
                 bool opening = goat.State == BossState.Recovering || goat.State == BossState.Staggered || goat.State == BossState.Idle;
                 input.Move = Mathf.Abs(gap) > 1.7f ? new Vector2(Mathf.Sign(gap), 0f) : Vector2.zero;
+                if (goat.Act == 3) dodgeAt = -1f;
                 if (dodgeAt > 0f && Time.time >= dodgeAt) { dodgeAt = -1f; input.Move = new Vector2(Mathf.Sign(gap), 0f); input.PressMoveTech(); }
                 else if (player.Vitals.Health < 50f && player.Vitals.Flasks > 0 && opening) { input.Move = Vector2.zero; input.PressHeal(); }
                 else if (Mathf.Abs(gap) < 2.2f && Time.time >= nextPress) { input.PressAttack(); nextPress = Time.time + 0.14f; }
                 if (goat.Act == 2) Survive(player, goat, input, dodgeChance);
+                if (goat.Act == 3 && goat.State != BossState.PhaseTransition) ChaseRunner.Step(player, (MetalGoatBoss)goat, input);
+                if (goat.Act > 3) { input.JumpHeld = true; AvoidHazards(player, goat, input, dodgeChance); }
                 yield return null;
             }
+            Time.captureDeltaTime = 0f;
             GameEvents.BossTelegraph -= Tell;
             GameEvents.HitResolved -= Hit;
 
-            string report = $"{label}: {director.State} after {Time.time - start:0}s, act 2 at {act2:0}s, act 3 at {act3:0}s, goat {goat.Health:0}, Funky {player.Vitals.Health:0}, flasks left {player.Vitals.Flasks}, tells {telegraphs}\n"
+            string report = $"{label}: {director.State} after {Time.time - start:0}s, goat {goat.Health:0}, Funky {player.Vitals.Health:0}, flasks left {player.Vitals.Flasks}, tells {telegraphs}\n"
+                + "  " + string.Join("; ", acts) + "\n"
                 + "  damage taken: " + string.Join(", ", hurt.OrderByDescending(p => p.Value).Select(p => $"{p.Key} {p.Value:0}")) + "\n"
                 + "  contacts: " + string.Join(", ", outcomes.OrderBy(p => p.Key).Select(p => $"{p.Key} x{p.Value}"));
             Directory.CreateDirectory("Logs");

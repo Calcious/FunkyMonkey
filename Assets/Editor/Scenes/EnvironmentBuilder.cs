@@ -48,6 +48,7 @@ namespace FunkyMonkey.EditorTools
             Wall("WallRight", solid, Data.widthUnits + 0.5f);
         }
 
+        public Sprite[] Loose(string file, int frames, int width, int height, Vector2 pivot) => Frames(file, frames, width / 32f, height / 32f, pivot);
         public static void ClearCache() => Sliced.Clear();
         public Vector3 At(Vector2 local) => new Vector3(local.x + Offset, local.y, 0f);
         public Rect CameraRect => Rect.MinMaxRect(Data.cameraBounds.minX + Offset, Data.cameraBounds.minY, Data.cameraBounds.maxX + Offset, Data.cameraBounds.maxY);

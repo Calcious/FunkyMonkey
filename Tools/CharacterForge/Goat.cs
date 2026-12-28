@@ -12,7 +12,7 @@ public sealed class GoatPose
     public double HNX = -9, HNY = 27, HFX = 13, HFY = 21, EN = 1, EF = 1;
     public double Axe = 166, Slide = 12, FarSlide = 22;
     public double Drag = 0, Lift = 0, Beard = 0, Ear = 0, Glow = .3, OffX = 0, OffY = 0;
-    public bool AxeFront = false, TwoHands = false, HasAxe = true, Back = false, Flip = false, FarOpen = false, NearFree = false;
+    public bool AxeFront = false, TwoHands = false, HasAxe = true, Back = false, Flip = false, FarOpen = false, NearOpen = false, NearFree = false;
     public GoatFace Face = GoatFace.Shut;
     public Action<Fig, GoatRig> Before, After;
     public GoatPose With(Action<GoatPose> f) { var p = (GoatPose)MemberwiseClone(); p.Before = p.After = null; f(p); return p; }
@@ -29,7 +29,7 @@ public sealed class GoatRig
 {
     public const int Size = 160, Ground = 152, CX = 80;
     readonly GoatPose p; readonly Fig g = new(Size, Size);
-    public Pt Hip, Neck, ShN, ShF, ElN, ElF, HaN, HaF, AxeAt, AxeHead, HornN, HornF, Mouth;
+    public Pt Hip, Neck, ShN, ShF, ElN, ElF, HaN, HaF, AxeAt, AxeHead, HornN, HornF, Mouth; public double AxeHeadDir => p.Axe;
     GoatRig(GoatPose q) => p = q;
     Pt T(double x, double y) => Hip + new Pt(x, y).Rotate(p.Lean);
 
@@ -150,7 +150,7 @@ public sealed class GoatRig
             t.Ribbon(new[] { e - u * 2, Mix(e, h, .5), h - u * 2 }, 7, 7.5, 5.5).Form(st, 2, 3);
             t.Stroke(Ink, Mix(e, h, .2) - n * 7, Mix(e, h, .2) + n * 7); t.Stroke(Ink, Mix(e, h, .75) - n * 7, Mix(e, h, .75) + n * 7); t.Stroke(far ? CorePalette.Blood : Heat(p.Glow), Mix(e, h, .3), Mix(e, h, .66));
         });
-        if (far && p.FarOpen) HornsHand(h, e); else if (!(far && p.TwoHands)) Fist(h, far);
+        if (far ? p.FarOpen : p.NearOpen) HornsHand(h, e); else if (!(far && p.TwoHands)) Fist(h, far);
     }
     void Fist(Pt h, bool far) => g.Add(Mat.Leather, Ink, t =>
     {

@@ -5,7 +5,7 @@ string root = AppContext.BaseDirectory; while (!Directory.Exists(Path.Combine(ro
 string prev = Path.Combine(root, "CharacterForge", "preview"), art = Path.Combine(root, "..", "Assets", "Art");
 string only = args.Length > 0 ? args[0] : "all"; int bad = 0;
 
-if (only is "all" or "funky") Deliver("funky", "funky", 192, 144, FunkyClips.All().ToList(), 4);
+if (only is "all" or "funky") { Deliver("funky", "funky", 192, 144, FunkyClips.All().ToList(), 4); Faces(); }
 if (only is "all" or "goat") Deliver("goat", "goat", 160, 160, GoatClips.All().ToList(), 4);
 if (only is "all" or "props") Props.Save(art, prev);
 if (only is "all" or "portraits") Portraits.Save(art, prev);
@@ -32,6 +32,15 @@ void Check(string id, string clip, int i, PixelCanvas c, int w, int h)
     int edge = 0, under = 0;
     for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (c.Get(x, y).A > 0) { if (x == 0 || y == 0 || x == w - 1 || y == h - 1) edge++; if (y >= h - 7) under++; }
     if (edge + under > 0) { bad++; Console.WriteLine($"{id}.{clip}[{i}] edge {edge} under {under}"); }
+}
+
+// Every expression, close up, on the colors he has to stand out from: metal stages (top) and Shrine (bottom).
+void Faces()
+{
+    var f = FunkyClips.All().ToDictionary(c => c.Name, c => c.Frames); var o = new PixelCanvas(80 * 4, 160);
+    var pick = new[] { f["idle"][0].C, f["victory"][^1].C, f["quick_draw"][4].C, f["hurt"][0].C };
+    for (int i = 0; i < 8; i++) { var t = new PixelCanvas(80, 80); t.Fill(Rgba.Hex(i < 4 ? i % 2 == 0 ? "2A1014" : "4A1A18" : i % 2 == 0 ? "12302F" : "1F5A57")); t.Blit(pick[i % 4], -58, -60); o.Blit(t, i % 4 * 80, i / 4 * 80); }
+    o.Upscale(6).SavePng(Path.Combine(prev, "funky_faces_6x.png"));
 }
 
 static PixelCanvas Sheet(List<PixelCanvas> f, int w, int h, int cols, int k, bool black)

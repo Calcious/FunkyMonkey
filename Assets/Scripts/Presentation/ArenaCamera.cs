@@ -64,6 +64,9 @@ namespace FunkyMonkey
         [Range(0f, 0.3f)] public float punchZoom = 0.12f;
         public float punchSeconds = 0.45f;
 
+        /// <summary>When not zero, the view sits this far ahead of the player instead of framing both fighters.</summary>
+        public float Lead { get; set; }
+
         private Camera cam;
         private PixelPerfectCamera pixelPerfect;
         private Vector2 position;
@@ -170,7 +173,8 @@ namespace FunkyMonkey
             else if (player.y < focusY) focusY = player.y;
 
             float x = player.x + look * (1f - framing * 0.6f);
-            if (boss != null && framing > 0f)
+            if (Lead != 0f) x = player.x + Lead;
+            else if (boss != null && framing > 0f)
                 x = Mathf.Lerp(x, CameraMath.Frame(x, boss.position.x, bossWeight, half.x, playerMargin), Mathf.SmoothStep(0f, 1f, framing));
 
             Vector2 goal = new Vector2(x, focusY + heightOffset);

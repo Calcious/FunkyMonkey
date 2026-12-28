@@ -57,7 +57,7 @@ namespace FunkyMonkey.UI
         public static readonly ControlRow[] Rows =
         {
             new ControlRow("Move", List(Wasd, Or, Arrows), List(Stick, Or, MenuPad)),
-            new ControlRow("Jump", List(Space), List(South)),
+            new ControlRow("Jump and double jump", List(Space), List(South)),
             new ControlRow("Attack", List(ControlPiece.Cap("J", "Attack", K + "j"), ControlPiece.Cap("Enter", "Attack", K + "enter"), Or,
                 ControlPiece.Pad("mouse_left", "mouse_left", "Attack", "<Mouse>/leftButton")), List(West)),
             new ControlRow("Dash", List(Shift, ControlPiece.Cap("K", "Dash", K + "k"), ControlPiece.Say("or double-tap"),

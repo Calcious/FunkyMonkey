@@ -43,7 +43,7 @@ namespace FunkyMonkey
         public float maxRange = 4f;
         [Tooltip("Zero means the attack is only started by script.")]
         public float weight = 1f;
-        public List<int> acts = new List<int> { 1, 2, 3 };
+        public List<int> acts = new List<int> { 1, 2, 3, 4, 5 };
         [Tooltip("Attacks that may chain after this one when the act allows combos.")]
         public List<string> followUps = new List<string>();
         [Tooltip("Travel speed while active, for attacks that move.")]
@@ -90,6 +90,7 @@ namespace FunkyMonkey
         public string duelMusicId;
 
         [Header("Health and acts")]
+        [Tooltip("Finishing within this many seconds costs no points in the grade.")] public float targetSeconds = 180f;
         public float maxHealth = 1000f;
         [Tooltip("Entry N is the health fraction that ends act N+1. Zero means that act ends by its own script.")]
         public List<float> actThresholds = new List<float>();

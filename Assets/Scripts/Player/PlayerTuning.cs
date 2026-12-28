@@ -16,6 +16,8 @@ namespace FunkyMonkey
 
         [Header("Jump")]
         public float jumpVelocity = 17.5f;
+        [Tooltip("Extra jumps before touching the ground again.")] public int airJumps = 1;
+        public float airJumpVelocity = 15.5f;
         public float gravity = 50f;
         public float fallGravityMultiplier = 1.5f;
         public float maxFallSpeed = 22f;

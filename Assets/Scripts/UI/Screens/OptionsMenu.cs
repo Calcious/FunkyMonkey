@@ -19,7 +19,8 @@ namespace FunkyMonkey.UI
             UiKit.Panel(Frame, UiLayout.Options.Panel);
             UiSlider master = Slider(0, "Master volume", s.MasterVolume), music = Slider(1, "Music volume", s.MusicVolume),
                 sfx = Slider(2, "Effects volume", s.SfxVolume), shake = Slider(3, "Screen shake", s.ShakeStrength);
-            UiToggle flashing = Toggle(4, "Reduced flashing", s.ReducedFlashing), full = Toggle(5, "Fullscreen", s.Fullscreen), hold = Toggle(6, "Hold to attack", s.HoldToAttack);
+            UiToggle flashing = Toggle(4, "Reduced flashing", s.ReducedFlashing), full = Toggle(5, "Fullscreen", s.Fullscreen), callouts = Toggle(6, "Combo name pop-ups", s.ComboCallouts),
+                hold = Toggle(7, "Hold to attack", s.HoldToAttack);
             UiKit.Label(Frame, "Hold the button to run your whole combo", UiLayout.Options.Note, UiTheme.Dim);
             master.Changed += v => UiServices.Settings.MasterVolume = v;
             music.Changed += v => UiServices.Settings.MusicVolume = v;
@@ -27,11 +28,12 @@ namespace FunkyMonkey.UI
             shake.Changed += v => UiServices.Settings.ShakeStrength = v;
             flashing.Changed += v => UiServices.Settings.ReducedFlashing = v;
             full.Changed += v => UiServices.Settings.Fullscreen = v;
+            callouts.Changed += v => UiServices.Settings.ComboCallouts = v;
             hold.Changed += v => UiServices.Settings.HoldToAttack = v;
             UiButton controls = UiKit.Button(Frame, "Controls", UiLayout.Options.Controls, () => UiKit.Ensure<ControlsScreen>(gameObject).Open(), true);
             UiButton back = UiKit.Button(Frame, "Back", UiLayout.Options.Back, Close, true);
             first = master;
-            UiKit.LinkColumn(new UiControl[] { master, music, sfx, shake, flashing, full, hold, controls, back });
+            UiKit.LinkColumn(new UiControl[] { master, music, sfx, shake, flashing, full, callouts, hold, controls, back });
             controls.Link(hold, back, back, back);
             back.Link(controls, master, controls, controls);
             UiKit.Prompts(Frame).Add(PromptAction.Navigate, "Adjust").Add(PromptAction.Back, "Back", Close);

@@ -51,7 +51,7 @@ public sealed class FunkyRig
     public static Fig Draw(FunkyPose pose)
     {
         var r = new FunkyRig(pose); r.Solve(); pose.Before?.Invoke(r.g, r); r.Paint(); r.g.ClearBelow(Ground);
-        r.g.Rim(m => m switch { Mat.Fur => Rgba.Hex("B8286E"), Mat.Hair => Straw.Hi, Mat.Cloth => Haori.Hi, Mat.Pants => Hakama.Hi, _ => Rgba.Clear }, -1, 0);
+        r.g.Rim(m => m switch { Mat.Fur => Rgba.Hex("E0705E"), Mat.Hair => Straw.Hi, Mat.Cloth => Haori.Hi, Mat.Pants => Hakama.Hi, _ => Rgba.Clear }, -1, 0);
         r.g.Finish(Ink); pose.After?.Invoke(r.g, r);
         return pose.Flip ? r.g.Flipped() : r.g;
     }
@@ -131,7 +131,7 @@ public sealed class FunkyRig
         g.Add(Mat.Metal, Ink, t => { t.Ribbon(new[] { m, mid, tip }, 1.5, 1.5, 1.3).Form(Saya, 1, 1); t.Free(Gold.Mid, tip, tip + Dir(a, 1)); Pt b = Mix(m, tip, .3); t.Free(Obi.Mid, b + new Pt(0, -1), b + new Pt(0, 1)); });
         if (p.Drawn || p.Back || p.HideHilt) return;
         Pt h = m + Dir(a + 180, 11), n = Dir(a + 90, 1);
-        g.Add(Mat.Metal, Ink, t => { t.Dash(CorePalette.Magenta, CorePalette.Cream, 2, m, h); t.Dash(Rgba.Hex("9A1258"), CorePalette.Magenta, 2, m - n, h - n); t.Free(Gold.Mid, m - n * 2.6, m + n * 2.6); t.Dot(h, Gold.Mid); });
+        g.Add(Mat.Metal, Ink, t => { t.Dash(CorePalette.Magenta, CorePalette.Cream, 2, m, h); t.Dash(Rgba.Hex("8E1E3A"), CorePalette.Magenta, 2, m - n, h - n); t.Free(Gold.Mid, m - n * 2.6, m + n * 2.6); t.Dot(h, Gold.Mid); });
     }
 
     void Skirt(bool far)
@@ -168,7 +168,7 @@ public sealed class FunkyRig
         // wooden prayer beads: big round beads, one amber master bead and a tassel that hangs with gravity
         double sw = -p.Drag * .35; Pt low = T(4, -9.4) + new Pt(sw * .4, 0);
         foreach (Pt b in new[] { T(-2.6, -18), T(-2, -14.6), T(.4, -11.6), T(7.6, -12.4), T(8.2, -15.8) }) Bead(b, 2, FunkyLook.Bead);
-        g.Add(Mat.Leather, Rgba.Clear, t => { Pt e = low + new Pt(sw, 6 - p.Lift * .3).Rotate(Math.Abs(p.Roll) > 90 ? 180 : 0); t.Free(CorePalette.Magenta, low, e); t.Free(Rgba.Hex("9A1258"), low + new Pt(1, 1), e + new Pt(1, 0)); });
+        g.Add(Mat.Leather, Rgba.Clear, t => { Pt e = low + new Pt(sw, 6 - p.Lift * .3).Rotate(Math.Abs(p.Roll) > 90 ? 180 : 0); t.Free(CorePalette.Magenta, low, e); t.Free(Rgba.Hex("8E1E3A"), low + new Pt(1, 1), e + new Pt(1, 0)); });
         Bead(low, 2.4, Ramp.Of("3A140A", "B0561F", "F08A30", "FFC060", "FFF0C0"));
     }
     void Bead(Pt c, double r, Ramp k) => g.Add(Mat.Leather, k.Line, t => { t.Disc(c, r, r).Form(k, 0, 1); t.Dot(c + new Pt(-.8, -.8), k.Hi); });
@@ -199,7 +199,7 @@ public sealed class FunkyRig
         {
             var c = new[] { b0, mid, b1 }; Pt dn = Dir(a); Pt side = Math.Abs(dn.X) >= Math.Abs(dn.Y) ? new Pt(0, Math.Sign(n.Y)) : new Pt(Math.Sign(n.X), 0); var c2 = c.Select(q => q - side).ToArray();
             t.Free(Rgba.Hex("8FA0AE"), c2[0], c2[1], Mix(c2[1], c2[2], .8)); t.Free(Rgba.Hex("FFF8E6"), c);
-            t.Dash(CorePalette.Magenta, Ink, 2, at + Dir(a, 2), pommel); t.Dash(CorePalette.Magenta, CorePalette.Plum, 2, at + Dir(a, 2) + n, pommel + n);
+            t.Dash(CorePalette.Magenta, Ink, 2, at + Dir(a, 2), pommel); t.Dash(CorePalette.Magenta, Rgba.Hex("4A1420"), 2, at + Dir(a, 2) + n, pommel + n);
             Pt q0 = at + Dir(a, 3); t.Free(Gold.Mid, q0 - n * 2.4, q0 + n * 2.4);
         });
     }

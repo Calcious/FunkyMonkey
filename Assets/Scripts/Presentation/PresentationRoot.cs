@@ -22,6 +22,7 @@ namespace FunkyMonkey
         public float shieldUpShake = 0.35f, shieldBreakShake = 0.55f;
         public float slamShake = 0.6f;
         public float actChangeShake = 0.75f;
+        public float sceneryShake = 0.32f;
         public float killShake = 1f;
         public float gateRumble = 0.35f, gateRumbleSeconds = 1.2f;
 
@@ -96,6 +97,8 @@ namespace FunkyMonkey
             GameEvents.AttackActive += OnAttackActive;
             GameEvents.MoveTechUsed += OnMoveTechUsed;
             GameEvents.PlayerJumped += OnPlayerJumped;
+            GameEvents.PlayerAirJumped += OnPlayerAirJumped;
+            GameEvents.SceneryBroken += OnSceneryBroken;
             GameEvents.PlayerLanded += OnPlayerLanded;
             GameEvents.Footstep += OnFootstep;
             GameEvents.PlayerHealthChanged += OnPlayerHealthChanged;
@@ -116,6 +119,8 @@ namespace FunkyMonkey
             GameEvents.AttackActive -= OnAttackActive;
             GameEvents.MoveTechUsed -= OnMoveTechUsed;
             GameEvents.PlayerJumped -= OnPlayerJumped;
+            GameEvents.PlayerAirJumped -= OnPlayerAirJumped;
+            GameEvents.SceneryBroken -= OnSceneryBroken;
             GameEvents.PlayerLanded -= OnPlayerLanded;
             GameEvents.Footstep -= OnFootstep;
             GameEvents.PlayerHealthChanged -= OnPlayerHealthChanged;
@@ -374,9 +379,10 @@ namespace FunkyMonkey
             switch (attackId)
             {
                 case "forge_hammer":
+                case "stage_dive":
                 case "apocalypse":
                     var impact = new Vector2(center.x, floor);
-                    bool leap = attackId == "apocalypse";
+                    bool leap = attackId != "forge_hammer";
                     if (leap) fx.Play(Vfx.HitRing, impact, facing, FxOrder.Dust);
                     else fx.Play(Vfx.AxeHammer, ground, facing, FxOrder.BossSlash, follow, 1);
                     fx.Play(Vfx.DustSlam, impact, facing, FxOrder.Dust);
@@ -393,6 +399,23 @@ namespace FunkyMonkey
                     fx.Play(Vfx.AxeCleave, ground, facing, FxOrder.BossSlash, follow, 1);
                     fx.Play(Vfx.DustKick, ground, facing, FxOrder.Dust);
                     Shake(swingShake + 0.08f);
+                    break;
+                case "hellgate":
+                    fx.Play(Vfx.DustSlam, ground, facing, FxOrder.Dust);
+                    fx.Play(Vfx.EmberBurst, ground, facing);
+                    Shake(slamShake);
+                    break;
+                case "spike_riff":
+                case "power_chord":
+                case "skull_riff":
+                case "brimstone":
+                    fx.Play(Vfx.HitRing, center, facing, FxOrder.Behind);
+                    fx.Play(Vfx.HitSparks, center, facing);
+                    Shake(swingShake);
+                    break;
+                case "stampede":
+                    fx.Play(Vfx.RushWake, ground, facing, FxOrder.BossSlash, follow);
+                    Shake(slamShake);
                     break;
                 case "steel_tempest":
                     fx.Play(Vfx.AxeTempest, ground, facing, FxOrder.BossSlash, follow, 1);
@@ -418,6 +441,24 @@ namespace FunkyMonkey
         {
             FootDust(user, Vfx.DustJump);
             FootDust(user, Vfx.DustKick);
+        }
+
+        /// <summary>A ring under the feet: he kicks off the air itself.</summary>
+        private void OnPlayerAirJumped(GameObject user)
+        {
+            if (user == null) return;
+            SetPlayer(user);
+            fx.Play(Vfx.HitRing, user.transform.position, 1f, FxOrder.Dust);
+            fx.Play(Vfx.DustLand, user.transform.position, 1f, FxOrder.Dust);
+        }
+
+        private void OnSceneryBroken(Vector2 at)
+        {
+            fx.Play(Vfx.DustSlam, at, 1f, FxOrder.Dust);
+            fx.Play(Vfx.EmberBurst, at, 1f);
+            fx.Play(Vfx.ChipsMetal, at, 1f);
+            fx.Play(Vfx.ChipsMetal, at, -1f);
+            Shake(sceneryShake);
         }
 
         private void OnPlayerLanded(GameObject user)

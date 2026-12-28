@@ -19,6 +19,7 @@ namespace FunkyMonkey.UI
         private AreaTitleCard areaTitle;
         private string bossId = "";
         private bool won, firstClear;
+        private DuelResult result;
 
         private void Awake()
         {
@@ -30,6 +31,7 @@ namespace FunkyMonkey.UI
             pause = gameObject.AddComponent<PauseMenu>();
             pause.Loadout = gameObject.AddComponent<LoadoutScreen>();
             areaTitle = gameObject.AddComponent<AreaTitleCard>();
+            gameObject.AddComponent<LocationLabel>();
             gameObject.AddComponent<InteractionPrompt>();
             gameObject.AddComponent<SaveToast>();
 
@@ -45,6 +47,7 @@ namespace FunkyMonkey.UI
         {
             GameEvents.EncounterStateChanged += OnState;
             GameEvents.VictoryRecorded += OnVictory;
+            GameEvents.DuelFinished += OnResult;
             UiSignals.DialogueAdvanced += OnDialogueAdvanced;
         }
 
@@ -52,6 +55,7 @@ namespace FunkyMonkey.UI
         {
             GameEvents.EncounterStateChanged -= OnState;
             GameEvents.VictoryRecorded -= OnVictory;
+            GameEvents.DuelFinished -= OnResult;
             UiSignals.DialogueAdvanced -= OnDialogueAdvanced;
         }
 
@@ -64,12 +68,16 @@ namespace FunkyMonkey.UI
         private void OnDialogueAdvanced() { if (director != null) director.AdvanceDialogue(); }
         private void OnVictory(string id, bool first) => firstClear = first;
 
+        private void OnResult(string id, DuelResult finished) => result = finished;
+
         private void OnState(string id, EncounterState state)
         {
             bossId = id;
             BossCard card = BossCatalog.Find(id);
             if (state == EncounterState.OuterArea && card != null) areaTitle.Show(card.LeisureArea, "Home of " + card.Name);
             if (state == EncounterState.GateOpening && card != null) areaTitle.Show(card.Arena, card.Genre);
+            if (state == EncounterState.OuterArea && card != null) GameEvents.LocationEntered?.Invoke(card.LeisureArea);
+            if (state == EncounterState.Intro && card != null) GameEvents.LocationEntered?.Invoke(card.Arena);
             if (state == EncounterState.Victory) won = true;
             if (state == EncounterState.Leaving) pause.CanPause = false;
         }
@@ -77,7 +85,7 @@ namespace FunkyMonkey.UI
         /// <summary>Called by the director when the duel is over.</summary>
         void ISceneExit.ReturnToShrine()
         {
-            if (won) victory.Show(bossId, firstClear, Leave); else defeat.Show(() => UiServices.Navigation.RetryBoss(bossId), Leave);
+            if (won) victory.Show(bossId, firstClear, result, Leave); else defeat.Show(result, () => UiServices.Navigation.RetryBoss(bossId), Leave);
         }
 
         private void Leave()

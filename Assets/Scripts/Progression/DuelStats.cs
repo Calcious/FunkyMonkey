@@ -1,0 +1,101 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace FunkyMonkey
+{
+    /// <summary>Order matters: a higher value is a better grade. None is a lost fight.</summary>
+    public enum DuelGrade { None, C, B, A, S }
+
+    /// <summary>What is counted during one fight.</summary>
+    [Serializable]
+    public struct DuelStats
+    {
+        public float seconds;
+        public int hitsTaken, flasksUsed;
+        [Tooltip("The act the fight ended in.")] public int act;
+    }
+
+    /// <summary>One finished fight.</summary>
+    [Serializable]
+    public class DuelRun
+    {
+        public DuelStats stats;
+        public DuelGrade grade;
+        public int score;
+        public bool Won => grade != DuelGrade.None;
+    }
+
+    /// <summary>Everything remembered about fights with one boss. Part of the save file.</summary>
+    [Serializable]
+    public class DuelRecord
+    {
+        public const int RecentLimit = 5;
+
+        public string bossId;
+        public int wins, losses;
+        public DuelRun best;                    // highest score, then fastest; grade None when never won
+        public float fastestSeconds;            // 0 when never won
+        public List<DuelRun> recent = new List<DuelRun>();   // newest first
+
+        public bool HasWin => best != null && best.Won;
+        public int Fights => wins + losses;
+
+        /// <returns>True when this run is the new best.</returns>
+        public bool Add(DuelRun run)
+        {
+            recent.Insert(0, run);
+            if (recent.Count > RecentLimit) recent.RemoveRange(RecentLimit, recent.Count - RecentLimit);
+            if (!run.Won) { losses++; return false; }
+            wins++;
+            if (fastestSeconds <= 0f || run.stats.seconds < fastestSeconds) fastestSeconds = run.stats.seconds;
+            if (HasWin && (run.score < best.score || run.score == best.score && run.stats.seconds >= best.stats.seconds)) return false;
+            best = run;
+            return true;
+        }
+
+        public void Sanitize()
+        {
+            wins = Mathf.Max(0, wins);
+            losses = Mathf.Max(0, losses);
+            recent = recent ?? new List<DuelRun>();
+            recent.RemoveAll(r => r == null);
+            if (recent.Count > RecentLimit) recent.RemoveRange(RecentLimit, recent.Count - RecentLimit);
+            if (float.IsNaN(fastestSeconds) || fastestSeconds < 0f) fastestSeconds = 0f;
+        }
+    }
+
+    /// <summary>What the end screen shows about the fight that just ended.</summary>
+    public sealed class DuelResult
+    {
+        public DuelRun Run;
+        /// <summary>The best run before this fight. Null when there was none.</summary>
+        public DuelRun PreviousBest;
+        public bool NewBest, NewFastest;
+    }
+
+    /// <summary>
+    /// Turns a win into a grade. Starts at 100 points: every hit, every flask and every bit of time over the
+    /// boss's target costs some. All numbers are provisional.
+    /// </summary>
+    public static class DuelGrading
+    {
+        public const int PerHit = 3, PerFlask = 6, SecondsPerPoint = 5, MaxTimePenalty = 25;
+        public const int ForS = 90, ForA = 75, ForB = 55;
+
+        public static int Score(DuelStats s, float targetSeconds)
+        {
+            int late = Mathf.Clamp(Mathf.CeilToInt((s.seconds - targetSeconds) / SecondsPerPoint), 0, MaxTimePenalty);
+            return Mathf.Max(0, 100 - s.hitsTaken * PerHit - s.flasksUsed * PerFlask - late);
+        }
+
+        public static DuelGrade Grade(int score) => score >= ForS ? DuelGrade.S : score >= ForA ? DuelGrade.A : score >= ForB ? DuelGrade.B : DuelGrade.C;
+
+        /// <summary>4:23</summary>
+        public static string Clock(float seconds)
+        {
+            int s = Mathf.Max(0, Mathf.FloorToInt(seconds));
+            return s / 60 + ":" + (s % 60).ToString("00");
+        }
+    }
+}

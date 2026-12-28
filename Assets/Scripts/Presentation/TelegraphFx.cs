@@ -59,7 +59,15 @@ namespace FunkyMonkey
             new TelegraphEntry("forge_hammer", TelegraphShape.Impact, 1.8f, 2.2f),
             new TelegraphEntry("steel_tempest", TelegraphShape.Zone, 0f, 4.2f, 6.5f),
             new TelegraphEntry("apocalypse", TelegraphShape.Landing, 0f, 4.6f),
-            new TelegraphEntry("infernal_solo", TelegraphShape.Stage, 0f, 3f)
+            new TelegraphEntry("infernal_solo", TelegraphShape.Stage, 0f, 3f),
+            new TelegraphEntry("stampede", TelegraphShape.Lane, 0.7f, 1.8f, 14f),
+            new TelegraphEntry("spike_riff", TelegraphShape.Stage, 0f, 2f),
+            new TelegraphEntry("power_chord", TelegraphShape.Stage, 0f, 2.6f),
+            new TelegraphEntry("stage_dive", TelegraphShape.Stage, 0f, 2f),
+            new TelegraphEntry("stage_dive_land", TelegraphShape.Landing, 0f, 3.6f),
+            new TelegraphEntry("skull_riff", TelegraphShape.Stage, 0f, 2f),
+            new TelegraphEntry("hellgate", TelegraphShape.Stage, 0f, 2f),
+            new TelegraphEntry("brimstone", TelegraphShape.Stage, 0f, 2f)
         };
         [Min(1)] public int prewarm = 18;
         [Tooltip("Longest a landing marker waits for the boss to come down.")] public float maxLandingHold = 1.5f;
@@ -116,7 +124,7 @@ namespace FunkyMonkey
 
             float offset = entry.offset, width = entry.width, travel = entry.travel, hold = LingerSeconds;
             BossAttackDefinition attack = boss != null && boss.definition != null ? boss.definition.FindAttack(attackId) : null;
-            if (attack != null && attack.windows.Count > 0)
+            if (attack != null && attack.windows.Count > 0 && entry.shape != TelegraphShape.Stage)
             {
                 BossHitWindow first = attack.windows[0], last = attack.windows[attack.windows.Count - 1];
                 offset = first.offset.x;
@@ -165,6 +173,14 @@ namespace FunkyMonkey
                 m.hazard = hazard;
                 float fall = Mathf.Max(0f, spec.Position.y - floorY) / -spec.Velocity.y, half = spec.Size.x * 0.5f;
                 Place(m, spec.Position.x - half, spec.Position.x + half, floorY, spec.ArmDelay, fall, Fill.EdgesIn, bandSprite);
+            }
+            else if (spec.Velocity == Vector2.zero)
+            {
+                // Spikes, fire lanes and flames strike where they stand.
+                Marker m = Rent();
+                m.hazard = hazard;
+                float half = spec.Size.x * 0.5f;
+                Place(m, spec.Position.x - half, spec.Position.x + half, floorY, spec.ArmDelay, 0f, Fill.EdgesIn, bandSprite);
             }
             else if (Mathf.Abs(spec.Velocity.y) < 0.1f && sinceHazardGlint > 0.1f && fx != null)
             {

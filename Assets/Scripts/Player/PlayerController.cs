@@ -59,6 +59,8 @@ namespace FunkyMonkey
         private float dropLeft;
         private float stepDistance;
         private bool jumpRising;
+        private int airJumpsUsed;
+        private bool flipping;
         private float idleTime;
         private string pose;
         private int controlReturnedFrame = -1;
@@ -333,14 +335,23 @@ namespace FunkyMonkey
                 jumpPress.Clear();
                 return true;
             }
-            if (!IsGrounded && coyoteLeft <= 0f) return false;
+            bool inAir = !IsGrounded && coyoteLeft <= 0f;
+            if (inAir && airJumpsUsed >= tuning.airJumps) return false;
 
             StopAction();
             jumpPress.Clear();
-            velocity.y = tuning.jumpVelocity;
+            if (inAir) airJumpsUsed++;
+            flipping = inAir;
+            velocity.y = inAir ? tuning.airJumpVelocity : tuning.jumpVelocity;
             jumpRising = true;
             LeaveGround();
-            GameEvents.PlayerJumped?.Invoke(gameObject);
+            if (inAir)
+            {
+                if (moveInput.x != 0f) velocity.x = moveInput.x * tuning.runSpeed; // the second jump may change direction
+                if (HasClip(AirJumpClip)) Play(AirJumpClip);
+                GameEvents.PlayerAirJumped?.Invoke(gameObject);
+            }
+            else GameEvents.PlayerJumped?.Invoke(gameObject);
             return true;
         }
 
@@ -634,6 +645,8 @@ namespace FunkyMonkey
                     GameEvents.PlayerLanded?.Invoke(gameObject);
                 }
                 airTime = 0f;
+                airJumpsUsed = 0;
+                flipping = false;
                 coyoteLeft = tuning.coyoteTime;
                 jumpRising = false;
             }
@@ -715,6 +728,9 @@ namespace FunkyMonkey
 
         // ---------- Animation ----------
 
+        private const string AirJumpClip = "air_jump";
+        private bool HasClip(string clip) => animator != null && animator.set != null && animator.set.Find(clip) != null;
+
         private void Play(string clip, float duration = 0f)
         {
             if (animator != null) animator.Play(clip, duration, true);
@@ -732,6 +748,8 @@ namespace FunkyMonkey
                     else Idle(dt);
                     break;
                 case PlayerState.Airborne:
+                    if (flipping && animator.Current == AirJumpClip && !animator.Finished) break;
+                    flipping = false;
                     animator.Play(velocity.y > 0f ? "jump" : "fall");
                     break;
                 case PlayerState.Locked:

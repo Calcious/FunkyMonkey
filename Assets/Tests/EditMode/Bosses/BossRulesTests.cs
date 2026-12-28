@@ -21,7 +21,7 @@ namespace FunkyMonkey.Tests.BossEdit
             string last = null;
             for (int i = 0; i < 500; i++)
             {
-                BossAttackDefinition a = BossAttackSelector.Choose(rig.Definition.attacks, 3, 3f, last, null, rng);
+                BossAttackDefinition a = BossAttackSelector.Choose(rig.Definition.attacks, MetalGoatBoss.InfernoAct, 3f, last, null, rng);
                 Assert.IsNotNull(a);
                 Assert.AreNotEqual(last, a.id);
                 last = a.id;
@@ -39,6 +39,7 @@ namespace FunkyMonkey.Tests.BossEdit
             }
             Assert.IsNull(BossAttackSelector.Choose(rig.Definition.attacks, 1, 5f, null, id => false, rng));
             Assert.IsNull(BossAttackSelector.Choose(rig.Definition.attacks, 2, 5f, null, null, rng, true), "the solo is scripted only");
+            Assert.IsNull(BossAttackSelector.Choose(rig.Definition.attacks, 3, 5f, null, null, rng, true), "the chase is scripted only");
         }
 
         [Test]
@@ -103,15 +104,15 @@ namespace FunkyMonkey.Tests.BossEdit
             GameEvents.BossPhaseChanged += (id, act) => acts.Add(act);
             rig.Boss.StartFight();
             Assert.AreEqual(HitOutcome.Hit, rig.Hit(5000f));
-            Assert.AreEqual(rig.Definition.maxHealth * 0.65f, rig.Boss.Health, 0.01f);
+            Assert.AreEqual(rig.Definition.maxHealth * 0.8f, rig.Boss.Health, 0.01f);
             Assert.AreEqual(BossState.PhaseTransition, rig.Boss.State);
             Assert.AreEqual(HitOutcome.Guarded, rig.Hit(50f));
-            Assert.AreEqual(rig.Definition.maxHealth * 0.65f, rig.Boss.Health, 0.01f);
+            Assert.AreEqual(rig.Definition.maxHealth * 0.8f, rig.Boss.Health, 0.01f);
             CollectionAssert.AreEqual(new[] { 1, 2 }, acts);
         }
 
         [Test]
-        public void SoloIsShortUntouchableAndEndsInAStaggeredActThree()
+        public void SoloIsShortUntouchableAndLeadsOn()
         {
             rig.Boss.StartFight();
             rig.Hit(5000f);
@@ -130,7 +131,8 @@ namespace FunkyMonkey.Tests.BossEdit
             Assert.AreEqual(3, rig.Boss.Act);
             Assert.AreEqual(0, rig.Boss.hazards.ActiveCount);
 
-            Assert.IsTrue(rig.RunUntil(() => rig.Boss.State == BossState.Staggered, 2f));
+            Assert.IsTrue(rig.RunUntil(() => rig.Boss.State == BossState.Staggered, 5f));
+            Assert.AreEqual(4, rig.Boss.Act, "without a hallway the chase is skipped");
             Assert.AreEqual(rig.Arena.floorY, rig.Boss.Position.y, 0.05f);
             Assert.AreEqual(HitOutcome.Hit, rig.Hit(10f));
         }
@@ -166,6 +168,164 @@ namespace FunkyMonkey.Tests.BossEdit
             List<BossHazard> waves = rig.Boss.hazards.All.Where(h => h.InUse).ToList();
             Assert.AreEqual(2, waves.Count);
             Assert.Less(waves[0].Spec.Velocity.x * waves[1].Spec.Velocity.x, 0f);
+        }
+
+        // ------------------------------------------------------------ acts 3 to 5
+
+        [Test]
+        public void TheFinaleHasTheMostHealth()
+        {
+            BossDefinition d = rig.Definition;
+            float act1 = d.maxHealth - d.ActEndHealth(1), act4 = d.ActEndHealth(1) - d.ActEndHealth(4), act5 = d.ActEndHealth(4);
+            Assert.Greater(act5, act4);
+            Assert.Greater(act5, act1);
+        }
+
+        [Test]
+        public void ActFourAndFiveBringNewAttacksAndTheFinaleRecallsEveryAct()
+        {
+            bool In(string id, int act) => rig.Definition.FindAttack(id).AllowedIn(act);
+            foreach (string id in new[] { MetalGoatBoss.SpikeRiff, MetalGoatBoss.PowerChord, MetalGoatBoss.StageDive }) Assert.IsTrue(In(id, 4) && In(id, 5) && !In(id, 1), id);
+            foreach (string id in new[] { MetalGoatBoss.Hellgate, MetalGoatBoss.Brimstone, MetalGoatBoss.SkullRiff }) Assert.IsTrue(In(id, 5) && !In(id, 4), id);
+            foreach (string id in new[] { MetalGoatBoss.HornRush, MetalGoatBoss.IronCleave, MetalGoatBoss.ForgeHammer }) Assert.IsTrue(In(id, 1) && In(id, 5), id);
+        }
+
+        private ChaseCourse Course(int direction)
+        {
+            var course = rig.Make("Course").AddComponent<ChaseCourse>();
+            course.direction = direction;
+            course.startX = -direction * 60f;
+            course.length = 100f;
+            rig.Arena.minX = -90f;
+            rig.Arena.maxX = 90f;
+            rig.Boss.chase = course;
+            return course;
+        }
+
+        private void ReachChase()
+        {
+            rig.Boss.StartFight();
+            rig.Hit(5000f);
+            Assert.IsTrue(rig.RunUntil(() => rig.Boss.Act == 3 && rig.Boss.State == BossState.Telegraph, 40f));
+        }
+
+        [Test]
+        public void ChaseEndsAtTheExitWhicheverWayItRuns([Values(-1, 1)] int direction)
+        {
+            ChaseCourse course = Course(direction);
+            var crate = rig.Make("Crate").AddComponent<ChaseObstacle>();
+            crate.distance = 30f;
+            course.obstacles.Add(crate);
+            ReachChase();
+            rig.Boss.MoveTo(new Vector2(course.WorldX(-6f), 0f), rig.Arena);
+            float run = 0f;
+            for (float t = 0f; t < 40f && rig.Boss.Act == 3; t += BossTestRig.Step)
+            {
+                run += 7f * BossTestRig.Step;
+                rig.Player.transform.position = new Vector3(course.WorldX(run), 0f);
+                Assert.AreEqual(HitOutcome.Guarded, rig.Hit(50f), "unstoppable");
+                rig.Run(BossTestRig.Step * 0.5f);
+                if (rig.Boss.State == BossState.Attacking) Assert.AreEqual(direction, rig.Boss.Facing);
+            }
+            Assert.AreEqual(4, rig.Boss.Act);
+            Assert.IsTrue(crate.Broken, "the goat smashes what he passes");
+        }
+
+        [Test]
+        public void GoatNeverRunsPastFunkyAndSlowsWhenClose()
+        {
+            ChaseCourse course = Course(-1);
+            ReachChase();
+            rig.Boss.MoveTo(new Vector2(course.WorldX(-6f), 0f), rig.Arena);
+            rig.Player.transform.position = new Vector3(course.WorldX(5f), 0f);
+            rig.Run(10f);
+            Assert.AreEqual(3, rig.Boss.Act);
+            Assert.Less(course.Along(rig.Boss.Position.x), 5f);
+            Assert.Less(rig.Boss.ChaseSpeed(1f), 7f, "a runner can get away again");
+            Assert.Greater(rig.Boss.ChaseSpeed(12f), 7f, "nobody loses him");
+        }
+
+        [Test]
+        public void HidingBehindTheGoatIsNoSafeSpot()
+        {
+            ChaseCourse course = Course(-1);
+            rig.Player.gameObject.layer = BossHits.PlayerLayer;
+            rig.Player.gameObject.AddComponent<BoxCollider2D>().size = new Vector2(0.7f, 1.5f);
+            ReachChase();
+            rig.Boss.MoveTo(new Vector2(course.WorldX(5f), 0f), rig.Arena);
+            int struck = 0;
+            GameEvents.HitResolved += (hit, outcome, target) => { if (hit.AttackId == MetalGoatBoss.Stampede) struck++; };
+            rig.Player.transform.position = new Vector3(course.WorldX(5f - 1.05f), 0f);
+            Physics2D.SyncTransforms();
+            rig.Run(3f);
+            Assert.Greater(struck, 0);
+        }
+
+        private List<BossHazard> Throw(string attackId, float seconds)
+        {
+            rig.Definition.attacks.RemoveAll(a => a.id != attackId && a.weight > 0f);
+            rig.Definition.FindAttack(attackId).acts = new List<int> { 1 };
+            rig.Definition.FindAttack(attackId).minRange = 0f;
+            var seen = new List<BossHazard>();
+            rig.Boss.hazards.Spawned += h => { if (!seen.Contains(h)) seen.Add(h); };
+            rig.Boss.StartFight();
+            Assert.IsTrue(rig.RunUntil(() => rig.Boss.State == BossState.Attacking, 10f));
+            rig.Run(seconds);
+            return seen;
+        }
+
+        [Test]
+        public void SpikesRunTowardsThePlayerOneAfterTheOther()
+        {
+            List<BossHazard> spikes = Throw(MetalGoatBoss.SpikeRiff, 0.05f);
+            Assert.Greater(spikes.Count, 4);
+            for (int i = 1; i < spikes.Count; i++)
+            {
+                Assert.Greater(spikes[i].Spec.ArmDelay, spikes[i - 1].Spec.ArmDelay);
+                Assert.AreEqual(rig.Boss.Facing, Mathf.Sign(spikes[i].Position.x - spikes[i - 1].Position.x));
+            }
+            Assert.GreaterOrEqual(spikes[0].Spec.ArmDelay, 0.4f, "warned");
+        }
+
+        [Test]
+        public void SoundWavesCanBeJumpedOrStoodUnder()
+        {
+            Throw(MetalGoatBoss.PowerChord, 1.1f);
+            float low = rig.Boss.waveLow + rig.Boss.waveSize.y * 0.5f, high = rig.Boss.waveHigh - rig.Boss.waveSize.y * 0.5f;
+            Assert.Less(low, 1.6f, "a normal jump clears the low wave");
+            Assert.Greater(high, 1.6f, "a standing Funky is under the high wave");
+        }
+
+        [Test]
+        public void HellgateLanesLeaveRoomToStand()
+        {
+            List<BossHazard> lanes = Throw(MetalGoatBoss.Hellgate, 0.05f);
+            foreach (float delay in lanes.Select(l => l.Spec.ArmDelay).Distinct())
+            {
+                List<float> xs = lanes.Where(l => l.Spec.ArmDelay == delay).Select(l => l.Position.x).OrderBy(x => x).ToList();
+                for (int i = 1; i < xs.Count; i++) Assert.Greater(xs[i] - xs[i - 1] - rig.Boss.pillarSize.x, 1.5f);
+            }
+        }
+
+        [Test]
+        public void MeteorsLeaveFlamesThatBurnOut()
+        {
+            Throw(MetalGoatBoss.Brimstone, 2.4f);
+            Assert.IsTrue(rig.Boss.hazards.All.Any(h => h.InUse && h.gameObject.activeSelf && h.Spec.Kind == BossHazardKind.Flame));
+            Assert.IsFalse(rig.Boss.hazards.All.Any(h => h.InUse && !h.gameObject.activeSelf), "nothing invisible may hurt");
+            rig.Boss.StopFight();
+            Assert.AreEqual(0, rig.Boss.hazards.ActiveCount, "nothing is left behind");
+        }
+
+        [Test]
+        public void StageDiveMarksItsLandingLongEnoughToLeave()
+        {
+            float warned = -1f, markedX = 0f;
+            GameEvents.BossTelegraph += (go, id, seconds) => { if (id == MetalGoatBoss.StageDiveLanding) { warned = seconds; markedX = rig.Player.transform.position.x; } };
+            Throw(MetalGoatBoss.StageDive, 1.7f);
+            Assert.GreaterOrEqual(warned, 0.9f);
+            Assert.AreEqual(markedX, rig.Boss.Position.x, 0.1f);
+            Assert.AreEqual(rig.Arena.floorY, rig.Boss.Position.y, 0.05f);
         }
 
         // ------------------------------------------------------------ stagger, control, death
@@ -208,6 +368,9 @@ namespace FunkyMonkey.Tests.BossEdit
             rig.Boss.StartFight();
             rig.Hit(5000f);
             Assert.IsTrue(rig.RunUntil(() => rig.Boss.State == BossState.Staggered, 30f));
+            Assert.AreEqual(HitOutcome.Hit, rig.Hit(5000f), "one act at a time");
+            Assert.AreEqual(5, rig.Boss.Act);
+            Assert.IsTrue(rig.RunUntil(() => rig.Boss.State == BossState.Idle, 5f));
             Assert.AreEqual(HitOutcome.Killed, rig.Hit(5000f));
             Assert.AreEqual(HitOutcome.Ignored, rig.Hit(5000f));
             rig.Run(2f);

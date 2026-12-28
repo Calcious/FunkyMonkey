@@ -16,12 +16,16 @@ namespace FunkyMonkey
             d.outerMusicId = "music.metal.lounge";
             d.duelMusicId = "music.metal.duel";
 
-            d.maxHealth = 1000f;
-            d.actThresholds = new List<float> { 0.65f, 0f };
+            // Act 1: 360, act 4: 612, act 5: 828, the most of all. Acts 2 and 3 end by script.
+            d.maxHealth = 1800f;
+            d.targetSeconds = 300f;
+            d.actThresholds = new List<float> { 0.8f, 0f, 0f, 0.46f };
             d.actTuning = new List<BossActTuning>
             {
                 new BossActTuning(),
                 new BossActTuning(),
+                new BossActTuning(),
+                new BossActTuning { telegraphScale = 0.95f, recoveryScale = 0.95f, idleScale = 0.75f, moveScale = 1.15f, comboChance = 0.3f },
                 new BossActTuning { telegraphScale = 0.82f, recoveryScale = 0.85f, idleScale = 0.6f, moveScale = 1.3f, comboChance = 0.45f }
             };
             d.transitionSeconds = 1.4f;
@@ -43,7 +47,7 @@ namespace FunkyMonkey
             {
                 id = MetalGoatBoss.SteelTempest, telegraph = 0.8f, active = 1.6f, recovery = 1.1f, cooldown = 6f,
                 damage = 8f, knockback = 5f, hitstop = 0.05f, minRange = 0f, maxRange = 7f, weight = 1f,
-                acts = new List<int> { 3 }, followUps = new List<string> { MetalGoatBoss.IronCleave }, moveSpeed = 4.5f
+                acts = new List<int> { 4, 5 }, followUps = new List<string> { MetalGoatBoss.IronCleave }, moveSpeed = 4.5f
             };
             for (int i = 0; i < 4; i++)
                 tempest.windows.Add(Window(i * 0.4f, i * 0.4f + 0.25f, 0f, 1.1f, 4.2f, 2f));
@@ -54,22 +58,22 @@ namespace FunkyMonkey
                 {
                     id = MetalGoatBoss.HornRush, telegraph = 0.9f, active = 1.8f, recovery = 1f, cooldown = 5f,
                     damage = 22f, knockback = 11f, hitstop = 0.1f, heavy = true, minRange = 4f, maxRange = 30f, weight = 1.2f,
-                    acts = new List<int> { 1, 3 }, moveSpeed = 13f,
+                    acts = new List<int> { 1, 4, 5 }, moveSpeed = 13f,
                     windows = new List<BossHitWindow> { Window(0f, 1.8f, 0.7f, 0.85f, 1.8f, 1.6f) }
                 },
                 new BossAttackDefinition
                 {
                     id = MetalGoatBoss.IronCleave, telegraph = 0.65f, active = 0.25f, recovery = 0.8f, cooldown = 0.5f,
                     damage = 16f, knockback = 7f, hitstop = 0.07f, minRange = 0f, maxRange = 3.4f, weight = 1.4f,
-                    acts = new List<int> { 1, 3 },
-                    followUps = new List<string> { MetalGoatBoss.ForgeHammer, MetalGoatBoss.SteelTempest },
+                    acts = new List<int> { 1, 4, 5 },
+                    followUps = new List<string> { MetalGoatBoss.ForgeHammer, MetalGoatBoss.SteelTempest, MetalGoatBoss.PowerChord },
                     windows = new List<BossHitWindow> { Window(0f, 0.18f, 1.9f, 1.1f, 3.2f, 2.2f) }
                 },
                 new BossAttackDefinition
                 {
                     id = MetalGoatBoss.ForgeHammer, telegraph = 0.95f, active = 0.4f, recovery = 1f, cooldown = 3f,
                     damage = 24f, knockback = 9f, hitstop = 0.12f, heavy = true, minRange = 0f, maxRange = 6f, weight = 1f,
-                    acts = new List<int> { 1, 3 }, followUps = new List<string> { MetalGoatBoss.IronCleave },
+                    acts = new List<int> { 1, 5 }, followUps = new List<string> { MetalGoatBoss.IronCleave },
                     windows = new List<BossHitWindow> { Window(0f, 0.15f, 1.8f, 1.95f, 2.2f, 3.9f) }   // matches the drawn overhead arc, so it also reaches the low platforms
                 },
                 tempest,
@@ -77,13 +81,49 @@ namespace FunkyMonkey
                 {
                     id = MetalGoatBoss.Apocalypse, telegraph = 1.4f, active = 1.1f, recovery = 1.9f, cooldown = 12f,
                     damage = 32f, knockback = 13f, hitstop = 0.15f, heavy = true, minRange = 2f, maxRange = 30f, weight = 0.9f,
-                    acts = new List<int> { 3 },
+                    acts = new List<int> { 5 },
                     windows = new List<BossHitWindow> { Window(0.85f, 1f, 0f, 0.8f, 4.6f, 1.6f) }
                 },
                 new BossAttackDefinition
                 {
                     id = MetalGoatBoss.InfernalSolo, telegraph = 1f, active = 18f, recovery = 0f, cooldown = 0f,
                     damage = 12f, knockback = 5f, hitstop = 0.05f, weight = 0f, acts = new List<int> { 2 }
+                },
+                new BossAttackDefinition
+                {
+                    id = MetalGoatBoss.Stampede, telegraph = 1.2f, active = 120f, recovery = 0f, cooldown = 0f,
+                    damage = 8f, knockback = 9f, hitstop = 0.08f, weight = 0f, acts = new List<int> { 3 }
+                },
+                new BossAttackDefinition
+                {
+                    id = MetalGoatBoss.SpikeRiff, telegraph = 0.8f, active = 0.9f, recovery = 0.9f, cooldown = 4f,
+                    damage = 14f, knockback = 6f, hitstop = 0.05f, minRange = 1.5f, maxRange = 30f, weight = 1.2f, acts = new List<int> { 4, 5 }
+                },
+                new BossAttackDefinition
+                {
+                    id = MetalGoatBoss.PowerChord, telegraph = 0.8f, active = 1.2f, recovery = 0.9f, cooldown = 5f,
+                    damage = 12f, knockback = 7f, hitstop = 0.05f, minRange = 0f, maxRange = 30f, weight = 1.1f, acts = new List<int> { 4, 5 }
+                },
+                new BossAttackDefinition
+                {
+                    id = MetalGoatBoss.StageDive, telegraph = 0.7f, active = 2.2f, recovery = 1.2f, cooldown = 8f,
+                    damage = 24f, knockback = 10f, hitstop = 0.12f, heavy = true, minRange = 0f, maxRange = 30f, weight = 1f, acts = new List<int> { 4, 5 },
+                    windows = new List<BossHitWindow> { Window(1.6f, 1.75f, 0f, 0.8f, 3.6f, 1.6f) }
+                },
+                new BossAttackDefinition
+                {
+                    id = MetalGoatBoss.SkullRiff, telegraph = 0.7f, active = 1f, recovery = 0.8f, cooldown = 5f,
+                    damage = 12f, knockback = 5f, hitstop = 0.05f, minRange = 3f, maxRange = 30f, weight = 0.9f, acts = new List<int> { 5 }
+                },
+                new BossAttackDefinition
+                {
+                    id = MetalGoatBoss.Hellgate, telegraph = 1f, active = 1.2f, recovery = 1.3f, cooldown = 10f,
+                    damage = 18f, knockback = 6f, hitstop = 0.06f, minRange = 0f, maxRange = 30f, weight = 1f, acts = new List<int> { 5 }
+                },
+                new BossAttackDefinition
+                {
+                    id = MetalGoatBoss.Brimstone, telegraph = 1f, active = 1.4f, recovery = 1.1f, cooldown = 10f,
+                    damage = 16f, knockback = 6f, hitstop = 0.07f, minRange = 0f, maxRange = 30f, weight = 1f, acts = new List<int> { 5 }
                 }
             };
 

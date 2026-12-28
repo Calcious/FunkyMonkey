@@ -166,6 +166,22 @@ public static class Ins
         var s = Pluck(r, Hz(midi), mute ? Math.Min(dur, 0.075) : dur, mute ? 0.22 : 5, mute ? 0.42 : 0.06, 0.16, mute ? 0.45 : 0.75, mute ? 0.035 : 0.05, 0.25, vib || slideFrom != 0 ? b : null);
         for (int i = 0; i < s.Length; i++) s[i] *= (float)vel; return s;
     }
+    /// <summary>One shouting or singing voice: buzzy source through three formants. kind 0 "oh", 1 "ah", 2 a short "hey".</summary>
+    public static float[] Shout(Random r, double midi, double dur, double vel, int kind)
+    {
+        var o = New(dur + 0.12); double f0 = Hz(midi), p = r.NextDouble(), jit = 0, vibP = r.NextDouble() * Tau, size = 1 + r.Bi() * 0.07; var a = new Svf(); var b = new Svf(); var c = new Svf(); var hp = Biquad.HighPass(140);
+        double[] f1 = { 480, 730, 560 }, f2 = { 860, 1180, 1750 }, f3 = { 2500, 2600, 2550 };
+        for (int i = 0; i < o.Length; i++)
+        {
+            double t = (double)i / SR, u = Math.Min(1, t / dur); jit += (r.Bi() - jit) * 0.004;
+            double f = f0 * (1 + jit * 0.12 + 0.006 * Math.Sin(Tau * 5.2 * t + vibP) * Clamp((t - 0.2) / 0.3, 0, 1) - 0.06 * Math.Exp(-t / 0.035) - (kind == 2 ? 0.12 * u * u : 0));
+            double breath = r.Bi() * (0.12 + (kind == 2 ? 0.8 : 0.3) * Math.Exp(-t / 0.03)), x = Saw(ref p, f) * 0.8 + breath, y = kind == 2 ? u : 0;
+            a.P(x, (f1[kind] - 150 * y) * size, 5); b.P(x, (f2[kind] + 350 * y) * size, 7); c.P(x, f3[kind] * size, 7);
+            double env = Math.Min(1, t / 0.025) * (t > dur ? Math.Exp(-(t - dur) / 0.03) : 1) * (kind == 2 ? 1 - 0.5 * u : 1);
+            o[i] = (float)(Math.Tanh(hp.P(a.Band + b.Band * 0.75 + c.Band * 0.3 + a.Low * 0.15) * 1.8) * env * vel);
+        }
+        return Fade(o);
+    }
     static float[] Fade(float[] o) { int n = Math.Min(160, o.Length / 4); for (int i = 0; i < n; i++) o[o.Length - 1 - i] *= i / (float)n; return o; }
 
     // ---- drums ----

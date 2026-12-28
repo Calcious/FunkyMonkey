@@ -16,7 +16,7 @@ namespace FunkyMonkey
         public static Action<GameObject, string, ComboSlot> PlayerAttackStarted;   // player, move id, slot
         public static Action<GameObject, string, Vector2, float> AttackActive;     // attacker, attack id, center, facing
         public static Action<GameObject, string> MoveTechUsed;                     // player, tech id
-        public static Action<GameObject> PlayerJumped, PlayerLanded, Footstep;
+        public static Action<GameObject> PlayerJumped, PlayerAirJumped, PlayerLanded, Footstep;
         public static Action<float, float> PlayerHealthChanged;                    // current, max
         public static Action<int, int> FlasksChanged;                              // left, max
         public static Action PlayerDied;
@@ -24,21 +24,24 @@ namespace FunkyMonkey
         // Boss
         public static Action<GameObject, string, float> BossTelegraph;             // boss, attack id, seconds until active
         public static Action<string, float, float> BossHealthChanged;              // boss id, current, max
-        public static Action<string, int> BossPhaseChanged;                        // boss id, act 1..3
+        public static Action<string, int> BossPhaseChanged;                        // boss id, act, from 1
         public static Action<string> BossDied;
+        public static Action<Vector2> SceneryBroken;                               // where something was smashed
 
         // Encounter
         public static Action<string, EncounterState> EncounterStateChanged;        // boss id, state
         public static Action<string, string> DialogueLine;                         // speaker display name, text ("" hides)
+        public static Action<string, DuelResult> DuelFinished;                     // boss id, stats and grade of the fight that just ended
+        public static Action<string> LocationEntered;                              // display name of the place
         public static Action<string, bool> VictoryRecorded;                        // boss id, true when first clear
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void ResetAll()
         {
             HitResolved = null; PlayerAttackStarted = null; AttackActive = null; MoveTechUsed = null;
-            PlayerJumped = PlayerLanded = Footstep = null; PlayerHealthChanged = null; FlasksChanged = null; PlayerDied = null;
-            BossTelegraph = null; BossHealthChanged = null; BossPhaseChanged = null; BossDied = null;
-            EncounterStateChanged = null; DialogueLine = null; VictoryRecorded = null;
+            PlayerJumped = PlayerAirJumped = PlayerLanded = Footstep = null; PlayerHealthChanged = null; FlasksChanged = null; PlayerDied = null;
+            BossTelegraph = null; BossHealthChanged = null; BossPhaseChanged = null; BossDied = null; SceneryBroken = null;
+            EncounterStateChanged = null; DialogueLine = null; VictoryRecorded = null; DuelFinished = null; LocationEntered = null;
         }
     }
 }

@@ -85,6 +85,31 @@ namespace FunkyMonkey.Tests
         }
 
         [UnityTest]
+        public IEnumerator DoubleJumpWorksOncePerFlight()
+        {
+            int air = 0;
+            GameEvents.PlayerAirJumped += p => air++;
+            input.JumpHeld = true;
+            input.PressJump();
+            yield return Until(() => player.State == PlayerState.Airborne, 1f);
+            yield return new WaitForSeconds(0.25f);
+            float before = player.transform.position.y;
+            input.PressJump();
+            yield return Until(() => air == 1, 1f);
+            yield return new WaitForSeconds(0.2f);
+            Assert.Greater(player.transform.position.y, before + 1.5f);
+            input.PressJump();
+            yield return new WaitForSeconds(0.2f);
+            Assert.AreEqual(1, air, "only one extra jump");
+            yield return Until(() => player.IsGrounded, 3f);
+            input.PressJump();
+            yield return Until(() => player.State == PlayerState.Airborne, 1f);
+            yield return new WaitForSeconds(0.2f);
+            input.PressJump();
+            yield return Until(() => air == 2, 1f); // landing gives it back
+        }
+
+        [UnityTest]
         public IEnumerator HeldAttackGivesWayToJumpDashAndHeal()
         {
             player.HoldToAttack = true;

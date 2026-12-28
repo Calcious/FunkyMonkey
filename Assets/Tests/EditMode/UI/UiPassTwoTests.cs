@@ -71,7 +71,7 @@ namespace FunkyMonkey.Tests
         {
             list.Fill(slot);
             int owned = slot == LoadoutList.TechSlot ? data.OwnedTechs.Count : data.OwnedMoves.Count;
-            int locked = slot == LoadoutList.TechSlot ? data.LockedTechs.Count : data.LockedMoves.Count;
+            int locked = slot == LoadoutList.TechSlot ? data.LockedTechs.Count : data.LockedMoves((ComboSlot)slot).Count;
             Assert.AreEqual(owned + locked, list.Count);
             for (int i = 0; i < list.Count; i++) Assert.AreEqual(i >= owned, list[i].Locked != null, "entry " + i);
         }

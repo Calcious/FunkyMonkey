@@ -42,7 +42,7 @@ public static class Portraits
     }
     static PixelCanvas SheetOnly(List<PixelCanvas> p) { var o = new PixelCanvas(480, 192); for (int i = 0; i < p.Count; i++) o.Blit(p[i], i % 5 * 96, i / 5 * 96); return o; }
 
-    // Reference for the new Funky: hat low, shades lowered, looking sideways over them with one corner of the mouth up.
+    // Reference for Funky: hat low, dark round shades over both eyes, one corner of the mouth up.
     static PixelCanvas Funky()
     {
         var b = new Bust(); Ramp fur = FunkyLook.Fur, skin = FunkyLook.Skin, coat = FunkyLook.Haori, straw = FunkyLook.Straw, bead = FunkyLook.Bead;
@@ -55,7 +55,7 @@ public static class Portraits
         foreach (var l in new[] { new[] { 30, 44, 22, 54 }, new[] { 31, 54, 25, 65 }, new[] { 35, 60, 31, 73 }, new[] { 41, 66, 40, 77 }, new[] { 50, 70, 51, 79 } }) { b.Line(fur.Line, l[0], l[1], l[2], l[3]); b.Line(fur.Light, l[0] + 1, l[1], l[2] + 1, l[3]); }
         // prayer beads: large, wooden, one amber master bead with a tassel
         foreach (var (x, y) in new[] { (38, 74), (41, 81), (47, 87), (65, 86), (69, 80), (70, 73) }) Ball(b, x, y, 4.4, bead);
-        b.Flat(CorePalette.Magenta, 53, 92, 60, 92, 62, 97, 51, 97).Line(Rgba.Hex("9A1258"), 55, 93, 54, 96).Line(Rgba.Hex("9A1258"), 58, 93, 59, 96); Ball(b, 56.5, 88, 5.6, Ramp.Of("3A140A", "B0561F", "F08A30", "FFC060", "FFF0C0"));
+        b.Flat(CorePalette.Magenta, 53, 92, 60, 92, 62, 97, 51, 97).Line(Rgba.Hex("8E1E3A"), 55, 93, 54, 96).Line(Rgba.Hex("8E1E3A"), 58, 93, 59, 96); Ball(b, 56.5, 88, 5.6, Ramp.Of("3A140A", "B0561F", "F08A30", "FFC060", "FFF0C0"));
         // long narrow face
         b.Soft(fur, 2, 3, 0, 33, 40, 36, 26, 50, 22, 66, 24, 72, 36, 71, 52, 62, 66, 50, 67, 38, 58);
         b.Disc(skin, 1, 2, 0, 31, 47, 5, 7).Spot(skin.Dark, 32, 48, 2.4, 4.4); b.F.Add(Mat.Gold, Ink, t => t.Disc(new(29, 55), 2.4, 2.4).Form(Gold, 1, 1));
@@ -63,11 +63,8 @@ public static class Portraits
         b.Soft(skin, 2, 3, 1, 46, 60, 50, 54, 60, 51, 72, 51, 79, 56, 80, 63, 73, 70, 61, 73, 50, 69);
         // brows: near one pressed flat, far one lifted
         b.Flat(fur.Dark, 40, 39, 58, 41, 60, 44, 40, 42).Flat(fur.Dark, 64, 36, 70, 31, 76, 33, 76, 35, 70, 35, 65, 39);
-        // half-lidded eyes looking right, over the rims
-        b.Flat(White, 45, 45, 57, 45, 56, 49, 46, 49).Flat(skin.Dark, 43, 42, 59, 43, 59, 46, 43, 46).Line(Ink, 43, 46, 59, 46).Line(Ink, 44, 47, 48, 47).Spot(Rgba.Hex("E2622B"), 54, 48, 2.4, 2.2).Dots(Ink, 54, 47, 54, 48, 55, 48, 55, 47).Dots(White, 53, 47);
-        b.Flat(White, 65, 43, 75, 42, 74, 47, 66, 47).Flat(skin.Dark, 64, 38, 75, 37, 76, 44, 64, 45).Line(Ink, 64, 44, 76, 43).Spot(Rgba.Hex("E2622B"), 72.5, 45, 2.2, 2.2).Dots(Ink, 72, 44, 73, 44, 72, 45, 73, 45).Dots(White, 71, 44);
-        // round shades slid down the nose
-        b.Line(Gold.Dark, 33, 49, 43, 56).Line(Gold.Mid, 33, 48, 43, 55); Lens(b, 51, 58, 8, 6.2); Lens(b, 71.5, 56, 6.2, 5.8); b.Line(Gold.Mid, 58, 57, 65, 55).Line(Gold.Light, 58, 56, 65, 54);
+        // round sunglasses worn properly: both eyes stay hidden behind near-black lenses
+        b.Line(Gold.Dark, 33, 48, 43, 47).Line(Gold.Mid, 33, 47, 43, 46); Lens(b, 51, 49, 9.6, 7.8); Lens(b, 71, 47, 7.2, 7.2); b.Line(Gold.Mid, 60, 46, 65, 45).Line(Gold.Light, 60, 45, 65, 44);
         b.Dots(Ink, 63, 64, 64, 64, 71, 63, 72, 63);
         // closed smirk, pulled up into the far cheek
         b.Bend(Ink, 53, 67, 62, 69, 70, 68, 76, 65, 79, 60).Line(skin.Hi, 78, 59, 80, 62).Line(skin.Dark, 60, 71, 68, 70).Line(skin.Dark, 53, 65, 54, 68);
@@ -76,7 +73,7 @@ public static class Portraits
         b.Hard(straw, 3, 3, 1, 1, 28, 18, 18, 33, 9, 44, 1, 50, 1, 62, 13, 78, 25, 95, 40, 84, 42, 66, 40, 46, 37, 26, 34, 12, 32);
         foreach (var l in new[] { new[] { 42, 7, 13, 30 }, new[] { 44, 7, 28, 33 }, new[] { 47, 7, 46, 36 }, new[] { 49, 7, 64, 38 }, new[] { 51, 7, 81, 40 } }) b.Line(straw.Dark, l[0], l[1], l[2], l[3]);
         b.Bend(straw.Dark, 12, 25, 28, 27, 48, 30, 66, 33, 84, 37).Bend(straw.Dark, 31, 13, 39, 13, 48, 14, 57, 13).Bend(straw.Light, 12, 26, 28, 28, 48, 31, 66, 34, 84, 38);
-        b.Flat(CorePalette.Magenta, 25, 17, 36, 18, 50, 20, 64, 19, 69, 23, 58, 25, 44, 24, 30, 22, 21, 21).Line(Rgba.Hex("9A1258"), 22, 21, 31, 22, 44, 24, 58, 25, 68, 23).Line(Rgba.Hex("FF7DB0"), 27, 17, 36, 18, 49, 20).Spot(Gold.Mid, 46, 22, 3, 3).Spot(Gold.Hi, 45, 21, 1, 1);
+        b.Flat(CorePalette.Magenta, 25, 17, 36, 18, 50, 20, 64, 19, 69, 23, 58, 25, 44, 24, 30, 22, 21, 21).Line(Rgba.Hex("8E1E3A"), 22, 21, 31, 22, 44, 24, 58, 25, 68, 23).Line(Rgba.Hex("FF7DB0"), 27, 17, 36, 18, 49, 20).Spot(Gold.Mid, 46, 22, 3, 3).Spot(Gold.Hi, 45, 21, 1, 1);
         b.Bend(CorePalette.Magenta, 3, 29, 12, 31, 26, 33, 46, 36, 66, 39, 84, 41, 93, 40);
         return b.Done(CorePalette.Magenta);
     }
@@ -86,9 +83,9 @@ public static class Portraits
         b.F.Add(Mat.Gold, Ink, t =>
         {
             t.C.Ellipse(new Pt(x, y), rx, ry, (u, v) => u + v < -.7 ? Gold.Hi : u + v > .6 ? Gold.Dark : Gold.Mid);
-            t.C.Ellipse(new Pt(x, y), rx - 1.6, ry - 1.6, (u, v) => { double d = u * .7 + v; return d < -.62 ? Rgba.Hex("FF7DB0") : d < .35 ? CorePalette.Magenta : d < .85 ? Rgba.Hex("B0175F") : Rgba.Hex("7A1553"); });
+            t.C.Ellipse(new Pt(x, y), rx - 1.6, ry - 1.6, (u, v) => { double d = u * .7 + v; return d > .75 ? Rgba.Hex("3F8288") : d > .3 ? Rgba.Hex("2A5C62") : FunkyLook.Lens; });
         });
-        b.Line(White, x - rx * .4, y + ry * .15, x, y - ry * .5).Line(Rgba.Hex("FF7DB0"), x, y + ry * .3, x + rx * .4, y - ry * .3);
+        b.Line(White, x - rx * .5, y + ry * .1, x - rx * .05, y - ry * .5).Line(White, x - rx * .5 + 1, y + ry * .1, x - rx * .05 + 1, y - ry * .5).Line(Rgba.Hex("8FC8C4"), x - rx * .1, y + ry * .2, x + rx * .25, y - ry * .35);
     }
 
     /// <summary>Hat, shades and smirk only, simplified by hand for icon sizes.</summary>
@@ -97,16 +94,16 @@ public static class Portraits
         int n = small ? 32 : 48; var g = new Fig(n, n);
         if (small)
         {
-            var c = new[] { ".FffDzkkkzSkkkS.", "FfffDkwwkkSkwwk.", ".ffkgggggggggggg", "FffDgMmmmgSgMmmg", ".ffDgmmmngSgmmng", "FfffDgggg.SSgggS", ".FffDsSSSSSzSzSk", "FffffDsSSSSSSSkS", ".FfffDzskkkkkkS.", "F.FffDDzzSSSs...", "..F.fDfDzzz.....", "...F..D........." };
-            var k = Key(); var s = new Stamp(new Pt(0, 0), k, c.Select(r => r.Replace("g.S", "gSS")).ToArray()); g.Stamp(s, new(8, 15), 0, Mat.Fur, Ink); FunkyLook.Hat(g, new(16.5, 12), 5, .8);
+            var c = new[] { ".FffDDkkDDDkkDS.", "Ffggggggggggggg.", ".fkkLwwLLgLwwLL.", "FffDLwLLlSLwLLl.", ".ffDLLLllSLLlls.", "FfffDLllSSSLllS.", ".FffDsSSSSSzSzSk", "FffffDsSSSSSSSkS", ".FfffDzskkkkkkS.", "F.FffDDzzSSSs...", "..F.fDfDzzz.....", "...F..D........." };
+            var k = Key(); var s = new Stamp(new Pt(0, 0), k, c); g.Stamp(s, new(8, 15), 0, Mat.Fur, Ink); FunkyLook.Hat(g, new(16.5, 12), 5, .8);
         }
         else
         {
 
             var c = new[]
             {
-                "..FfffffffDDDDDDDDDDDDDDD...", ".FfffffffDDDDDDDDDDDDDkkk...", "FffffffDDkkkkkkkkSSSkkDDzz..", ".SSfffDzzzzzzzzzzSSzzzzzzz..", "SsssffDkkkkkkkkkkSSkkkkkkk..", "SzzsffDSwwwwkkwwSSSSwwkkwS..", "SzzsffDSSwwwkkwSSSSSSwkkSS..",
-                ".szskkkggggggggggggggggggg..", ".gffffDgMMmmmmmgSSSgMMmmmg..", ".gfffDDgMwmmmmngSSSgMwmmng..", "FffffDDggmmmmnggSSSggmmngg..", ".FffffDzgggggggSSSSSgggggS..", "FfffffDzsSSSSSSSSSSSSSSSSSS.", ".FffffDDsSSSSSSSSkkSSSkkSSk.", "FffffffDzsSSSSSSSSSSSSSSSkWS", ".FfffffDDzsSSSSSSSSSSSSkkSS.",
+                "..FfffffffDDDDDDDDDDDDDDD...", ".FfffffffDDDDDDDDDDDDDkkk...", "FffffffDDkkkkkkkkSSSkkkkzz..", ".SSffgggggggggggggggggggggg.", "SsssfkkLLLLwwwLLgggLLwwLLLL.", "SzzsffkLLLwwwLLLSSSLwwLLLLl.", "SzzsffDLLwwwLLLlSSSwwLLLLll.",
+                ".szsffDLLwwLLLllSSSwLLLLll..", ".gffffDLLLLLLlllSSSLLLLlll..", ".gfffDDzLLLLlllzSSSzLLlllz..", "FffffDDzzLllllzSSSSSzlllzS..", ".FffffDzsSSSSSSSSSSSSSSSSS..", "FfffffDzsSSSSSSSSSSSSSSSSSS.", ".FffffDDsSSSSSSSSkkSSSkkSSk.", "FffffffDzsSSSSSSSSSSSSSSSkWS", ".FfffffDDzsSSSSSSSSSSSSkkSS.",
                 "FfFffffffDzzkkkkkkkkkkkSSS..", ".F.FffffffDDzzsSSSSSSSSss...", "..F.FfDffDfDDDzzzsssszz.....", ".....Ff.DfDDfDDDzzzz........", "......F..fD.DD..D..........." };
             g.Stamp(new Stamp(new Pt(0, 0), Key(), c), new(10, 23), 0, Mat.Fur, Ink); FunkyLook.Hat(g, new(24.5, 17), 6, 1.2);
         }
@@ -115,7 +112,7 @@ public static class Portraits
     static Dictionary<char, Rgba> Key() => new()
     {
         ['k'] = Ink, ['D'] = FunkyLook.Fur.Dark, ['f'] = FunkyLook.Fur.Mid, ['F'] = FunkyLook.Fur.Light, ['z'] = FunkyLook.Skin.Dark, ['s'] = FunkyLook.Skin.Mid, ['S'] = FunkyLook.Skin.Light, ['W'] = FunkyLook.Skin.Hi,
-        ['g'] = Gold.Mid, ['n'] = Rgba.Hex("9A1258"), ['m'] = CorePalette.Magenta, ['M'] = Rgba.Hex("FF7DB0"), ['w'] = White,
+        ['g'] = Gold.Mid, ['L'] = FunkyLook.Lens, ['l'] = Rgba.Hex("2A5C62"), ['w'] = White,
     };
 
     static PixelCanvas Goat()

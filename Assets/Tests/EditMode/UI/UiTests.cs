@@ -108,6 +108,7 @@ namespace FunkyMonkey.Tests
         [TestCase(typeof(DefeatScreen))]
         [TestCase(typeof(ControlsScreen))]
         [TestCase(typeof(PatchNotesScreen))]
+        [TestCase(typeof(RecordsScreen))]
         public void ScreenBuildsOpensAndCloses(Type type)
         {
             var screen = (UiScreen)host.AddComponent(type);
@@ -132,7 +133,7 @@ namespace FunkyMonkey.Tests
         public void DefeatOffersRetryFirstThenTheShrine()
         {
             var screen = host.AddComponent<DefeatScreen>();
-            screen.Show(() => { }, () => { });
+            screen.Show(null, () => { }, () => { });
             string[] names = host.GetComponentsInChildren<UiButton>(true).Select(b => b.Text).ToArray();
             CollectionAssert.AreEqual(new[] { "Retry", "Return to Shrine" }, names);
         }
@@ -143,7 +144,7 @@ namespace FunkyMonkey.Tests
         {
             int retries = 0, leaves = 0;
             var screen = host.AddComponent<DefeatScreen>();
-            screen.Show(() => retries++, () => leaves++);
+            screen.Show(null, () => retries++, () => leaves++);
             if (retryFirst) { screen.Retry(); screen.Retry(); screen.Leave(); } else { screen.Leave(); screen.Leave(); screen.Retry(); }
             Assert.AreEqual(retryFirst ? 1 : 0, retries);
             Assert.AreEqual(retryFirst ? 0 : 1, leaves);

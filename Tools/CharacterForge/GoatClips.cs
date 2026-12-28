@@ -2,7 +2,7 @@ using ForgeCore;
 using static CharacterForge.GoatPose;
 namespace CharacterForge;
 
-public static class GoatClips
+public static partial class GoatClips
 {
     static readonly Rgba White = Rgba.Hex("FFF3E2"), Ember = CorePalette.Ember, Lava = CorePalette.Lava, Blood = CorePalette.Blood, Danger = CorePalette.Danger, Steel = CorePalette.Steel, Smoke = Rgba.Hex("4C4454");
     static double Sin(double t) => Math.Sin(t * Math.PI * 2);
@@ -21,6 +21,7 @@ public static class GoatClips
         yield return Make("telegraph_steel_tempest", 12, false, TeleTempest()); yield return Make("attack_steel_tempest", 14, true, Tempest());
         yield return Make("telegraph_apocalypse", 12, false, TeleApocalypse()); yield return Make("attack_apocalypse", 14, false, Apocalypse());
         yield return Make("telegraph_infernal_solo", 12, false, TeleSolo()); yield return Make("attack_infernal_solo", 14, true, InfernalSolo());
+        foreach (var c in Show()) yield return c;
         yield return Make("recover", 8, true, Recover()); yield return Make("stagger", 12, false, Stagger()); yield return Make("intro", 10, false, Intro());
         yield return Make("phase", 12, false, Phase()); yield return Make("defeat", 10, false, Defeat()); yield return Make("solo", 10, true, Solo());
     }

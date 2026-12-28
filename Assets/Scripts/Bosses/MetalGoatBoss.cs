@@ -1,15 +1,24 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace FunkyMonkey
 {
     /// <summary>
-    /// Metal Goat. Act 1: deliberate duel. Act 2: Infernal Solo from the raised stage, out of reach.
-    /// Act 3: the full set, faster, with short combos.
+    /// Metal Goat, in five acts. 1: deliberate duel. 2: Infernal Solo from the raised stage, out of reach.
+    /// 3: the Stampede, a chase down the hallway. 4: a giant concert with a new set of attacks.
+    /// 5: the same concert in flames, where everything so far comes back.
     /// </summary>
     public class MetalGoatBoss : BossController
     {
         public const string HornRush = "horn_rush", IronCleave = "iron_cleave", ForgeHammer = "forge_hammer",
-            SteelTempest = "steel_tempest", Apocalypse = "apocalypse", InfernalSolo = "infernal_solo";
+            SteelTempest = "steel_tempest", Apocalypse = "apocalypse", InfernalSolo = "infernal_solo",
+            Stampede = "stampede", SpikeRiff = "spike_riff", PowerChord = "power_chord", StageDive = "stage_dive",
+            SkullRiff = "skull_riff", Hellgate = "hellgate", Brimstone = "brimstone";
+        /// <summary>How far past his own limits hazards may stand, so the corners are not safe.</summary>
+        private const float EdgeReach = 1f;
+        /// <summary>Warning id for the spot where the stage dive will land.</summary>
+        public const string StageDiveLanding = "stage_dive_land";
+        public const int DuelAct = 1, SoloAct = 2, ChaseAct = 3, ConcertAct = 4, InfernoAct = 5;
 
         [Header("Horn Rush")]
         public float wallHitExtraRecovery = 0.9f;
@@ -29,7 +38,6 @@ namespace FunkyMonkey
         public float stageLeapSeconds = 0.8f;
         public float stageLeapHeight = 2.5f;
         public float stageDropSeconds = 0.6f;
-        public float soloStaggerSeconds = 3.5f;
         public float volleyInterval = 2.6f;
         [Tooltip("No new volley starts this close to the end of the solo.")]
         public float volleyTail = 2.3f;
@@ -41,14 +49,62 @@ namespace FunkyMonkey
         public float fanWarning = 0.7f, fanSpeed = 6.5f, fanStepDegrees = 16f;
         public int fanCount = 5;
 
+        [Header("Stampede")]
+        public ChaseCourse chase;
+        [Tooltip("The goat speeds up when Funky is this far ahead...")] public float chaseComfortGap = 6f;
+        [Tooltip("...and holds this speed at that distance.")] public float chaseSpeed = 6.8f;
+        public float chaseSpeedPerUnit = 0.55f, chaseMinSpeed = 4.6f, chaseMaxSpeed = 11f;
+        public float chaseDamage = 15f, chaseHitPause = 1.3f, chasePauseSpeed = 2.5f;
+        public float chaseOpeningStagger = 3.8f;
+
+        [Header("Spike Riff")]
+        public int spikeCount = 9;
+        public float spikeSpacing = 1.15f, spikeWarning = 0.45f, spikeStep = 0.09f, spikeLife = 0.45f, spikeDamage = 14f;
+        public Vector2 spikeSize = new Vector2(0.8f, 1.6f);
+
+        [Header("Power Chord")]
+        public float waveSpeed = 9f, waveDamage = 12f, waveInterval = 0.5f;
+        public Vector2 waveSize = new Vector2(0.8f, 1.3f);
+        [Tooltip("Center heights above the floor: jump the low one, stay down for the high one.")] public float waveLow = 0.65f, waveHigh = 2.7f;
+
+        [Header("Stage Dive")]
+        public float diveLeapSeconds = 0.45f, diveHeight = 11f;
+        [Tooltip("He picks his landing spot this late, and it is marked from then on.")] public float diveAimAt = 0.6f, diveFallSeconds = 0.3f;
+
+        [Header("Hellgate")]
+        public float pillarSpacing = 3.4f, pillarWarning = 0.8f, pillarInterval = 1.15f, pillarLife = 0.6f, pillarDamage = 18f;
+        public Vector2 pillarSize = new Vector2(1.3f, 8f);
+
+        [Header("Brimstone")]
+        public int meteorCount = 7;
+        public float meteorWarning = 0.7f, meteorStep = 0.16f, meteorSpeed = 12f, meteorHeight = 9.5f, meteorSpacing = 2.4f;
+        public Vector2 meteorSize = new Vector2(0.9f, 1.1f);
+        public float flameLife = 2.4f, flameDamage = 8f;
+        public Vector2 flameSize = new Vector2(1.1f, 0.8f);
+        [Tooltip("Act 5: Horn Rush leaves a flame this often.")] public float rushFlameSpacing = 2.6f;
+
         public int VolleysFired { get; private set; }
 
-        // He plays out of reach, and only the end of the solo ends act 2.
-        public override bool IsInvulnerable => base.IsInvulnerable || Act == 2;
+        // Out of reach during the solo and unstoppable during the chase; both end by script.
+        public override bool ShowsBarrier => Act != ChaseAct;
+        public override bool IsInvulnerable => base.IsInvulnerable || Act == SoloAct || Act == ChaseAct;
 
         private Vector2 moveFrom;
         private bool hitWall;
         private float nextVolleyAt;
+        private int fired;
+        private bool aimed;
+        private Vector2 landing;
+        private float flameAt;
+        private float ranDistance, pauseLeft;
+        private int dropIndex, rollIndex;
+        private bool stageAsked;
+        private readonly HashSet<IDamageable> trampled = new HashSet<IDamageable>();
+
+        private void OnDisable()
+        {
+            if (hazards != null) hazards.Ended -= OnHazardEnded;
+        }
 
         // ---------------------------------------------------------------- attacks
 
@@ -57,7 +113,23 @@ namespace FunkyMonkey
             moveFrom = Position;
             hitWall = false;
             VolleysFired = 0;
+            if (hazards != null) { hazards.Ended -= OnHazardEnded; hazards.Ended += OnHazardEnded; }
             nextVolleyAt = 0f;
+            fired = 0;
+            aimed = false;
+            landing = CommittedTarget;
+            flameAt = Position.x;
+            // Attacks made only of projectiles have no swing of their own to announce them.
+            if (attack.windows.Count == 0 && attack.id != InfernalSolo)
+                GameEvents.AttackActive?.Invoke(gameObject, attack.id, Position + new Vector2(Facing, 1.2f), Facing);
+            switch (attack.id)
+            {
+                case Stampede: BeginChase(); break;
+                case SpikeRiff: Spikes(attack); break;
+                case SkullRiff: Fan(attack); break;
+                case Hellgate: Pillars(attack); break;
+                case Brimstone: Meteors(attack); break;
+            }
         }
 
         protected override bool OnAttackTick(BossAttackDefinition attack, float time, float dt)
@@ -66,8 +138,21 @@ namespace FunkyMonkey
             {
                 case HornRush:
                     Advance(attack.moveSpeed * dt);
+                    if (Act == InfernoAct && Mathf.Abs(Position.x - flameAt) >= rushFlameSpacing)
+                    {
+                        Flame(attack, flameAt);
+                        flameAt = Position.x;
+                    }
                     hitWall = Facing > 0 ? Position.x >= MaxX : Position.x <= MinX;
                     return hitWall;
+                case Stampede: return TickChase(attack, dt);
+                case PowerChord:
+                    int waves = Act == InfernoAct ? 3 : 2;
+                    if (fired < waves && time >= fired * waveInterval) SoundWave(attack, fired++ % 2 == 1);
+                    return false;
+                case StageDive:
+                    TickDive(attack, time);
+                    return false;
                 case SteelTempest:
                     Advance(attack.moveSpeed * dt);
                     return false;
@@ -94,7 +179,7 @@ namespace FunkyMonkey
         protected override void OnHitWindowOpened(BossAttackDefinition attack, int index)
         {
             if (attack.id == ForgeHammer) Shockwaves(attack, WorldPoint(attack.windows[index].offset).x);
-            else if (attack.id == Apocalypse) Shockwaves(attack, Position.x);
+            else if (attack.id == Apocalypse || attack.id == StageDive) Shockwaves(attack, Position.x);
         }
 
         protected override float ExtraRecovery(BossAttackDefinition attack) =>
@@ -102,7 +187,7 @@ namespace FunkyMonkey
 
         protected override bool OnAttackEnded(BossAttackDefinition attack)
         {
-            if (attack.id != InfernalSolo) return false;
+            if (attack.id != InfernalSolo && attack.id != Stampede) return false;
             BeginNextAct();
             return true;
         }
@@ -110,41 +195,205 @@ namespace FunkyMonkey
         protected override string AttackClip(BossAttackDefinition attack) =>
             attack.id == InfernalSolo ? "solo" : base.AttackClip(attack);
 
-        protected override bool LoopsWhileActive(BossAttackDefinition attack) => attack.id == InfernalSolo;
+        protected override bool LoopsWhileActive(BossAttackDefinition attack) => attack.id == InfernalSolo || attack.id == Stampede;
 
         // ---------------------------------------------------------------- acts
 
-        protected override void OnTransitionStarted() => moveFrom = Position;
+        protected override void OnTransitionStarted()
+        {
+            moveFrom = Position;
+            stageAsked = false;
+        }
 
         protected override bool TickTransition(float dt)
         {
-            if (Act == 2)
+            if (Act == SoloAct)
             {
                 float t = (StateTime - StateDuration) / Mathf.Max(0.01f, stageLeapSeconds);
                 Position = Arc(moveFrom, RaisedStage, stageLeapHeight, t);
                 return t >= 1f;
             }
-            if (Act == 3)
+            if (!stageAsked)
             {
+                // Down from the raised stage first, then the roar, then the fight moves on.
                 float t = StateTime / Mathf.Max(0.01f, stageDropSeconds);
                 float centerX = (MinX + MaxX) * 0.5f;
-                var landing = new Vector2(Mathf.MoveTowards(moveFrom.x, centerX, 3f), FloorY);
-                Position = Arc(moveFrom, landing, 0.8f, t);
-                return t >= 1f;
+                if (Act == ChaseAct) Position = Arc(moveFrom, new Vector2(Mathf.MoveTowards(moveFrom.x, centerX, 3f), FloorY), 0.8f, t);
+                else FallToFloor(dt);
+                if (StateTime < StateDuration) return false;
+                stageAsked = true;
+                if (stages != null) stages.Enter(Act, this);
             }
-            return base.TickTransition(dt);
+            return stages == null || !stages.Busy;
         }
 
         protected override void OnActStarted()
         {
-            if (Act == 2)
+            switch (Act)
             {
-                BossAttackDefinition solo = definition.FindAttack(InfernalSolo);
-                if (solo != null) BeginTelegraph(solo);
-                else BeginNextAct();
+                case SoloAct: BeginScripted(InfernalSolo); break;
+                case ChaseAct:
+                    if (chase != null) BeginScripted(Stampede);
+                    else BeginNextAct();   // a scene without the hallway goes straight to the concert
+                    break;
+                case ConcertAct: EnterStagger(chaseOpeningStagger); break;   // he came through the wall head first
+                default: base.OnActStarted(); break;
             }
-            else if (Act == 3) EnterStagger(soloStaggerSeconds);
-            else base.OnActStarted();
+        }
+
+        private void BeginScripted(string attackId)
+        {
+            BossAttackDefinition attack = definition.FindAttack(attackId);
+            if (attack != null) BeginTelegraph(attack);
+            else BeginNextAct();
+        }
+
+        // ---------------------------------------------------------------- the chase
+
+        private void BeginChase()
+        {
+            ranDistance = chase != null ? chase.Along(Position.x) : 0f;
+            dropIndex = rollIndex = 0;
+            pauseLeft = 0f;
+            if (chase != null) Face(chase.direction);
+        }
+
+        /// <summary>Speed for a gap to the player: he closes in on the slow and hangs back a little from the fast.</summary>
+        public float ChaseSpeed(float gap) => Mathf.Clamp(chaseSpeed + (gap - chaseComfortGap) * chaseSpeedPerUnit, chaseMinSpeed, chaseMaxSpeed);
+
+        private bool TickChase(BossAttackDefinition attack, float dt)
+        {
+            if (chase == null) return true;
+            if (!CanAct) return false;
+            float ahead = chase.Along(TargetPosition.x);
+            if (ahead >= chase.length) return true;
+
+            pauseLeft -= dt;
+            float half = definition.bodySize.x * 0.5f, speed = pauseLeft > 0f ? chasePauseSpeed : ChaseSpeed(ahead - ranDistance);
+            ranDistance = Mathf.Min(ranDistance + speed * dt, Mathf.Max(ranDistance, ahead - 0.4f));
+            Position = new Vector2(chase.WorldX(ranDistance), FloorY);
+            chase.Tick(dt, ranDistance + half + 0.6f, gameObject);
+            chase.PlaceBackstop(ranDistance - half - 0.6f);
+
+            if (pauseLeft <= 0f)
+            {
+                trampled.Clear();
+                // Tall on purpose: nobody jumps over an avalanche.
+                // It reaches back to the wall behind him, so there is no safe spot at his heels.
+                var center = new Vector2(Position.x + chase.direction * 0.05f, FloorY + 4f);
+                HitOutcome outcome = BossHits.Strike(center, new Vector2(3.1f, 8f), MakeHit(attack, chaseDamage), Position - new Vector2(chase.direction * 100f, 0f), trampled);
+                if (outcome == HitOutcome.Hit || outcome == HitOutcome.Guarded) pauseLeft = chaseHitPause;
+            }
+
+            if (dropIndex < chase.skullDrops.Count && ahead >= chase.skullDrops[dropIndex])
+            {
+                dropIndex++;
+                for (int i = 0; i < 2; i++)
+                    Skull(attack, new Vector2(chase.WorldX(ahead + 6f + i * 3.2f), FloorY + rainHeight), Vector2.down * rainSpeed * 1.3f, 0.35f + i * 0.2f);
+            }
+            if (rollIndex < chase.skullRolls.Count && ahead >= chase.skullRolls[rollIndex])
+            {
+                rollIndex++;
+                Skull(attack, new Vector2(chase.WorldX(ahead + 12.5f), FloorY + skullSize * 0.5f), new Vector2(-chase.direction * 4f, 0f), 0.4f);
+            }
+            return false;
+        }
+
+        // ---------------------------------------------------------------- concert attacks
+
+        /// <summary>Spikes run along the floor towards the player; in the finale also behind him.</summary>
+        private void Spikes(BossAttackDefinition attack)
+        {
+            for (int side = 1; side >= (Act == InfernoAct ? -1 : 1); side -= 2)
+                for (int i = 0; i < spikeCount; i++)
+                    Hazard(BossHazardKind.Spike, attack, spikeDamage, new Vector2(Position.x + side * Facing * (1.7f + i * spikeSpacing), FloorY + spikeSize.y * 0.5f),
+                        Vector2.zero, spikeSize, spikeWarning + i * spikeStep, spikeLife);
+        }
+
+        private void SoundWave(BossAttackDefinition attack, bool high)
+        {
+            for (int side = -1; side <= 1; side += 2)
+                Hazard(BossHazardKind.Wave, attack, waveDamage, new Vector2(Position.x + side * 1.2f, FloorY + (high ? waveHigh : waveLow)),
+                    new Vector2(side * waveSpeed, 0f), waveSize, 0f, 4f);
+        }
+
+        /// <summary>Up and out of sight, then down on the marked spot.</summary>
+        private void TickDive(BossAttackDefinition attack, float time)
+        {
+            float slam = attack.windows.Count > 0 ? attack.windows[0].start : attack.active;
+            var top = new Vector2(landing.x, FloorY + diveHeight);
+            if (time < diveLeapSeconds)
+            {
+                Position = Vector2.Lerp(moveFrom, new Vector2(moveFrom.x + Facing * 2f, FloorY + diveHeight), time / diveLeapSeconds);
+                return;
+            }
+            if (!aimed && time >= diveAimAt)
+            {
+                aimed = true;
+                landing = new Vector2(Mathf.Clamp(TargetPosition.x, MinX, MaxX), FloorY);
+                GameEvents.BossTelegraph?.Invoke(gameObject, StageDiveLanding, slam - time);
+            }
+            float fall = (time - (slam - diveFallSeconds)) / Mathf.Max(0.01f, diveFallSeconds);
+            Position = Vector2.Lerp(top, new Vector2(landing.x, FloorY), fall);
+        }
+
+        // ---------------------------------------------------------------- finale attacks
+
+        /// <summary>Two sets of fire lanes, one after the other. The gaps of the first are the lanes of the second.</summary>
+        private void Pillars(BossAttackDefinition attack)
+        {
+            float width = MaxX - MinX + EdgeReach * 2f;
+            int gaps = Mathf.Max(1, Mathf.RoundToInt(width / pillarSpacing));
+            float step = width / gaps;
+            for (int set = 0; set < 2; set++)
+                for (int i = 0; i <= gaps - set; i++)
+                {
+                    float x = MinX - EdgeReach + (i + set * 0.5f) * step;
+                    Hazard(BossHazardKind.Pillar, attack, pillarDamage, new Vector2(x, FloorY + pillarSize.y * 0.5f), Vector2.zero, pillarSize,
+                        pillarWarning + set * pillarInterval, pillarLife);
+                }
+        }
+
+        /// <summary>One rock for where the player stands, the rest spread across the stage.</summary>
+        private void Meteors(BossAttackDefinition attack)
+        {
+            var spots = new List<float>();
+            for (float x = MinX - EdgeReach; x <= MaxX + EdgeReach; x += meteorSpacing) spots.Add(x);
+            float aim = Mathf.Clamp(TargetPosition.x, MinX - EdgeReach, MaxX + EdgeReach);
+            spots.RemoveAll(x => Mathf.Abs(x - aim) < meteorSpacing * 0.75f);
+            for (int i = 0; i < meteorCount; i++)
+            {
+                float x = aim;
+                if (i > 0)
+                {
+                    if (spots.Count == 0) return;
+                    int pick = Rng.Next(spots.Count);
+                    x = spots[pick];
+                    spots.RemoveAt(pick);
+                }
+                Hazard(BossHazardKind.Meteor, attack, attack.damage, new Vector2(x, FloorY + meteorHeight), Vector2.down * meteorSpeed, meteorSize, meteorWarning + i * meteorStep, 4f);
+            }
+        }
+
+        private void OnHazardEnded(BossHazard hazard)
+        {
+            // A rock that reached the floor leaves a fire; one that hit Funky or was cleared does not.
+            if (hazard.Spec.Kind != BossHazardKind.Meteor || hazards.Clearing || !IsFighting || hazard.Position.y > FloorY + 0.5f) return;
+            BossAttackDefinition attack = definition.FindAttack(Brimstone);
+            if (attack != null) Flame(attack, hazard.Position.x);
+        }
+
+        private void Flame(BossAttackDefinition attack, float x) =>
+            Hazard(BossHazardKind.Flame, attack, flameDamage, new Vector2(x, FloorY + flameSize.y * 0.5f), Vector2.zero, flameSize, 0.15f, flameLife);
+
+        private void Hazard(BossHazardKind kind, BossAttackDefinition attack, float damage, Vector2 position, Vector2 velocity, Vector2 size, float warning, float life)
+        {
+            if (hazards == null || position.x < MinX - EdgeReach - 0.01f || position.x > MaxX + EdgeReach + 0.01f) return;
+            DamageInfo hit = MakeHit(attack, damage);
+            hit.AttackId = attack.id + "_" + kind.ToString().ToLowerInvariant();
+            hit.Heavy = false;
+            hit.Knockback = Mathf.Min(hit.Knockback, 6f);
+            hazards.Spawn(new BossHazardSpec { Kind = kind, Position = position, Velocity = velocity, Size = size, ArmDelay = warning, Life = life, Bounds = HazardBounds, Hit = hit });
         }
 
         // ---------------------------------------------------------------- hazards
@@ -214,13 +463,18 @@ namespace FunkyMonkey
             }
         }
 
-        private void Skull(BossAttackDefinition solo, Vector2 position, Vector2 velocity, float warning) =>
+        private void Skull(BossAttackDefinition solo, Vector2 position, Vector2 velocity, float warning)
+        {
+            if (hazards == null) return;
+            DamageInfo hit = MakeHit(solo, solo.damage);
+            if (solo.id == Stampede) hit.Knockback = 0f; // never push a runner back towards the goat
             hazards.Spawn(new BossHazardSpec
             {
                 Kind = BossHazardKind.Skull, Position = position, Velocity = velocity,
                 Size = Vector2.one * skullSize, ArmDelay = warning, Life = 5f, Bounds = HazardBounds,
-                Hit = MakeHit(solo, solo.damage)
+                Hit = hit
             });
+        }
 
         private Rect HazardBounds => Rect.MinMaxRect(MinX - 1f, FloorY + 0.2f, MaxX + 1f, FloorY + 20f);
     }

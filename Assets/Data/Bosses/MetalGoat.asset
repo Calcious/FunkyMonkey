@@ -19,10 +19,13 @@ MonoBehaviour:
   moveTechRewardId: tech.iron_guard
   outerMusicId: music.metal.lounge
   duelMusicId: music.metal.duel
-  maxHealth: 1000
+  targetSeconds: 300
+  maxHealth: 1800
   actThresholds:
-  - 0.65
+  - 0.8
   - 0
+  - 0
+  - 0.46
   actTuning:
   - telegraphScale: 1
     recoveryScale: 1
@@ -34,6 +37,16 @@ MonoBehaviour:
     idleScale: 1
     moveScale: 1
     comboChance: 0
+  - telegraphScale: 1
+    recoveryScale: 1
+    idleScale: 1
+    moveScale: 1
+    comboChance: 0
+  - telegraphScale: 0.95
+    recoveryScale: 0.95
+    idleScale: 0.75
+    moveScale: 1.15
+    comboChance: 0.3
   - telegraphScale: 0.82
     recoveryScale: 0.85
     idleScale: 0.6
@@ -76,7 +89,7 @@ MonoBehaviour:
     minRange: 4
     maxRange: 30
     weight: 1.2
-    acts: 0100000003000000
+    acts: 010000000400000005000000
     followUps: []
     moveSpeed: 13
   - id: iron_cleave
@@ -97,10 +110,11 @@ MonoBehaviour:
     minRange: 0
     maxRange: 3.4
     weight: 1.4
-    acts: 0100000003000000
+    acts: 010000000400000005000000
     followUps:
     - forge_hammer
     - steel_tempest
+    - power_chord
     moveSpeed: 0
   - id: forge_hammer
     telegraph: 0.95
@@ -120,7 +134,7 @@ MonoBehaviour:
     minRange: 0
     maxRange: 6
     weight: 1
-    acts: 0100000003000000
+    acts: 0100000005000000
     followUps:
     - iron_cleave
     moveSpeed: 0
@@ -157,7 +171,7 @@ MonoBehaviour:
     minRange: 0
     maxRange: 7
     weight: 1
-    acts: 03000000
+    acts: 0400000005000000
     followUps:
     - iron_cleave
     moveSpeed: 4.5
@@ -179,7 +193,7 @@ MonoBehaviour:
     minRange: 2
     maxRange: 30
     weight: 0.9
-    acts: 03000000
+    acts: 05000000
     followUps: []
     moveSpeed: 0
   - id: infernal_solo
@@ -196,6 +210,123 @@ MonoBehaviour:
     maxRange: 4
     weight: 0
     acts: 02000000
+    followUps: []
+    moveSpeed: 0
+  - id: stampede
+    telegraph: 1.2
+    active: 120
+    recovery: 0
+    cooldown: 0
+    windows: []
+    damage: 8
+    knockback: 9
+    hitstop: 0.08
+    heavy: 0
+    minRange: 0
+    maxRange: 4
+    weight: 0
+    acts: 03000000
+    followUps: []
+    moveSpeed: 0
+  - id: spike_riff
+    telegraph: 0.8
+    active: 0.9
+    recovery: 0.9
+    cooldown: 4
+    windows: []
+    damage: 14
+    knockback: 6
+    hitstop: 0.05
+    heavy: 0
+    minRange: 1.5
+    maxRange: 30
+    weight: 1.2
+    acts: 0400000005000000
+    followUps: []
+    moveSpeed: 0
+  - id: power_chord
+    telegraph: 0.8
+    active: 1.2
+    recovery: 0.9
+    cooldown: 5
+    windows: []
+    damage: 12
+    knockback: 7
+    hitstop: 0.05
+    heavy: 0
+    minRange: 0
+    maxRange: 30
+    weight: 1.1
+    acts: 0400000005000000
+    followUps: []
+    moveSpeed: 0
+  - id: stage_dive
+    telegraph: 0.7
+    active: 2.2
+    recovery: 1.2
+    cooldown: 8
+    windows:
+    - start: 1.6
+      end: 1.75
+      offset: {x: 0, y: 0.8}
+      size: {x: 3.6, y: 1.6}
+      damageScale: 1
+    damage: 24
+    knockback: 10
+    hitstop: 0.12
+    heavy: 1
+    minRange: 0
+    maxRange: 30
+    weight: 1
+    acts: 0400000005000000
+    followUps: []
+    moveSpeed: 0
+  - id: skull_riff
+    telegraph: 0.7
+    active: 1
+    recovery: 0.8
+    cooldown: 5
+    windows: []
+    damage: 12
+    knockback: 5
+    hitstop: 0.05
+    heavy: 0
+    minRange: 3
+    maxRange: 30
+    weight: 0.9
+    acts: 05000000
+    followUps: []
+    moveSpeed: 0
+  - id: hellgate
+    telegraph: 1
+    active: 1.2
+    recovery: 1.3
+    cooldown: 10
+    windows: []
+    damage: 18
+    knockback: 6
+    hitstop: 0.06
+    heavy: 0
+    minRange: 0
+    maxRange: 30
+    weight: 1
+    acts: 05000000
+    followUps: []
+    moveSpeed: 0
+  - id: brimstone
+    telegraph: 1
+    active: 1.4
+    recovery: 1.1
+    cooldown: 10
+    windows: []
+    damage: 16
+    knockback: 6
+    hitstop: 0.07
+    heavy: 0
+    minRange: 0
+    maxRange: 30
+    weight: 1
+    acts: 05000000
     followUps: []
     moveSpeed: 0
   introLines:

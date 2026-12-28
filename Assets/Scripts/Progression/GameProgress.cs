@@ -39,6 +39,23 @@ namespace FunkyMonkey
             return true;
         }
 
+        /// <returns>Null for a boss that was never fought.</returns>
+        public static DuelRecord Record(string bossId) => Data.duels.Find(d => d.bossId == bossId);
+
+        /// <summary>Grades a finished fight and remembers it. Null when the boss is unknown.</summary>
+        public static DuelResult RecordDuel(string bossId, DuelStats stats, bool won, float targetSeconds)
+        {
+            if (System.Array.IndexOf(BossIds.Standard, bossId) < 0) return null;
+            DuelRecord record = Record(bossId);
+            if (record == null) Data.duels.Add(record = new DuelRecord { bossId = bossId });
+            int score = won ? DuelGrading.Score(stats, targetSeconds) : 0;
+            var run = new DuelRun { stats = stats, score = score, grade = won ? DuelGrading.Grade(score) : DuelGrade.None };
+            var result = new DuelResult { Run = run, PreviousBest = record.HasWin ? record.best : null, NewFastest = won && record.HasWin && stats.seconds < record.fastestSeconds };
+            result.NewBest = record.Add(run);
+            Write();
+            return result;
+        }
+
         public static void SetLoadout(IReadOnlyList<string> moveIds)
         {
             var copy = new string[MoveIds.Starting.Length];

@@ -72,6 +72,16 @@ MonoBehaviour:
     - {fileID: -629701276, guid: 4549168d02e92ed40af044fcb4178f00, type: 3}
     fps: 20
     loop: 0
+  - name: air_jump
+    frames:
+    - {fileID: 428776973, guid: d1194c4beae62e34abaf6afb552b92b7, type: 3}
+    - {fileID: 423232940, guid: d1194c4beae62e34abaf6afb552b92b7, type: 3}
+    - {fileID: -307101376, guid: d1194c4beae62e34abaf6afb552b92b7, type: 3}
+    - {fileID: -116278378, guid: d1194c4beae62e34abaf6afb552b92b7, type: 3}
+    - {fileID: 1341374529, guid: d1194c4beae62e34abaf6afb552b92b7, type: 3}
+    - {fileID: 1272979879, guid: d1194c4beae62e34abaf6afb552b92b7, type: 3}
+    fps: 17
+    loop: 0
   - name: fall
     frames:
     - {fileID: -459351496, guid: d669c0e6fa2feb64e9301546de8b191a, type: 3}

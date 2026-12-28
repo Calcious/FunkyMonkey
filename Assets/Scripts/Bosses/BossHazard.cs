@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace FunkyMonkey
 {
-    public enum BossHazardKind { Skull, Shockwave }
+    public enum BossHazardKind { Skull, Shockwave, Spike, Pillar, Wave, Meteor, Flame }
 
     public struct BossHazardSpec
     {
@@ -18,7 +18,7 @@ namespace FunkyMonkey
         public DamageInfo Hit;
     }
 
-    /// <summary>One pooled skull or shockwave. It has no Update of its own; the pool ticks it.</summary>
+    /// <summary>One pooled boss projectile or floor danger. It has no Update of its own; the pool ticks it.</summary>
     public class BossHazard : MonoBehaviour
     {
         public SpriteRenderer spriteRenderer;
@@ -31,6 +31,9 @@ namespace FunkyMonkey
         private readonly HashSet<IDamageable> struck = new HashSet<IDamageable>();
         private BossHazardPool pool;
         private float age;
+
+        // These break on whoever they hit; the rest pass through.
+        private bool BreaksOnHit => Spec.Kind == BossHazardKind.Skull || Spec.Kind == BossHazardKind.Meteor;
 
         internal void Begin(BossHazardPool owner, in BossHazardSpec spec)
         {
@@ -52,13 +55,13 @@ namespace FunkyMonkey
             if (!Launched)
             {
                 Launched = true;
-                pool.Launched?.Invoke(this);
+                pool.NotifyLaunched(this);
             }
 
             Position += Spec.Velocity * dt;
             transform.position = Position;
             HitOutcome outcome = BossHits.Strike(Position, Spec.Size, Spec.Hit, Position - Spec.Velocity, struck);
-            bool spent = Spec.Kind == BossHazardKind.Skull && (outcome == HitOutcome.Hit || outcome == HitOutcome.Guarded || outcome == HitOutcome.Killed);
+            bool spent = BreaksOnHit && (outcome == HitOutcome.Hit || outcome == HitOutcome.Guarded || outcome == HitOutcome.Killed);
             Rect b = Spec.Bounds;
             bool outside = Position.x < b.xMin || Position.x > b.xMax || (Spec.Velocity.y < 0f && Position.y < b.yMin);
             // A hit can end the encounter, which clears this hazard before we get here.

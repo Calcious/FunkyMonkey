@@ -17,6 +17,7 @@ namespace FunkyMonkey
         private AudioDirector director;
         private BossHazardPool hazards;
         private string bossVoice = "goat";
+        private int act = 1;
         private int lastFlasks = -1;
         private string blipId;
         private int blipsLeft;
@@ -31,6 +32,8 @@ namespace FunkyMonkey
             GameEvents.AttackActive += OnAttackActive;
             GameEvents.MoveTechUsed += OnMoveTech;
             GameEvents.PlayerJumped += OnJumped;
+            GameEvents.PlayerAirJumped += OnAirJumped;
+            GameEvents.SceneryBroken += OnSceneryBroken;
             GameEvents.PlayerLanded += OnLanded;
             GameEvents.Footstep += OnFootstep;
             GameEvents.FlasksChanged += OnFlasks;
@@ -51,6 +54,8 @@ namespace FunkyMonkey
             GameEvents.AttackActive -= OnAttackActive;
             GameEvents.MoveTechUsed -= OnMoveTech;
             GameEvents.PlayerJumped -= OnJumped;
+            GameEvents.PlayerAirJumped -= OnAirJumped;
+            GameEvents.SceneryBroken -= OnSceneryBroken;
             GameEvents.PlayerLanded -= OnLanded;
             GameEvents.Footstep -= OnFootstep;
             GameEvents.FlasksChanged -= OnFlasks;
@@ -102,11 +107,12 @@ namespace FunkyMonkey
                     director.PlayOneShot(AudioRoutes.GateSting, 0.15f);
                     break;
                 case EncounterState.Intro:
+                    act = 1;
                     WatchHazards(FindFirstObjectByType<BossHazardPool>());
                     break;
                 case EncounterState.Fighting:
                     if (hazards == null) WatchHazards(FindFirstObjectByType<BossHazardPool>());
-                    director.PlayMusic(AudioRoutes.DuelMusic(bossId), 0.05f);
+                    director.PlayMusic(AudioRoutes.ActMusic(bossId, act), 0.05f);
                     break;
                 case EncounterState.Victory:
                     director.StopMusic(0.5f);
@@ -153,14 +159,21 @@ namespace FunkyMonkey
         private void OnHazardLaunched(BossHazard hazard)
         {
             bool skull = hazard.Spec.Kind == BossHazardKind.Skull;
-            director.PlayOneShot(AudioRoutes.BossSound(bossVoice, skull ? "skull" : "shockwave"));
+            director.PlayOneShot(AudioRoutes.BossSound(bossVoice, hazard.Spec.Kind.ToString().ToLowerInvariant()));
             // Skulls ride on a guitar chord; the library's minimum interval keeps it to one per volley.
-            if (skull) director.PlayOneShot(AudioRoutes.BossAttack(bossVoice, hazard.Spec.Hit.AttackId, false));
+            if (skull && act == 2) director.PlayOneShot(AudioRoutes.BossAttack(bossVoice, hazard.Spec.Hit.AttackId, false));
         }
 
         private void OnPhase(string bossId, int act)
         {
+            this.act = act;
             if (act < 2) return; // act 1 is announced whenever a boss resets
+            string ambience = AudioRoutes.ActAmbience(bossId, act);
+            if (ambience != null)
+            {
+                director.PlayAmbience(ambience);
+                director.PlayOneShot(AudioRoutes.CrowdCheer, 1.6f);
+            }
             director.PlayOneShot(AudioRoutes.BossSound(AudioRoutes.BossVoice(bossId), "act_change"));
             director.Duck(0.35f, 1f, 1.2f);
         }
@@ -171,6 +184,8 @@ namespace FunkyMonkey
 
         private void OnMoveTech(GameObject player, string techId) => director.PlayOneShot(AudioRoutes.Dodge);
         private void OnJumped(GameObject player) => director.PlayOneShot(AudioRoutes.Jump);
+        private void OnAirJumped(GameObject player) => director.PlayOneShot(AudioRoutes.AirJump);
+        private void OnSceneryBroken(Vector2 at) => director.PlayOneShot(AudioRoutes.BossSound(bossVoice, "crash"));
         private void OnLanded(GameObject player) => director.PlayOneShot(AudioRoutes.Land);
         private void OnFootstep(GameObject player) => director.PlayOneShot(AudioRoutes.Footstep);
         private void OnPlayerDied() => director.PlayOneShot(AudioRoutes.Death);

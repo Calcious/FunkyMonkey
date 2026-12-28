@@ -31,7 +31,7 @@ namespace FunkyMonkey.UI
             entries.Clear();
             foreach (MoveView m in slot == TechSlot ? loadout.OwnedTechs : loadout.OwnedMoves)
                 if (slot == TechSlot || loadout.CanAssign((ComboSlot)slot, m.Id)) entries.Add(new Entry(m, null));
-            foreach (LockedView l in slot == TechSlot ? loadout.LockedTechs : loadout.LockedMoves) entries.Add(new Entry(null, l));
+            foreach (LockedView l in slot == TechSlot ? loadout.LockedTechs : loadout.LockedMoves((ComboSlot)slot)) entries.Add(new Entry(null, l));
         }
 
         public bool CanEquip(int index)

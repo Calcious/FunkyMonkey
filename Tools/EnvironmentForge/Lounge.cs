@@ -104,13 +104,13 @@ public static class Lounge
         Columns(c, x => 390 - Noise(x / 16.0, 2, 8) * 10, (x, y, q) => q < 1 ? d[2] : d[0]); return c;
     }
 
-    static PixelCanvas Amp() => PixelCanvas.Strip(Frames(4, 76, 112, (c, i, t) =>
+    internal static PixelCanvas Amp() => PixelCanvas.Strip(Frames(4, 76, 112, (c, i, t) =>
     {
         double p = new[] { .8, .2, -.3, .3 }[i]; Cabinet(c, 3, 66, 70, 45, Iron, C("8E1B1B"), C("7A2A22"), new[] { 16.0 }, p); Cabinet(c, 3, 22, 70, 44, Iron, C("8E1B1B"), C("7A2A22"), new[] { 16.0 }, -p);
         Box(c, 8, 6, 60, 16, Iron, 2); c.Rect(11, 9, 54, 5, C("B07A3A")); for (int k = 0; k < 7; k++) { c.Rect(13 + k * 6, 10, 3, 3, Ink); c.Set(14 + k * 6, 10, Lava); } for (int k = 0; k < 8; k++) c.Rect(13 + k * 4, 17, 2, 2, k < 3 + (i * 3) % 5 ? (k > 5 ? Ember : C("C2541E")) : Iron[0]); c.Rect(58, 9, 5, 4, i % 2 == 0 ? Lava : Ember); c.Outline(Ink);
     }));
 
-    static PixelCanvas Case()
+    internal static PixelCanvas Case()
     {
         var c = new PixelCanvas(68, 44); Box(c, 2, 4, 64, 34, Hide, 2); c.Rect(2, 14, 64, 3, Iron[3]); c.Rect(2, 17, 64, 1, Iron[0]); foreach (int x in new[] { 2, 61 }) c.Rect(x, 4, 5, 34, Iron[3]); c.Rect(2, 4, 64, 2, Iron[4]); c.Rect(2, 36, 64, 2, Iron[1]);
         foreach (int x in new[] { 18, 46 }) { c.Rect(x, 12, 6, 8, Iron[4]); c.Rect(x + 2, 15, 2, 3, Ink); } Skull(c, 34, 26, 4, Ramp("3C1822 733237 8A4A42 A86A52 B8A796"), Ink); foreach (int x in new[] { 8, 54 }) c.Ellipse(new(x + 3, 41), 3, 3, Iron[1]); c.Outline(Ink); return c;
@@ -132,7 +132,7 @@ public static class Lounge
         c.Rect(30, 62, 5, 10, C("3C7A6E")); c.Rect(31, 58, 2, 4, C("3C7A6E")); c.Rect(40, 66, 9, 6, Bone); c.Limb(new(58, 70), new(68, 63), 2, 1, Iron[4]); c.Outline(Ink); Halo(c, 48, 36, 47, C("FFB05A"), 44);
     }));
 
-    static PixelCanvas Rack()
+    internal static PixelCanvas Rack()
     {
         var c = new PixelCanvas(104, 84);
         void Axe(int x, Rgba[] m, int kind)
@@ -145,7 +145,7 @@ public static class Lounge
         Axe(24, Hide, 0); Axe(52, Iron, 1); Axe(80, Ramp("1A1016 3A2420 5A3A24 8A5A2C B0803A"), 2); c.Outline(Ink); return c;
     }
 
-    static PixelCanvas Poster(int k)
+    internal static PixelCanvas Poster(int k)
     {
         var c = new PixelCanvas(46, 64); var paper = new[] { C("8A7660"), C("5E2430"), C("2E3440") }[k]; var ink = new[] { C("2A1820"), C("D09A5A"), C("A89A8A") }[k];
         c.Rect(2, 2, 42, 60, paper); c.Shade(2, 2, 43, 61, (x, y) => Hash(x / 2, y / 2, k) > .93 ? Rgba.Lerp(paper, Ink, .25) : Rgba.Clear);
@@ -156,7 +156,7 @@ public static class Lounge
         c.Rect(18, 1, 8, 4, C("B8A98A")); for (int i = 0; i < 7; i++) for (int j = 0; j < 7 - i; j++) c.Erase(43 - j, 61 - i); c.Line(new(37, 61), new(43, 55), Rgba.Lerp(paper, Bone, .5)); return c;
     }
 
-    static PixelCanvas Lamp() => PixelCanvas.Strip(Frames(4, 56, 76, (c, i, t) =>
+    internal static PixelCanvas Lamp() => PixelCanvas.Strip(Frames(4, 56, 76, (c, i, t) =>
     {
         Chain(c, 28, 0, 22, Iron); c.Poly(new Pt[] { new(22, 22), new(35, 22), new(42, 34), new(15, 34) }, (x, y) => x < 22 ? Iron[4] : x < 32 ? Iron[2] : Iron[1]); c.Ellipse(new(28.5, 38), 7, 8, i == 2 ? C("E89A4A") : C("FFD27A")); c.Ellipse(new(28.5, 39), 3, 4, C("FFF0C0")); foreach (int x in new[] { 20, 24, 28, 32, 36 }) c.Rect(x, 34, 1, 13, Iron[1]); c.Rect(20, 40, 17, 1, Iron[1]); c.Rect(21, 46, 15, 2, Iron[2]); c.Outline(Ink); Halo(c, 28, 42, i == 2 ? 24 : 27, C("FFB05A"), 60);
     }));

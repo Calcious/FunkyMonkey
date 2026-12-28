@@ -74,7 +74,7 @@ namespace FunkyMonkey.UI
             bossHealth = UiBar.Create(bossGroup, UiLayout.Hud.BossHealth, "bar_frame_boss", Palette.Orange);
             bossLock = UiBarLock.Create(bossGroup, UiLayout.Hud.BossHealth, UiLayout.Hud.Untouchable);
             bossName = UiKit.Label(bossGroup, "", UiLayout.Hud.BossName, Palette.Cream);
-            acts = new Image[3];
+            acts = new Image[UiLayout.Hud.Acts];
             for (int i = 0; i < acts.Length; i++) acts[i] = UiKit.Img(bossGroup, "act_off", UiLayout.Hud.Act.Column(i, UiLayout.Hud.ActStep));
 
             comboGroup = UiKit.Frame(Root, new Vector2(.5f, 0f));

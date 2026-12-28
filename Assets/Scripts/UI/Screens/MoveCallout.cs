@@ -71,6 +71,7 @@ namespace FunkyMonkey.UI
 
         private void OnAttack(GameObject attacker, string moveId, ComboSlot slot)
         {
+            if (!UiServices.Settings.ComboCallouts) { if (IsOpen) HideAll(); return; }
             Open();
             player = attacker.transform;
             side = -side;

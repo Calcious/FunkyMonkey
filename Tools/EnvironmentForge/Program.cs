@@ -16,17 +16,43 @@ void Mock(string name, Location l, double cx, double cy, int tick, double funky,
     m.SavePng(Path.Combine(prev, name + ".png")); m.Upscale(2).SavePng(Path.Combine(prev, name + "@2x.png"));
 }
 
+void StadiumMocks(Location l) { string n = l.Doc.id; Mock(n, l, 15, 3.625, 20, 11, 19, true); Mock(n + "_left", l, 10, 3.625, 40, 6, 14); Mock(n + "_right", l, 20, 3.625, 70, 17, 24, true); Mock(n + "_high", l, 15, 4.375, 90, 13, 16, gate: 4); }
+void Save2(PixelCanvas m, string name) { m.SavePng(Path.Combine(prev, name + ".png")); m.Upscale(2).SavePng(Path.Combine(prev, name + "@2x.png")); }
+// Chase as code will dress it: pillars every 8 units, smashed to the right of the goat, obstacles ahead of Funky.
+void ChaseMock(string name, Location l, double cx) => Save2(l.Mock(cx, 3.625, (int)(cx * 7), (s, X, Y) =>
+{
+    void Put(string f, double x, double y, int frames = 1, bool center = false) { var a = l.Art(f); int fw = a.Width / frames; for (int j = 0; j < a.Height; j++) for (int i = 0; i < fw; i++) s.Set(X(x) - fw / 2 + i, Y(y) - (center ? a.Height / 2 : a.Height) + j, a.Get(fw * (frames / 2) + i, j)); }
+    for (int i = 0; i < 4; i++) s.Blit(l.Art(i == 0 ? "catwalk_left.png" : i == 3 ? "catwalk_right.png" : "catwalk_mid.png"), X(cx - 7.4 + i), Y(2.3));
+    Put("ob_firegate.png", cx - 9.2, 0, 6); Put("ob_stack.png", cx - 2.4, 0); Put("ob_amp.png", cx - 5.2, 0); Put("ob_spikes.png", cx + 1.6, 0); Put("ob_light.png", cx - .6, 5.6, 1, true); Put("rubble.png", cx + 9, 0); for (int i = 0; i < 6; i++) s.Blit(Frame(l.Art("debris.png"), i, 16), X(cx + 7.5 + i % 3), Y(3 + i * .7));
+    StandIn.Goat(s, X(cx + 6), Y(0)); StandIn.Funky(s, X(cx - .4), Y(.0));
+}, null, (s, X, Y) => { for (int k = 0; k <= 25; k++) { double x = k * 8 + 1; if (Math.Abs(x - cx) > 12) continue; s.Blit(l.Art(x > cx + 5 ? "pillar_broken.png" : "pillar.png"), X(x) - 32, Y(0) - 320); } }), name);
+void ChaseBare(string name, Location l, double cx) => l.Mock(cx, 3.625, 20, (_, _, _) => { }).SavePng(Path.Combine(prev, name + ".png"));
+PixelCanvas Frame(PixelCanvas a, int i, int w) { var o = new PixelCanvas(w, a.Height); for (int y = 0; y < a.Height; y++) for (int x = 0; x < w; x++) o.Set(x, y, a.Get(i * w + x, y)); return o; }
+
 var builds = new (string id, Func<string, Location> make, Action<Location> mocks)[]
 {
     ("shrine", Shrine.Build, l => { Mock("shrine", l, 15, 3.625, 20, 13.2, 17); Mock("shrine_left", l, 10, 3.625, 40, 8.6, -99); Mock("shrine_right", l, 20, 3.625, 40, 24, -99, gate: 11); }),
     ("metal_lounge", Lounge.Build, l => { Mock("metal_lounge", l, 12, 3.625, 20, 9, 13); Mock("metal_lounge_left", l, 10, 3.625, 40, 6, -99); Mock("metal_lounge_right", l, 14, 3.625, 50, 15, -99, gate: 11); }),
+    ("metal_chase", Chase.Build, l => { foreach (var (n, x) in new[] { ("start", 183.0), ("a", 164), ("b", 140), ("mid", 100), ("c", 77), ("d", 45), ("end", 14) }) ChaseMock("metal_chase_" + n, l, x); foreach (double x in new[] { 10.0, 42, 74, 106, 138 }) ChaseBare("chase_bare_" + x, l, x); }),
+    ("metal_concert", Stadium.Concert, StadiumMocks), ("metal_inferno", Stadium.Inferno, StadiumMocks),
     ("metal_arena", Arena.Build, l => { Mock("metal_arena", l, 12, 3.625, 20, 7, 15.5, true); Mock("metal_arena_left", l, 10, 3.625, 40, 4, 9, true); Mock("metal_arena_stage", l, 12, 3.625, 90, 8.6, 12, gate: 4, goatY: 1.25); Mock("metal_arena_right", l, 14, 4.375, 55, 15, 19); }),
 };
-Parallel.ForEach(builds, b => { var l = b.make(root); l.Check(); b.mocks(l); });
+var made = new System.Collections.Concurrent.ConcurrentDictionary<string, Location>();
+Parallel.ForEach(builds, b => { var l = b.make(root); l.Check(); made[b.id] = l; b.mocks(l); });
+
+// Contract checks: loose sprite sizes, one shared stage for the concert, and no telegraph red painted into the new places.
+foreach (var (file, w, h) in new[] { ("ob_amp", 48, 40), ("ob_stack", 64, 72), ("ob_spikes", 64, 20), ("ob_firegate", 240, 320), ("ob_firegate_off", 40, 320), ("ob_light", 48, 40), ("pillar", 64, 320), ("pillar_broken", 64, 320), ("rubble", 64, 32), ("debris", 96, 16), ("catwalk_left", 32, 26), ("catwalk_mid", 32, 26), ("catwalk_right", 32, 26) })
+{ var a = made["metal_chase"].Art(file + ".png"); if (a.Width != w || a.Height != h) throw new Exception($"metal_chase/{file}: {a.Width}x{a.Height}, expected {w}x{h}"); }
+string Stage(string id) => System.Text.Json.JsonSerializer.Serialize(new { made[id].Doc.widthUnits, made[id].Doc.platforms, made[id].Doc.spawns, made[id].Doc.cameraBounds });
+if (Stage("metal_concert") != Stage("metal_inferno")) throw new Exception("metal_concert and metal_inferno must share platforms and spawns");
+foreach (string id in new[] { "metal_chase", "metal_concert", "metal_inferno" }) foreach (string file in made[id].Files) if (made[id].Art(file).Px.Any(q => q.A > 0 && q.R > 235 && Math.Abs(q.G - 0x3B) < 28 && Math.Abs(q.B - 0x30) < 28)) throw new Exception($"{id}/{file} uses the telegraph red");
 string Env(string id) => Path.Combine(root, "Assets", "Art", "Environments", id);
 Sheet.Save(Env("metal_lounge"), Path.Combine(prev, "sheet_lounge.png"), ("arena_gate.png", 12, 12), ("steam.png", 12, 12), ("vanity.png", 4, 4), ("amp_stack.png", 4, 4));
 Sheet.Save(Env("shrine"), Path.Combine(prev, "sheet_shrine.png"), ("venture_gate.png", 8, 12), ("loadout_altar.png", 6, 6), ("mirror_ball.png", 8, 8), ("lantern.png", 6, 6), ("banner.png", 6, 6));
 Sheet.Save(Env("metal_arena"), Path.Combine(prev, "sheet_arena.png"), ("crowd.png", 4, 8), ("flame_jet.png", 10, 10), ("brazier.png", 8, 8), ("spotlight.png", 4, 24));
+Sheet.Save(Env("metal_chase"), Path.Combine(prev, "sheet_chase_loose.png"), ("ob_firegate.png", 6, 6), ("pillar.png", 1, 1), ("ob_firegate_off.png", 1, 1), ("pillar_broken.png", 1, 1), ("ob_stack.png", 1, 1), ("ob_amp.png", 1, 1), ("ob_light.png", 1, 1), ("ob_spikes.png", 1, 1), ("rubble.png", 1, 1), ("debris.png", 6, 6));
+Sheet.Save(Env("metal_chase"), Path.Combine(prev, "sheet_chase_props.png"), ("stage_door.png", 6, 6), ("fan.png", 6, 6), ("beacon.png", 8, 8));
+foreach (string id in new[] { "metal_concert", "metal_inferno" }) Sheet.Save(Env(id), Path.Combine(prev, "sheet_" + id[6..] + ".png"), ("crowd_4.png", 3, 8), ("crowd_3.png", 3, 8), ("crowd_2.png", 3, 8), ("screen.png", 4, 8), ("flag.png", 8, 8), ("banner.png", 6, 6), ("surfer.png", 8, 8));
 Console.WriteLine($"EnvironmentForge: {builds.Length} locations in {clock.Elapsed.TotalSeconds:0.0}s");
 
 /// <summary>Scale and value references only; never exported to Assets.</summary>

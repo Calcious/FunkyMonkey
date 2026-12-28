@@ -10,12 +10,14 @@ namespace FunkyMonkey
     [Serializable]
     public class ProgressData
     {
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
 
         public int version;                                   // 0 when read from a prototype save
         public List<string> completedLevels = new List<string>();
         public string[] comboLoadout = (string[])MoveIds.Starting.Clone();
         public string equippedMoveTech = MoveTechIds.Dodge;
+
+        public List<DuelRecord> duels = new List<DuelRecord>();   // since version 3; at most one per boss
 
         /// <summary>Repairs missing or unknown values so a damaged or old file cannot break the game.</summary>
         public void Sanitize()
@@ -31,6 +33,16 @@ namespace FunkyMonkey
                 if (string.IsNullOrEmpty(comboLoadout[i])) comboLoadout[i] = MoveIds.Starting[i];
 
             if (string.IsNullOrEmpty(equippedMoveTech)) equippedMoveTech = MoveTechIds.Dodge;
+
+            var kept = new List<DuelRecord>();
+            if (duels != null)
+                foreach (DuelRecord d in duels)
+                {
+                    if (d == null || Array.IndexOf(BossIds.Standard, d.bossId) < 0 || kept.Exists(k => k.bossId == d.bossId)) continue;
+                    d.Sanitize();
+                    kept.Add(d);
+                }
+            duels = kept;
             version = CurrentVersion;
         }
     }

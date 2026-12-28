@@ -8,6 +8,8 @@ namespace FunkyMonkey
     {
         public const string ShrineScene = "Hub";
 
+        private void Awake() => gameObject.AddComponent<DuelTracker>();
+
         public void RecordVictory(string bossId)
         {
             bool firstClear = GameProgress.RecordVictory(bossId);
@@ -23,12 +25,16 @@ namespace FunkyMonkey
         /// <summary>True while a retry is loading: the boss scene opens in its arena.</summary>
         public static bool StartInArena { get; private set; }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => StartInArena = false;
+        /// <summary>True while the boss board shows beaten bosses for a rematch.</summary>
+        public static bool Rematches { get; private set; }
 
-        public static void Load(string sceneName, bool startInArena = false)
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => StartInArena = Rematches = false;
+
+        public static void Load(string sceneName, bool startInArena = false, bool rematches = false)
         {
             StartInArena = startInArena;
+            Rematches = rematches;
             Time.timeScale = 1f;
             if (SceneTransitionManager.Instance != null) SceneTransitionManager.Instance.LoadScene(sceneName);
             else SceneManager.LoadScene(sceneName);

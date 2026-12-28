@@ -13,7 +13,9 @@ namespace FunkyMonkey.EditorTools
     /// </summary>
     public static class SceneAssembler
     {
-        private const float ArenaOffset = 60f;
+        private const float ArenaOffset = 60f, ChaseOffset = 120f, ConcertOffset = 360f;
+        /// <summary>Which way Funky runs from the Stampede. -1: left, with the goat coming from the right. 1 mirrors the whole course.</summary>
+        private const int ChaseDirection = -1;
 
         [MenuItem("Funky Monkey/Rebuild Content And Scenes")]
         public static void BuildAll()
@@ -65,6 +67,11 @@ namespace FunkyMonkey.EditorTools
             venture.prompt = "Venture";
             venture.ui = ui;
             venture.gate = gate;
+            EnvironmentBuilder.Prop jukebox = area.FindProp("rematch");
+            ShrineSpot rematch = Trigger("RematchSpot", new Vector3(jukebox.x, 0f, 0f), new Vector2(3f, 3f)).AddComponent<ShrineSpot>();
+            rematch.kind = ShrineSpotKind.Rematch;
+            rematch.prompt = "Boss Select";
+            rematch.ui = ui;
             Save("Hub");
         }
 
@@ -82,18 +89,14 @@ namespace FunkyMonkey.EditorTools
             bossObject.transform.position = arena.At(arena.Data.spawns.boss);
             BossController boss = BossFactory.Configure(bossObject, definition, Anims("goat"));
             boss.spriteRenderer.flipX = true;
-            boss.hazards.skullFrames = Strip("goat_skull", 24, 24);
-            boss.hazards.shockwaveFrames = Strip("goat_shockwave", 32, 24);
-            boss.hazards.skullSprite = boss.hazards.skullFrames[0];
-            boss.hazards.shockwaveSprite = boss.hazards.shockwaveFrames[0];
-
-            var limits = new GameObject("BossArena").AddComponent<BossArena>();
-            const float inset = 1.2f;   // keeps the wide goat fully on screen at the edges
-            limits.minX = ArenaOffset + inset;
-            limits.maxX = ArenaOffset + arena.Data.widthUnits - inset;
-            limits.floorY = 0f;
-            limits.raisedStage = arena.At(arena.Data.spawns.bossStage);
-            boss.arena = limits;
+            boss.hazards.art = new System.Collections.Generic.List<HazardArt>
+            {
+                Hazard(BossHazardKind.Skull, "goat_skull", 4, 24, 24, 0), Hazard(BossHazardKind.Shockwave, "goat_shockwave", 4, 32, 24, 0),
+                Hazard(BossHazardKind.Spike, "goat_spike", 4, 32, 56, 1), Hazard(BossHazardKind.Pillar, "goat_pillar", 5, 48, 256, 1),
+                Hazard(BossHazardKind.Wave, "goat_wave", 4, 32, 48, 0), Hazard(BossHazardKind.Meteor, "goat_meteor", 4, 32, 40, 0),
+                Hazard(BossHazardKind.Flame, "goat_flame", 4, 40, 32, 0)
+            };
+            boss.arena = Limits(arena);
 
             // Gate: art comes from the lounge layout, behaviour from BossGate.
             EnvironmentBuilder.Prop gateProp = lounge.FindProp("arena");
@@ -131,6 +134,7 @@ namespace FunkyMonkey.EditorTools
             portal.view = view;
             portal.arenaBounds = arena.CameraRect;
             portal.curtain = Curtain(view.transform);
+            BuildLaterActs((MetalGoatBoss)boss, view, arena, portal.curtain, encounter);
 
             // Disabling the leisure area must not switch off the gate or a running cut.
             gateObject.transform.SetParent(encounter.transform, true);
@@ -139,6 +143,53 @@ namespace FunkyMonkey.EditorTools
             Embers(arena.Root.transform, new Vector3(ArenaOffset + 12f, 3f, 0f), new Vector2(24f, 9f), AmbientKind.Embers, 26);
             new GameObject("EncounterUi").AddComponent<UI.EncounterUi>();
             Save("Metal");
+        }
+
+        private static BossArena Limits(EnvironmentBuilder place)
+        {
+            var limits = new GameObject("BossArena " + place.Data.id).AddComponent<BossArena>();
+            const float inset = 1.2f;   // keeps the wide goat fully on screen at the edges
+            limits.minX = place.Offset + inset;
+            limits.maxX = place.Offset + place.Data.widthUnits - inset;
+            limits.floorY = 0f;
+            limits.raisedStage = place.At(place.Data.spawns.bossStage);
+            return limits;
+        }
+
+        /// <summary>Acts 3 to 5: the hallway chase, the concert, and the same concert in flames.</summary>
+        private static void BuildLaterActs(MetalGoatBoss boss, ArenaCamera view, EnvironmentBuilder arena, SpriteRenderer curtain, GameObject encounter)
+        {
+            var hall = new EnvironmentBuilder("metal_chase", ChaseOffset);
+            var concert = new EnvironmentBuilder("metal_concert", ConcertOffset);
+            var inferno = new EnvironmentBuilder("metal_inferno", ConcertOffset);
+            ChaseCourse course = ChaseBuilder.Build(hall, ChaseDirection);
+            boss.chase = course;
+            Embers(hall.Root.transform, new Vector3(ChaseOffset + 100f, 3f, 0f), new Vector2(200f, 9f), AmbientKind.Embers, 90);
+            Embers(inferno.Root.transform, new Vector3(ConcertOffset + 15f, 4f, 0f), new Vector2(30f, 10f), AmbientKind.Embers, 60);
+
+            var stages = encounter.AddComponent<BossStages>();
+            stages.firstRoot = arena.Root;
+            stages.view = view;
+            stages.curtain = curtain;
+            BossArena show = Limits(concert);
+            stages.stages.Add(new BossStage
+            {
+                act = MetalGoatBoss.ChaseAct, displayName = "Backstage Hallway", root = hall.Root, arena = Limits(hall), cameraBounds = hall.CameraRect,
+                playerSpawn = new Vector2(course.WorldX(0f), 0f), bossSpawn = new Vector2(course.WorldX(-6.5f), 0f), cameraLead = ChaseDirection * 3.2f
+            });
+            stages.stages.Add(new BossStage
+            {
+                act = MetalGoatBoss.ConcertAct, displayName = "Hell Stage Arena", root = concert.Root, arena = show, cameraBounds = concert.CameraRect,
+                playerSpawn = concert.At(concert.Data.spawns.player), bossSpawn = concert.At(concert.Data.spawns.boss)
+            });
+            stages.stages.Add(new BossStage { act = MetalGoatBoss.InfernoAct, displayName = "Hell Stage Arena, in flames", root = inferno.Root, arena = show, cameraBounds = inferno.CameraRect, keepPositions = true });
+            boss.stages = stages;
+        }
+
+        private static HazardArt Hazard(BossHazardKind kind, string file, int count, int width, int height, int warningFrames)
+        {
+            Sprite[] all = CharacterArtImporter.SliceStrip($"Assets/Art/Characters/goat/fx/{file}.png", count, width, height, new Vector2(0.5f, 0.5f));
+            return new HazardArt { kind = kind, warning = all.Take(warningFrames).ToArray(), frames = all.Skip(warningFrames).ToArray() };
         }
 
         private static void BuildMenu(string sceneName, System.Type screen)
@@ -279,9 +330,6 @@ namespace FunkyMonkey.EditorTools
         private static SpriteAnimSet Anims(string id) => AssetDatabase.FindAssets("t:SpriteAnimSet", new[] { "Assets/Art/Characters/" + id })
             .Select(AssetDatabase.GUIDToAssetPath).Where(p => Path.GetFileNameWithoutExtension(p) == id)
             .Select(AssetDatabase.LoadAssetAtPath<SpriteAnimSet>).FirstOrDefault();
-
-        private static Sprite[] Strip(string name, int width, int height) =>
-            CharacterArtImporter.SliceStrip($"Assets/Art/Characters/goat/fx/{name}.png", 4, width, height, new Vector2(0.5f, 0.5f));
 
         private static void Save(string sceneName) =>
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), $"Assets/Scenes/{sceneName}.unity");

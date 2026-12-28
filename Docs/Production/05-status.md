@@ -5,7 +5,25 @@
 - In Unity: open `Assets/Scenes/MainMenu.unity` and press Play.
 - The button list lives in `Assets/Scripts/UI/Shared/ControlsGuide.cs` and feeds the Controls screen and every on-screen hint. A test checks it against the real bindings.
 
-## Added in this pass (owner requests, 2026-12-28)
+## Added in 0.3 (owner requests, 2026-12-28)
+- Metal Goat has five acts. Spec: `06-metal-goat-five-phases.md`. Rules: `MetalGoatBoss`, numbers: `MetalGoatContent`.
+  - Moving between places: `BossStages` (one entry per act). Any boss can use it.
+  - Act 3: `ChaseCourse` + `ChaseObstacle`, laid out by `ChaseBuilder` as distances along the run. `SceneAssembler.ChaseDirection` mirrors the whole hallway (-1: Funky runs left, the goat comes from the right).
+  - Hazards are data: `BossHazardPool.art` has the pictures per kind (skull, shockwave, spike, pillar, wave, meteor, flame).
+- Double jump: `PlayerTuning.airJumps`, `airJumpVelocity`. Comes back on landing.
+- Boss Select in the Shrine (jukebox, x 16): `SceneFlow.Rematches` opens the board with only beaten bosses. A rematch grants nothing new.
+- Loadout names the Metal Goat remixes (`RemixNames`). They are names only: still locked, no behaviour yet.
+- Funky: maroon fur, dark glasses over both eyes. Title dots removed.
+- Grades: `DuelTracker` counts, `DuelGrading` scores, `GameProgress.RecordDuel` saves (save version 3, older saves load). All numbers provisional:
+  - Start at 100. Minus 3 per hit, 6 per flask, 1 per 5 s over the boss's target time (at most 25). S from 90, A from 75, B from 55, otherwise C.
+  - Target time is `BossDefinition.targetSeconds` (Metal Goat 300). Losses get no grade but are counted. A paused game does not run the clock.
+  - Best run = highest score, ties go to the faster. New Game erases records with the rest of the save.
+- Records: `RecordsScreen` (title, Shrine pause menu); best rank also on the boss board.
+- `LocationLabel` names the place in every playable scene. Names of the new places are working titles (`SceneAssembler`, `displayName`).
+- Option "Combo name pop-ups": `GameplaySettings.ComboCallouts`.
+- `FiveActTests` plays acts 3 to 5 in the real scene. `BotDuel` reports per act.
+
+## Added in 0.2 (owner requests, 2026-12-28)
 - Funky redesigned (straw hat, mane, prayer beads, taller, sly) and animated like a monkey; the goat moves like a goat.
 - Double-tap dash (`Player/DoubleTap.cs`), D-pad movement, "Hold to attack" option.
 - Retry after defeat: `SceneFlow.Load(scene, startInArena: true)`; skips the green room and dialogue.
@@ -19,7 +37,7 @@ Format: `# version | title | date`, `> summary`, `## section`, `- bullet`.
 
 ## Unlocks: decided and open
 - Decided: a beaten boss teaches Funky his own remix of that boss's style, not the boss's move. Locked ones show greyed out in the loadout.
-- Open: the design document's "List of Attacks" is empty, so the remixes have no names, behaviour or slots. They show as "Unknown remix" and nothing unlocks yet.
+- Open: the design document's "List of Attacks" is empty, so names come from the attack lists in CLAUDE.md (one per combo slot). Metal Goat's are shown; the other seven show "Unknown remix". Behaviour is undecided, so nothing unlocks yet.
 - Open: the document says players may put moves in any order; CLAUDE.md says "eligible" slots. Today each starting move fits only its own slot.
 
 ## Testing
@@ -35,7 +53,8 @@ Funky Monkey > Rebuild Content And Scenes replaces MainMenu, Hub, LevelSelect an
 Hand edits to those are lost. Change the layouts, `MetalGoatContent.cs` or `SceneAssembler.cs` instead.
 
 ## Behaviour kept or assumed until decided
-- Beaten bosses stay locked, as in the prototype.
+- Beaten bosses stay locked on the Venture board; the Shrine jukebox is the way back to them.
+- Flasks do not refill between acts, and a retry starts at act 1. Both are open questions now that the fight is longer.
 - Flasks refill at the start of each attempt. All combat numbers are provisional.
 - The seven other bosses show "Not ready yet". Their prototype scenes are kept but are out of the build list.
 - Prototype scripts are kept. Removing them is part of M5.

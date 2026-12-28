@@ -34,6 +34,7 @@ namespace FunkyMonkey.UI
             UiKit.Label(Frame, "Paused", new UiRect(p.X, p.Y + 14, p.W, 24), Palette.Gold, TextAlign.Center, big: true);
             Item("Resume", Close);
             if (Loadout != null) Item(InShrine ? "Loadout" : "View Loadout", () => Loadout.Show(!InShrine));
+            if (InShrine) Item("Records", () => UiKit.Ensure<RecordsScreen>(gameObject).Open());
             Item("Options", () => options.Open());
             Item("Controls", () => UiKit.Ensure<ControlsScreen>(gameObject).Open());
             if (!InShrine) Item("Return to Shrine", () => confirm.Ask("Leave this duel and return to the Shrine?", "Leave", "Stay", () => Leave(() => UiServices.Navigation.GoToShrine())));
