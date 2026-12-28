@@ -10,12 +10,16 @@ namespace FunkyMonkey
     [DefaultExecutionOrder(50)]
     public class FighterFlash : MonoBehaviour
     {
-        private const int GhostCount = 6;
+        private const int GhostCount = 8;
 
-        public float flashSeconds = 0.07f;
-        [Tooltip("Shortest gap between two full flashes.")] public float flashGap = 0.12f;
-        public float ghostInterval = 0.045f;
-        public float ghostLife = 0.24f;
+        [Tooltip("First, bright color.")] public float flashSeconds = 0.06f;
+        [Tooltip("Second color, right after.")] public float afterFlashSeconds = 0.09f;
+        [Range(0f, 1f), Tooltip("Strength of a hit that may not flash fully.")] public float softAlpha = 0.45f;
+        [Range(0f, 1f)] public float reducedAlpha = 0.3f;
+        [Tooltip("Shortest gap between two flashes of any kind.")] public float flashGap = 0.1f;
+        [Tooltip("Blinks per second while protected after a hit.")] public float protectedBlinkRate = 3f;
+        public float ghostInterval = 0.035f;
+        public float ghostLife = 0.3f;
 
         private SpriteRenderer source;
         private SpriteRenderer overlay;
@@ -23,14 +27,18 @@ namespace FunkyMonkey
         private readonly float[] ghostAge = new float[GhostCount];
         private Transform ghostRoot;
         private int nextGhost;
-        private float flashLeft, sinceFlash = 1f;
+        private float flashLeft, afterLeft, sinceFlash = 1f;
         private float trailLeft, untilGhost;
-        private Color flashColor;
+        private Color flashColor, afterColor;
+        private bool brightFlash;
 
         /// <summary>Set each frame by PresentationRoot while a Move Tech avoids hits.</summary>
         public bool Evading { get; set; }
         /// <summary>Set each frame by PresentationRoot during the mercy time after a hit.</summary>
         public bool Protected { get; set; }
+
+        /// <summary>Lasting tint; its alpha is the strength. Clear turns it off. Used while a boss cannot be hurt.</summary>
+        public Color Steady { get; set; }
 
         /// <summary>Finds or adds the component on a fighter's main sprite. Null when it has none.</summary>
         public static FighterFlash For(GameObject fighter, SpriteRenderer body = null)
@@ -64,12 +72,16 @@ namespace FunkyMonkey
             return sr;
         }
 
-        public void Flash(Color color)
+        /// <param name="bright">False when FlashBudget refuses a full flash; the sprite is then only tinted.</param>
+        public void Flash(Color color, Color after, bool bright)
         {
             if (sinceFlash < flashGap) return;
             sinceFlash = 0f;
             flashColor = color;
+            afterColor = after;
+            brightFlash = bright;
             flashLeft = flashSeconds;
+            afterLeft = afterFlashSeconds;
         }
 
         public void Trail(float seconds)
@@ -82,13 +94,16 @@ namespace FunkyMonkey
         {
             float real = PixelMath.UnscaledDelta, dt = Time.deltaTime;
             sinceFlash += real;
-            flashLeft -= real;
+            if (flashLeft > 0f) flashLeft -= real;
+            else if (afterLeft > 0f) afterLeft -= real;
 
             bool reduced = PresentationSettings.ReducedFlashing;
             Color color = Color.clear;
-            if (flashLeft > 0f) color = Palette.Alpha(flashColor, reduced ? 0.3f : 1f);
+            if (flashLeft > 0f) color = Palette.Alpha(flashColor, reduced ? reducedAlpha : brightFlash ? 1f : softAlpha);
+            else if (afterLeft > 0f) color = Palette.Alpha(afterColor, reduced ? reducedAlpha : 0.7f);
+            else if (Steady.a > 0f) color = Steady;
             else if (Evading) color = Palette.Alpha(Palette.BrightTeal, 0.55f);
-            else if (Protected && (reduced || Mathf.Repeat(Time.time, 0.2f) < 0.1f)) color = Palette.Alpha(Palette.Cream, reduced ? 0.2f : 0.45f);
+            else if (Protected && (reduced || Mathf.Repeat(Time.time * protectedBlinkRate, 1f) < 0.5f)) color = Palette.Alpha(Palette.Cream, reduced ? 0.2f : 0.5f);
 
             bool show = color.a > 0f && source.enabled && source.sprite != null;
             overlay.enabled = show;

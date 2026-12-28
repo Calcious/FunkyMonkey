@@ -23,6 +23,14 @@ MonoBehaviour:
     - {fileID: -2042945097, guid: a66d94edb21733b47bb4aabaf4645888, type: 3}
     - {fileID: -446081831, guid: a66d94edb21733b47bb4aabaf4645888, type: 3}
     - {fileID: 1453473283, guid: a66d94edb21733b47bb4aabaf4645888, type: 3}
+    - {fileID: -2791765, guid: a66d94edb21733b47bb4aabaf4645888, type: 3}
+    - {fileID: -860584514, guid: a66d94edb21733b47bb4aabaf4645888, type: 3}
+    - {fileID: 1215683119, guid: a66d94edb21733b47bb4aabaf4645888, type: 3}
+    - {fileID: -644469214, guid: a66d94edb21733b47bb4aabaf4645888, type: 3}
+    - {fileID: 1836961156, guid: a66d94edb21733b47bb4aabaf4645888, type: 3}
+    - {fileID: 1750795606, guid: a66d94edb21733b47bb4aabaf4645888, type: 3}
+    - {fileID: -832684247, guid: a66d94edb21733b47bb4aabaf4645888, type: 3}
+    - {fileID: 174706615, guid: a66d94edb21733b47bb4aabaf4645888, type: 3}
     fps: 10
     loop: 1
   - name: walk
@@ -52,6 +60,11 @@ MonoBehaviour:
     - {fileID: -1415956281, guid: b24b02ad32a65e94c971a9b8fb7408a5, type: 3}
     - {fileID: 130029854, guid: b24b02ad32a65e94c971a9b8fb7408a5, type: 3}
     - {fileID: 498037193, guid: b24b02ad32a65e94c971a9b8fb7408a5, type: 3}
+    - {fileID: -1691744592, guid: b24b02ad32a65e94c971a9b8fb7408a5, type: 3}
+    - {fileID: 576723467, guid: b24b02ad32a65e94c971a9b8fb7408a5, type: 3}
+    - {fileID: -2130440347, guid: b24b02ad32a65e94c971a9b8fb7408a5, type: 3}
+    - {fileID: -1935319220, guid: b24b02ad32a65e94c971a9b8fb7408a5, type: 3}
+    - {fileID: -1861370502, guid: b24b02ad32a65e94c971a9b8fb7408a5, type: 3}
     fps: 12
     loop: 0
   - name: attack_horn_rush
@@ -62,6 +75,24 @@ MonoBehaviour:
     - {fileID: -729182223, guid: a5927b174ee78e14ab961fa9b7d2169b, type: 3}
     - {fileID: -1778895786, guid: a5927b174ee78e14ab961fa9b7d2169b, type: 3}
     - {fileID: 1685015791, guid: a5927b174ee78e14ab961fa9b7d2169b, type: 3}
+    - {fileID: -1551494018, guid: a5927b174ee78e14ab961fa9b7d2169b, type: 3}
+    - {fileID: -1833259521, guid: a5927b174ee78e14ab961fa9b7d2169b, type: 3}
+    - {fileID: 1696164083, guid: a5927b174ee78e14ab961fa9b7d2169b, type: 3}
+    - {fileID: -169676603, guid: a5927b174ee78e14ab961fa9b7d2169b, type: 3}
+    - {fileID: 1467090469, guid: a5927b174ee78e14ab961fa9b7d2169b, type: 3}
+    - {fileID: -715143039, guid: a5927b174ee78e14ab961fa9b7d2169b, type: 3}
+    - {fileID: 778045341, guid: a5927b174ee78e14ab961fa9b7d2169b, type: 3}
+    - {fileID: 543979205, guid: a5927b174ee78e14ab961fa9b7d2169b, type: 3}
+    - {fileID: 1304227201, guid: a5927b174ee78e14ab961fa9b7d2169b, type: 3}
+    - {fileID: 246059107, guid: a5927b174ee78e14ab961fa9b7d2169b, type: 3}
+    - {fileID: 1310082996, guid: a5927b174ee78e14ab961fa9b7d2169b, type: 3}
+    - {fileID: 1523394787, guid: a5927b174ee78e14ab961fa9b7d2169b, type: 3}
+    - {fileID: 782329019, guid: a5927b174ee78e14ab961fa9b7d2169b, type: 3}
+    - {fileID: 1532597446, guid: a5927b174ee78e14ab961fa9b7d2169b, type: 3}
+    - {fileID: -490681252, guid: a5927b174ee78e14ab961fa9b7d2169b, type: 3}
+    - {fileID: 1071142296, guid: a5927b174ee78e14ab961fa9b7d2169b, type: 3}
+    - {fileID: 915654874, guid: a5927b174ee78e14ab961fa9b7d2169b, type: 3}
+    - {fileID: 2074716312, guid: a5927b174ee78e14ab961fa9b7d2169b, type: 3}
     fps: 14
     loop: 1
   - name: telegraph_iron_cleave
@@ -70,6 +101,8 @@ MonoBehaviour:
     - {fileID: -143461501, guid: b515bd84ab88a2848a8294bd5618c51e, type: 3}
     - {fileID: -1565730319, guid: b515bd84ab88a2848a8294bd5618c51e, type: 3}
     - {fileID: 2022626055, guid: b515bd84ab88a2848a8294bd5618c51e, type: 3}
+    - {fileID: -757878639, guid: b515bd84ab88a2848a8294bd5618c51e, type: 3}
+    - {fileID: 1934575243, guid: b515bd84ab88a2848a8294bd5618c51e, type: 3}
     fps: 12
     loop: 0
   - name: attack_iron_cleave
@@ -90,6 +123,9 @@ MonoBehaviour:
     - {fileID: 585391875, guid: 9c42d7f09faa2ef4791593b557f940f4, type: 3}
     - {fileID: 839280341, guid: 9c42d7f09faa2ef4791593b557f940f4, type: 3}
     - {fileID: -641932901, guid: 9c42d7f09faa2ef4791593b557f940f4, type: 3}
+    - {fileID: 895597192, guid: 9c42d7f09faa2ef4791593b557f940f4, type: 3}
+    - {fileID: -2015621272, guid: 9c42d7f09faa2ef4791593b557f940f4, type: 3}
+    - {fileID: 126494001, guid: 9c42d7f09faa2ef4791593b557f940f4, type: 3}
     fps: 12
     loop: 0
   - name: attack_forge_hammer
@@ -110,6 +146,8 @@ MonoBehaviour:
     - {fileID: -1928770411, guid: ea46c6c23fa54544a829e9e20faba728, type: 3}
     - {fileID: 2102701246, guid: ea46c6c23fa54544a829e9e20faba728, type: 3}
     - {fileID: 1127807596, guid: ea46c6c23fa54544a829e9e20faba728, type: 3}
+    - {fileID: -970325740, guid: ea46c6c23fa54544a829e9e20faba728, type: 3}
+    - {fileID: 697234076, guid: ea46c6c23fa54544a829e9e20faba728, type: 3}
     fps: 12
     loop: 0
   - name: attack_steel_tempest
@@ -120,6 +158,24 @@ MonoBehaviour:
     - {fileID: -872747688, guid: 3b2d8bc3d2be0f54581d310d2e410b53, type: 3}
     - {fileID: 555068494, guid: 3b2d8bc3d2be0f54581d310d2e410b53, type: 3}
     - {fileID: -1885974677, guid: 3b2d8bc3d2be0f54581d310d2e410b53, type: 3}
+    - {fileID: 548603616, guid: 3b2d8bc3d2be0f54581d310d2e410b53, type: 3}
+    - {fileID: 145279745, guid: 3b2d8bc3d2be0f54581d310d2e410b53, type: 3}
+    - {fileID: -1372410543, guid: 3b2d8bc3d2be0f54581d310d2e410b53, type: 3}
+    - {fileID: -1089479518, guid: 3b2d8bc3d2be0f54581d310d2e410b53, type: 3}
+    - {fileID: 1508780498, guid: 3b2d8bc3d2be0f54581d310d2e410b53, type: 3}
+    - {fileID: 204110686, guid: 3b2d8bc3d2be0f54581d310d2e410b53, type: 3}
+    - {fileID: -1939342611, guid: 3b2d8bc3d2be0f54581d310d2e410b53, type: 3}
+    - {fileID: 1955733065, guid: 3b2d8bc3d2be0f54581d310d2e410b53, type: 3}
+    - {fileID: -1466293914, guid: 3b2d8bc3d2be0f54581d310d2e410b53, type: 3}
+    - {fileID: -1676163421, guid: 3b2d8bc3d2be0f54581d310d2e410b53, type: 3}
+    - {fileID: -286745935, guid: 3b2d8bc3d2be0f54581d310d2e410b53, type: 3}
+    - {fileID: -756795019, guid: 3b2d8bc3d2be0f54581d310d2e410b53, type: 3}
+    - {fileID: -1264313058, guid: 3b2d8bc3d2be0f54581d310d2e410b53, type: 3}
+    - {fileID: -820272294, guid: 3b2d8bc3d2be0f54581d310d2e410b53, type: 3}
+    - {fileID: 2117551550, guid: 3b2d8bc3d2be0f54581d310d2e410b53, type: 3}
+    - {fileID: -1902802346, guid: 3b2d8bc3d2be0f54581d310d2e410b53, type: 3}
+    - {fileID: 145649348, guid: 3b2d8bc3d2be0f54581d310d2e410b53, type: 3}
+    - {fileID: -1475165144, guid: 3b2d8bc3d2be0f54581d310d2e410b53, type: 3}
     fps: 14
     loop: 1
   - name: telegraph_apocalypse
@@ -130,6 +186,10 @@ MonoBehaviour:
     - {fileID: -1948314140, guid: dd53ded7837c88c4bbf89d2c031c487b, type: 3}
     - {fileID: 389251235, guid: dd53ded7837c88c4bbf89d2c031c487b, type: 3}
     - {fileID: 409069913, guid: dd53ded7837c88c4bbf89d2c031c487b, type: 3}
+    - {fileID: 282969196, guid: dd53ded7837c88c4bbf89d2c031c487b, type: 3}
+    - {fileID: 305504950, guid: dd53ded7837c88c4bbf89d2c031c487b, type: 3}
+    - {fileID: -659224825, guid: dd53ded7837c88c4bbf89d2c031c487b, type: 3}
+    - {fileID: 427242482, guid: dd53ded7837c88c4bbf89d2c031c487b, type: 3}
     fps: 12
     loop: 0
   - name: attack_apocalypse
@@ -144,6 +204,9 @@ MonoBehaviour:
     - {fileID: 1596092500, guid: de70870f1a383514a80432be4594044f, type: 3}
     - {fileID: 1293548517, guid: de70870f1a383514a80432be4594044f, type: 3}
     - {fileID: 70593869, guid: de70870f1a383514a80432be4594044f, type: 3}
+    - {fileID: 753211712, guid: de70870f1a383514a80432be4594044f, type: 3}
+    - {fileID: 38545901, guid: de70870f1a383514a80432be4594044f, type: 3}
+    - {fileID: -1893805170, guid: de70870f1a383514a80432be4594044f, type: 3}
     fps: 14
     loop: 0
   - name: telegraph_infernal_solo
@@ -153,6 +216,8 @@ MonoBehaviour:
     - {fileID: -2020061932, guid: 4ace90e9e65aa2549a2b9578fbb5d434, type: 3}
     - {fileID: -1079278528, guid: 4ace90e9e65aa2549a2b9578fbb5d434, type: 3}
     - {fileID: 1172267007, guid: 4ace90e9e65aa2549a2b9578fbb5d434, type: 3}
+    - {fileID: -686290380, guid: 4ace90e9e65aa2549a2b9578fbb5d434, type: 3}
+    - {fileID: -1378510866, guid: 4ace90e9e65aa2549a2b9578fbb5d434, type: 3}
     fps: 12
     loop: 0
   - name: attack_infernal_solo
@@ -175,6 +240,10 @@ MonoBehaviour:
     - {fileID: 786093454, guid: bfb7bcb2defdeb149892acf1d44d387d, type: 3}
     - {fileID: 379894451, guid: bfb7bcb2defdeb149892acf1d44d387d, type: 3}
     - {fileID: -1811835769, guid: bfb7bcb2defdeb149892acf1d44d387d, type: 3}
+    - {fileID: 1333004167, guid: bfb7bcb2defdeb149892acf1d44d387d, type: 3}
+    - {fileID: -874285664, guid: bfb7bcb2defdeb149892acf1d44d387d, type: 3}
+    - {fileID: -1250714324, guid: bfb7bcb2defdeb149892acf1d44d387d, type: 3}
+    - {fileID: -1272782981, guid: bfb7bcb2defdeb149892acf1d44d387d, type: 3}
     fps: 8
     loop: 1
   - name: stagger
@@ -215,6 +284,10 @@ MonoBehaviour:
     - {fileID: -266806667, guid: 584f41f98f14fd4468eb15f165d50c51, type: 3}
     - {fileID: 1163237844, guid: 584f41f98f14fd4468eb15f165d50c51, type: 3}
     - {fileID: 1020118071, guid: 584f41f98f14fd4468eb15f165d50c51, type: 3}
+    - {fileID: -1026829312, guid: 584f41f98f14fd4468eb15f165d50c51, type: 3}
+    - {fileID: 1546662488, guid: 584f41f98f14fd4468eb15f165d50c51, type: 3}
+    - {fileID: 2037522877, guid: 584f41f98f14fd4468eb15f165d50c51, type: 3}
+    - {fileID: -541005601, guid: 584f41f98f14fd4468eb15f165d50c51, type: 3}
     fps: 12
     loop: 0
   - name: defeat

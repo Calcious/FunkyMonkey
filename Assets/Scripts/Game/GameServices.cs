@@ -13,7 +13,7 @@ namespace FunkyMonkey
         /// <summary>Bosses whose encounter is finished and playable. The rest show as not ready.</summary>
         private static readonly string[] Playable = { BossIds.MetalGoat };
 
-        public static event Action LoadoutChanged;
+        public static event Action LoadoutChanged, ControlsChanged;
 
         private readonly MoveLibrary library;
         private readonly PortraitLibrary portraits;
@@ -30,7 +30,7 @@ namespace FunkyMonkey
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => LoadoutChanged = null;
+        private static void ResetStatics() => LoadoutChanged = ControlsChanged = null;
 
         public GameServices()
         {
@@ -74,6 +74,36 @@ namespace FunkyMonkey
         {
             new MoveView(MoveTechIds.Dodge, "Dodge", "A low sidestep that slips through attacks. Cancels straight into a slash.")
         };
+        // Each boss teaches Funky a remix in its style. The moves are not designed yet, so they stay unnamed.
+        public IReadOnlyList<LockedView> LockedMoves => Lessons(_ => "Unknown remix");
+        public IReadOnlyList<LockedView> LockedTechs => Lessons(TechName);
+
+        private static List<LockedView> Lessons(Func<string, string> name)
+        {
+            var list = new List<LockedView>();
+            foreach (BossCard boss in BossCatalog.Bosses)
+                list.Add(new LockedView(boss.Id, name(boss.Id), GameProgress.IsCleared(boss.Id)
+                    ? boss.Name + " is beaten. This lesson is still in the works."
+                    : "Beat " + boss.Name + " to learn it. Coming in a later update."));
+            return list;
+        }
+
+        private static string TechName(string bossId)
+        {
+            switch (bossId)
+            {
+                case BossIds.SynthHawk: return "Phase Shift";
+                case BossIds.BassPeacock: return "Bass Drop";
+                case BossIds.McBamboo: return "Parry";
+                case BossIds.KurtCrowbain: return "Shoulder Rush";
+                case BossIds.EmoOwl: return "Shadow Glide";
+                case BossIds.PunkRat: return "Scurry";
+                case BossIds.MetalGoat: return "Iron Guard";
+                case BossIds.ElectroPopFlamingo: return "Spotlight Step";
+                default: return "Unknown technique";
+            }
+        }
+
         public string MoveIn(ComboSlot slot) => GameProgress.Loadout[(int)slot];
         public string EquippedTech => GameProgress.EquippedMoveTech;
 
@@ -101,6 +131,8 @@ namespace FunkyMonkey
         public void GoToShrine() => SceneFlow.Load(EncounterSession.ShrineScene);
         public void GoToTitle() => SceneFlow.Load(TitleScene);
         public void StartBoss(string bossId) { if (IsAvailable(bossId)) SceneFlow.Load(bossId); }
+
+        public void RetryBoss(string bossId) { if (IsAvailable(bossId)) SceneFlow.Load(bossId, true); }
 
         public void Quit()
         {
@@ -136,6 +168,12 @@ namespace FunkyMonkey
         }
 
         public bool Fullscreen { get => Screen.fullScreen; set => Screen.fullScreen = value; }
+        public bool HoldToAttack
+        {
+            get => GameplaySettings.HoldToAttack;
+            set { GameplaySettings.HoldToAttack = value; ControlsChanged?.Invoke(); }
+        }
+
         public void Save() => PlayerPrefs.Save();
     }
 }

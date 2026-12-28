@@ -5,9 +5,6 @@ using UnityEngine.InputSystem.DualShock;
 
 namespace FunkyMonkey.UI
 {
-    public enum InputKind { KeyboardMouse, Xbox, PlayStation }
-    public enum PromptAction { Confirm, Back, Navigate, Interact, Pause }
-
     /// <summary>Tracks the last used device and the few menu buttons the event system does not cover.</summary>
     public static class UiInput
     {
@@ -80,30 +77,7 @@ namespace FunkyMonkey.UI
             KindChanged?.Invoke();
         }
 
-        /// <summary>Atlas glyph for an action, or null when a keycap with KeyName should be drawn.</summary>
-        public static string GlyphName(PromptAction action, InputKind kind)
-        {
-            if (kind == InputKind.KeyboardMouse) return null;
-            bool ps = kind == InputKind.PlayStation;
-            switch (action)
-            {
-                case PromptAction.Confirm: return ps ? "ps_cross" : "pad_a";
-                case PromptAction.Back: return ps ? "ps_circle" : "pad_b";
-                case PromptAction.Interact: return ps ? "ps_triangle" : "pad_y";
-                case PromptAction.Pause: return "pad_start";
-                default: return "pad_dpad";
-            }
-        }
-
-        public static string KeyName(PromptAction action)
-        {
-            switch (action)
-            {
-                case PromptAction.Confirm: return "Enter";
-                case PromptAction.Interact: return "E";
-                case PromptAction.Navigate: return "WASD";
-                default: return "Esc";
-            }
-        }
+        /// <summary>Which pad to picture when both devices are shown side by side.</summary>
+        public static InputKind PadKind => Kind == InputKind.PlayStation || (Kind == InputKind.KeyboardMouse && Gamepad.current is DualShockGamepad) ? InputKind.PlayStation : InputKind.Xbox;
     }
 }

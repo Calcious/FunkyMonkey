@@ -11,7 +11,6 @@ namespace FunkyMonkey.UI
     /// </summary>
     public abstract class UiScreen : MonoBehaviour
     {
-        private const float FadeTime = .12f;
         private static readonly List<UiScreen> stack = new List<UiScreen>();
         private static int lastClosedFrame = -10;
         private static bool cursorSet;
@@ -29,6 +28,8 @@ namespace FunkyMonkey.UI
         protected virtual bool Modal => true;
         /// <summary>Seconds before a new screen accepts input, so a mashed attack cannot dismiss it.</summary>
         protected virtual float InputGuard => 0f;
+        /// <summary>Seconds to fade in.</summary>
+        protected virtual float FadeTime => .12f;
         protected virtual UiControl DefaultFocus => null;
 
         public bool IsOpen { get; private set; }
@@ -72,6 +73,7 @@ namespace FunkyMonkey.UI
             if (Modal)
             {
                 UiKit.EnsureEventSystem();
+                stack.RemoveAll(s => s == null); // destroyed without closing, as edit-mode tests do
                 if (stack.Count > 0) stack[stack.Count - 1].Suspend();
                 stack.Add(this);
                 EventSystem.current?.SetSelectedGameObject(null);
@@ -117,7 +119,7 @@ namespace FunkyMonkey.UI
         {
             if (!IsOpen) return;
             UiInput.Poll();
-            group.alpha = Mathf.MoveTowards(group.alpha, 1f, Time.unscaledDeltaTime / FadeTime);
+            group.alpha = Mathf.MoveTowards(group.alpha, 1f, FadeTime > 0f ? Time.unscaledDeltaTime / FadeTime : 1f);
             if (!Modal || !IsTop) return;
             if (!Ready) return;
             if (!group.interactable) group.interactable = group.blocksRaycasts = true;

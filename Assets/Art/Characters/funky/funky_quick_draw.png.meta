@@ -136,10 +136,10 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 96
-        height: 96
+        width: 192
+        height: 144
       alignment: 9
-      pivot: {x: 0.5, y: 0.083333336}
+      pivot: {x: 0.5, y: 0.055555556}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -156,12 +156,12 @@ TextureImporter:
       name: funky_quick_draw_01
       rect:
         serializedVersion: 2
-        x: 96
+        x: 192
         y: 0
-        width: 96
-        height: 96
+        width: 192
+        height: 144
       alignment: 9
-      pivot: {x: 0.5, y: 0.083333336}
+      pivot: {x: 0.5, y: 0.055555556}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -178,12 +178,12 @@ TextureImporter:
       name: funky_quick_draw_02
       rect:
         serializedVersion: 2
-        x: 192
+        x: 384
         y: 0
-        width: 96
-        height: 96
+        width: 192
+        height: 144
       alignment: 9
-      pivot: {x: 0.5, y: 0.083333336}
+      pivot: {x: 0.5, y: 0.055555556}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -200,12 +200,12 @@ TextureImporter:
       name: funky_quick_draw_03
       rect:
         serializedVersion: 2
-        x: 288
+        x: 576
         y: 0
-        width: 96
-        height: 96
+        width: 192
+        height: 144
       alignment: 9
-      pivot: {x: 0.5, y: 0.083333336}
+      pivot: {x: 0.5, y: 0.055555556}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -222,12 +222,12 @@ TextureImporter:
       name: funky_quick_draw_04
       rect:
         serializedVersion: 2
-        x: 384
+        x: 768
         y: 0
-        width: 96
-        height: 96
+        width: 192
+        height: 144
       alignment: 9
-      pivot: {x: 0.5, y: 0.083333336}
+      pivot: {x: 0.5, y: 0.055555556}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -244,12 +244,12 @@ TextureImporter:
       name: funky_quick_draw_05
       rect:
         serializedVersion: 2
-        x: 480
+        x: 960
         y: 0
-        width: 96
-        height: 96
+        width: 192
+        height: 144
       alignment: 9
-      pivot: {x: 0.5, y: 0.083333336}
+      pivot: {x: 0.5, y: 0.055555556}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -266,12 +266,12 @@ TextureImporter:
       name: funky_quick_draw_06
       rect:
         serializedVersion: 2
-        x: 576
+        x: 1152
         y: 0
-        width: 96
-        height: 96
+        width: 192
+        height: 144
       alignment: 9
-      pivot: {x: 0.5, y: 0.083333336}
+      pivot: {x: 0.5, y: 0.055555556}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -280,6 +280,50 @@ TextureImporter:
       bones: []
       spriteID: f667bd2c38d8c0e45ad8bffa2fe7498c
       internalID: -1900361037
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: funky_quick_draw_07
+      rect:
+        serializedVersion: 2
+        x: 1344
+        y: 0
+        width: 192
+        height: 144
+      alignment: 9
+      pivot: {x: 0.5, y: 0.055555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8d93959ba5a63544189b37ef7b783eb1
+      internalID: 464322888
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: funky_quick_draw_08
+      rect:
+        serializedVersion: 2
+        x: 1536
+        y: 0
+        width: 192
+        height: 144
+      alignment: 9
+      pivot: {x: 0.5, y: 0.055555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6ee3c6fef1143d042add90315e9f626a
+      internalID: -1445946314
       vertices: []
       indices: 
       edges: []
@@ -305,6 +349,8 @@ TextureImporter:
       funky_quick_draw_04: -1557987424
       funky_quick_draw_05: -554561305
       funky_quick_draw_06: -1900361037
+      funky_quick_draw_07: 464322888
+      funky_quick_draw_08: -1445946314
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

@@ -7,12 +7,18 @@ namespace FunkyMonkey.UI
     /// <summary>Health, flasks, combo and boss bar. Only listens to GameEvents; it owns no combat state.</summary>
     public sealed class BattleHud : UiScreen
     {
+        /// <summary>Supplied by the scene: true while the boss cannot be hurt during the fight.</summary>
+        public Func<bool> BossUntouchable { get; set; }
+
         [Tooltip("Provisional: how long the combo tabs stay lit after the last attack.")]
         [SerializeField] private float comboLinger = 1.1f;
         private const float LowHealth = .3f;
 
         private RectTransform playerGroup, bossGroup, comboGroup, flaskGroup;
         private UiBar health, bossHealth;
+        private UiKeyHint healHint, techHint;
+        private UiBarLock bossLock;
+        private Color bossColor = Palette.Orange;
         private Image badge, techIcon, techFill;
         private GameObject techBar;
         private Image[] flasks = new Image[0], acts, tabs;
@@ -55,6 +61,8 @@ namespace FunkyMonkey.UI
             health = UiBar.Create(playerGroup, UiLayout.Hud.Health, "bar_frame", Palette.BrightTeal);
             badge = UiKit.Icon(playerGroup, "icon_funky_32", UiLayout.Hud.Badge);
             flaskGroup = UiKit.Group(playerGroup, "Flasks", UiLayout.Hud.Flask);
+            healHint = UiKeyHint.Create(playerGroup, PromptAction.Heal, UiLayout.Hud.FlaskKey);
+            techHint = UiKeyHint.Create(playerGroup, PromptAction.Dash, UiLayout.Hud.TechKey);
             techIcon = UiKit.Icon(playerGroup, "tech_dodge", UiLayout.Hud.Tech);
             UiRect t = UiLayout.Hud.TechBar;
             RectTransform bar = UiKit.Group(playerGroup, "Move Tech", t);
@@ -64,6 +72,7 @@ namespace FunkyMonkey.UI
 
             bossGroup = UiKit.Frame(Root, Vector2.one);
             bossHealth = UiBar.Create(bossGroup, UiLayout.Hud.BossHealth, "bar_frame_boss", Palette.Orange);
+            bossLock = UiBarLock.Create(bossGroup, UiLayout.Hud.BossHealth, UiLayout.Hud.Untouchable);
             bossName = UiKit.Label(bossGroup, "", UiLayout.Hud.BossName, Palette.Cream);
             acts = new Image[3];
             for (int i = 0; i < acts.Length; i++) acts[i] = UiKit.Img(bossGroup, "act_off", UiLayout.Hud.Act.Column(i, UiLayout.Hud.ActStep));
@@ -127,11 +136,11 @@ namespace FunkyMonkey.UI
             if (over) { Close(); return; }
             Open();
             BossCard card = BossCatalog.Find(bossId);
-            if (card != null) { bossName.Text = card.Name; bossHealth.Color = UiTheme.Rgb(card.Color); }
+            if (card != null) { bossName.Text = card.Name; bossColor = UiTheme.Rgb(card.Color); }
             ShowBoss(state == EncounterState.Fighting || state == EncounterState.PhaseTransition);
         }
 
-        private void ShowBoss(bool on) { bossGroup.gameObject.SetActive(on); comboGroup.gameObject.SetActive(on); }
+        private void ShowBoss(bool on) { if (!on) bossLock.Clear(); bossGroup.gameObject.SetActive(on); comboGroup.gameObject.SetActive(on); }
 
         protected override void OnOpened() { techIcon.sprite = TechSprite(UiServices.Loadout.EquippedTech); DrawAll(); }
 
@@ -146,6 +155,10 @@ namespace FunkyMonkey.UI
             health.Color = low ? Palette.Orange : Palette.BrightTeal;
             bool pulse = low && !UiServices.Settings.ReducedFlashing && Mathf.Repeat(Time.time, .8f) < .25f;
             badge.color = pulse ? Palette.Orange : Color.white;
+
+            bool locked = bossGroup.gameObject.activeSelf && BossUntouchable != null && BossUntouchable();
+            bossLock.Set(locked, UiServices.Settings.ReducedFlashing);
+            bossHealth.Color = locked ? Palette.Steel : bossColor;
         }
 
         private void UpdateTech()
@@ -157,6 +170,7 @@ namespace FunkyMonkey.UI
             techFill.enabled = width > 1;
             techFill.rectTransform.sizeDelta = new Vector2(width, 4f);
             techFill.color = ready >= 1f ? Palette.Gold : Palette.BrightTeal;
+            techHint.Dimmed = ready < 1f;
             techIcon.color = ready >= 1f ? Color.white : UiTheme.LockedIcon;
         }
 
@@ -168,6 +182,7 @@ namespace FunkyMonkey.UI
                 flasks = new Image[flasksMax];
                 for (int i = 0; i < flasksMax; i++) flasks[i] = UiKit.Icon(flaskGroup, "flask_full", new UiRect(i * UiLayout.Hud.FlaskStep, 0, UiLayout.Hud.Flask.W, UiLayout.Hud.Flask.H));
             }
+            healHint.Dimmed = flasksLeft <= 0;
             for (int i = 0; i < flasks.Length; i++) flasks[i].sprite = UiTheme.Get(i < flasksLeft ? "flask_full" : "flask_empty");
         }
 

@@ -23,17 +23,18 @@ Genre ramps are added per boss. Metal: iron #2B2A33, steel #6D7285, ember #FF7A1
 ## Pixel rules
 - 32 pixels per unit. Reference view 640x360 (camera ortho size 5.625), integer scaled, point filter, no compression.
 - One density everywhere. No runtime scaling or free rotation of character sprites; flip only.
-- Funky: 96x96 frame, about 52 px tall, feet at y=8 from the bottom, pivot at feet. Goat: 160x160 frame, about 92 px tall, same foot line. All sprites face right.
+- Funky: 96x96 frame, about 60-64 px tall to the crown plus the hat, feet at y=8 from the bottom, pivot at feet. Goat: 160x160 frame, about 92 px tall, same foot line. All sprites face right.
 - 1 px ink outline on characters and interactables; none on backgrounds. 3-4 tone ramps, hue shifted toward teal in shadow. Light from upper back with magenta or genre rim. Hard pixels: no antialiasing, no gradients on characters.
 - Silhouette must read filled in solid black at 1x.
 
 ## Funky (canonical look)
-Upright monkey samurai, dark grey fur, mohawk, round magenta sunglasses, teal haori, gold/orange trim, gold chain and bracelets, cream baggy hakama, woven sandals, katana, long expressive tail. Loose, bouncing, swaggering; never stiff.
+Tall, lanky monkey samurai: wide conical straw hat tilted low, shaggy dark mane, round magenta sunglasses, sly one-sided smirk (never a grin), wooden prayer beads, teal haori, gold/orange trim, bracelets, cream baggy hakama, woven sandals, katana, long expressive tail. No mohawk, no gold chain. Moves erratically and acrobatically: somersaults, handstands, sword in the feet, tail as a counterweight.
 
 ## Metal Goat
-Hulking goat, huge ridged horns (widest point of the silhouette), beard, iron spiked shoulder plates, ember-lit seams, guitar-shaped battle axe. Heavy, deliberate, head-banging idle.
+Hulking goat, huge ridged horns (widest point of the silhouette), beard, iron spiked shoulder plates, ember-lit seams, guitar-shaped battle axe. Heavy, deliberate, head-banging idle. Moves like a goat: horns lead, hoof pawing, rearing, stamping.
 
 ## Animation
+Every fighter moves, attacks and jumps like its animal (owner decision, 2026-12-28).
 Anticipation, snap, hold. Smear on the active frame. Attack readability beats frame count. Nothing is a statue: idles move body, cloth, tail. Suggested 10-14 fps.
 
 ## Environments

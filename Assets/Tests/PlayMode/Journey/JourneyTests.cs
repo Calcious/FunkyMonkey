@@ -177,8 +177,87 @@ namespace FunkyMonkey.Tests
             yield return Until(() => { DefeatScreen d = UnityEngine.Object.FindFirstObjectByType<DefeatScreen>(); return d != null && d.IsOpen; }, 30f, "The defeat screen should appear");
             yield return Seconds(1.2f);
             yield return Shot("16_defeat");
+            yield return TapUntil(Key.S, () => UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject.name.Contains("Shrine"), 5f, "Down should reach Return to Shrine");
             yield return TapUntil(Key.Enter, () => Scene("Hub"), 15f, "Defeat should return to the Shrine");
             Assert.That(GameProgress.IsCleared(BossIds.MetalGoat), Is.False);
+        }
+
+        /// <summary>Every menu opens over the title and shows its content.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator TitleMenusOpen()
+        {
+            PlayerPrefs.DeleteKey("ui.patchNotesSeen");
+            SceneManager.LoadScene("MainMenu");
+            yield return Seconds(2.5f);
+            yield return Shot("20_title_new");
+            yield return Menu(UnityEngine.Object.FindFirstObjectByType<OptionsMenu>(), "21_options");
+            yield return Menu(UnityEngine.Object.FindFirstObjectByType<TitleScreen>().gameObject.AddComponent<ControlsScreen>(), "22_controls");
+            yield return Menu(UnityEngine.Object.FindFirstObjectByType<PatchNotesScreen>(), "23_patch_notes");
+        }
+
+        private IEnumerator Menu(UiScreen screen, string shot)
+        {
+            Assert.That(screen, Is.Not.Null, shot);
+            screen.Open();
+            yield return Seconds(0.5f);
+            // Open is not enough: it must be opaque and in front of everything but the fade curtain.
+            Canvas front = null;
+            foreach (Canvas c in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                if (c.isRootCanvas && c.name != "TransitionCanvas" && (front == null || c.sortingOrder > front.sortingOrder)) front = c;
+            Assert.That(front.name, Is.EqualTo(screen.GetType().Name), "in front during " + shot);
+            Assert.That(front.GetComponent<CanvasGroup>().alpha, Is.EqualTo(1f), shot);
+            yield return Shot(shot);
+            yield return Tap(Key.Escape);
+            yield return Seconds(0.3f);
+            Assert.That(screen.IsOpen, Is.False, "Esc should close " + shot);
+        }
+
+        /// <summary>The move name stays over Funky on every frame of a combo, wherever he runs.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator CalloutsStayOverFunky()
+        {
+            SceneFlow.Load("Metal", true);
+            yield return Until(() => UnityEngine.Object.FindFirstObjectByType<EncounterDirector>() is { State: EncounterState.Fighting }, 12f, "fight");
+            int seen = 0;
+            for (int i = 0; i < 12; i++)
+            {
+                yield return Tap(Key.J);
+                for (int f = 0; f < 12; f++)
+                {
+                    yield return null;
+                    GameObject host = GameObject.Find("MoveCallout");
+                    if (host == null) continue; // built on the first attack
+                    RectTransform top = null;
+                    foreach (Transform t in host.transform) if (t.gameObject.activeSelf) top = (RectTransform)t;
+                    if (top == null) continue;
+                    Vector2 canvas = ((RectTransform)top.parent).rect.size;
+                    float x = Camera.main.WorldToViewportPoint(Player().transform.position).x * canvas.x;
+                    float wanted = MoveCallout.Clamp(new Vector2(x, 0f), top.sizeDelta, canvas).x;
+                    Assert.That(top.anchoredPosition.x, Is.EqualTo(wanted).Within(40f), "press " + i + " frame " + f + " canvas " + canvas);
+                    seen++;
+                }
+            }
+            Assert.That(seen, Is.GreaterThan(60));
+        }
+
+        /// <summary>Retry opens in the arena with full health, no walk and no dialogue; a normal visit afterwards does not.</summary>
+        [UnityTest, Timeout(90000)]
+        public IEnumerator RetryGoesStraightBackToTheBoss()
+        {
+            SceneManager.LoadScene("Metal");
+            yield return Seconds(0.5f);
+            UiServices.Navigation.RetryBoss(BossIds.MetalGoat);
+            yield return Until(() => UnityEngine.Object.FindFirstObjectByType<EncounterDirector>() is { StartInArena: true }, 8f, "the retry scene");
+            var director = UnityEngine.Object.FindFirstObjectByType<EncounterDirector>();
+            yield return Until(() => director.State == EncounterState.Fighting, 6f, "A retry should reach the fight without any input");
+            Assert.That(director.IsDialoguePlaying, Is.False);
+            Assert.That(Player().Vitals.Health, Is.EqualTo(Player().Vitals.maxHealth));
+            Assert.That(Mathf.Abs(Player().transform.position.x - director.boss.transform.position.x), Is.LessThan(20f));
+            yield return Seconds(0.5f);
+            yield return Shot("17_retry");
+
+            SceneFlow.Load("Metal");
+            yield return Until(() => UnityEngine.Object.FindFirstObjectByType<EncounterDirector>() is { StartInArena: false }, 8f, "a normal visit");
         }
 
         /// <summary>Confirming while a scene is still fading in must work, not lock the menu.</summary>
@@ -278,8 +357,9 @@ namespace FunkyMonkey.Tests
             var target = new RenderTexture(1280, 720, 24);
             Canvas[] canvases = UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None);
             cam.targetTexture = target;
+            var changed = new System.Collections.Generic.Dictionary<Canvas, int>();
             foreach (Canvas c in canvases)
-                if (c.isRootCanvas && c.renderMode == RenderMode.ScreenSpaceOverlay) { c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = cam; c.planeDistance = 1f; c.sortingOrder += 2000; if (c.TryGetComponent(out UnityEngine.UI.CanvasScaler s)) s.scaleFactor = 2f; }
+                if (c.isRootCanvas && c.renderMode == RenderMode.ScreenSpaceOverlay) { changed[c] = c.sortingOrder; c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = cam; c.planeDistance = 1f; c.sortingOrder += 2000; if (c.TryGetComponent(out UnityEngine.UI.CanvasScaler s)) s.scaleFactor = 2f; }
             yield return null;
             Canvas.ForceUpdateCanvases();
             cam.Render();
@@ -290,8 +370,8 @@ namespace FunkyMonkey.Tests
             File.WriteAllBytes($"Logs/shots/play/{name}.png", image.EncodeToPNG());
             RenderTexture.active = null;
             cam.targetTexture = null;
-            foreach (Canvas c in canvases)
-                if (c != null && c.renderMode == RenderMode.ScreenSpaceCamera) { c.renderMode = RenderMode.ScreenSpaceOverlay; c.sortingOrder -= 2000; }
+            foreach (var pair in changed)
+                if (pair.Key != null) { pair.Key.renderMode = RenderMode.ScreenSpaceOverlay; pair.Key.sortingOrder = pair.Value; }
         }
     }
 }

@@ -20,8 +20,15 @@ namespace FunkyMonkey
     /// <summary>Every scene change goes through here so fades and time scale are always handled.</summary>
     public static class SceneFlow
     {
-        public static void Load(string sceneName)
+        /// <summary>True while a retry is loading: the boss scene opens in its arena.</summary>
+        public static bool StartInArena { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => StartInArena = false;
+
+        public static void Load(string sceneName, bool startInArena = false)
         {
+            StartInArena = startInArena;
             Time.timeScale = 1f;
             if (SceneTransitionManager.Instance != null) SceneTransitionManager.Instance.LoadScene(sceneName);
             else SceneManager.LoadScene(sceneName);

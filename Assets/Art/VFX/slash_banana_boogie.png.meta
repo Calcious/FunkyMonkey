@@ -133,10 +133,10 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 128
-        height: 128
+        width: 160
+        height: 160
       alignment: 9
-      pivot: {x: 0.453125, y: 0.484375}
+      pivot: {x: 0.475, y: 0.475}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -153,12 +153,12 @@ TextureImporter:
       name: slash_banana_boogie_1
       rect:
         serializedVersion: 2
-        x: 128
+        x: 160
         y: 0
-        width: 128
-        height: 128
+        width: 160
+        height: 160
       alignment: 9
-      pivot: {x: 0.453125, y: 0.484375}
+      pivot: {x: 0.475, y: 0.475}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -175,12 +175,12 @@ TextureImporter:
       name: slash_banana_boogie_2
       rect:
         serializedVersion: 2
-        x: 256
+        x: 320
         y: 0
-        width: 128
-        height: 128
+        width: 160
+        height: 160
       alignment: 9
-      pivot: {x: 0.453125, y: 0.484375}
+      pivot: {x: 0.475, y: 0.475}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -197,12 +197,12 @@ TextureImporter:
       name: slash_banana_boogie_3
       rect:
         serializedVersion: 2
-        x: 384
+        x: 480
         y: 0
-        width: 128
-        height: 128
+        width: 160
+        height: 160
       alignment: 9
-      pivot: {x: 0.453125, y: 0.484375}
+      pivot: {x: 0.475, y: 0.475}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -219,12 +219,12 @@ TextureImporter:
       name: slash_banana_boogie_4
       rect:
         serializedVersion: 2
-        x: 512
+        x: 640
         y: 0
-        width: 128
-        height: 128
+        width: 160
+        height: 160
       alignment: 9
-      pivot: {x: 0.453125, y: 0.484375}
+      pivot: {x: 0.475, y: 0.475}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -241,12 +241,12 @@ TextureImporter:
       name: slash_banana_boogie_5
       rect:
         serializedVersion: 2
-        x: 640
+        x: 800
         y: 0
-        width: 128
-        height: 128
+        width: 160
+        height: 160
       alignment: 9
-      pivot: {x: 0.453125, y: 0.484375}
+      pivot: {x: 0.475, y: 0.475}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -255,6 +255,50 @@ TextureImporter:
       bones: []
       spriteID: d22c7a03ef81d3430800000000000000
       internalID: 3764192343568663085
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slash_banana_boogie_6
+      rect:
+        serializedVersion: 2
+        x: 960
+        y: 0
+        width: 160
+        height: 160
+      alignment: 9
+      pivot: {x: 0.475, y: 0.475}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 33579765da0ec9f47ad3afa42b6c3370
+      internalID: 281568739
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slash_banana_boogie_7
+      rect:
+        serializedVersion: 2
+        x: 1120
+        y: 0
+        width: 160
+        height: 160
+      alignment: 9
+      pivot: {x: 0.475, y: 0.475}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 09921975d93ab2740b429e976533381b
+      internalID: 1836684627
       vertices: []
       indices: 
       edges: []
@@ -279,6 +323,8 @@ TextureImporter:
       slash_banana_boogie_3: -5366571811423894011
       slash_banana_boogie_4: 4265972912058864070
       slash_banana_boogie_5: 3764192343568663085
+      slash_banana_boogie_6: 281568739
+      slash_banana_boogie_7: 1836684627
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

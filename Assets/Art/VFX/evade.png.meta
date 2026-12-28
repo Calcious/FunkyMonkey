@@ -124,8 +124,8 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 72
-        height: 72
+        width: 112
+        height: 96
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -144,10 +144,10 @@ TextureImporter:
       name: evade_1
       rect:
         serializedVersion: 2
-        x: 72
+        x: 112
         y: 0
-        width: 72
-        height: 72
+        width: 112
+        height: 96
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -166,10 +166,10 @@ TextureImporter:
       name: evade_2
       rect:
         serializedVersion: 2
-        x: 144
+        x: 224
         y: 0
-        width: 72
-        height: 72
+        width: 112
+        height: 96
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -188,10 +188,10 @@ TextureImporter:
       name: evade_3
       rect:
         serializedVersion: 2
-        x: 216
+        x: 336
         y: 0
-        width: 72
-        height: 72
+        width: 112
+        height: 96
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -210,10 +210,10 @@ TextureImporter:
       name: evade_4
       rect:
         serializedVersion: 2
-        x: 288
+        x: 448
         y: 0
-        width: 72
-        height: 72
+        width: 112
+        height: 96
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -224,6 +224,50 @@ TextureImporter:
       bones: []
       spriteID: 8a915f3144c911b40b3e83a5e0f956cf
       internalID: -1884742414
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: evade_5
+      rect:
+        serializedVersion: 2
+        x: 560
+        y: 0
+        width: 112
+        height: 96
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1450db01ef35d584981d9c519658c1ec
+      internalID: -215456657
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: evade_6
+      rect:
+        serializedVersion: 2
+        x: 672
+        y: 0
+        width: 112
+        height: 96
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d6ecb007b1e5bd644b29d907a257d3ca
+      internalID: -1491880212
       vertices: []
       indices: 
       edges: []
@@ -247,6 +291,8 @@ TextureImporter:
       evade_2: -3713061126334227943
       evade_3: 1372683334
       evade_4: -1884742414
+      evade_5: -215456657
+      evade_6: -1491880212
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

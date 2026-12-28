@@ -19,7 +19,7 @@ static class Mocks
         body = PixelFont.Parse(File.ReadAllText(Path.Combine(dir, "font_body_map.txt"))); display = PixelFont.Parse(File.ReadAllText(Path.Combine(dir, "font_display_map.txt")));
         bodyPx = PngReader.Load(Path.Combine(dir, "font_body.png")); displayPx = PngReader.Load(Path.Combine(dir, "font_display.png")); burst = PngReader.Load(Path.Combine(dir, "bg_sunburst.png"));
         art = PngReader.Load(Path.Combine(root, "Assets/Sprites/UI/MainMenuBackground.png"));
-        Check(); Title(); Story(); Select(0); Select(1); Hud(); Dialogue(); Result(true); Result(false); Pause(); Options(); Loadout(); Credits(); Area();
+        Check(); Title(); Story(); Select(0); Select(1); Hud(); Dialogue(); Result(true); Result(false); Pause(); Options(); Loadout(); Credits(); Area(); Emblems(); LoadoutLocked(); Controls(false); Controls(true); Notes(File.ReadAllText(Path.Combine(root, "Assets/Resources/PatchNotes.txt")), 0, 0, "patch_notes"); Notes(File.ReadAllText(Path.Combine(root, "Assets/Resources/PatchNotes.txt")), 0, 9999, "patch_notes_end"); Notes(ManyVersions(), 3, 40, "patch_notes_many"); Notes("", -1, 0, "patch_notes_missing"); Callouts(); Untouchable();
         PngReader.Load(Path.Combine(dir, "ui_atlas.png")).Upscale(2).SavePng(Path.Combine(outDir, "atlas.png"));
     }
 
@@ -38,6 +38,13 @@ static class Mocks
             Fits(body, b.LeisureArea, L.Select.PlaceName, false); Fits(body, b.Arena, L.Select.PlaceName, false); Fits(body, b.Name, L.Hud.BossName, false);
         }
         foreach (string s in Enum.GetNames<ComboSlot>()) Fits(body, s, L.Hud.Combo, false);
+        Fits(body, "Hold the button to run your whole combo", L.Options.Note, false); Fits(body, "UNTOUCHABLE", new(0, 0, L.Hud.Untouchable.W - 40, 16), false);
+        foreach (var row in ControlsGuide.Rows)
+        {
+            Fits(body, row.Name, L.Controls.Name, false);
+            foreach (var (pieces, kind, r) in new[] { (row.Keyboard, InputKind.KeyboardMouse, L.Controls.Keyboard), (row.Gamepad, InputKind.Xbox, L.Controls.Gamepad), (row.Gamepad, InputKind.PlayStation, L.Controls.Gamepad) })
+                if (pieces.Sum(p => PieceWidth(p, kind) + L.Controls.Gap) - L.Controls.Gap > r.W) throw new InvalidOperationException("Controls row too wide: " + row.Name);
+        }
     }
 
     static void Begin(bool backdrop) { c = new PixelCanvas(640, 360); c.Fill(Ink); if (backdrop) c.Blit(burst, -160, -90); }
@@ -78,8 +85,9 @@ static class Mocks
     {
         Begin(false); Picture(0, 0, 1024, L.Full);
         for (int x = 0; x < 640; x += 8) Img("shade_down", new(x, 200, 8, 160));
-        string[] items = ["New Game", "Continue", "Options", "Credits", "Quit"];
-        for (int i = 0; i < 5; i++) Button(items[i], new(L.Title.Items.X, L.Title.ItemsBottom - (5 - i) * L.Title.Step + 4, L.Title.Items.W, 22), i == 1 ? 1 : 0);
+        string[] items = ["New Game", "Continue", "Options", "Controls", "Patch Notes", "Credits", "Quit"];
+        for (int i = 0; i < 7; i++) Button(items[i], new(L.Title.Items.X, L.Title.ItemsBottom - (7 - i) * L.Title.Step + 4, L.Title.Items.W, 22), i == 1 ? 1 : 0);
+        Text("New", new(L.Title.Items.X + L.Title.Items.W - 62, L.Title.ItemsBottom - 3 * L.Title.Step + 4, 50, 22), Gold, A.End);
         Img("banner_sub", L.Title.Subtitle); Text("Stylish Samurai", L.Title.Subtitle, Gold, A.Center, big: true); Prompts(("Enter", "Select")); Save("title");
     }
     static void Story()
@@ -110,7 +118,7 @@ static class Mocks
     static void HudParts()
     {
         Bar(L.Hud.Health, .78, .62, BrightTeal, "bar_frame"); Icon("icon_funky_32", L.Hud.Badge); for (int i = 0; i < 3; i++) Icon(i < 2 ? "flask_full" : "flask_empty", L.Hud.Flask.Column(i, L.Hud.FlaskStep));
-        Icon("tech_dodge", L.Hud.Tech); Img("track", new(L.Hud.TechBar.X - 1, L.Hud.TechBar.Y - 1, 62, 8)); Img("track_fill", new(L.Hud.TechBar.X + 1, L.Hud.TechBar.Y + 1, 40, 4), BrightTeal);
+        Icon("tech_dodge", L.Hud.Tech); Img("track", new(L.Hud.TechBar.X - 1, L.Hud.TechBar.Y - 1, L.Hud.TechBar.W + 2, 8)); Img("track_fill", new(L.Hud.TechBar.X + 1, L.Hud.TechBar.Y + 1, L.Hud.TechBar.W - 2, 4), Gold); Piece(ControlsGuide.Hint(PromptAction.Heal, hudKind), hudKind, L.Hud.FlaskKey.X, L.Hud.FlaskKey.Y); Piece(ControlsGuide.Hint(PromptAction.Dash, hudKind), hudKind, L.Hud.TechKey.X, L.Hud.TechKey.Y);
         string[] n = Enum.GetNames<ComboSlot>(); for (int i = 0; i < 5; i++) { var r = L.Hud.Combo.Column(i, L.Hud.ComboStep); Img(i < 3 ? "tab_white" : "tab_off", i == 2 ? new(r.X, r.Y - 3, r.W, r.H) : r, i < 3 ? i == 2 ? Magenta : Rgba.Hex("8E2A5E") : null); Text(n[i], i == 2 ? new(r.X, r.Y - 3, r.W, r.H) : r, i < 3 ? Cream : Dim, A.Center); }
         Bar(L.Hud.BossHealth, .9, .8, Rgba.Hex("FF7A1A"), "bar_frame_boss"); Text("Metal Goat", L.Hud.BossName, Cream); for (int i = 0; i < 3; i++) Icon(i < 1 ? "act_on" : "act_off", L.Hud.Act.Column(i, L.Hud.ActStep), i < 1 ? Gold : null);
     }
@@ -124,23 +132,23 @@ static class Mocks
     static void Result(bool won)
     {
         Field(); Shade(170); Img(won ? "banner_big" : "banner_dark", L.Result.Banner); Text(won ? "Victory" : "Defeated", L.Result.Banner, won ? Cream : Dim, A.Center, big: true); Icon(won ? "icon_metal_96" : "icon_funky_96", L.Result.Portrait); if (won) Icon("slash_big", L.Result.Portrait);
-        Text(won ? "Metal Goat has been outplayed.\nFirst clear recorded." : "Back to the Shrine. Tune up and try again.", L.Result.Line, Cream, A.Center, A.Start, wrap: true); Button("Return to Shrine", L.Result.Button, 1, true); Save(won ? "victory" : "defeat");
+        Text(won ? "Metal Goat has been outplayed.\nFirst clear recorded." : "Shake it off. Another round?", L.Result.Line, Cream, A.Center, A.Start, wrap: true); if (won) Button("Return to Shrine", L.Result.Button, 1, true); else { Button("Retry", L.Result.FirstOfTwo, 1, true); Button("Return to Shrine", L.Result.FirstOfTwo.Row(1, L.Result.ButtonStep), 0, true); } Prompts(("Enter", "Select")); Save(won ? "victory" : "defeat");
     }
     static void Pause()
     {
         Field(); HudParts(); Shade(150); var p = L.Pause.Panel; Img("panel_gold", new(p.X, p.Y, p.W + 3, p.H + 3)); Text("Paused", new(p.X, p.Y + 14, p.W, 24), Gold, A.Center, big: true);
-        string[] s = ["Resume", "View Loadout", "Options", "Return to Shrine", "Quit to Title"]; for (int i = 0; i < 5; i++) Button(s[i], L.Pause.Items.Row(i, L.Pause.Step), i == 0 ? 1 : 0); Prompts(("Enter", "Select"), ("Esc", "Resume")); Save("pause");
+        string[] s = ["Resume", "View Loadout", "Options", "Controls", "Return to Shrine", "Quit to Title"]; for (int i = 0; i < 6; i++) Button(s[i], L.Pause.Items.Row(i, L.Pause.Step), i == 0 ? 1 : 0); Prompts(("Enter", "Select"), ("Esc", "Resume")); Save("pause");
     }
     static void Options()
     {
-        Begin(true); Heading("Options"); var p = L.Options.Panel; Img("panel_gold", new(p.X, p.Y, p.W + 3, p.H + 3)); string[] s = ["Master volume", "Music volume", "Effects volume", "Screen shake", "Reduced flashing", "Fullscreen"]; double[] v = [.8, .7, 1, .5];
-        for (int i = 0; i < 6; i++)
+        Begin(true); Heading("Options"); var p = L.Options.Panel; Img("panel_gold", new(p.X, p.Y, p.W + 3, p.H + 3)); string[] s = ["Master volume", "Music volume", "Effects volume", "Screen shake", "Reduced flashing", "Fullscreen", "Hold to attack"]; double[] v = [.8, .7, 1, .5];
+        for (int i = 0; i < 7; i++)
         {
             var r = L.Options.Rows.Row(i, L.Options.Step); if (i == 1) Img("strip_ink", new(r.X, r.Y + 1, r.W, 22), White); if (i == 1) Img("arrow_right", new(r.X + 10, r.Y + 6, 7, 11)); Text(s[i], new(r.X + 24, r.Y, 150, 24), i == 1 ? Gold : Cream);
             if (i < 4) { Img("track", new(r.X + 170, r.Y + 8, 140, 8)); Img("track_fill", new(r.X + 172, r.Y + 10, (int)(136 * v[i]), 4), i == 1 ? Magenta : BrightTeal); Img("knob", new(r.X + 164 + (int)(136 * v[i]), r.Y + 4, 12, 16)); Text((int)(v[i] * 100) + "%", new(r.X + 318, r.Y, 44, 24), Cream, A.End); }
             else { Img(i == 4 ? "toggle_off" : "toggle_on", new(r.X + 170, r.Y + 4, 36, 16)); Text(i == 4 ? "Off" : "On", new(r.X + 214, r.Y, 40, 24), Cream); }
         }
-        Button("Back", L.Options.Back, 0, true); Prompts(("WASD", "Adjust"), ("Esc", "Back")); Save("options");
+        Text("Hold the button to run your whole combo", L.Options.Note, Dim); Button("Controls", L.Options.Controls, 0, true); Button("Back", L.Options.Back, 0, true); Prompts(("WASD", "Adjust"), ("Esc", "Back")); Save("options");
     }
     static void Loadout()
     {
@@ -148,6 +156,80 @@ static class Mocks
         for (int i = 0; i < 6; i++) { var r = L.Loadout.Slots.Row(i, L.Loadout.SlotStep); if (i == 5) r = new(r.X, r.Y + 8, r.W, r.H); Img(i == 2 ? "cell_focus" : "cell_idle", i == 2 ? new(r.X, r.Y, r.W + 11, r.H + 3) : r); Img("tab_white", new(r.X + 10, r.Y + 7, 78, 16), i == 5 ? BrightTeal : i == 2 ? Magenta : DeepTeal); Text(n[i], new(r.X + 10, r.Y + 7, 78, 16), Cream, A.Center); Text(mv[i], new(r.X + 100, r.Y, 170, 30), Cream); }
         var l = L.Loadout.ListPanel; Img("panel_teal", l); Text("Moves for Chorus", new(l.X + 14, l.Y + 8, 280, 14), Gold); for (int i = 0; i < 5; i++) Button(mv[i], L.Loadout.List.Row(i, L.Loadout.ListStep), i == 1 ? 1 : 0);
         var f = L.Loadout.Info; Img("panel_gold", new(f.X, f.Y, f.W + 3, f.H + 3)); Text("Rake", new(f.X + 16, f.Y + 12, 276, 20), Gold, big: true); Text("Two angled cuts. Quick follow-up that keeps the pressure on.", new(f.X + 16, f.Y + 40, 276, 36), Cream, A.Start, A.Start, wrap: true); Prompts(("Enter", "Assign"), ("Esc", "Back")); Save("loadout");
+    }
+    static InputKind hudKind = InputKind.KeyboardMouse;
+    static int PieceWidth(ControlPiece p, InputKind k) => p.Word != null ? body.Measure(p.Word) : p.Key != null ? Math.Max(16, body.Measure(p.Key) + 10) : Sprites.All[p.Sprite(k)].Px.Width;
+    static int Piece(ControlPiece p, InputKind k, int x, int y)
+    {
+        int w = PieceWidth(p, k); if (p.Word != null) Text(p.Word, new(x, y, w, 16), Dim); else if (p.Key != null) Key(p.Key, x, y); else Img(p.Sprite(k), new(x, y, w, 16)); return w;
+    }
+    static void ScrollMark(UiRect r, int offset, int visible, int total) { if (total <= visible) return; int h = Math.Max(12, r.H * visible / total); c.Rect(r.X, r.Y, r.W, r.H, DeepTeal); c.Rect(r.X, r.Y + (r.H - h) * offset / (total - visible), r.W, h, Gold); }
+
+    static void LoadoutLocked()
+    {
+        Begin(true); Heading("Stylish slashing"); string[] n = [.. Enum.GetNames<ComboSlot>(), "Move Tech"], mv = ["Quick Draw", "Rake", "Banana Boogie", "Funky Cyclone", "Execution", "Dodge"];
+        for (int i = 0; i < 6; i++) { var r = L.Loadout.Slots.Row(i, L.Loadout.SlotStep); if (i == 5) r = new(r.X, r.Y + 8, r.W, r.H); Img("cell_idle", r); Img("tab_white", new(r.X + 10, r.Y + 7, 78, 16), i == 5 ? BrightTeal : DeepTeal); Text(n[i], new(r.X + 10, r.Y + 7, 78, 16), Cream, A.Center); Text(mv[i], new(r.X + 100, r.Y, 170, 30), Cream); }
+        var l = L.Loadout.ListPanel; Img("panel_teal", l); Text("Moves for Opener", new(l.X + 14, l.Y + 8, 280, 14), Gold); var window = new ListWindow(L.Loadout.ListRows); window.Reset(13); window.Scroll(3); int focus = 3;
+        for (int i = 0; i < window.Rows; i++)
+        {
+            var r = L.Loadout.List.Row(i, L.Loadout.ListStep); int e = window.At(i); if (e < 5) { Button(mv[e], r); if (e == 0) Text("Equipped", new(r.X, r.Y, r.W - 14, r.H), Gold, A.End); continue; }
+            var b = BossCatalog.Bosses[e - 5]; Img(i == focus ? "btn_press" : "btn_off", i == focus ? new(r.X, r.Y, r.W + 10, r.H) : r); Icon("lock_steel", new(r.X + 14, r.Y, 14, r.H)); Icon(b.Icon + "_20", new(r.X + 32, r.Y, 20, r.H), Rgba.Hex("8C9EA3")); Text(b.ShortName, new(r.X + 58, r.Y, 150, r.H), Dim); Text("Unknown remix", new(r.X, r.Y, r.W - 14, r.H), Dim, A.End);
+        }
+        ScrollMark(L.Loadout.Bar, window.Offset, window.Rows, window.Count); var f = L.Loadout.Info; Img("panel_gold", new(f.X, f.Y, f.W + 3, f.H + 3)); Text("Unknown remix", new(f.X + 16, f.Y + 12, 276, 20), Dim, big: true); Text("Beat " + BossCatalog.Bosses[1].Name + " to learn it.", new(f.X + 16, f.Y + 40, 276, 40), Cream, A.Start, A.Start, wrap: true); Prompts(("Esc", "Back")); Save("loadout_locked");
+    }
+
+    static void Controls(bool ps)
+    {
+        Begin(true); Heading("Controls"); var p = L.Controls.Panel; Img("panel_gold", new(p.X, p.Y, p.W + 3, p.H + 3)); Text("Keyboard and mouse", new(L.Controls.Keyboard.X, L.Controls.HeaderY, 214, 16), Gold); Text("Gamepad", new(L.Controls.Gamepad.X, L.Controls.HeaderY, 186, 16), Gold);
+        for (int i = 0; i < ControlsGuide.Rows.Length; i++)
+        {
+            var row = ControlsGuide.Rows[i]; if (i > 0) c.Rect(L.Controls.Name.X, L.Controls.Name.Y + i * L.Controls.Step - 6, p.W - 36, 1, Midnight); Text(row.Name, L.Controls.Name.Row(i, L.Controls.Step), Cream);
+            foreach (var (pieces, kind, start) in new[] { (row.Keyboard, InputKind.KeyboardMouse, L.Controls.Keyboard), (row.Gamepad, ps ? InputKind.PlayStation : InputKind.Xbox, L.Controls.Gamepad) }) { int x = start.X; foreach (var piece in pieces) x += Piece(piece, kind, x, start.Y + i * L.Controls.Step) + L.Controls.Gap; }
+        }
+        Button("Back", L.Controls.Back, 1, true); Prompts(("Esc", "Back")); Save(ps ? "controls_ps" : "controls");
+    }
+
+    static string ManyVersions() => string.Join("\n", Enumerable.Range(0, 20).Select(i => $"# {2.0 - i * .1:0.0} | Update number {20 - i} | {i + 1} December 2026\n> A short summary.\n## Fights\n" + string.Concat(Enumerable.Repeat("- A sample bullet that is long enough to wrap onto a second row of the notes panel, to prove that wrapping works.\n", 9))));
+
+    static void Notes(string file, int focus, int scroll, string name)
+    {
+        var versions = PatchNotesParser.Parse(file); if (focus >= 0 && versions.Count == 0) throw new InvalidOperationException("Patch notes did not parse");
+        Begin(true); Heading("Patch Notes"); var window = new ListWindow(L.Patch.ListRows); window.Reset(versions.Count);
+        for (int i = 0; i < window.Rows && window.At(i) >= 0; i++) { var v = versions[window.At(i)]; string t = v.Number + "  " + v.Date; Button(v.Date != "" && body.Measure(t) <= L.Patch.List.W - 30 ? t : v.Number, L.Patch.List.Row(i, L.Patch.ListStep), i == focus ? 1 : 0); }
+        ScrollMark(L.Patch.ListBar, window.Offset, window.Rows, window.Count); Img("panel_teal", L.Patch.Panel);
+        var view = L.Patch.View; var screen = c; int tall = 0;
+        for (int pass = 0; pass < 2; pass++) // first measure, then draw into a tall page and cut the visible part out
+        {
+            c = new PixelCanvas(640, 4000); int y = 0;
+            void Write(string s, Rgba col, int indent, int gap, bool big = false) { int w = view.W - indent - 2, h = (big ? display : body).MeasureHeight(s, w); Text(s, new(indent, y, w, h + 2), col, A.Start, A.Start, big, true); y += h + 2 + gap; }
+            if (focus < 0) Write("No patch notes here right now.\nThe game itself is ready to play!", Cream, 0, 0);
+            else
+            {
+                var v = versions[focus]; Write(v.Title, Gold, 0, 8, true); if (v.Date != "") Write("Version " + v.Number + "  -  " + v.Date, Dim, 0, 8); if (v.Summary != "") Write(v.Summary, Cream, 0, 4);
+                foreach (var s in v.Sections) { y += 10; if (s.Title != "") Write(s.Title, Gold, 0, 6); foreach (string b in s.Bullets) { c.Rect(2, y + 3, 3, 3, Magenta); Write(b, Cream, L.Patch.BulletIndent, 7); } }
+            }
+            tall = y; scroll = Math.Clamp(scroll, 0, Math.Max(0, tall - view.H));
+        }
+        for (int y = 0; y < view.H; y++) for (int x = 0; x < view.W; x++) { var k = c.Get(x, y + scroll); if (k.A > 0) screen.Set(view.X + x, view.Y + y, k); }
+        c = screen; ScrollMark(L.Patch.Bar, scroll, view.H, tall); Prompts(("WASD", "Browse"), ("Enter", "Read"), ("Esc", "Back")); Save(name);
+    }
+
+    static void Callouts()
+    {
+        hudKind = InputKind.Xbox; Field(); HudParts(); hudKind = InputKind.KeyboardMouse; string[] words = ["opener", "groove", "chorus", "solo", "closer"], names = ["Quick Draw", "Rake", "Banana Boogie", "Funky Cyclone", "Execution"];
+        int[] cx = [70, 200, 350, 510, 320], top = [180, 180, 178, 174, 84];
+        for (int i = 0; i < 5; i++) { var s = Sprites.All["call_" + words[i]].Px; Img("call_" + words[i], new(cx[i] - s.Width / 2, top[i], s.Width, s.Height)); Text(names[i], new(cx[i] - 80, top[i] + s.Height, 160, 10), Cream, A.Center); }
+        Save("callouts");
+    }
+
+    static void Untouchable()
+    {
+        Field(); HudParts(); var b = L.Hud.BossHealth; Bar(b, .8, .8, Rgba.Hex("8E96A8"), "bar_frame_boss"); Img("chain_left", new(b.X, b.Y, b.W / 2, b.H)); Img("chain_right", new(b.X + b.W / 2, b.Y, b.W / 2, b.H)); Icon("lock_steel", new(b.X, b.Y + 1, b.W, b.H)); var u = L.Hud.Untouchable; Img("tab_steel", u); Icon("lock_steel", new(u.X + 12, u.Y, 14, u.H)); Text("UNTOUCHABLE", new(u.X + 30, u.Y, u.W - 40, u.H), Ink, shadow: false); Save("untouchable");
+    }
+
+    static void Emblems()
+    {
+        c = new PixelCanvas(240, 104); c.Fill(Midnight); int x = 4; foreach (int s in new[] { 96, 48, 32, 20 }) { Img("icon_funky_" + s, new(x, 4, s, s)); x += s + 6; } c.Upscale(5).SavePng(Path.Combine(outDir, "emblem.png"));
     }
     static void Credits() { Begin(true); Text("Funky Monkey", new(0, 60, 640, 24), Magenta, A.Center, big: true); Text("Stylish Samurai", new(0, 88, 640, 24), Gold, A.Center, big: true); Text("Created and developed by", new(0, 140, 640, 12), Dim, A.Center); Text("Ausgrave Royalty", new(0, 158, 640, 24), Cream, A.Center, big: true); Prompts(("Esc", "Skip")); Save("credits"); }
     static void Area() { Field(); Img("banner_area", new(-20, L.Overlay.AreaBand.Y, display.Measure("Infernal Green Room") + 74, 48)); Text("Infernal Green Room", new(24, 100, 300, 24), Gold, big: true); Text("Home of Metal Goat", new(24, 126, 300, 12), Cream); Save("area"); }

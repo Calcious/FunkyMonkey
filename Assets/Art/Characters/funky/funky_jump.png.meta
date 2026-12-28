@@ -127,10 +127,10 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 96
-        height: 96
+        width: 192
+        height: 144
       alignment: 9
-      pivot: {x: 0.5, y: 0.083333336}
+      pivot: {x: 0.5, y: 0.055555556}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -147,12 +147,12 @@ TextureImporter:
       name: funky_jump_01
       rect:
         serializedVersion: 2
-        x: 96
+        x: 192
         y: 0
-        width: 96
-        height: 96
+        width: 192
+        height: 144
       alignment: 9
-      pivot: {x: 0.5, y: 0.083333336}
+      pivot: {x: 0.5, y: 0.055555556}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -169,12 +169,12 @@ TextureImporter:
       name: funky_jump_02
       rect:
         serializedVersion: 2
-        x: 192
+        x: 384
         y: 0
-        width: 96
-        height: 96
+        width: 192
+        height: 144
       alignment: 9
-      pivot: {x: 0.5, y: 0.083333336}
+      pivot: {x: 0.5, y: 0.055555556}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -191,12 +191,12 @@ TextureImporter:
       name: funky_jump_03
       rect:
         serializedVersion: 2
-        x: 288
+        x: 576
         y: 0
-        width: 96
-        height: 96
+        width: 192
+        height: 144
       alignment: 9
-      pivot: {x: 0.5, y: 0.083333336}
+      pivot: {x: 0.5, y: 0.055555556}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -205,6 +205,72 @@ TextureImporter:
       bones: []
       spriteID: 446ed14fe9a90e841b20bd4439e27e61
       internalID: 1979249444
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: funky_jump_04
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 0
+        width: 192
+        height: 144
+      alignment: 9
+      pivot: {x: 0.5, y: 0.055555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d700222f257cb3b49a8f226ba6f92da6
+      internalID: -1135252348
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: funky_jump_05
+      rect:
+        serializedVersion: 2
+        x: 960
+        y: 0
+        width: 192
+        height: 144
+      alignment: 9
+      pivot: {x: 0.5, y: 0.055555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 99fa45e2f863b144ab64bc76bf23e178
+      internalID: -409493661
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: funky_jump_06
+      rect:
+        serializedVersion: 2
+        x: 1152
+        y: 0
+        width: 192
+        height: 144
+      alignment: 9
+      pivot: {x: 0.5, y: 0.055555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5a9f913b4f425b043ba46460ed310c35
+      internalID: -629701276
       vertices: []
       indices: 
       edges: []
@@ -227,6 +293,9 @@ TextureImporter:
       funky_jump_01: -775121425
       funky_jump_02: -709296048
       funky_jump_03: 1979249444
+      funky_jump_04: -1135252348
+      funky_jump_05: -409493661
+      funky_jump_06: -629701276
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

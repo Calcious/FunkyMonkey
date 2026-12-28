@@ -48,6 +48,8 @@ namespace FunkyMonkey
         private PressBuffer jumpPress, attackPress, techPress, healPress;
         private Vector2 moveInput;
         private bool jumpHeld;
+        private bool attackHeld;
+        private bool holdReady = true;
         private bool controlEnabled = true;
         private Vector2 velocity;
         private float stateTime;
@@ -57,6 +59,7 @@ namespace FunkyMonkey
         private float dropLeft;
         private float stepDistance;
         private bool jumpRising;
+        private float idleTime;
         private string pose;
         private int controlReturnedFrame = -1;
 
@@ -65,6 +68,7 @@ namespace FunkyMonkey
         private int hitIndex;
         private bool hitOpen;
         private bool attackQueued;
+        private bool jumpQueued, healQueued; // pressed during a held combo, which leaves no gap of its own
 
         public PlayerState State { get; private set; } = PlayerState.Airborne;
         public float Facing { get; private set; } = 1f;
@@ -72,6 +76,8 @@ namespace FunkyMonkey
         public ComboSlot NextSlot => sequencer.Next;
         public string CurrentMoveId => State == PlayerState.Attacking ? move.id : null;
         public PlayerVitals Vitals => vitals;
+        /// <summary>Option: holding attack keeps the combo going.</summary>
+        public bool HoldToAttack { get; set; }
         /// <summary>A copy, so callers cannot bypass validation.</summary>
         public ComboLoadout Loadout => loadout.Copy();
 
@@ -191,6 +197,7 @@ namespace FunkyMonkey
         {
             controlEnabled = enabled;
             if (enabled) controlReturnedFrame = Time.frameCount;
+            holdReady = false; // a button still down from a menu or dialogue must be let go first
             pose = null;
             ClearPresses();
             if (State == PlayerState.Dead) return;
@@ -224,6 +231,8 @@ namespace FunkyMonkey
             healPress.Tick(dt);
 
             PlayerInputFrame frame = input.Read();
+            if (!frame.AttackHeld || (frame.AttackPressed && Time.frameCount != controlReturnedFrame)) holdReady = true;
+            attackHeld = controlEnabled && holdReady && HoldToAttack && frame.AttackHeld;
             if (controlEnabled)
             {
                 moveInput = frame.Move;
@@ -383,9 +392,12 @@ namespace FunkyMonkey
 
         // ---------- Attacks ----------
 
+        // A held button gives way to a jump or a drink; a fresh press does not.
+        private bool WantsAttack => attackPress.Pending || (attackHeld && !jumpPress.Pending && !healPress.Pending);
+
         private bool TryAttack()
         {
-            if (!attackPress.Pending) return false;
+            if (!WantsAttack) return false;
             attackPress.Clear();
             StartAttack();
             return true;
@@ -419,14 +431,29 @@ namespace FunkyMonkey
                 attackQueued = true;
             }
 
+            if (attackHeld)
+            {
+                jumpQueued |= jumpPress.Pending;
+                healQueued |= healPress.Pending;
+            }
+
             MoveInAttack(dt);
             ResolveHits();
             if (State != PlayerState.Attacking) return; // a target's reaction ended this attack
 
             if (stateTime >= move.CancelTime)
             {
+                if (jumpQueued) jumpPress.Press(tuning.jumpBuffer);
                 if (TryJump()) return;
-                if (attackQueued || attackPress.Pending)
+                if (healQueued && !vitals.CanDrink) healQueued = false;
+                if (healQueued && IsGrounded)
+                {
+                    StopAction();
+                    healPress.Press(tuning.healBuffer);
+                    TryHeal();
+                    return;
+                }
+                if (attackQueued || WantsAttack)
                 {
                     attackPress.Clear();
                     StartAttack();
@@ -512,7 +539,7 @@ namespace FunkyMonkey
         /// <summary>Ends whatever Funky is doing without choosing the next state.</summary>
         private void StopAction()
         {
-            attackQueued = false;
+            attackQueued = jumpQueued = healQueued = false;
             if (State == PlayerState.Attacking)
             {
                 // An attack cancelled before its first swing does not count as a combo step.
@@ -701,7 +728,8 @@ namespace FunkyMonkey
             {
                 case PlayerState.Grounded:
                     if (Mathf.Abs(velocity.x) > 0.5f && moveInput.x != 0f) animator.Play("run");
-                    else animator.Play(landPoseLeft > 0f ? "land" : "idle");
+                    else if (landPoseLeft > 0f) animator.Play("land");
+                    else Idle(dt);
                     break;
                 case PlayerState.Airborne:
                     animator.Play(velocity.y > 0f ? "jump" : "fall");
@@ -710,6 +738,15 @@ namespace FunkyMonkey
                     animator.Play(!IsGrounded ? "fall" : string.IsNullOrEmpty(pose) ? "idle" : pose);
                     break;
             }
+        }
+
+        // Left alone for a while, Funky gets restless.
+        private void Idle(float dt)
+        {
+            if (animator.Current == "idle") idleTime += dt;
+            else if (animator.Current != "idle_fidget" || animator.Finished) idleTime = 0f;
+            else return;
+            animator.Play(idleTime >= tuning.fidgetAfter ? "idle_fidget" : "idle");
         }
 
         private void OnDrawGizmosSelected()

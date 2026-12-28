@@ -35,6 +35,7 @@ namespace FunkyMonkey.UI
             Item("Resume", Close);
             if (Loadout != null) Item(InShrine ? "Loadout" : "View Loadout", () => Loadout.Show(!InShrine));
             Item("Options", () => options.Open());
+            Item("Controls", () => UiKit.Ensure<ControlsScreen>(gameObject).Open());
             if (!InShrine) Item("Return to Shrine", () => confirm.Ask("Leave this duel and return to the Shrine?", "Leave", "Stay", () => Leave(() => UiServices.Navigation.GoToShrine())));
             Item("Quit to Title", () => confirm.Ask("Quit to the title screen?", "Quit", "Stay", () => Leave(() => UiServices.Navigation.GoToTitle())));
             UiKit.LinkColumn(buttons);

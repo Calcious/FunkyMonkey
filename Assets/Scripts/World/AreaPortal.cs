@@ -25,8 +25,33 @@ namespace FunkyMonkey
         {
             // Until the cut, the camera must not look past the leisure area.
             if (view != null) view.arenaBounds = view.outerBounds;
-            arenaArea.SetActive(false);
             SetCurtain(0f);
+            if (!SceneFlow.StartInArena) { arenaArea.SetActive(false); return; }
+
+            // Retry: open in the arena, before the director starts.
+            used = true;
+            director.StartInArena = true;
+            EnterArena(GameObject.FindGameObjectWithTag("Player").GetComponent<Rigidbody2D>());
+            StartCoroutine(SettleView());
+        }
+
+        private void EnterArena(Rigidbody2D player)
+        {
+            arenaArea.SetActive(true);
+            if (view != null) view.arenaBounds = arenaBounds;
+            player.linearVelocity = Vector2.zero;
+            player.position = arenaEntry.position;
+            player.transform.position = arenaEntry.position;   // the director starts the intro from this position
+            Physics2D.SyncTransforms();
+            leisureArea.SetActive(false);
+        }
+
+        private IEnumerator SettleView()
+        {
+            if (view != null) view.Snap();
+            yield return null;
+            if (view != null) view.Snap();   // the intro has begun, so the arena limits now apply
+            yield return null;
         }
 
         private void OnTriggerStay2D(Collider2D other)
@@ -45,17 +70,8 @@ namespace FunkyMonkey
             for (float t = 0f; t < fadeSeconds; t += Time.deltaTime) { SetCurtain(t / fadeSeconds); yield return null; }
             SetCurtain(1f);
 
-            arenaArea.SetActive(true);
-            if (view != null) view.arenaBounds = arenaBounds;
-            player.linearVelocity = Vector2.zero;
-            player.position = arenaEntry.position;
-            player.transform.position = arenaEntry.position;   // the director starts the intro from this position
-            Physics2D.SyncTransforms();
-            leisureArea.SetActive(false);
-            if (view != null) view.Snap();
-            yield return null;
-            if (view != null) view.Snap();   // the intro has begun, so the arena limits now apply
-            yield return null;
+            EnterArena(player);
+            yield return SettleView();
 
             for (float t = 0f; t < fadeSeconds; t += Time.deltaTime) { SetCurtain(1f - t / fadeSeconds); yield return null; }
             SetCurtain(0f);

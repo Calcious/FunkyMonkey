@@ -21,6 +21,9 @@ namespace FunkyMonkey.UI
         private CreditsScreen credits;
         private StoryIntro story;
         private ConfirmDialog confirm;
+        private const string PatchNotesText = "Patch Notes";
+        private PatchNotesScreen patchNotes;
+        private UiButton notesButton;
 
         protected override int Order => 10;
         protected override UiControl DefaultFocus => first;
@@ -32,6 +35,8 @@ namespace FunkyMonkey.UI
             options = gameObject.AddComponent<OptionsMenu>();
             credits = gameObject.AddComponent<CreditsScreen>();
             confirm = gameObject.AddComponent<ConfirmDialog>();
+            patchNotes = gameObject.AddComponent<PatchNotesScreen>();
+            patchNotes.Closed += ShowNewMarker;
             story = gameObject.AddComponent<StoryIntro>();
             story.Art = keyArt != null ? keyArt.texture : null;
             story.Finished += () => UiServices.Navigation.NewGame();
@@ -58,6 +63,8 @@ namespace FunkyMonkey.UI
             var items = new List<(string, System.Action)> { ("New Game", OnNewGame) };
             if (hasSave) items.Add(("Continue", () => Leave(() => UiServices.Navigation.Continue())));
             items.Add(("Options", () => options.Open()));
+            items.Add(("Controls", () => UiKit.Ensure<ControlsScreen>(gameObject).Open()));
+            items.Add((PatchNotesText, () => patchNotes.Open()));
             items.Add(("Credits", () => credits.Open()));
             items.Add(("Quit", () => UiServices.Navigation.Quit()));
             UiRect row = UiLayout.Title.Items;
@@ -67,12 +74,17 @@ namespace FunkyMonkey.UI
                 buttons.Add(UiKit.Button(left, items[i].Item1, new UiRect(row.X, y, row.W, row.H), items[i].Item2));
             }
             UiKit.LinkColumn(buttons);
+            notesButton = (UiButton)buttons.Find(b => ((UiButton)b).Text == PatchNotesText);
+            ShowNewMarker();
             first = buttons[hasSave ? 1 : 0];
         }
 
         private void BuildArt()
         {
             UiKit.Fill(Root, Palette.Ink);
+            TitleBackdrop live = TitleBackdrop.Create(Root);
+            if (live != null) { art = live.Rect; return; }
+            // The moving layers are missing: show the plain picture.
             var image = UiKit.Node(Root, "Key art").gameObject.AddComponent<Image>();
             image.sprite = keyArt;
             image.raycastTarget = false;
@@ -100,8 +112,10 @@ namespace FunkyMonkey.UI
             // The picture settles from the crew up to the title. The menu is usable from the start.
             panTime = Mathf.Min(PanTime, panTime + Time.unscaledDeltaTime);
             float left = 1f - panTime / PanTime;
-            art.anchoredPosition = new Vector2(0f, Mathf.Round(PanDistance * left * left * left));
+            art.anchoredPosition = new Vector2(0f, PanDistance * left * left * left);
         }
+
+        private void ShowNewMarker() { if (notesButton != null) notesButton.Badge = PatchNotesScreen.HasUnread ? "New" : ""; }
 
         private void OnNewGame()
         {

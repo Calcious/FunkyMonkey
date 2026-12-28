@@ -21,6 +21,17 @@ public static class Dust
             for (int k = 0; k < 4; k++) if (i < 4) c.Rect(16 + k * 9 + i * 4, 10 + k * 5, (int)(30 * (1 - t) + k * 4), 1, k % 2 == 0 ? L : M);
         }, pivotX: 80, pivotY: 2);
 
+        // Kick: a low spray behind the pushing foot. He leaves to the right.
+        yield return Effect.Make("dust_kick", 72, 40, 7, 20, (c, i, t) =>
+        {
+            Cloud(c, Enumerable.Range(0, 8).Select(k =>
+            {
+                double far = Hash(k, 61), r = (3 + (1 - far) * 4.5) * Math.Sin(Math.PI * (.35 + t * .65));
+                return (58 - 6 * (1 - far) - Out(t) * (10 + far * 36), 37 - r * .6 - Out(t) * (2 + Hash(k, 62) * 15), r);
+            }), L, M, D);
+            if (i < 4) for (int k = 0; k < 4; k++) c.Line(new Pt(52 - i * 6 - k * 3, 34 - k * 4 - i), new Pt(40 - i * 8 - k * 5, 31 - k * 6 - i * 2), k % 2 == 0 ? L : M);
+        }, pivotX: 60, pivotY: 2);
+
         yield return Effect.Make("dust_jump", 56, 28, 6, 20, (c, i, t) =>
         {
             Cloud(c, Sides(3).Select(p =>

@@ -33,10 +33,15 @@ public static class Props
     }
     static PixelCanvas Wave(int k)
     {
-        // A curling crest of fire over broken ground, travelling right.
-        var c = new PixelCanvas(32, 24); double j = Math.Sin(k * Math.PI / 2), i = Math.Cos(k * Math.PI / 2);
-        var outer = PixelCanvas.Smooth(new[] { new Pt(1, 25), new Pt(6, 19 + j), new Pt(12, 12 + i), new Pt(17, 4 + j), new Pt(25 + i, 2 + j), new Pt(21, 7), new Pt(21, 12), new Pt(25, 14 + i), new Pt(28, 11 + j), new Pt(28, 18), new Pt(31, 25) });
-        c.Poly(outer, B); Pt m = new(18, 24); c.Poly(outer.Select(p => m + (p - m) * .86).ToList(), E); c.Poly(outer.Select(p => m + (p - m) * .66).ToList(), L); c.Poly(outer.Select(p => m + (p - m) * .4).ToList(), W);
+        // A crest of fire over broken ground, travelling right: it gathers, towers, breaks forward and splits.
+        var c = new PixelCanvas(32, 24);
+        double[][] crest =
+        {
+            new[] { 1, 25, 5, 20, 9, 15.0, 13, 14, 15, 8, 21, 7, 20, 12, 25, 11, 29, 15, 28, 19, 31, 25 }, new[] { 1, 25, 4, 18, 8, 16.0, 12, 8, 13, 1.5, 19, 5, 21, 11, 24, 8, 27, 12, 28, 19, 31, 25 },
+            new[] { 1, 25, 6, 19, 11, 13.0, 15, 5, 23, 1.5, 30, 6, 24, 7, 23, 12, 27, 13, 28, 19, 31, 25 }, new[] { 1, 25, 3, 16, 7, 11.0, 9, 17, 14, 14, 19, 6, 28, 8, 24, 13, 29, 16, 28, 20, 31, 25 }
+        };
+        var pts = Enumerable.Range(0, 11).Select(n => new Pt(crest[k][n * 2], crest[k][n * 2 + 1])).ToArray();
+        var outer = PixelCanvas.Smooth(pts); c.Poly(outer, B); Pt m = new(17, 24); c.Poly(outer.Select(p => m + (p - m) * .86).ToList(), E); c.Poly(outer.Select(p => m + (p - m) * .66).ToList(), L); c.Poly(outer.Select(p => m + (p - m) * .4).ToList(), W);
         for (int r = 0; r < 5; r++) { int x = 3 + r * 6 + (k * 2 + r) % 3, h = 2 + (r * 3 + k) % 3; c.Poly(new[] { new Pt(x - 1, 24), new Pt(x + 1, 24 - h - 1), new Pt(x + 4, 24) }, CorePalette.Iron); c.Set(x + 1, 24 - h, CorePalette.Steel); }
         for (int r = 0; r < 4; r++) c.Set(4 + (r * 11 + k * 7) % 24, 3 + (r * 7 + (4 - k) * 3) % 14, r % 2 == 0 ? L : E);
         return c;

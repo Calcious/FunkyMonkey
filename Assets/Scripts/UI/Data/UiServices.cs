@@ -24,11 +24,20 @@ namespace FunkyMonkey.UI
         public MoveView(string id, string name, string description) { Id = id; Name = name; Description = description; }
     }
 
+    /// <summary>Something a boss will teach Funky. Shown greyed out and never selectable.</summary>
+    public sealed class LockedView
+    {
+        public readonly string BossId, Name, Hint;
+        public LockedView(string bossId, string name, string hint) { BossId = bossId; Name = name; Hint = hint; }
+    }
+
     /// <summary>The player's combo and Move Tech. Rules and saving live behind this; the screen only asks.</summary>
     public interface ILoadoutView
     {
         IReadOnlyList<MoveView> OwnedMoves { get; }
         IReadOnlyList<MoveView> OwnedTechs { get; }
+        IReadOnlyList<LockedView> LockedMoves { get; }
+        IReadOnlyList<LockedView> LockedTechs { get; }
         string MoveIn(ComboSlot slot);
         string EquippedTech { get; }
         bool CanAssign(ComboSlot slot, string moveId);
@@ -44,6 +53,8 @@ namespace FunkyMonkey.UI
         void GoToShrine();
         void GoToTitle();
         void StartBoss(string bossId);
+        /// <summary>Straight back into the arena: no leisure area and no opening dialogue.</summary>
+        void RetryBoss(string bossId);
         void Quit();
     }
 
@@ -56,6 +67,8 @@ namespace FunkyMonkey.UI
         float ShakeStrength { get; set; }
         bool ReducedFlashing { get; set; }
         bool Fullscreen { get; set; }
+        /// <summary>Holding attack keeps the combo going.</summary>
+        bool HoldToAttack { get; set; }
         void Save();
     }
 

@@ -148,8 +148,8 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 56
-        height: 56
+        width: 80
+        height: 80
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -168,10 +168,10 @@ TextureImporter:
       name: hit_light_1
       rect:
         serializedVersion: 2
-        x: 56
+        x: 80
         y: 0
-        width: 56
-        height: 56
+        width: 80
+        height: 80
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -190,10 +190,10 @@ TextureImporter:
       name: hit_light_2
       rect:
         serializedVersion: 2
-        x: 112
+        x: 160
         y: 0
-        width: 56
-        height: 56
+        width: 80
+        height: 80
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -212,10 +212,10 @@ TextureImporter:
       name: hit_light_3
       rect:
         serializedVersion: 2
-        x: 168
+        x: 240
         y: 0
-        width: 56
-        height: 56
+        width: 80
+        height: 80
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -234,10 +234,10 @@ TextureImporter:
       name: hit_light_4
       rect:
         serializedVersion: 2
-        x: 224
+        x: 320
         y: 0
-        width: 56
-        height: 56
+        width: 80
+        height: 80
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -248,6 +248,28 @@ TextureImporter:
       bones: []
       spriteID: a81f2f768902a3450800000000000000
       internalID: 6069199286786257290
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hit_light_5
+      rect:
+        serializedVersion: 2
+        x: 400
+        y: 0
+        width: 80
+        height: 80
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1572123ff1a7bdc46af7f6c27ad124f9
+      internalID: -949431125
       vertices: []
       indices: 
       edges: []
@@ -271,6 +293,7 @@ TextureImporter:
       hit_light_2: 2691415230576645508
       hit_light_3: 530011165532652436
       hit_light_4: 6069199286786257290
+      hit_light_5: -949431125
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

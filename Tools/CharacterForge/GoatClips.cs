@@ -59,24 +59,28 @@ public static class GoatClips
     // ---- movement ------------------------------------------------------
     static IEnumerable<GoatPose> Idle()
     {
-        // Slow head-bang: hard drop on the beat, lazy return. Beard and tassets trail it.
-        double[] bang = { 0, .5, 1, .8, .45, .15, 0, -.1 };
-        for (int i = 0; i < 8; i++)
+        // Head-bang on the beat, then goat business: an ear flick, a snort, a shake that sets the beard swinging.
+        double[] bang = { 0, .5, 1, .8, .45, .15, 0, 0, .1, .1, 0, 0, 0, 0, 0, -.1 }, shake = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 1, -1, .7, 0 }, ear = { 0, 0, 0, 0, 0, 0, 30, -18, 34, 0, 0, 22, -22, 26, -14, 0 };
+        for (int i = 0; i < 16; i++)
         {
-            double b = bang[i], late = bang[(i + 7) % 8], t = i / 8.0;
-            yield return Stand.With(p => { p.HipY += b * 2; p.HeadY = b * 4; p.HeadX = b * 2; p.HeadRot = b * 17 - 3; p.Lean += b * 3; p.HNY -= b; p.HNX += Sin(t); p.HFY += late * 2; p.HFX += b; p.Axe += late * 2; p.Beard = (late - b) * 6 - 1; p.Drag = Sin(t) * 1.5; p.Glow = .3 + .3 * b; });
+            double b = bang[i], late = bang[(i + 15) % 16], t = i / 16.0, s = shake[i], ls = shake[(i + 15) % 16]; int k = i;
+            var o = Stand.With(p => { p.HipY += b * 2 + Math.Abs(s); p.HeadY = b * 4 + Math.Abs(s) * 2; p.HeadX = b * 2 + s * 2.5; p.HeadRot = b * 17 - 3 + s * 11; p.Lean += b * 3; p.HNY -= b; p.HNX += Sin(t); p.HFY += late * 2; p.HFX += b; p.Axe += late * 2; p.Ear = ear[k]; p.Beard = (late - b) * 6 - 1 - ls * 9; p.Drag = Sin(t * 2) * 1.5; p.Glow = .3 + .3 * b; });
+            yield return k is 8 or 9 ? Fxd(o, (g, r) => Snort(g, r, k - 8)) : o;
         }
     }
     static (double x, double y, double r) Step(double f, double len, double lift)
     {
         f = (f % 1 + 1) % 1; if (f < .6) return (len - 2 * len * f / .6, 0, 0); double s = (f - .6) / .4; return (-len + 2 * len * s, -Math.Sin(s * Math.PI) * lift, 28 * (1 - s) - 12 * s);
     }
+    // Stiff legs, two hard stamps: he pops off each hoof and drops his weight on the next.
     static IEnumerable<GoatPose> Walk()
     {
+        double[] hop = { 0, 1, 4.5, 3 }, nod = { 9, 5, -5, 0 };
         for (int i = 0; i < 8; i++)
         {
-            double t = i / 8.0; var n = Step(t, 15, 7); var f = Step(t + .5, 15, 7);
-            yield return Stand.With(p => { p.HipY = -35 - Math.Abs(Sin(t + .05)) * 2.5; p.Lean = 9; p.HeadY = Cos(t * 2 - .1) * 1.5; p.HeadRot = 3 + Cos(t * 2) * 3; (p.NX, p.NY, p.NR) = (n.x - 3, n.y, n.r); (p.FX, p.FY, p.FR) = (f.x + 2, f.y, f.r); p.HNX = -10 + Cos(t) * 2; p.HFX = 11 + Cos(t) * 5; p.Axe = 166 + Sin(t * 2) * 2; p.Beard = -2 + Sin(t * 2) * 3; p.Drag = 4 + Sin(t * 2) * 2; });
+            double t = i / 8.0; int k = i % 4; var n = Step(t, 13, 9); var f = Step(t + .5, 13, 9); int q = i;
+            yield return Fxd(Stand.With(p => { p.HipY = -36 - hop[k]; p.Lean = 8 + (k == 0 ? 4 : 0); p.HeadY = k == 0 ? 3 : 0; p.HeadRot = nod[k]; p.HeadX = k == 0 ? 2 : 0; (p.NX, p.NY, p.NR) = (n.x - 3, n.y, n.r * .5); (p.FX, p.FY, p.FR) = (f.x + 2, f.y, f.r * .5); p.HNX = -10 + Cos(t) * 2; p.HFX = 11 + Cos(t) * 6; p.HFY = 21 - hop[k]; p.Axe = 166 - hop[k] * 1.5; p.Ear = hop[k] * 6 - 8; p.Beard = k == 0 ? -7 : 2; p.Drag = 3; p.Lift = hop[(k + 3) % 4] - 1; }),
+                (g, r) => { if (k == 0) Sparks(g, new(q == 0 ? 92 : 94, 151), 4, 9, q, true); });
         }
     }
     static IEnumerable<GoatPose> Turn()
@@ -89,20 +93,26 @@ public static class GoatClips
 
     // ---- horn rush: head down, horns forward, hoof scraping ------------
     static readonly GoatPose Bull = Stand.With(p => { p.HipX = -10; p.HipY = -33; p.Lean = 40; p.HeadRot = 42; p.HeadX = 4; p.HeadY = 6; p.NX = -25; p.FX = 10; p.HNX = -20; p.HNY = 16; p.Axe = 176; p.Slide = 22; p.HFX = 6; p.HFY = 26; p.Beard = -4; p.Glow = .7; });
+    // 10 frames: tosses his head, scrapes the hoof twice, then locks with the horns level.
     static IEnumerable<GoatPose> TeleRush()
     {
-        yield return Mix(Stand, Bull, .45).With(p => { p.HeadRot = -14; p.HeadY = -2; });
-        yield return Bull.With(p => { p.NX = -24; p.NY = -5; p.NR = 30; });
-        yield return Fxd(Bull.With(p => { p.NX = -32; p.NY = 0; p.NR = 10; }), (g, r) => { Snort(g, r, 0); Sparks(g, new(44, 150), 5, 9, 1, true); });
-        yield return Fxd(Bull.With(p => { p.NX = -22; p.NY = -6; p.NR = 30; p.Glow = .9; p.HipX = -12; }), (g, r) => { Snort(g, r, 1); Warn(g, r.HornF, 4); });
-        yield return Fxd(Bull.With(p => { p.NX = -32; p.NR = 10; p.Glow = 1; p.HipX = -12; }), (g, r) => { Snort(g, r, 2); Warn(g, r.HornF, 6); Warn(g, r.HornN, 4); Sparks(g, new(44, 150), 7, 12, 2, true); });
+        yield return Mix(Stand, Bull, .3).With(p => { p.HeadRot = -20; p.HeadY = -3; p.Ear = 24; });
+        yield return Mix(Stand, Bull, .7).With(p => p.Beard = -8);
+        for (int i = 0; i < 6; i++)
+        {
+            int k = i % 3, q = i; yield return Fxd(Bull.With(p => { p.NX = new[] { -12, -24, -38 }[k]; p.NY = new[] { -11, -2, 0 }[k]; p.NR = new[] { -10, 24, 12 }[k]; p.HeadY += k == 2 ? 3 : 0; p.HipX -= q / 3; p.Glow = .5 + q * .08; p.Beard = k == 2 ? -7 : 0; p.Ear = k * 14 - 10; }),
+                (g, r) => { if (k == 2) { Sparks(g, new(40, 150), 8, 14, q, true); Snort(g, r, q / 3); } if (q >= 4) Warn(g, r.HornF, 4); });
+        }
+        yield return Fxd(Bull.With(p => { p.NX = -34; p.NR = 14; p.HipX = -14; p.HipY = -30; p.Glow = 1; p.Ear = 26; }), (g, r) => { Snort(g, r, 1); Warn(g, r.HornF, 6); Warn(g, r.HornN, 4); });
+        yield return Fxd(Bull.With(p => { p.NX = -34; p.NR = 14; p.HipX = -15; p.HipY = -29; p.Glow = 1; p.Ear = 26; }), (g, r) => { Snort(g, r, 2); Warn(g, r.HornF, 7); Warn(g, r.HornN, 5); });
     }
     static IEnumerable<GoatPose> Rush()
     {
-        for (int i = 0; i < 6; i++)
+        // The game stretches this clip over the whole charge (1.8 s), so it holds four gallops.
+        for (int i = 0; i < 24; i++)
         {
-            double t = i / 6.0; int k = i; var n = Step(t, 20, 12); var f = Step(t + .42, 20, 12);
-            yield return Fxd(Bull.With(p => { p.HipX = -6; p.HipY = -31 - Math.Abs(Sin(t)) * 4; p.Lean = 44 + Sin(t * 2) * 3; (p.NX, p.NY, p.NR) = (n.x - 8, n.y, n.r * 1.4); (p.FX, p.FY, p.FR) = (f.x + 2, f.y, f.r * 1.4); p.HNX = -22; p.HNY = 10 + Sin(t) * 3; p.HFX = -8; p.HFY = 24; p.EF = 1; p.Drag = 12 + Sin(t * 2) * 2; p.Lift = 6; p.Beard = -9; p.Glow = 1; }),
+            double t = i % 6 / 6.0; int k = i % 6; var n = Step(t, 20, 12); var f = Step(t + .2, 20, 12);
+            yield return Fxd(Bull.With(p => { p.HipX = -6; p.HipY = -29 - Math.Max(0, Sin(t + .1)) * 8; p.Lean = 44 + Cos(t + .1) * 7; p.HeadRot -= Cos(t + .1) * 7; p.Ear = 30 + Sin(t) * 10; (p.NX, p.NY, p.NR) = (n.x - 8, n.y, n.r * 1.4); (p.FX, p.FY, p.FR) = (f.x + 2, f.y, f.r * 1.4); p.HNX = -22; p.HNY = 10 + Sin(t) * 3; p.HFX = -8; p.HFY = 24; p.EF = 1; p.Drag = 12 + Sin(t * 2) * 2; p.Lift = 6; p.Beard = -9; p.Glow = 1; }),
                 (g, r) => { for (int j = 0; j < 9; j++) { int y = 66 + j * 10 + k * 3 % 7; g.Dash(new Pt(118 - (j * 29 + k * 23) % 60, y), 16 + (j * 7 + k * 5) % 18, j % 3 == 0 ? Lava : j % 3 == 1 ? Ember : Blood); } Sparks(g, new(46, 149), 8, 16, k, true); },
                 (g, r) => { });
         }
@@ -113,58 +123,59 @@ public static class GoatClips
     static readonly GoatPose CleaveOut = Stand.With(p => { p.HipX = 2; p.HipY = -31; p.Lean = 22; p.HeadRot = -8; p.NX = -28; p.NR = 14; p.FX = 20; p.HNX = 30; p.HNY = 14; p.EN = 1; p.Axe = -4; p.Slide = 14; p.AxeFront = true; p.HFX = -6; p.HFY = 22; p.Drag = 8; p.Lift = 3; p.Beard = -8; p.Face = GoatFace.Roar; p.Glow = .8; });
     static IEnumerable<GoatPose> TeleCleave()
     {
-        yield return Mix(Stand, CleaveBack, .5); yield return CleaveBack.With(p => p.Drag = -4);
+        yield return Mix(Stand, CleaveBack, .4).With(p => { p.HeadRot = 16; p.HeadY = 3; }); yield return Mix(Stand, CleaveBack, .8).With(p => p.HeadRot = -8); yield return CleaveBack.With(p => { p.Drag = -4; p.Ear = 24; });
         yield return Fxd(CleaveBack.With(p => { p.HipX = -1; p.Glow = .8; }), (g, r) => Warn(g, r.AxeHead + new Pt(-2, -18), 4));
-        yield return Fxd(CleaveBack.With(p => { p.HipX = -2; p.Lean = -17; p.Glow = 1; }), (g, r) => Warn(g, r.AxeHead + new Pt(-2, -18), 7));
+        foreach (int k in new[] { 0, 1 }) yield return Fxd(CleaveBack.With(p => { p.HipX = -2 - k; p.Lean = -17; p.Glow = 1; p.Ear = 20; }), (g, r) => Warn(g, r.AxeHead + new Pt(-2, -18), 7));
     }
+    // 0.25 s in play; it hits from the first frame and hands over to "recover".
     static IEnumerable<GoatPose> Cleave()
     {
-        yield return Fxd(Mix(CleaveBack, CleaveOut, .45).With(p => { p.Axe = 120; p.HNX = 0; p.HNY = 27; p.AxeFront = true; p.Drag = -6; }), (g, r) => Smear(g, new(80, 106), 74, 24, -4, 200, 118, 12));
+        yield return Fxd(Mix(CleaveBack, CleaveOut, .5).With(p => { p.Axe = 108; p.HNX = 6; p.HNY = 27; p.Slide = 24; p.AxeFront = true; p.Drag = -6; }), (g, r) => Smear(g, new(82, 104), 74, 25, -4, 200, 40, 16));
         yield return Fxd(CleaveOut.With(p => p.Drag = 12), (g, r) => Smear(g, new(82, 104), 74, 25, -4, 188, -14, 18));
-        yield return Fxd(CleaveOut.With(p => { p.Drag = 9; p.Axe = -8; }), (g, r) => g.Smear(new(82, 104), 74, 25, -4, 100, -14, 7, Lava, Ember, Blood));
-        yield return CleaveOut.With(p => { p.Drag = 2; p.Axe = -10; p.Beard = 3; p.Lift = 0; });
-        yield return CleaveOut.With(p => { p.Drag = -2; p.Axe = -4; p.HNY = 18; p.Face = GoatFace.Shut; p.Glow = .5; });
-        yield return Mix(CleaveOut, Stand, .5).With(p => { p.Axe = 58; p.HNX = 14; p.HNY = 10; p.Slide = 8; p.AxeFront = true; });
-        yield return Stand.With(p => p.HipY = -35);
+        yield return Fxd(CleaveOut.With(p => { p.Drag = 9; p.Axe = -8; }), (g, r) => g.Smear(new(82, 104), 74, 25, -4, 130, -14, 11, Lava, Ember, Blood));
+        yield return Fxd(CleaveOut.With(p => { p.Drag = 4; p.Axe = -9; }), (g, r) => g.Smear(new(82, 104), 74, 25, -4, 70, -14, 6, Lava, Ember, Blood));
+        yield return CleaveOut.With(p => { p.Drag = 0; p.Axe = -8; p.Beard = 3; p.Lift = 0; p.HeadRot = 4; }); yield return Mix(CleaveOut, Bent, .45).With(p => { p.Lift = 0; p.Drag = -2; }); yield return Mix(CleaveOut, Bent, .8).With(p => p.Lift = 0);
     }
 
     // ---- forge hammer: two hands, straight overhead --------------------
     static readonly GoatPose HammerUp = Stand.With(p => { p.HipX = -4; p.HipY = -37; p.Lean = -12; p.HeadRot = -4; p.NX = -20; p.FX = 13; p.TwoHands = true; p.FarSlide = -9; p.HNX = 8; p.HNY = -29; p.EN = -1; p.EF = 1; p.Axe = -122; p.Slide = 8; p.Glow = .7; p.Beard = 2; });
     static readonly GoatPose HammerDown = Stand.With(p => { p.HipX = -4; p.HipY = -27; p.Lean = 38; p.HeadRot = -8; p.NX = -32; p.NR = 10; p.FX = 12; p.TwoHands = true; p.AxeFront = true; p.FarSlide = -10; p.HNX = 27; p.HNY = 14; p.EN = 1; p.EF = 1; p.Axe = 36; p.Slide = 13; p.Drag = 4; p.Lift = 10; p.Beard = -7; p.Face = GoatFace.Roar; p.Glow = 1; });
+    // Rears up on one hoof like a billy about to butt, axe hauled over his back.
     static IEnumerable<GoatPose> TeleHammer()
     {
-        yield return Mix(Stand, HammerUp, .4).With(p => { p.HNX = 12; p.HNY = 16; p.TwoHands = true; p.Axe = -60; p.Slide = 10; p.AxeFront = true; p.HipY = -33; });
-        yield return HammerUp.With(p => { p.Axe = -100; p.HipY = -35; });
-        yield return HammerUp;
-        yield return Fxd(HammerUp.With(p => { p.HipY = -38; p.Glow = .9; p.Axe = -126; }), (g, r) => Warn(g, r.AxeHead + new Pt(-3, -12), 4));
-        yield return Fxd(HammerUp.With(p => { p.HipY = -38; p.Glow = 1; p.Axe = -130; p.Lean = -15; }), (g, r) => Warn(g, r.AxeHead + new Pt(-3, -12), 7));
+        GoatPose rear(double k, double axe) => HammerUp.With(p => { p.HipX = -8; p.HipY = -37 - k * .06; p.Lean = -12 - k * .5; p.HeadRot = -4 + k * .6; p.NX = -14; p.FX = 16 + k * .3; p.FY = -k; p.FR = -k; p.Axe = axe; p.Lift = -2; p.Ear = k; });
+        yield return Mix(Stand, HammerUp, .3).With(p => { p.HNX = 14; p.HNY = 18; p.HipY = -28; p.Lean = 20; p.HeadRot = 16; p.TwoHands = true; p.Axe = 20; p.Slide = 18; p.AxeFront = true; });
+        yield return Mix(Stand, HammerUp, .6).With(p => { p.HNX = 18; p.HNY = -10; p.TwoHands = true; p.Axe = -60; p.Slide = 14; p.AxeFront = true; p.FY = -6; });
+        yield return rear(14, -105); yield return rear(20, -120); yield return Fxd(rear(17, -124), (g, r) => Warn(g, r.AxeHead + new Pt(-3, -12), 4)); yield return Fxd(rear(21, -128), (g, r) => { Warn(g, r.AxeHead + new Pt(-3, -12), 5); Snort(g, r, 0); });
+        yield return Fxd(rear(18, -128).With(p => p.Glow = 1), (g, r) => { Warn(g, r.AxeHead + new Pt(-3, -12), 7); Snort(g, r, 1); }); yield return Fxd(rear(22, -132).With(p => p.Glow = 1), (g, r) => Warn(g, r.AxeHead + new Pt(-3, -12), 7));
     }
+    // 0.4 s in play; frames 0 to 2 cover the hit, then the fires die and he sinks into "recover".
     static IEnumerable<GoatPose> Hammer()
     {
-        yield return Fxd(Mix(HammerUp, HammerDown, .4).With(p => { p.TwoHands = true; p.HNX = 24; p.HNY = -20; p.Axe = -62; p.AxeFront = true; p.HipY = -38; }), (g, r) => Smear(g, new(78, 84), 66, 66, 0, -160, -52, 12));
-        yield return Fxd(HammerDown.Clone2(), (g, r) => { Smear(g, new(78, 86), 68, 62, 0, -140, 48, 20); Sparks(g, new(132, 146), 14, 22, 3, true); });
-        yield return Fxd(HammerDown.With(p => { p.HipY = -25; p.Lift = 6; }), (g, r) => { g.Smear(new(78, 86), 68, 62, 0, -40, 48, 7, Lava, Ember, Blood); for (int i = 0; i < 5; i++) Flame(g, 106 + i * 11, 151, 12 + i * 7 % 13, 4, i, false); Sparks(g, new(132, 144), 12, 30, 5, true); });
-        yield return Fxd(HammerDown.With(p => { p.HipY = -25; p.Lift = 0; p.Drag = 1; }), (g, r) => { for (int i = 0; i < 4; i++) Flame(g, 110 + i * 12, 151, 7 + i * 5 % 9, 3, i + 2, false); });
-        yield return HammerDown.With(p => { p.HipY = -26; p.Lift = 0; p.Drag = 0; p.Face = GoatFace.Shut; p.Glow = .6; });
-        yield return HammerDown.With(p => { p.HipY = -28; p.Lift = 0; p.Lean = 32; p.Drag = 0; p.Face = GoatFace.Shut; p.Glow = .4; });
-        yield return Mix(HammerDown, Stand, .5).With(p => { p.Axe = 66; p.TwoHands = false; p.HNX = 16; p.HNY = 8; p.Slide = 8; p.AxeFront = true; p.Face = GoatFace.Shut; p.Lift = 0; });
-        yield return Stand.With(p => p.HipY = -34);
+        yield return Fxd(Mix(HammerUp, HammerDown, .55).With(p => { p.TwoHands = true; p.HNX = 28; p.HNY = -12; p.Axe = -40; p.Slide = 18; p.AxeFront = true; p.HipY = -36; p.FX = 16; p.FY = -4; }), (g, r) => Smear(g, new(82, 86), 70, 62, 0, -170, -16, 16));
+        yield return Fxd(HammerDown.Clone2(), (g, r) => { Smear(g, new(84, 86), 71, 62, 0, -140, 50, 17); Sparks(g, new(132, 146), 14, 22, 3, true); });
+        yield return Fxd(HammerDown.With(p => { p.HipY = -25; p.Lift = 6; }), (g, r) => { g.Smear(new(84, 86), 71, 62, 0, -80, 50, 9, Lava, Ember, Blood); for (int i = 0; i < 5; i++) Flame(g, 106 + i * 11, 151, 16 + i * 7 % 13, 5, i, false); Sparks(g, new(132, 140), 12, 34, 5, true); });
+        yield return Fxd(HammerDown.With(p => { p.HipY = -25; p.Lift = 0; p.Drag = 1; }), (g, r) => { for (int i = 0; i < 5; i++) Flame(g, 104 + i * 12, 151, 11 + i * 5 % 9, 4, i + 2, false); Sparks(g, new(132, 130), 8, 40, 7, true); });
+        yield return Fxd(HammerDown.With(p => { p.HipY = -25; p.Lift = 0; p.Drag = 0; p.HeadRot = 4; p.HeadY = 2; }), (g, r) => { for (int i = 0; i < 4; i++) Flame(g, 110 + i * 12, 151, 6 + i * 5 % 7, 3, i + 4, false); });
+        yield return HammerDown.With(p => { p.HipY = -26; p.Lift = 0; p.Drag = 0; p.Face = GoatFace.Shut; p.Glow = .5; p.HeadRot = 8; }); yield return Mix(HammerDown, Bent, .5).With(p => { p.Lift = 0; p.Face = GoatFace.Shut; }); yield return Mix(HammerDown, Bent, .85).With(p => { p.Lift = 0; p.Face = GoatFace.Shut; });
     }
 
     // ---- steel tempest: hammer-thrower crouch, axe held out in front ----
     static readonly GoatPose Thrower = Stand.With(p => { p.HipX = -14; p.HipY = -25; p.Lean = -8; p.HeadRot = 6; p.NX = -28; p.FX = 10; p.TwoHands = true; p.AxeFront = true; p.FarSlide = 9; p.HNX = 29; p.HNY = 14; p.EN = 1; p.EF = 1; p.Axe = 2; p.Slide = -2; p.Glow = .6; p.Drag = -3; });
     static IEnumerable<GoatPose> TeleTempest()
     {
-        yield return Mix(Stand, Thrower, .5).With(p => { p.TwoHands = true; p.AxeFront = true; p.HNX = 18; p.HNY = 20; p.Axe = 24; p.Slide = 6; });
-        yield return Thrower; yield return Fxd(Thrower.With(p => { p.HipX = -15; p.Axe = -2; p.Glow = .8; }), (g, r) => { Warn(g, r.AxeHead + new Pt(12, -12), 4); g.Smear(new(76, 142), 60, 8, 0, 200, 20, 3, Lava, Ember, Blood, true); });
+        yield return Mix(Stand, Thrower, .4).With(p => { p.TwoHands = true; p.AxeFront = true; p.HNX = 18; p.HNY = 20; p.Axe = 24; p.Slide = 6; p.HeadRot = 18; }); yield return Mix(Stand, Thrower, .8).With(p => { p.HNX = 26; p.HNY = 16; p.Axe = 8; });
+        yield return Thrower.With(p => { p.Ear = 22; p.FY = -7; p.FR = -14; }); yield return Fxd(Thrower.With(p => { p.HipX = -15; p.Axe = -2; p.Glow = .8; }), (g, r) => { Warn(g, r.AxeHead + new Pt(12, -12), 4); Sparks(g, new(94, 151), 6, 12, 2, true); g.Smear(new(76, 142), 60, 8, 0, 200, 20, 3, Lava, Ember, Blood, true); });
         yield return Fxd(Thrower.With(p => { p.HipX = -16; p.Axe = 3; p.Glow = 1; p.Drag = -6; }), (g, r) => { Warn(g, r.AxeHead + new Pt(12, -12), 7); g.Smear(new(76, 142), 70, 9, 0, 260, 0, 4, Lava, Ember, Blood, true); });
+        yield return Fxd(Thrower.With(p => { p.HipX = -17; p.Axe = -3; p.Glow = 1; p.Drag = -8; p.HeadRot = 0; }), (g, r) => { Warn(g, r.AxeHead + new Pt(12, -12), 7); g.Smear(new(76, 142), 72, 9, 0, 380, 120, 4, Lava, Ember, Blood, true); });
     }
     static IEnumerable<GoatPose> Tempest()
     {
         var spin = Stand.With(p => { p.HipX = 0; p.HipY = -33; p.Lean = 2; p.NX = -13; p.FX = 13; p.TwoHands = true; p.AxeFront = true; p.FarSlide = 8; p.HNX = 30; p.HNY = 10; p.Axe = 0; p.Slide = 12; p.Drag = 12; p.Lift = 7; p.Beard = -9; p.Face = GoatFace.Roar; p.Glow = 1; });
-        for (int i = 0; i < 6; i++)
+        // Stretched over 1.6 s with a hit every 0.4 s: four turns of six frames.
+        for (int i = 0; i < 24; i++)
         {
-            int q = i % 3, k = i; double a = i * 120 + 30;
+            int q = i % 3, k = i % 6; double a = i * 120 + 30;
             yield return Fxd(spin.With(p => { p.Back = q == 1; p.Flip = q == 2; p.HipY -= i % 2 * 2; if (q == 1) { p.TwoHands = false; p.HNX = -26; p.HNY = 12; p.Axe = 180; p.Slide = 20; p.AxeFront = false; p.HFX = 14; p.HFY = 14; p.Drag = -9; } }), (g, r) =>
             {
                 double s = q == 2 ? 180 - a : a; int d = q == 2 ? -1 : 1;
@@ -180,23 +191,24 @@ public static class GoatClips
     static void Pyre(Fig g, int k, double h) { for (int i = 0; i < 9; i++) Flame(g, 34 + i * 11.5, 151, h * (.6 + (i * 37 + k * 23) % 40 / 60.0), 6, i + k); }
     static IEnumerable<GoatPose> TeleApocalypse()
     {
-        yield return Stand.With(p => { p.HipY = -29; p.Lean = 20; p.HeadRot = 16; p.Glow = .5; });
+        yield return Stand.With(p => { p.HipY = -29; p.Lean = 20; p.HeadRot = 16; p.Glow = .5; p.Ear = -10; }); yield return Stand.With(p => { p.HipY = -27; p.Lean = 24; p.HeadRot = 24; p.HeadY = 3; p.Glow = .6; p.Beard = -5; });
         yield return Mix(Stand, Sky, .7).With(p => { p.Axe = -100; p.Slide = 20; });
-        yield return Fxd(Sky.Clone2(), (g, r) => Pyre(g, 0, 16)); yield return Fxd(Sky.With(p => p.Glow = 1), (g, r) => { Pyre(g, 1, 30); Warn(g, r.AxeHead, 4); });
-        yield return Fxd(Sky.With(p => { p.Glow = 1; p.HipY = -39; p.Beard = 2; }), (g, r) => { Pyre(g, 2, 42); Warn(g, r.AxeHead, 7); }); yield return Fxd(Sky.With(p => { p.Glow = 1; p.HipY = -39; p.Beard = -4; }), (g, r) => { Pyre(g, 3, 46); Warn(g, r.AxeHead, 7); });
+        for (int i = 0; i < 7; i++) { int k = i; yield return Fxd(Sky.With(p => { p.Glow = k < 1 ? .8 : 1; p.HipY = -38 - k % 2; p.Beard = k % 2 == 0 ? 3 : -5; p.HeadRot += k % 2 * 6; p.Ear = k % 2 * 24; }), (g, r) => { Pyre(g, k, Math.Min(46, 14 + k * 8)); if (k > 1) Warn(g, r.AxeHead, k > 2 ? 7 : 4); }); }
     }
+    // 13 frames over 1.1 s. The game carries him along the leap; he lands at 0.85 s = frame 10.
     static IEnumerable<GoatPose> Apocalypse()
     {
-        var air = HammerUp.With(p => { p.OffY = -13; p.NX = -16; p.NY = -8; p.NR = 40; p.FX = 10; p.FY = -13; p.FR = 25; p.HNX = 6; p.HNY = -24; p.Axe = -142; p.Slide = 14; p.Lift = -6; p.Glow = 1; p.Face = GoatFace.Roar; });
+        var bound = Stand.With(p => { p.HipY = -36; p.Lean = 34; p.HeadRot = 16; p.NX = -26; p.NY = -3; p.NR = 50; p.FX = 18; p.FY = -20; p.FR = 10; p.HNX = -20; p.HNY = 10; p.Axe = 172; p.Slide = 24; p.HFX = 16; p.HFY = 10; p.Drag = 6; p.Lift = -6; p.Glow = 1; p.Beard = -6; p.Ear = 26; });
+        var tuck = bound.With(p => { p.Lean = 20; p.HeadRot = 4; p.NX = -10; p.NY = -16; p.NR = 20; p.FX = 16; p.FY = -20; p.Lift = 0; p.Drag = 3; });
+        var air = HammerUp.With(p => { p.NX = -18; p.NY = -9; p.NR = 40; p.FX = 12; p.FY = -16; p.FR = 25; p.HNX = 6; p.HNY = -24; p.Axe = -142; p.Slide = 14; p.Lift = 4; p.Glow = 1; p.Face = GoatFace.Roar; p.Ear = 20; });
         var pit = HammerDown.With(p => { p.HipX = 0; p.HipY = -21; p.Lean = 44; p.NX = -28; p.NR = 24; p.FX = 16; p.HNX = 22; p.HNY = 20; p.Axe = 34; p.Slide = 9; p.FarSlide = -8; p.HeadRot = -20; });
-        yield return Fxd(Stand.With(p => { p.HipY = -25; p.Lean = 26; p.Glow = 1; p.HeadRot = 10; p.NX = -20; }), (g, r) => Pyre(g, 0, 18));
-        yield return Fxd(air.Clone2(), (g, r) => Sparks(g, new(76, 150), 12, 30, 2, true)); yield return air.With(p => { p.OffY = -15; p.Lift = 0; p.Axe = -148; });
-        yield return Fxd(pit.With(p => p.Lift = 12), (g, r) => { Smear(g, new(80, 84), 66, 64, 0, -160, 62, 22); Sparks(g, new(104, 146), 16, 34, 1, true); });
-        void Wall(Fig g, int k, double h) { for (int i = 0; i < 13; i++) { double x = 8 + i * 12, e = 1 - Math.Abs(x - 98) / 150; Flame(g, x, 151, h * e * (.7 + (i * 31 + k * 17) % 40 / 80.0), 6, i * 2 + k); } }
-        yield return Fxd(pit.With(p => p.Lift = 6), (g, r) => { Wall(g, 0, 78); Sparks(g, new(100, 120), 16, 56, 4, true); }); yield return Fxd(pit.Clone2(), (g, r) => { Wall(g, 1, 92); Sparks(g, new(100, 110), 14, 62, 6, true); });
-        yield return Fxd(pit.With(p => { p.Lift = 2; p.Beard = 2; }), (g, r) => Wall(g, 2, 52)); yield return Fxd(pit.With(p => { p.Lift = 0; p.Face = GoatFace.Shut; p.Glow = .6; p.Drag = 0; }), (g, r) => Wall(g, 3, 20));
-        yield return pit.With(p => { p.Lift = 0; p.Face = GoatFace.Shut; p.Glow = .4; p.HipY = -23; p.Drag = 0; p.HeadRot = -8; });
-        yield return Mix(pit, Stand, .55).With(p => { p.TwoHands = false; p.Axe = 66; p.HNX = 16; p.HNY = 8; p.Slide = 8; p.AxeFront = true; p.Face = GoatFace.Shut; p.Lift = 0; });
+        yield return Fxd(bound.With(p => { p.Lean = 44; p.FY = -12; p.NY = 0; p.NX = -30; }), (g, r) => { Pyre(g, 0, 14); Sparks(g, new(56, 150), 12, 24, 2, true); });
+        yield return bound; yield return bound.With(p => { p.Lean = 28; p.FY = -23; p.Beard = -3; }); yield return tuck; yield return tuck.With(p => { p.Lean = 12; p.HeadRot = 12; p.Beard = 3; });
+        yield return Mix(tuck, air, .6).With(p => p.Axe = -100); yield return air; yield return air.With(p => { p.Lift = 6; p.Axe = -148; }); yield return air.With(p => { p.Lift = 9; p.Lean = -18; p.Axe = -150; });
+        yield return Fxd(Mix(air, pit, .45).With(p => { p.TwoHands = true; p.HNX = 26; p.HNY = -14; p.Axe = -52; p.Slide = 18; p.AxeFront = true; p.Lift = 12; p.FY = -6; }), (g, r) => Smear(g, new(84, 84), 66, 64, 0, -170, -22, 16));
+        void Wall(Fig g, int k, double h) { for (int i = 0; i < 13; i++) { double x = 8 + i * 12, e = 1 - Math.Abs(x - 88) / 160; Flame(g, x, 151, h * e * (.7 + (i * 31 + k * 17) % 40 / 80.0), 6, i * 2 + k); } }
+        yield return Fxd(pit.With(p => p.Lift = 12), (g, r) => { Wall(g, 3, 40); Smear(g, new(88, 84), 66, 64, 0, -110, 52, 13); Sparks(g, new(104, 146), 16, 34, 1, true); });
+        yield return Fxd(pit.With(p => p.Lift = 6), (g, r) => { Wall(g, 0, 86); Sparks(g, new(100, 120), 16, 56, 4, true); }); yield return Fxd(pit.Clone2(), (g, r) => { Wall(g, 1, 70); Sparks(g, new(100, 110), 14, 62, 6, true); });
     }
 
     // ---- guitar poses --------------------------------------------------
@@ -208,11 +220,11 @@ public static class GoatClips
     }
     static IEnumerable<GoatPose> TeleSolo()
     {
-        yield return Mix(Stand, Guitar, .5).With(p => { p.TwoHands = true; p.AxeFront = true; p.HNX = 10; p.HNY = 24; p.Axe = 160; p.Slide = 30; p.FarSlide = -26; });
+        yield return Mix(Stand, Guitar, .5).With(p => { p.TwoHands = true; p.AxeFront = true; p.HNX = 10; p.HNY = 24; p.Axe = 160; p.Slide = 30; p.FarSlide = -26; p.HeadRot = 14; });
         // strumming hand thrown to the sky while the guitar hangs from the fretting hand
-        GoatPose up(double y, double glow) => Guitar.With(p => { p.HipY = -33; p.Lean = -12; p.HeadRot = -14; p.NearFree = true; p.HNX = -19; p.HNY = y; p.EN = 1; p.Glow = glow; p.NX = -25; p.FX = 20; });
-        yield return up(-8, .5); yield return up(-25, .6);
-        yield return Fxd(up(-27, .8), (g, r) => Warn(g, r.HaN + new Pt(0, -8), 4)); yield return Fxd(up(-28, 1), (g, r) => { Warn(g, r.HaN + new Pt(0, -8), 7); for (int i = 0; i < 4; i++) Flame(g, 40 + i * 24, 151, 10, 4, i); });
+        GoatPose up(double y, double glow, double nod) => Guitar.With(p => { p.HipY = -33; p.Lean = -12; p.HeadRot = -14 + nod; p.NearFree = true; p.HNX = -19; p.HNY = y; p.EN = 1; p.Glow = glow; p.NX = -25; p.FX = 20; p.Ear = nod * 2; p.Beard = -nod * .5; });
+        yield return up(-8, .5, 8); yield return up(-25, .6, 0); yield return Fxd(up(-27, .8, 10), (g, r) => Warn(g, r.HaN + new Pt(0, -8), 4));
+        for (int i = 0; i < 3; i++) { int k = i; yield return Fxd(up(-28, 1, k % 2 * 12), (g, r) => { Warn(g, r.HaN + new Pt(0, -8), 7); for (int j = 0; j < 4; j++) Flame(g, 40 + j * 24, 151, 10 + k * 5, 4, j + k); }); }
     }
     static IEnumerable<GoatPose> InfernalSolo()
     {
@@ -227,9 +239,11 @@ public static class GoatClips
 
     // ---- states --------------------------------------------------------
     static readonly GoatPose Bent = Stand.With(p => { p.HipX = -2; p.HipY = -29; p.Lean = 34; p.HeadRot = 14; p.HeadY = 3; p.NX = -21; p.FX = 13; p.TwoHands = true; p.AxeFront = true; p.HNX = 24; p.HNY = 21; p.Axe = 30; p.Slide = 9; p.FarSlide = -9; p.Glow = .1; });
+    // Spent: two heavy breaths, then a grumpy butt at nothing and a shake.
     static IEnumerable<GoatPose> Recover()
     {
-        for (int i = 0; i < 6; i++) { double t = i / 6.0, b = Sin(t); int k = i; yield return Fxd(Bent.With(p => { p.HipY += b * 1.5; p.Lean += b * 3; p.HeadY += b * 2.5; p.HeadRot += b * 4; p.Beard = Cos(t) * 2; p.Drag = Cos(t); }), (g, r) => { if (k is 1 or 2 or 3) Snort(g, r, k - 1); }); }
+        double[] b = { 0, .7, 1, .3, -.6, -1, 1.6, 1.2, .2, 0 }, sh = { 0, 0, 0, 0, 0, 0, 0, 0, -1, 1 };
+        for (int i = 0; i < 10; i++) { int k = i; double v = b[k], s = sh[k]; yield return Fxd(Bent.With(p => { p.HipY += v * 1.5; p.Lean += v * 4; p.HeadY += v * 2.5; p.HeadX = k is 6 or 7 ? 6 : s * 2.5; p.HeadRot += v * 7 + s * 10; p.Beard = k is 6 ? -9 : k is 7 ? 5 : -s * 8; p.Ear = k is 6 or 7 ? 28 : s * 24; p.Drag = v; }), (g, r) => { if (k is 1 or 2 or 3) Snort(g, r, k - 1); }); }
     }
     static IEnumerable<GoatPose> Stagger()
     {
@@ -250,13 +264,17 @@ public static class GoatClips
         yield return Fxd(Sky.With(p => { p.Glow = 1; p.Beard = 4; }), (g, r) => { Pyre(g, 1, 34); Sparks(g, r.AxeHead, 10, 24, 3); }); yield return Fxd(Sky.With(p => { p.Glow = 1; p.HipY = -39; p.Beard = -5; }), (g, r) => { Pyre(g, 2, 28); Sparks(g, r.AxeHead, 8, 28, 5); });
         yield return Fxd(Mix(Sky, Stand, .5).With(p => { p.Axe = -150 - 0; p.Slide = 22; p.HNX = -14; p.HNY = 4; p.Face = GoatFace.Shut; }), (g, r) => Pyre(g, 3, 12)); yield return Stand.With(p => { p.HipY = -34; p.HeadY = 2; });
     }
+    // Curls in, shakes his head, then rears up bleating with the front hoof pawing the air, and stamps the fire out of the floor.
     static IEnumerable<GoatPose> Phase()
     {
         var curl = Stand.With(p => { p.HipY = -27; p.Lean = 32; p.HeadRot = 28; p.HeadY = 5; p.HFX = -2; p.HFY = 22; p.EF = 1; p.HNX = -12; p.HNY = 24; p.Slide = 20; p.NX = -22; p.FX = 16; p.Glow = .1; });
-        var burst = Sky.With(p => { p.HNX = -20; p.HNY = 2; p.Axe = 206; p.Slide = 27; p.HFX = 28; p.HFY = -6; p.Lean = -14; p.HipY = -34; p.NX = -25; p.FX = 20; p.Glow = 1; });
-        yield return curl; yield return curl.With(p => { p.Glow = .4; p.HipY = -26; }); yield return Fxd(curl.With(p => { p.Glow = .7; p.HipY = -25; }), (g, r) => Pyre(g, 0, 10)); yield return Fxd(curl.With(p => { p.Glow = 1; p.HipY = -24; p.HipX = 1; }), (g, r) => Pyre(g, 1, 18));
-        for (int i = 0; i < 5; i++) { int k = i; yield return Fxd(burst.With(p => { p.HipX = -2 + k % 2; p.Beard = k % 2 == 0 ? -5 : 4; p.HeadRot = -26 + k % 2 * 5; p.Lift = 6; }), (g, r) => { Pyre(g, k, k == 0 ? 74 : 62 - k * 7); Sparks(g, new(80, 88), 14, 44 + k * 7, k); }); }
-        yield return Fxd(Mix(burst, Stand, .6).With(p => { p.Face = GoatFace.Shut; p.Glow = 1; p.FarOpen = false; }), (g, r) => Pyre(g, 5, 14));
+        var rear = Sky.With(p => { p.HNX = -20; p.HNY = 2; p.Axe = 206; p.Slide = 27; p.HFX = 26; p.HFY = -10; p.HipX = 1; p.Slide = 30; p.HipY = -38; p.Lean = -22; p.HeadRot = -14; p.NX = -12; p.FX = 24; p.FY = -20; p.FR = -20; p.Glow = 1; });
+        var stamp = Sky.With(p => { p.HNX = -20; p.HNY = 2; p.Axe = 206; p.Slide = 27; p.HFX = 28; p.HFY = -6; p.Lean = 14; p.HeadRot = 4; p.HipY = -29; p.NX = -25; p.FX = 22; p.Glow = 1; });
+        yield return curl; yield return Fxd(curl.With(p => { p.Glow = .4; p.HeadRot = 14; p.HeadX = -3; p.Ear = 26; p.Beard = 7; }), (g, r) => Pyre(g, 0, 8)); yield return Fxd(curl.With(p => { p.Glow = .7; p.HeadRot = 36; p.HeadX = 3; p.Ear = -20; p.Beard = -7; }), (g, r) => Pyre(g, 1, 14)); yield return Fxd(curl.With(p => { p.Glow = 1; p.HipY = -23; }), (g, r) => Pyre(g, 2, 20));
+        yield return Fxd(Mix(curl, rear, .6).With(p => p.Glow = 1), (g, r) => Pyre(g, 3, 24));
+        for (int i = 0; i < 5; i++) { int k = i; yield return Fxd(rear.With(p => { p.FY = k % 2 == 0 ? -22 : -14; p.FX += k % 2 * 5; p.Beard = k % 2 == 0 ? -7 : 6; p.HeadRot += k % 2 * 9; p.Ear = k % 2 * 34; p.Lift = 4; }), (g, r) => { Pyre(g, k, 30 + k * 4); Sparks(g, r.Mouth + new Pt(6, 0), 5, 14 + k * 3, k); }); }
+        for (int i = 0; i < 3; i++) { int k = i; yield return Fxd(stamp.With(p => { p.Lift = 9 - k * 4; p.Beard = k * 4 - 6; p.HipX = k % 2; }), (g, r) => { Pyre(g, k + 5, 78 - k * 20); Sparks(g, new(98, 130), 14, 44 + k * 8, k, true); }); }
+        yield return Fxd(Mix(stamp, Stand, .6).With(p => { p.Face = GoatFace.Shut; p.Glow = 1; p.FarOpen = false; }), (g, r) => Pyre(g, 5, 14));
     }
     static IEnumerable<GoatPose> Defeat()
     {

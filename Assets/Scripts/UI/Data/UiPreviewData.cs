@@ -28,6 +28,8 @@ namespace FunkyMonkey.UI
             new MoveView(MoveIds.Execution, "Execution", "Sheathe the blade. The cut lands a beat later.")
         };
         public IReadOnlyList<MoveView> OwnedTechs { get; } = new[] { new MoveView(MoveTechIds.Dodge, "Dodge", "A low sidestep that slips through attacks. Cancels straight into a slash.") };
+        public IReadOnlyList<LockedView> LockedMoves { get; } = System.Array.ConvertAll(BossCatalog.Bosses, b => new LockedView(b.Id, "Unknown remix", "Beat " + b.Name + " to learn it."));
+        public IReadOnlyList<LockedView> LockedTechs { get; } = System.Array.ConvertAll(BossCatalog.Bosses, b => new LockedView(b.Id, "Unknown technique", "Beat " + b.Name + " to learn it."));
         public string MoveIn(ComboSlot slot) => slots[(int)slot];
         public string EquippedTech { get; private set; } = MoveTechIds.Dodge;
         public bool CanAssign(ComboSlot slot, string moveId) => true;
@@ -39,6 +41,7 @@ namespace FunkyMonkey.UI
         public void GoToShrine() => Report("Shrine");
         public void GoToTitle() => Report("Title");
         public void StartBoss(string bossId) => Report("Boss " + bossId);
+        public void RetryBoss(string bossId) => Report("Retry " + bossId);
         public void Quit() => Report("Quit");
         private static void Report(string action) => Debug.LogWarning("UI preview: no navigation connected for " + action + ".");
 
@@ -48,6 +51,7 @@ namespace FunkyMonkey.UI
         public float ShakeStrength { get; set; } = 1f;
         public bool ReducedFlashing { get; set; }
         public bool Fullscreen { get; set; } = true;
+        public bool HoldToAttack { get; set; }
         public void Save() { }
 
         public void UseTech() => techUsedAt = Time.time;

@@ -1,20 +1,21 @@
 {
-  "id":"funky","frameWidth":96,"frameHeight":96,"footY":8,
+  "id":"funky","frameWidth":192,"frameHeight":144,"footY":8,
   "clips":[
-    {"name":"idle","file":"funky_idle.png","frames":8,"fps":10,"loop":true},
-    {"name":"run","file":"funky_run.png","frames":8,"fps":14,"loop":true},
-    {"name":"jump","file":"funky_jump.png","frames":4,"fps":12,"loop":false},
-    {"name":"fall","file":"funky_fall.png","frames":4,"fps":10,"loop":true},
-    {"name":"land","file":"funky_land.png","frames":4,"fps":14,"loop":false},
-    {"name":"dodge","file":"funky_dodge.png","frames":7,"fps":16,"loop":false},
+    {"name":"idle","file":"funky_idle.png","frames":12,"fps":10,"loop":true},
+    {"name":"idle_fidget","file":"funky_idle_fidget.png","frames":16,"fps":12,"loop":false},
+    {"name":"run","file":"funky_run.png","frames":8,"fps":16,"loop":true},
+    {"name":"jump","file":"funky_jump.png","frames":7,"fps":20,"loop":false},
+    {"name":"fall","file":"funky_fall.png","frames":4,"fps":12,"loop":true},
+    {"name":"land","file":"funky_land.png","frames":4,"fps":16,"loop":false},
+    {"name":"dodge","file":"funky_dodge.png","frames":9,"fps":20,"loop":false},
     {"name":"hurt","file":"funky_hurt.png","frames":4,"fps":12,"loop":false},
-    {"name":"death","file":"funky_death.png","frames":10,"fps":10,"loop":false},
-    {"name":"heal","file":"funky_heal.png","frames":8,"fps":10,"loop":false},
-    {"name":"quick_draw","file":"funky_quick_draw.png","frames":7,"fps":18,"loop":false},
-    {"name":"rake","file":"funky_rake.png","frames":9,"fps":16,"loop":false},
-    {"name":"banana_boogie","file":"funky_banana_boogie.png","frames":10,"fps":14,"loop":false},
-    {"name":"cyclone","file":"funky_cyclone.png","frames":9,"fps":16,"loop":false},
-    {"name":"execution","file":"funky_execution.png","frames":12,"fps":14,"loop":false},
-    {"name":"victory","file":"funky_victory.png","frames":8,"fps":10,"loop":true}
+    {"name":"death","file":"funky_death.png","frames":12,"fps":11,"loop":false},
+    {"name":"heal","file":"funky_heal.png","frames":9,"fps":12,"loop":false},
+    {"name":"quick_draw","file":"funky_quick_draw.png","frames":9,"fps":28,"loop":false},
+    {"name":"rake","file":"funky_rake.png","frames":10,"fps":21,"loop":false},
+    {"name":"banana_boogie","file":"funky_banana_boogie.png","frames":12,"fps":20,"loop":false},
+    {"name":"cyclone","file":"funky_cyclone.png","frames":18,"fps":25,"loop":false},
+    {"name":"execution","file":"funky_execution.png","frames":16,"fps":17,"loop":false},
+    {"name":"victory","file":"funky_victory.png","frames":18,"fps":11,"loop":false}
   ]
 }

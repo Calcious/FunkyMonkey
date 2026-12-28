@@ -3,80 +3,86 @@
     {
       "name": "slash_quick_draw",
       "file": "slash_quick_draw.png",
-      "frames": 5,
-      "frameWidth": 112,
-      "frameHeight": 64,
-      "pivotX": 44,
-      "pivotY": 32,
-      "fps": 24,
+      "frames": 7,
+      "frameWidth": 144,
+      "frameHeight": 72,
+      "pivotX": 58,
+      "pivotY": 36,
+      "fps": 26,
       "loop": false,
       "unscaled": false,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
     },
     {
       "name": "slash_rake_a",
       "file": "slash_rake_a.png",
-      "frames": 5,
-      "frameWidth": 96,
-      "frameHeight": 96,
-      "pivotX": 28,
-      "pivotY": 48,
-      "fps": 24,
+      "frames": 7,
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "pivotX": 40,
+      "pivotY": 64,
+      "fps": 26,
       "loop": false,
       "unscaled": false,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
     },
     {
       "name": "slash_rake_b",
       "file": "slash_rake_b.png",
-      "frames": 5,
-      "frameWidth": 96,
-      "frameHeight": 96,
-      "pivotX": 28,
-      "pivotY": 48,
-      "fps": 24,
+      "frames": 7,
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "pivotX": 40,
+      "pivotY": 64,
+      "fps": 26,
       "loop": false,
       "unscaled": false,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
     },
     {
       "name": "slash_banana_boogie",
       "file": "slash_banana_boogie.png",
-      "frames": 6,
-      "frameWidth": 128,
-      "frameHeight": 128,
-      "pivotX": 58,
-      "pivotY": 62,
-      "fps": 20,
+      "frames": 8,
+      "frameWidth": 160,
+      "frameHeight": 160,
+      "pivotX": 76,
+      "pivotY": 76,
+      "fps": 22,
       "loop": false,
       "unscaled": false,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
     },
     {
       "name": "slash_cyclone",
       "file": "slash_cyclone.png",
-      "frames": 8,
-      "frameWidth": 144,
-      "frameHeight": 88,
-      "pivotX": 72,
-      "pivotY": 44,
-      "fps": 20,
+      "frames": 11,
+      "frameWidth": 160,
+      "frameHeight": 112,
+      "pivotX": 80,
+      "pivotY": 49,
+      "fps": 22,
       "loop": false,
       "unscaled": false,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
     },
     {
       "name": "slash_execution",
       "file": "slash_execution.png",
-      "frames": 8,
-      "frameWidth": 160,
-      "frameHeight": 72,
-      "pivotX": 32,
-      "pivotY": 36,
+      "frames": 10,
+      "frameWidth": 208,
+      "frameHeight": 112,
+      "pivotX": 56,
+      "pivotY": 56,
       "fps": 20,
       "loop": false,
       "unscaled": false,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
     },
     {
       "name": "finisher_flash",
@@ -89,33 +95,92 @@
       "fps": 18,
       "loop": false,
       "unscaled": true,
-      "reducedStart": 3
+      "reducedStart": 3,
+      "border": 0
     },
     {
       "name": "hit_light",
       "file": "hit_light.png",
-      "frames": 5,
-      "frameWidth": 56,
-      "frameHeight": 56,
-      "pivotX": 28,
-      "pivotY": 28,
+      "frames": 6,
+      "frameWidth": 80,
+      "frameHeight": 80,
+      "pivotX": 40,
+      "pivotY": 40,
       "fps": 24,
       "loop": false,
       "unscaled": true,
-      "reducedStart": 0
+      "reducedStart": 2,
+      "border": 0
     },
     {
       "name": "hit_heavy",
       "file": "hit_heavy.png",
-      "frames": 7,
-      "frameWidth": 104,
-      "frameHeight": 104,
-      "pivotX": 52,
-      "pivotY": 52,
+      "frames": 8,
+      "frameWidth": 144,
+      "frameHeight": 144,
+      "pivotX": 72,
+      "pivotY": 72,
       "fps": 22,
       "loop": false,
       "unscaled": true,
-      "reducedStart": 1
+      "reducedStart": 3,
+      "border": 0
+    },
+    {
+      "name": "hit_ring",
+      "file": "hit_ring.png",
+      "frames": 7,
+      "frameWidth": 144,
+      "frameHeight": 144,
+      "pivotX": 72,
+      "pivotY": 72,
+      "fps": 24,
+      "loop": false,
+      "unscaled": true,
+      "reducedStart": 0,
+      "border": 0
+    },
+    {
+      "name": "hit_sparks",
+      "file": "hit_sparks.png",
+      "frames": 7,
+      "frameWidth": 128,
+      "frameHeight": 96,
+      "pivotX": 20,
+      "pivotY": 48,
+      "fps": 22,
+      "loop": false,
+      "unscaled": true,
+      "reducedStart": 0,
+      "border": 0
+    },
+    {
+      "name": "chips_metal",
+      "file": "chips_metal.png",
+      "frames": 10,
+      "frameWidth": 128,
+      "frameHeight": 112,
+      "pivotX": 30,
+      "pivotY": 56,
+      "fps": 18,
+      "loop": false,
+      "unscaled": false,
+      "reducedStart": 0,
+      "border": 0
+    },
+    {
+      "name": "cut_line",
+      "file": "cut_line.png",
+      "frames": 7,
+      "frameWidth": 480,
+      "frameHeight": 112,
+      "pivotX": 240,
+      "pivotY": 56,
+      "fps": 18,
+      "loop": false,
+      "unscaled": true,
+      "reducedStart": 3,
+      "border": 0
     },
     {
       "name": "guard",
@@ -128,33 +193,36 @@
       "fps": 22,
       "loop": false,
       "unscaled": true,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
     },
     {
       "name": "evade",
       "file": "evade.png",
-      "frames": 5,
-      "frameWidth": 72,
-      "frameHeight": 72,
-      "pivotX": 36,
-      "pivotY": 36,
+      "frames": 7,
+      "frameWidth": 112,
+      "frameHeight": 96,
+      "pivotX": 56,
+      "pivotY": 48,
       "fps": 20,
       "loop": false,
       "unscaled": true,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
     },
     {
       "name": "heal",
       "file": "heal.png",
-      "frames": 8,
-      "frameWidth": 56,
-      "frameHeight": 80,
-      "pivotX": 28,
-      "pivotY": 7,
-      "fps": 14,
+      "frames": 10,
+      "frameWidth": 88,
+      "frameHeight": 112,
+      "pivotX": 44,
+      "pivotY": 9,
+      "fps": 16,
       "loop": false,
       "unscaled": false,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
     },
     {
       "name": "death_burst",
@@ -167,7 +235,8 @@
       "fps": 16,
       "loop": false,
       "unscaled": true,
-      "reducedStart": 2
+      "reducedStart": 2,
+      "border": 0
     },
     {
       "name": "phase_ring",
@@ -180,7 +249,8 @@
       "fps": 18,
       "loop": false,
       "unscaled": true,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
     },
     {
       "name": "ember_burst",
@@ -193,7 +263,8 @@
       "fps": 18,
       "loop": false,
       "unscaled": false,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
     },
     {
       "name": "ember",
@@ -206,7 +277,8 @@
       "fps": 8,
       "loop": true,
       "unscaled": false,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
     },
     {
       "name": "firefly",
@@ -219,7 +291,8 @@
       "fps": 6,
       "loop": true,
       "unscaled": false,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
     },
     {
       "name": "dust_dodge",
@@ -232,7 +305,22 @@
       "fps": 18,
       "loop": false,
       "unscaled": false,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
+    },
+    {
+      "name": "dust_kick",
+      "file": "dust_kick.png",
+      "frames": 6,
+      "frameWidth": 72,
+      "frameHeight": 40,
+      "pivotX": 60,
+      "pivotY": 2,
+      "fps": 20,
+      "loop": false,
+      "unscaled": false,
+      "reducedStart": 0,
+      "border": 0
     },
     {
       "name": "dust_jump",
@@ -245,7 +333,8 @@
       "fps": 20,
       "loop": false,
       "unscaled": false,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
     },
     {
       "name": "dust_land",
@@ -258,7 +347,8 @@
       "fps": 20,
       "loop": false,
       "unscaled": false,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
     },
     {
       "name": "dust_step",
@@ -271,7 +361,8 @@
       "fps": 16,
       "loop": false,
       "unscaled": false,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
     },
     {
       "name": "dust_slam",
@@ -284,7 +375,8 @@
       "fps": 18,
       "loop": false,
       "unscaled": false,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
     },
     {
       "name": "tel_glint",
@@ -297,7 +389,8 @@
       "fps": 20,
       "loop": false,
       "unscaled": false,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
     },
     {
       "name": "tel_base",
@@ -310,7 +403,8 @@
       "fps": 1,
       "loop": false,
       "unscaled": false,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
     },
     {
       "name": "tel_fill",
@@ -323,7 +417,8 @@
       "fps": 1,
       "loop": false,
       "unscaled": false,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
     },
     {
       "name": "tel_lane",
@@ -336,7 +431,8 @@
       "fps": 1,
       "loop": false,
       "unscaled": false,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
     },
     {
       "name": "tel_post",
@@ -349,7 +445,8 @@
       "fps": 1,
       "loop": false,
       "unscaled": false,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
     },
     {
       "name": "tel_arrow",
@@ -362,7 +459,8 @@
       "fps": 10,
       "loop": true,
       "unscaled": false,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
     },
     {
       "name": "tel_arc",
@@ -375,7 +473,232 @@
       "fps": 1,
       "loop": false,
       "unscaled": false,
-      "reducedStart": 0
+      "reducedStart": 0,
+      "border": 0
+    },
+    {
+      "name": "axe_cleave",
+      "file": "axe_cleave.png",
+      "frames": 8,
+      "frameWidth": 208,
+      "frameHeight": 160,
+      "pivotX": 78,
+      "pivotY": 12,
+      "fps": 18,
+      "loop": false,
+      "unscaled": false,
+      "reducedStart": 0,
+      "border": 0
+    },
+    {
+      "name": "axe_hammer",
+      "file": "axe_hammer.png",
+      "frames": 8,
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "pivotX": 60,
+      "pivotY": 10,
+      "fps": 18,
+      "loop": false,
+      "unscaled": false,
+      "reducedStart": 0,
+      "border": 0
+    },
+    {
+      "name": "axe_tempest",
+      "file": "axe_tempest.png",
+      "frames": 8,
+      "frameWidth": 192,
+      "frameHeight": 104,
+      "pivotX": 96,
+      "pivotY": 12,
+      "fps": 20,
+      "loop": false,
+      "unscaled": false,
+      "reducedStart": 0,
+      "border": 0
+    },
+    {
+      "name": "rush_wake",
+      "file": "rush_wake.png",
+      "frames": 6,
+      "frameWidth": 128,
+      "frameHeight": 96,
+      "pivotX": 104,
+      "pivotY": 8,
+      "fps": 18,
+      "loop": false,
+      "unscaled": false,
+      "reducedStart": 0,
+      "border": 0
+    },
+    {
+      "name": "shield_plates",
+      "file": "shield_plates.png",
+      "frames": 8,
+      "frameWidth": 208,
+      "frameHeight": 192,
+      "pivotX": 104,
+      "pivotY": 12,
+      "fps": 8,
+      "loop": true,
+      "unscaled": false,
+      "reducedStart": 0,
+      "border": 0
+    },
+    {
+      "name": "shield_flame",
+      "file": "shield_flame.png",
+      "frames": 8,
+      "frameWidth": 208,
+      "frameHeight": 192,
+      "pivotX": 104,
+      "pivotY": 12,
+      "fps": 11,
+      "loop": true,
+      "unscaled": false,
+      "reducedStart": 0,
+      "border": 0
+    },
+    {
+      "name": "shield_back",
+      "file": "shield_back.png",
+      "frames": 1,
+      "frameWidth": 208,
+      "frameHeight": 192,
+      "pivotX": 104,
+      "pivotY": 12,
+      "fps": 1,
+      "loop": true,
+      "unscaled": false,
+      "reducedStart": 0,
+      "border": 0
+    },
+    {
+      "name": "shield_up",
+      "file": "shield_up.png",
+      "frames": 6,
+      "frameWidth": 208,
+      "frameHeight": 192,
+      "pivotX": 104,
+      "pivotY": 12,
+      "fps": 20,
+      "loop": false,
+      "unscaled": true,
+      "reducedStart": 4,
+      "border": 0
+    },
+    {
+      "name": "shield_ripple",
+      "file": "shield_ripple.png",
+      "frames": 6,
+      "frameWidth": 208,
+      "frameHeight": 192,
+      "pivotX": 104,
+      "pivotY": 12,
+      "fps": 22,
+      "loop": false,
+      "unscaled": true,
+      "reducedStart": 2,
+      "border": 0
+    },
+    {
+      "name": "shield_break",
+      "file": "shield_break.png",
+      "frames": 10,
+      "frameWidth": 208,
+      "frameHeight": 192,
+      "pivotX": 104,
+      "pivotY": 12,
+      "fps": 18,
+      "loop": false,
+      "unscaled": true,
+      "reducedStart": 1,
+      "border": 0
+    },
+    {
+      "name": "shield_mote",
+      "file": "shield_mote.png",
+      "frames": 4,
+      "frameWidth": 8,
+      "frameHeight": 8,
+      "pivotX": 4,
+      "pivotY": 4,
+      "fps": 8,
+      "loop": false,
+      "unscaled": false,
+      "reducedStart": 0,
+      "border": 0
+    },
+    {
+      "name": "go_now",
+      "file": "go_now.png",
+      "frames": 9,
+      "frameWidth": 224,
+      "frameHeight": 224,
+      "pivotX": 112,
+      "pivotY": 112,
+      "fps": 18,
+      "loop": false,
+      "unscaled": true,
+      "reducedStart": 2,
+      "border": 0
+    },
+    {
+      "name": "deflect",
+      "file": "deflect.png",
+      "frames": 6,
+      "frameWidth": 112,
+      "frameHeight": 80,
+      "pivotX": 22,
+      "pivotY": 40,
+      "fps": 22,
+      "loop": false,
+      "unscaled": true,
+      "reducedStart": 0,
+      "border": 0
+    },
+    {
+      "name": "hurt_burst",
+      "file": "hurt_burst.png",
+      "frames": 7,
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "pivotX": 64,
+      "pivotY": 64,
+      "fps": 20,
+      "loop": false,
+      "unscaled": true,
+      "reducedStart": 1,
+      "border": 0
+    },
+    {
+      "name": "hurt_bits",
+      "file": "hurt_bits.png",
+      "frames": 9,
+      "frameWidth": 112,
+      "frameHeight": 96,
+      "pivotX": 26,
+      "pivotY": 50,
+      "fps": 16,
+      "loop": false,
+      "unscaled": false,
+      "reducedStart": 0,
+      "border": 0
+    },
+    {
+      "name": "edge_frame",
+      "file": "edge_frame.png",
+      "frames": 1,
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "pivotX": 48,
+      "pivotY": 48,
+      "fps": 1,
+      "loop": false,
+      "unscaled": false,
+      "reducedStart": 0,
+      "border": 32
     }
   ]
 }

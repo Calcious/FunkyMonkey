@@ -1,20 +1,25 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace FunkyMonkey.UI
 {
     /// <summary>
     /// Combo and Move Tech editing by selection: pick a slot, then pick a move. Outside the Shrine it only shows them.
+    /// Moves a boss has yet to teach follow the owned ones, greyed out: they can be read but never equipped.
     /// </summary>
     public sealed class LoadoutScreen : UiScreen
     {
-        private const int TechRow = 5;
+        private const int TechRow = LoadoutList.TechSlot;
         private readonly List<UiControl> slots = new List<UiControl>();
-        private readonly List<UiButton> choices = new List<UiButton>();
+        private readonly List<MoveRow> rows = new List<MoveRow>();
+        private readonly ListWindow window = new ListWindow(UiLayout.Loadout.ListRows);
+        private LoadoutList list;
         private PixelText listTitle, infoName, infoText, readOnlyText;
+        private UiScrollbar scrollbar;
         private UiPrompts prompts;
-        private int current, scroll, focusedFrame;
+        private int current;
         private bool readOnly, choosing;
 
         protected override int Order => 50;
@@ -25,7 +30,6 @@ namespace FunkyMonkey.UI
         {
             readOnly = viewOnly;
             current = 0;
-            scroll = 0;
             choosing = false;
             Open();
         }
@@ -39,16 +43,11 @@ namespace FunkyMonkey.UI
             for (int i = 0; i <= TechRow; i++) slots.Add(BuildSlot(i));
             UiKit.LinkColumn(slots);
 
-            UiRect list = UiLayout.Loadout.ListPanel, info = UiLayout.Loadout.Info;
-            UiKit.Img(Frame, "panel_teal", list);
-            listTitle = UiKit.Label(Frame, "", new UiRect(list.X + 14, list.Y + 8, 280, 14), Palette.Gold);
-            for (int i = 0; i < UiLayout.Loadout.ListRows; i++)
-            {
-                int row = i;
-                UiButton b = UiKit.Button(Frame, "", UiLayout.Loadout.List.Row(i, UiLayout.Loadout.ListStep), () => Choose(row));
-                b.FocusGained += () => { choosing = true; focusedFrame = Time.frameCount; ShowInfo(Entry(row)); SetPrompts(); };
-                choices.Add(b);
-            }
+            UiRect panel = UiLayout.Loadout.ListPanel, info = UiLayout.Loadout.Info;
+            UiKit.Img(Frame, "panel_teal", panel);
+            listTitle = UiKit.Label(Frame, "", new UiRect(panel.X + 14, panel.Y + 8, 280, 14), Palette.Gold);
+            for (int i = 0; i < UiLayout.Loadout.ListRows; i++) rows.Add(BuildRow(i));
+            scrollbar = UiScrollbar.Create(Frame, UiLayout.Loadout.Bar);
             UiKit.Panel(Frame, info);
             infoName = UiKit.Label(Frame, "", new UiRect(info.X + 16, info.Y + 12, 276, 20), Palette.Gold, big: true);
             infoText = UiKit.Label(Frame, "", new UiRect(info.X + 16, info.Y + 40, 276, 40), Palette.Cream, TextAlign.Start, TextAlign.Start, wrap: true);
@@ -61,23 +60,30 @@ namespace FunkyMonkey.UI
             if (index == TechRow) r = new UiRect(r.X, r.Y + 8, r.W, r.H);
             var slot = UiKit.Group(Frame, "Slot " + index, r).gameObject.AddComponent<SlotRow>();
             slot.Build(index == TechRow ? "Move Tech" : ((ComboSlot)index).ToString(), r, index == TechRow);
-            slot.FocusGained += () => { choosing = false; SelectSlot(index); SetPrompts(); };
-            slot.Submitted += () => EnterList();
+            slot.FocusGained += () => { choosing = false; SelectSlot(index); SetPrompts(-1); };
+            slot.Submitted += EnterList;
             return slot;
+        }
+
+        private MoveRow BuildRow(int index)
+        {
+            UiRect r = UiLayout.Loadout.List.Row(index, UiLayout.Loadout.ListStep);
+            var row = UiKit.Group(Frame, "Move " + index, r).gameObject.AddComponent<MoveRow>();
+            row.Build(r);
+            row.FocusGained += () => { choosing = true; ShowEntry(window.At(index)); };
+            row.Submitted += () => Choose(index);
+            row.MoveOverride = direction => PushList(index, direction);
+            return row;
         }
 
         protected override void OnOpened()
         {
+            list = new LoadoutList(UiServices.Loadout);
             readOnlyText.enabled = readOnly;
-            foreach (UiControl s in slots) s.Locked = readOnly;
             RefreshSlots();
             SelectSlot(0);
-            SetPrompts();
+            SetPrompts(-1);
         }
-
-        private IReadOnlyList<MoveView> Entries => current == TechRow ? UiServices.Loadout.OwnedTechs : UiServices.Loadout.OwnedMoves;
-        private MoveView Entry(int row) => scroll + row < Entries.Count ? Entries[scroll + row] : null;
-        private string EquippedId(int slot) => slot == TechRow ? UiServices.Loadout.EquippedTech : UiServices.Loadout.MoveIn((ComboSlot)slot);
 
         private static MoveView Find(IReadOnlyList<MoveView> all, string id)
         {
@@ -89,99 +95,100 @@ namespace FunkyMonkey.UI
         {
             for (int i = 0; i < slots.Count; i++)
             {
-                MoveView m = Find(i == TechRow ? UiServices.Loadout.OwnedTechs : UiServices.Loadout.OwnedMoves, EquippedId(i));
+                MoveView m = Find(i == TechRow ? UiServices.Loadout.OwnedTechs : UiServices.Loadout.OwnedMoves, list.EquippedId(i));
                 ((SlotRow)slots[i]).SetMove(m != null ? m.Name : "Empty");
             }
         }
 
         private void SelectSlot(int index)
         {
-            if (current != index) scroll = 0;
             current = index;
             listTitle.Text = index == TechRow ? "Move Techs" : "Moves for " + (ComboSlot)index;
+            list.Fill(index);
+            window.Reset(list.Count);
             RefreshList();
-            ShowInfo(Find(Entries, EquippedId(index)));
+            ShowInfo(list.EquippedIndex);
         }
 
         private void RefreshList()
         {
-            string equipped = EquippedId(current);
-            for (int i = 0; i < choices.Count; i++)
+            int equipped = list.EquippedIndex, shown = Mathf.Min(rows.Count, list.Count);
+            for (int i = 0; i < rows.Count; i++)
             {
-                MoveView m = Entry(i);
-                choices[i].gameObject.SetActive(m != null);
-                if (m == null) continue;
-                choices[i].Text = m.Id == equipped ? m.Name + "  (equipped)" : m.Name;
-                choices[i].Locked = readOnly || (current != TechRow && !UiServices.Loadout.CanAssign((ComboSlot)current, m.Id));
+                int entry = window.At(i);
+                rows[i].gameObject.SetActive(entry >= 0);
+                if (entry < 0) continue;
+                rows[i].Show(list[entry], entry == equipped);
+                rows[i].Locked = readOnly || !list.CanEquip(entry);
+                rows[i].Link(rows[Mathf.Max(0, i - 1)], rows[Mathf.Min(shown - 1, i + 1)], slots[current], null);
             }
-            var shown = choices.FindAll(c => c.gameObject.activeSelf);
-            for (int i = 0; i < shown.Count; i++)
-                shown[i].Link(shown[Mathf.Max(0, i - 1)], shown[Mathf.Min(shown.Count - 1, i + 1)], slots[current], null);
+            scrollbar.Set(window.Offset, window.Rows, window.Count);
             foreach (UiControl s in slots)
             {
                 Navigation n = s.navigation;
-                n.selectOnRight = readOnly || shown.Count == 0 ? null : shown[0];
+                n.selectOnRight = shown > 0 ? rows[0] : null;
                 s.navigation = n;
             }
         }
 
         private void EnterList()
         {
-            string equipped = EquippedId(current);
-            for (int i = 0; i < Entries.Count; i++)
-                if (Entries[i].Id == equipped) { scroll = Mathf.Clamp(i - UiLayout.Loadout.ListRows + 1, 0, Mathf.Max(0, Entries.Count - UiLayout.Loadout.ListRows)); RefreshList(); Focus(choices[i - scroll]); return; }
-            if (Entries.Count > 0) Focus(choices[0]);
+            if (list.Count == 0) return;
+            int row = window.Reveal(Mathf.Max(0, list.EquippedIndex));
+            RefreshList();
+            Focus(rows[row]);
         }
 
         private void Choose(int row)
         {
-            MoveView m = Entry(row);
-            if (m == null || readOnly) return;
-            if (current == TechRow) UiServices.Loadout.EquipTech(m.Id);
-            else UiServices.Loadout.Assign((ComboSlot)current, m.Id);
+            if (readOnly || !list.TryEquip(window.At(row))) return;
             RefreshSlots();
-            RefreshList();
-            Focus(slots[current]);
+            Focus(slots[current]); // focusing the slot redraws the list
         }
 
-        // Lists longer than the panel scroll when the focus pushes past an end.
+        /// <summary>At the first or last row the list moves under the focus instead.</summary>
+        private bool PushList(int row, MoveDirection direction)
+        {
+            int by = direction == MoveDirection.Up && row == 0 ? -1 : direction == MoveDirection.Down && row == rows.Count - 1 ? 1 : 0;
+            return by != 0 && ScrollList(by);
+        }
+
+        private bool ScrollList(int by)
+        {
+            if (!window.Scroll(by)) return false;
+            RefreshList();
+            int focused = rows.FindIndex(r => r.Focused);
+            if (focused >= 0) ShowEntry(window.At(focused));
+            UiSignals.PlaySound(UiSignals.SoundMove);
+            return true;
+        }
+
         protected override void Update()
         {
             base.Update();
-            if (!IsTop || !choosing || Entries.Count <= UiLayout.Loadout.ListRows) return;
-            UnityEngine.InputSystem.Mouse mouse = UnityEngine.InputSystem.Mouse.current;
-            float wheel = mouse != null ? mouse.scroll.ReadValue().y : 0f;
-            int step = wheel > 0f ? -1 : wheel < 0f ? 1 : 0;
-            if (step == 0) step = PushedPastEnd();
-            int next = Mathf.Clamp(scroll + step, 0, Entries.Count - UiLayout.Loadout.ListRows);
-            if (next == scroll) return;
-            scroll = next;
-            RefreshList();
-            for (int i = 0; i < choices.Count; i++) if (choices[i].Focused) ShowInfo(Entry(i));
+            if (!IsTop || !Ready) return;
+            float wheel = UnityEngine.InputSystem.Mouse.current != null ? UnityEngine.InputSystem.Mouse.current.scroll.ReadValue().y : 0f;
+            if (wheel != 0f) ScrollList(wheel > 0f ? -1 : 1);
         }
 
-        private int PushedPastEnd()
+        private void ShowEntry(int entry) { ShowInfo(entry); SetPrompts(entry); }
+
+        private void ShowInfo(int entry)
         {
-            if (focusedFrame == Time.frameCount) return 0; // this press moved the focus here
-            var keys = UnityEngine.InputSystem.Keyboard.current;
-            var pad = UnityEngine.InputSystem.Gamepad.current;
-            bool up = (keys != null && (keys.upArrowKey.wasPressedThisFrame || keys.wKey.wasPressedThisFrame)) || (pad != null && (pad.dpad.up.wasPressedThisFrame || pad.leftStick.up.wasPressedThisFrame));
-            bool down = (keys != null && (keys.downArrowKey.wasPressedThisFrame || keys.sKey.wasPressedThisFrame)) || (pad != null && (pad.dpad.down.wasPressedThisFrame || pad.leftStick.down.wasPressedThisFrame));
-            if (up && choices[0].Focused) return -1;
-            return down && choices[choices.Count - 1].Focused ? 1 : 0;
+            bool any = entry >= 0;
+            LockedView locked = any ? list[entry].Locked : null;
+            MoveView move = any ? list[entry].Move : null;
+            infoName.Text = locked != null ? locked.Name : move != null ? move.Name : "Empty";
+            infoName.color = locked != null ? UiTheme.Dim : Palette.Gold;
+            infoText.Text = locked != null ? locked.Hint : move != null ? move.Description : "";
         }
 
-        private void ShowInfo(MoveView m)
+        /// <param name="entry">Focused list entry, or -1 while a slot has the focus.</param>
+        private void SetPrompts(int entry)
         {
-            infoName.Text = m != null ? m.Name : "Empty";
-            infoText.Text = m != null ? m.Description : "";
-        }
-
-        private void SetPrompts()
-        {
-            if (prompts == null) return;
             prompts.Clear();
-            if (!readOnly) prompts.Add(PromptAction.Confirm, choosing ? "Equip" : "Change");
+            if (entry < 0) prompts.Add(PromptAction.Confirm, readOnly ? "Look" : "Change");
+            else if (!readOnly && list.CanEquip(entry)) prompts.Add(PromptAction.Confirm, "Equip");
             prompts.Add(PromptAction.Back, "Back", OnBack);
         }
 
@@ -189,6 +196,51 @@ namespace FunkyMonkey.UI
         {
             UiSignals.PlaySound(UiSignals.SoundBack);
             if (choosing) Focus(slots[current]); else Close();
+        }
+
+        /// <summary>One entry. Unlearned ones carry a padlock, the teacher's emblem and both names.</summary>
+        private sealed class MoveRow : UiControl
+        {
+            private const int Grow = 10;
+            private static readonly Color LockedArt = new Color(.55f, .62f, .64f, 1f);
+            private Image body, padlock, teacher;
+            private PixelText label, side;
+            private UiRect size;
+            private bool unlearned;
+
+            public void Build(UiRect r)
+            {
+                size = r;
+                AddHitArea();
+                body = UiKit.Img(transform, "btn_idle", new UiRect(0, 0, r.W, r.H));
+                padlock = UiKit.Icon(transform, "lock_steel", new UiRect(14, 0, 14, r.H));
+                teacher = UiKit.Icon(transform, "icon_shrine_20", new UiRect(32, 0, 20, r.H), LockedArt);
+                label = UiKit.Label(transform, "", new UiRect(18, 0, r.W - 30, r.H), Palette.Cream);
+                side = UiKit.Label(transform, "", new UiRect(0, 0, r.W - 14, r.H), UiTheme.Dim, TextAlign.End);
+                Refresh();
+            }
+
+            public void Show(LoadoutList.Entry entry, bool equipped)
+            {
+                unlearned = entry.Locked != null;
+                padlock.enabled = teacher.enabled = unlearned;
+                BossCard card = unlearned ? BossCatalog.Find(entry.Locked.BossId) : null;
+                if (unlearned) teacher.sprite = UiTheme.Get((card ?? BossCatalog.Shrine).Icon + "_20");
+                label.Text = !unlearned ? entry.Move.Name : card != null ? card.ShortName : "Boss";
+                side.Text = unlearned ? entry.Locked.Name : equipped ? "Equipped" : "";
+                side.color = equipped ? Palette.Gold : UiTheme.Dim;
+                Refresh();
+            }
+
+            protected override void Refresh()
+            {
+                if (side == null) return;
+                bool off = unlearned || Locked;
+                UiKit.SetSprite(body, UiTheme.Get(Focused ? off ? "btn_press" : "btn_focus" : unlearned ? "btn_off" : "btn_idle"));
+                UiKit.Place(body, new UiRect(0, 0, size.W + (Focused ? Grow : 0), size.H));
+                UiKit.Place(label, new UiRect(unlearned ? 58 : Focused ? 24 : 18, 0, size.W - 30, size.H));
+                label.color = off ? UiTheme.Dim : Palette.Cream;
+            }
         }
 
         private sealed class SlotRow : UiControl

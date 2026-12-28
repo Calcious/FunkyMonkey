@@ -21,12 +21,14 @@ namespace FunkyMonkey
         private void OnEnable()
         {
             GameServices.LoadoutChanged += ApplyLoadout;
+            GameServices.ControlsChanged += ApplyControls;
             GameEvents.EncounterStateChanged += OnEncounter;
         }
 
         private void OnDisable()
         {
             GameServices.LoadoutChanged -= ApplyLoadout;
+            GameServices.ControlsChanged -= ApplyControls;
             GameEvents.EncounterStateChanged -= OnEncounter;
         }
 
@@ -38,8 +40,11 @@ namespace FunkyMonkey
         private void Start()
         {
             ApplyLoadout();
+            ApplyControls();
             player.Vitals.RefillForEncounter();
         }
+
+        private void ApplyControls() => player.HoldToAttack = GameplaySettings.HoldToAttack;
 
         private void ApplyLoadout()
         {
@@ -58,14 +63,22 @@ namespace FunkyMonkey
         private sealed class GameplayInput : IPlayerInputSource, IDisposable
         {
             private readonly PlayerControlsInput inner;
-            private bool paused;
+            private bool paused, awaitRelease;
             public GameplayInput(PlayerControlsInput inner) => this.inner = inner;
             public void SetActive(bool active) => inner.SetActive(active);
             public PlayerInputFrame Read()
             {
                 PlayerInputFrame frame = inner.Read();
                 if (Time.timeScale == 0f) paused = true;
-                if (!UiScreen.BlocksGameplay) { paused = false; return frame; }
+                if (!UiScreen.BlocksGameplay)
+                {
+                    paused = false;
+                    // The button that closed the menu must be let go before it can hold a combo.
+                    if (!frame.AttackHeld || frame.AttackPressed) awaitRelease = false;
+                    if (awaitRelease) frame.AttackHeld = false;
+                    return frame;
+                }
+                awaitRelease = true;
                 // After a pause a held jump must still count as held, or the jump is cut short.
                 return paused ? new PlayerInputFrame { Move = frame.Move, JumpHeld = frame.JumpHeld } : default;
             }

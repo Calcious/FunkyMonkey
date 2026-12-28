@@ -187,6 +187,21 @@ Z ########/########/....###./...###../..###.../.###..../###...../########/######
         Pack(Path.Combine(dir, "font_display"), Parse(Display).Select(p => { var e = Epx(p.g); return (p.c, Draw(e, 4, true), e.GetLength(0) + 2); }).ToList(), 24, 18, 8);
     }
 
+    /// <summary>A display-face word as a mask of any height, for lettering larger than the text font.</summary>
+    public static bool[,] Word(string text, int height)
+    {
+        const int Master = 36; var letters = Parse(Display).ToDictionary(p => p.c, p => Epx(Epx(p.g)));
+        int w = text.Sum(ch => letters[ch].GetLength(0) + 3), x0 = 0; var big = new bool[w, Master];
+        foreach (char ch in text) { var g = letters[ch]; for (int y = 0; y < Master; y++) for (int x = 0; x < g.GetLength(0); x++) big[x0 + x, y] = g[x, y]; x0 += g.GetLength(0) + 3; }
+        double k = (double)Master / height; var o = new bool[(int)(w / k), height];
+        for (int y = 0; y < height; y++) for (int x = 0; x < o.GetLength(0); x++)
+        {
+            int hit = 0; for (int j = 0; j < 6; j++) for (int i = 0; i < 6; i++) if (big[Math.Min(w - 1, (int)((x + (i + .5) / 6) * k)), Math.Min(Master - 1, (int)((y + (j + .5) / 6) * k))]) hit++;
+            o[x, y] = hit >= 17;
+        }
+        return o;
+    }
+
     static PixelCanvas Draw(bool[,] g, int slant, bool striped)
     {
         int w = g.GetLength(0), h = g.GetLength(1); var c = new PixelCanvas(w + slant, h);

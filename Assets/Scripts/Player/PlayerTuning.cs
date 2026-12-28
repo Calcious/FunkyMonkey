@@ -35,6 +35,7 @@ namespace FunkyMonkey
         public float hurtLift = 4f;
         [Tooltip("Horizontal speed when hit, per point of knockback.")] public float knockbackSpeed = 1f;
         public float landPoseTime = 0.1f;
+        [Tooltip("Seconds of standing still before the restless idle.")] public float fidgetAfter = 4f;
 
         [Header("Layers")]
         public LayerMask groundMask = (1 << 8) | (1 << 11);

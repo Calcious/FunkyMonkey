@@ -20,7 +20,7 @@ namespace FunkyMonkey.EditorTools
         private class Entry
         {
             public string name, file;
-            public int frames, frameWidth, frameHeight, pivotX, pivotY, reducedStart;
+            public int frames, frameWidth, frameHeight, pivotX, pivotY, reducedStart, border;
             public float fps;
             public bool loop, unscaled;
         }
@@ -93,6 +93,7 @@ namespace FunkyMonkey.EditorTools
                     name = name,
                     spriteID = ids.TryGetValue(name, out GUID id) ? id : GUID.Generate(),
                     rect = new Rect(i * e.frameWidth, 0, e.frameWidth, e.frameHeight),
+                    border = Vector4.one * e.border,
                     alignment = SpriteAlignment.Custom,
                     pivot = new Vector2((float)e.pivotX / e.frameWidth, (float)e.pivotY / e.frameHeight)
                 };

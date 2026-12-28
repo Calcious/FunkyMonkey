@@ -66,6 +66,68 @@ namespace FunkyMonkey.Tests
 
         private TargetDummy Dummy(float x) => Block("Boss", 10, new Vector2(x, 1f), new Vector2(1f, 2f)).AddComponent<TargetDummy>();
 
+        [UnityTest]
+        public IEnumerator HoldingAttackCyclesTheComboOnlyWhenTheOptionIsOn()
+        {
+            input.AttackHeld = true;
+            yield return new WaitForSeconds(0.4f);
+            Assert.IsEmpty(attacks, "Option off: holding does nothing by itself");
+
+            player.HoldToAttack = true;
+            yield return Until(() => attacks.Count >= 6, 8f);
+            CollectionAssert.AreEqual(MoveIds.Starting, attacks.GetRange(0, 5));
+            Assert.AreEqual(MoveIds.QuickDraw, attacks[5], "The combo starts over after the Closer");
+
+            input.AttackHeld = false;
+            int count = attacks.Count;
+            yield return Until(() => player.State == PlayerState.Grounded, 3f);
+            Assert.AreEqual(count, attacks.Count, "Letting go stops the combo");
+        }
+
+        [UnityTest]
+        public IEnumerator HeldAttackGivesWayToJumpDashAndHeal()
+        {
+            player.HoldToAttack = true;
+            input.AttackHeld = true;
+            yield return Until(() => player.State == PlayerState.Attacking, 1f);
+            input.PressMoveTech();
+            yield return Until(() => player.State == PlayerState.MoveTech, 1f);
+            yield return Until(() => player.State == PlayerState.Attacking, 1f);
+            yield return new WaitForSeconds(0.03f);
+            input.PressJump(); // one press, early in the move
+            yield return Until(() => player.State == PlayerState.Airborne, 1f);
+        }
+
+        [UnityTest]
+        public IEnumerator OneHealPressDuringAHeldComboDrinksAFlask()
+        {
+            player.Vitals.ReceiveHit(new DamageInfo { Amount = 60f, Team = Team.Boss, AttackId = "test" });
+            yield return Until(() => player.State == PlayerState.Grounded, 2f);
+            int flasks = player.Vitals.Flasks;
+            player.HoldToAttack = true;
+            input.AttackHeld = true;
+            yield return Until(() => player.CurrentMoveId == MoveIds.Rake, 2f);
+            input.PressHeal();
+            yield return Until(() => player.Vitals.Flasks == flasks - 1, 2f);
+            yield return Until(() => player.State == PlayerState.Attacking, 1f); // the held combo carries on afterwards
+        }
+
+        [UnityTest]
+        public IEnumerator HeldAttackWaitsForAReleaseAfterControlReturns()
+        {
+            player.HoldToAttack = true;
+            player.SetControlEnabled(false);
+            input.AttackHeld = true;
+            yield return null;
+            player.SetControlEnabled(true);
+            yield return new WaitForSeconds(0.3f);
+            Assert.IsEmpty(attacks);
+            input.AttackHeld = false;
+            yield return new WaitForSeconds(0.1f);
+            input.AttackHeld = true;
+            yield return Until(() => attacks.Count > 0, 1f);
+        }
+
         private static IEnumerator Until(Func<bool> done, float timeout)
         {
             float end = Time.time + timeout;

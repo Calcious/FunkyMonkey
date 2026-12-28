@@ -83,6 +83,7 @@ namespace FunkyMonkey
             lastFlasks = -1;
             WatchHazards(null);
             string track = AudioRoutes.SceneMusic(scene.name);
+            if (SceneFlow.StartInArena) track = null; // a retry skips the lounge; the duel track starts with the fight
             if (track == null || !director.PlayMusic(track)) director.StopMusic();
             director.PlayAmbience(AudioRoutes.SceneAmbience(scene.name));
         }

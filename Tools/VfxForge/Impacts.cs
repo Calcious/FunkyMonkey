@@ -8,8 +8,45 @@ public static class Impacts
 {
     public static IEnumerable<Effect> All()
     {
-        yield return Effect.Make("hit_light", 56, 56, 5, 24, (c, i, _) => Burst(c, 28, 28, i, 5, 7, 24, 8, 31)).With(unscaled: true);
-        yield return Effect.Make("hit_heavy", 104, 104, 7, 22, (c, i, _) => { if (i is >= 1 and <= 4) Ring(c, 52, 52, 24 + i * 6, 24 + i * 6, 4 - i * .7, i < 3 ? Gold : Magenta, i * .13, 9, .2); Burst(c, 52, 52, i, 7, 11, 48, 15, 47); }).With(unscaled: true, reducedStart: 1);
+        // Clean hits, from smallest to largest. Later combo steps stack sparks, chips, a ring and the cut line on top.
+        yield return Effect.Make("hit_light", 80, 80, 6, 24, (c, i, _) => { Burst(c, 40, 40, i, 6, 8, 36, 11, 31); if (i < 3) Slashes.Star(c, 40, 40, 34 - i * 9, Cream, Gold); }).With(unscaled: true, reducedStart: 2);
+        yield return Effect.Make("hit_heavy", 144, 144, 8, 22, (c, i, _) => { Burst(c, 72, 72, i, 8, 13, 68, 20, 47); if (i < 3) Slashes.Star(c, 72, 72, 66 - i * 17, Cream, Gold); }).With(unscaled: true, reducedStart: 3);
+        yield return Effect.Make("hit_ring", 144, 144, 7, 24, (c, i, t) =>
+        {
+            double r = 22 + Out(t) * 46; WaveRing(c, 72, 72, r, 2 + t * 4, 14, Math.Max(1.5, 8 - i * 1.2), i < 2 ? Cream : i < 5 ? Gold : Magenta, i < 3 ? 0 : t * .75, i * .3);
+        }).With(unscaled: true);
+
+        // Sparks thrown right, along the blade's path.
+        yield return Effect.Make("hit_sparks", 128, 96, 7, 22, (c, i, t) =>
+        {
+            for (int k = 0; k < 18; k++)
+            {
+                if (t > .5 + Hash(k, 131) * .55) continue;
+                double a = (Hash(k, 132) - .5) * 92, d = 6 + Out(t) * (30 + Hash(k, 133) * 62), l = (22 - t * 17) * (.5 + Hash(k, 134) * .7);
+                Spike(c, new Pt(20, 48 + t * t * 16), a, d, l, i < 3 ? 4 : 2.2, k % 3 == 0 ? Cream : k % 3 == 1 ? Gold : Magenta);
+            }
+        }, pivotX: 20).With(unscaled: true);
+
+        // Ember and iron knocked off armor. Grey-to-orange, so only for metal bosses until others get their own.
+        yield return Effect.Make("chips_metal", 128, 112, 10, 18, (c, i, t) =>
+        {
+            for (int k = 0; k < 16; k++)
+            {
+                if (t > .7 + Hash(k, 141) * .35) continue;
+                double x = 30 + (Hash(k, 142) * 100 - 18) * Out(t), y = 56 - (26 + Hash(k, 143) * 78) * t + 112 * t * t, r = 2 + Hash(k, 144) * 3, spin = Hash(k, 145) * 360 + t * 560; Pt p = new(x, y);
+                bool iron = k % 3 != 0; c.Poly([p + new Pt(r, 0).Rotate(spin), p + new Pt(r, 0).Rotate(spin + 100), p + new Pt(r * .8, 0).Rotate(spin + 190), p + new Pt(r * .9, 0).Rotate(spin + 280)], iron ? Steel : t < .4 ? Lava : Ember);
+                if (iron) { c.Set((int)x, (int)y - 1, Cream); c.Set((int)x + 1, (int)y + 1, CorePalette.Iron); }
+            }
+        }, pivotX: 30);
+
+        // Closer: one thin cut across the picture. Two frames of line, one beat of opening, then gone.
+        yield return Effect.Make("cut_line", 480, 112, 7, 18, (c, i, _) =>
+        {
+            Pt m = new(240, 56); double[] w = [2.4, 12, 8, 5, 3, 2, 1.4], len = [236, 236, 232, 216, 180, 130, 80];
+            if (i is > 0 and < 6) { Slashes.Lens(c, m, -9, len[i], w[i] * 1.9, i < 4 ? Magenta : Plum); Slashes.Lens(c, m, -9, len[i] * .97, w[i] * 1.3, i < 4 ? Gold : Magenta); }
+            Slashes.Lens(c, m, -9, len[i] * .94, w[i], Cream);
+            if (i > 1) for (int k = 0; k < 26; k++) { if (Hash(k, 151) < i * .13) continue; Pt p = m + new Pt((Hash(k, 152) - .5) * 440, (Hash(k, 153) - .5) * 18 * i * .6).Rotate(-9); c.Rect((int)p.X, (int)p.Y, i < 4 ? 3 : 2, i < 4 ? 2 : 1, k % 2 == 0 ? Gold : Magenta); }
+        }).With(unscaled: true, reducedStart: 3);
 
         // Guard: a curved steel face with teal light. No magenta, so a block never reads as damage.
         yield return Effect.Make("guard", 56, 56, 6, 22, (c, i, _) =>
@@ -19,28 +56,34 @@ public static class Impacts
             for (int k = 0; k < 7; k++) { double a = -66 + k * 22; if (i is > 0 and < 5) Spike(c, new Pt(34, 28), a, 2 + i * 4, 9 - i * 1.5, 3, k % 2 == 0 ? Cream : Teal); }
         }).With(unscaled: true);
 
-        // Evade: speed slivers and a hollow silhouette ring.
-        yield return Effect.Make("evade", 72, 72, 6, 20, (c, i, t) =>
+        // Evade, "slipped it": slivers streaming past, one crisp glint and a small ring where the blow should have landed.
+        yield return Effect.Make("evade", 112, 96, 8, 20, (c, i, t) =>
         {
-            for (int k = 0; k < 9; k++)
+            for (int k = 0; k < 13; k++)
             {
-                double y = 8 + k * 7, x = 14 + Hash(k, 71) * 26 + i * 4, len = (12 + Hash(k, 72) * 26) * Math.Sin(Math.PI * Math.Min(1, t * .85 + .15));
-                c.Rect((int)x, (int)y, (int)len, k % 3 == 0 ? 2 : 1, k % 3 == 0 ? Cream : Teal);
+                double y = 10 + k * 6, x = 22 + Hash(k, 71) * 34 + i * 6, len = (18 + Hash(k, 72) * 36) * Math.Sin(Math.PI * Math.Min(1, t * .85 + .15));
+                c.Rect((int)x, (int)y, (int)len, k % 3 == 0 ? 2 : 1, k % 4 == 0 ? Cream : k % 4 == 2 ? Magenta : Teal);
             }
-            if (i < 4) Slashes.Star(c, 46, 22, 9 - i * 2, Cream, Teal);
-        }).With(unscaled: true);
+            if (i is > 0 and < 6) Ring(c, 72, 30, 8 + i * 4, 8 + i * 4, 2, i < 3 ? Cream : Teal, i * .12, 7);
+            if (i < 6) Slashes.Star(c, 72, 30, new[] { 10, 24, 20, 14, 9, 4 }[i], Cream, Teal);
+        }, pivotX: 56).With(unscaled: true);
 
-        // Heal: teal and gold notes rising, plus a foot ring.
-        yield return Effect.Make("heal", 56, 80, 9, 14, (c, i, t) =>
+        // Heal: a rising ribbon wraps him, then notes and leaves float off.
+        yield return Effect.Make("heal", 88, 112, 11, 16, (c, i, t) =>
         {
-            if (i < 6) Ring(c, 28, 73, 10 + i * 3, 3 + i * .6, 1.4, i < 3 ? Cream : Teal, i * .08, 8);
-            for (int k = 0; k < 9; k++)
+            if (i < 8) { Ring(c, 44, 103, 14 + i * 3.4, 4 + i * .8, 2, i < 3 ? Cream : i < 6 ? Gold : Teal, i * .08, 8); if (i > 2) Ring(c, 44, 103, 4 + i * 3, 1 + i * .8, 1.4, Teal, i * .08, 7, .4); }
+            for (int turn = 0; turn < 3; turn++)
+            {
+                double y = 98 - Out(t) * 74 + turn * 13; if (y > 100 || i > 8) continue;
+                Smear(c, 44, y, 24 - turn * 2, 7, -6, i * 70 + turn * 120 - 200, i * 70 + turn * 120, 5, turn == 0 ? [Cream, Gold] : [Gold, Teal, DeepTeal], i > 6 ? (i - 6) * .3 : 0, 5 + turn);
+            }
+            for (int k = 0; k < 14; k++)
             {
                 double life = t * 1.7 - Hash(k, 81) * .7; if (life is < 0 or > 1) continue;
-                double x = 8 + Hash(k, 82) * 40 + Math.Sin(life * 6 + k) * 3, y = 72 - Out(life) * (34 + Hash(k, 83) * 30);
+                double x = 10 + Hash(k, 82) * 68 + Math.Sin(life * 6 + k) * 4, y = 98 - Out(life) * (46 + Hash(k, 83) * 44);
                 if (k % 3 == 0) Note(c, (int)x, (int)y, Gold); else Plus(c, (int)x, (int)y, life > .75 ? 1 : 2, k % 2 == 0 ? Teal : Cream);
             }
-        }, pivotY: 7);
+        }, pivotY: 9);
 
         // Defeat: a hard ring, then big notes and shards thrown outward.
         yield return Effect.Make("death_burst", 160, 160, 10, 16, (c, i, t) =>

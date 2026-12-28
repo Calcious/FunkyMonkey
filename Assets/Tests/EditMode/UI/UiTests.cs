@@ -63,9 +63,9 @@ namespace FunkyMonkey.Tests
         public void ArtExistsForEveryIconAndGlyph()
         {
             for (int i = 0; i < 9; i++)
-                foreach (int size in new[] { 48, 96 }) Assert.IsTrue(UiTheme.Has(BossCatalog.Cell(i).Icon + "_" + size), BossCatalog.Cell(i).Icon);
+                foreach (int size in new[] { 20, 48, 96 }) Assert.IsTrue(UiTheme.Has(BossCatalog.Cell(i).Icon + "_" + size), BossCatalog.Cell(i).Icon);
             foreach (InputKind kind in new[] { InputKind.Xbox, InputKind.PlayStation })
-                foreach (PromptAction action in Enum.GetValues(typeof(PromptAction))) Assert.IsTrue(UiTheme.Has(UiInput.GlyphName(action, kind)), action + " " + kind);
+                foreach (PromptAction action in Enum.GetValues(typeof(PromptAction))) Assert.IsTrue(UiTheme.Has(ControlsGuide.Hint(action, kind).Sprite(kind)), action + " " + kind);
         }
 
         [Test]
@@ -106,6 +106,8 @@ namespace FunkyMonkey.Tests
         [TestCase(typeof(BattleHud))]
         [TestCase(typeof(VictoryScreen))]
         [TestCase(typeof(DefeatScreen))]
+        [TestCase(typeof(ControlsScreen))]
+        [TestCase(typeof(PatchNotesScreen))]
         public void ScreenBuildsOpensAndCloses(Type type)
         {
             var screen = (UiScreen)host.AddComponent(type);
@@ -124,6 +126,27 @@ namespace FunkyMonkey.Tests
             Assert.AreEqual(0f, Time.timeScale);
             pause.Close();
             Assert.AreEqual(1f, Time.timeScale);
+        }
+
+        [Test]
+        public void DefeatOffersRetryFirstThenTheShrine()
+        {
+            var screen = host.AddComponent<DefeatScreen>();
+            screen.Show(() => { }, () => { });
+            string[] names = host.GetComponentsInChildren<UiButton>(true).Select(b => b.Text).ToArray();
+            CollectionAssert.AreEqual(new[] { "Retry", "Return to Shrine" }, names);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void DefeatRunsOnlyTheFirstChoiceOnce(bool retryFirst)
+        {
+            int retries = 0, leaves = 0;
+            var screen = host.AddComponent<DefeatScreen>();
+            screen.Show(() => retries++, () => leaves++);
+            if (retryFirst) { screen.Retry(); screen.Retry(); screen.Leave(); } else { screen.Leave(); screen.Leave(); screen.Retry(); }
+            Assert.AreEqual(retryFirst ? 1 : 0, retries);
+            Assert.AreEqual(retryFirst ? 0 : 1, leaves);
         }
     }
 }

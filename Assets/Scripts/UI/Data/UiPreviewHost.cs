@@ -6,7 +6,7 @@ namespace FunkyMonkey.UI
     /// <summary>Development only: shows one screen in an empty scene with sample data. Do not put it in a shipped scene.</summary>
     public sealed class UiPreviewHost : MonoBehaviour
     {
-        public enum Screen { Title, BossSelect, Story, Options, Credits, Loadout, LoadoutReadOnly, Battle, Dialogue, Victory, Defeat, Shrine }
+        public enum Screen { Title, BossSelect, Story, Options, Credits, Loadout, LoadoutReadOnly, Battle, Dialogue, Victory, Defeat, Shrine, Controls, PatchNotes }
         [SerializeField] private Screen screen = Screen.Title;
 
         private void Awake()
@@ -31,7 +31,9 @@ namespace FunkyMonkey.UI
                 case Screen.Loadout: gameObject.AddComponent<LoadoutScreen>().Show(false); break;
                 case Screen.LoadoutReadOnly: gameObject.AddComponent<LoadoutScreen>().Show(true); break;
                 case Screen.Victory: gameObject.AddComponent<VictoryScreen>().Show(BossIds.MetalGoat, true, null); break;
-                case Screen.Defeat: gameObject.AddComponent<DefeatScreen>().Show(null); break;
+                case Screen.Defeat: gameObject.AddComponent<DefeatScreen>().Show(null, null); break;
+                case Screen.Controls: gameObject.AddComponent<ControlsScreen>().Open(); break;
+                case Screen.PatchNotes: gameObject.AddComponent<PatchNotesScreen>().Open(); break;
                 case Screen.Shrine: gameObject.AddComponent<ShrineUi>(); UiSignals.InteractionPrompt?.Invoke("Open the duel board"); break;
                 case Screen.Battle: gameObject.AddComponent<EncounterUi>(); StartCoroutine(FakeFight()); break;
                 case Screen.Dialogue:
@@ -48,6 +50,7 @@ namespace FunkyMonkey.UI
             GameEvents.PlayerHealthChanged?.Invoke(100f, 100f);
             yield return new WaitForSeconds(3f);
             GameEvents.EncounterStateChanged?.Invoke(BossIds.MetalGoat, EncounterState.Fighting);
+            gameObject.GetComponent<BattleHud>().BossUntouchable = () => Mathf.Repeat(Time.time, 8f) > 5f;
             float player = 100f, boss = 100f;
             for (int i = 0; ; i++)
             {

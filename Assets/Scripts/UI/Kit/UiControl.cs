@@ -53,6 +53,14 @@ namespace FunkyMonkey.UI
             Refresh();
         }
 
+        /// <summary>Lets a scrolling list use a direction before the focus moves. Return true when it was used.</summary>
+        public Func<MoveDirection, bool> MoveOverride { get; set; }
+
+        public override void OnMove(AxisEventData eventData)
+        {
+            if (MoveOverride == null || !MoveOverride(eventData.moveDir)) base.OnMove(eventData);
+        }
+
         protected override void OnEnable() { base.OnEnable(); Refresh(); }
 
         protected override void OnDisable()

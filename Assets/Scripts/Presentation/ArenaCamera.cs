@@ -75,7 +75,7 @@ namespace FunkyMonkey
         private bool inArena, duel, joined;
         private bool placed;
         private float trauma, rumble, rumbleLeft;
-        private float punchLeft, baseSize;
+        private float punchLeft, punchStrength, baseSize;
         private bool punching, disabledPixelPerfect;
 
         private void Awake()
@@ -105,9 +105,10 @@ namespace FunkyMonkey
             rumbleLeft = seconds;
         }
 
-        /// <summary>Short zoom. Reserved for an act change and the finishing blow.</summary>
-        public void PunchIn()
+        /// <summary>Short zoom. Full strength is for an act change and the finishing blow; a combo Closer uses a fraction.</summary>
+        public void PunchIn(float strength = 1f)
         {
+            if (strength <= 0f) return;
             // The pixel perfect camera owns the zoom. It steps aside briefly, except where that would drop its black bars.
             bool controlled = pixelPerfect != null && pixelPerfect.enabled;
             if (controlled && pixelPerfect.cropFrame != PixelPerfectCamera.CropFrame.None) return;
@@ -117,6 +118,7 @@ namespace FunkyMonkey
                 pixelPerfect.enabled = false;
                 disabledPixelPerfect = true;
             }
+            punchStrength = punching ? Mathf.Max(punchStrength, strength) : strength;
             punching = true;
             punchLeft = punchSeconds;
         }
@@ -215,7 +217,7 @@ namespace FunkyMonkey
             if (punchLeft <= 0f) { EndPunch(); return; }
             // Snaps in, holds, eases out.
             float t = punchLeft / Mathf.Max(0.01f, punchSeconds);
-            cam.orthographicSize = baseSize * (1f - punchZoom * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t * 2f)));
+            cam.orthographicSize = baseSize * (1f - punchZoom * punchStrength * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t * 2f)));
         }
 
         private void EndPunch()

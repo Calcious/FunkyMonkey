@@ -41,16 +41,9 @@ namespace FunkyMonkey.UI
             }
         }
 
-        public static int GlyphWidth(PromptAction action) =>
-            UiInput.GlyphName(action, UiInput.Kind) != null ? 16 : Mathf.Max(16, UiTheme.Body.Measure(UiInput.KeyName(action)) + 10);
+        public static int GlyphWidth(PromptAction action) => UiGlyph.Width(ControlsGuide.Hint(action, UiInput.Kind), UiInput.Kind);
 
-        public static void Glyph(Transform parent, PromptAction action, int x, int y)
-        {
-            string sprite = UiInput.GlyphName(action, UiInput.Kind);
-            int width = GlyphWidth(action);
-            UiKit.Img(parent, sprite ?? "key", new UiRect(x, y, width, 16));
-            if (sprite == null) UiKit.Label(parent, UiInput.KeyName(action), new UiRect(x, y, width, 13), Palette.Ink, TextAlign.Center).Shadow = false;
-        }
+        public static void Glyph(Transform parent, PromptAction action, int x, int y) => UiGlyph.Draw(parent, ControlsGuide.Hint(action, UiInput.Kind), UiInput.Kind, x, y);
 
         private sealed class PromptClick : MonoBehaviour, IPointerClickHandler
         {

@@ -148,10 +148,10 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 96
-        height: 96
+        width: 128
+        height: 128
       alignment: 9
-      pivot: {x: 0.29166666, y: 0.5}
+      pivot: {x: 0.3125, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -168,12 +168,12 @@ TextureImporter:
       name: slash_rake_b_1
       rect:
         serializedVersion: 2
-        x: 96
+        x: 128
         y: 0
-        width: 96
-        height: 96
+        width: 128
+        height: 128
       alignment: 9
-      pivot: {x: 0.29166666, y: 0.5}
+      pivot: {x: 0.3125, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -190,12 +190,12 @@ TextureImporter:
       name: slash_rake_b_2
       rect:
         serializedVersion: 2
-        x: 192
+        x: 256
         y: 0
-        width: 96
-        height: 96
+        width: 128
+        height: 128
       alignment: 9
-      pivot: {x: 0.29166666, y: 0.5}
+      pivot: {x: 0.3125, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -212,12 +212,12 @@ TextureImporter:
       name: slash_rake_b_3
       rect:
         serializedVersion: 2
-        x: 288
+        x: 384
         y: 0
-        width: 96
-        height: 96
+        width: 128
+        height: 128
       alignment: 9
-      pivot: {x: 0.29166666, y: 0.5}
+      pivot: {x: 0.3125, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -234,12 +234,12 @@ TextureImporter:
       name: slash_rake_b_4
       rect:
         serializedVersion: 2
-        x: 384
+        x: 512
         y: 0
-        width: 96
-        height: 96
+        width: 128
+        height: 128
       alignment: 9
-      pivot: {x: 0.29166666, y: 0.5}
+      pivot: {x: 0.3125, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -248,6 +248,50 @@ TextureImporter:
       bones: []
       spriteID: af854cb163890e8f0800000000000000
       internalID: -513242999358727942
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slash_rake_b_5
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 0
+        width: 128
+        height: 128
+      alignment: 9
+      pivot: {x: 0.3125, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d56c91835b01a104985718f4a9bcfd51
+      internalID: 272880267
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: slash_rake_b_6
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 0
+        width: 128
+        height: 128
+      alignment: 9
+      pivot: {x: 0.3125, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f58732df65584bd43ae24618b1cad98b
+      internalID: -1174191391
       vertices: []
       indices: 
       edges: []
@@ -271,6 +315,8 @@ TextureImporter:
       slash_rake_b_2: 414406277139860790
       slash_rake_b_3: -3535343401064477166
       slash_rake_b_4: -513242999358727942
+      slash_rake_b_5: 272880267
+      slash_rake_b_6: -1174191391
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

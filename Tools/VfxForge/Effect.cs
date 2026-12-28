@@ -14,6 +14,8 @@ public sealed class Effect
     public bool Unscaled;
     /// <summary>First frame shown when Reduced Flashing is on, to skip the brightest frames.</summary>
     public int ReducedStart;
+    /// <summary>Nine-slice border in pixels, for sheets drawn at any size.</summary>
+    public int Border;
 
     /// <summary>Draws n frames; the callback gets the canvas, frame index and 0..1 progress.</summary>
     public static Effect Make(string name, int w, int h, int n, float fps, Action<PixelCanvas, int, double> draw, int? pivotX = null, int? pivotY = null)

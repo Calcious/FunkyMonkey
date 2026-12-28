@@ -27,6 +27,8 @@ namespace FunkyMonkey
         public float leaveDelay = 0.6f;
 
         public EncounterState State { get; private set; } = EncounterState.Inactive;
+        /// <summary>Set before Start on a retry: the visit opens with the boss, without the leisure area or dialogue.</summary>
+        public bool StartInArena { get; set; }
         public bool IsDialoguePlaying => lineIndex >= 0;
 
         private IEncounterRewards rewards;
@@ -72,7 +74,7 @@ namespace FunkyMonkey
                 return;
             }
             FindPlayer();
-            Enter(EncounterState.OuterArea);
+            if (StartInArena) BeginIntro(); else Enter(EncounterState.OuterArea);
         }
 
         private void FindPlayer()
@@ -153,7 +155,7 @@ namespace FunkyMonkey
             if (gate != null) gate.Close();
             boss.PlayIntro();
             Enter(EncounterState.Intro);
-            PlayDialogue(boss.definition.introLines);
+            if (!StartInArena) PlayDialogue(boss.definition.introLines);
         }
 
         private void BeginFight()

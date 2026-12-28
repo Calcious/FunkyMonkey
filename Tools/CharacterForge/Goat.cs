@@ -11,7 +11,7 @@ public sealed class GoatPose
     public double NX = -17, NY = 0, NR = 0, FX = 15, FY = 0, FR = 0;
     public double HNX = -9, HNY = 27, HFX = 13, HFY = 21, EN = 1, EF = 1;
     public double Axe = 166, Slide = 12, FarSlide = 22;
-    public double Drag = 0, Lift = 0, Beard = 0, Glow = .3, OffX = 0, OffY = 0;
+    public double Drag = 0, Lift = 0, Beard = 0, Ear = 0, Glow = .3, OffX = 0, OffY = 0;
     public bool AxeFront = false, TwoHands = false, HasAxe = true, Back = false, Flip = false, FarOpen = false, NearFree = false;
     public GoatFace Face = GoatFace.Shut;
     public Action<Fig, GoatRig> Before, After;
@@ -191,6 +191,8 @@ public sealed class GoatRig
         Horn(true); if (!p.Back) Beard();
         bool hot = p.Glow > .6; var s = p.Back ? GoatLook.Back : p.Face switch { GoatFace.Roar => hot ? RoarHot : Roar, GoatFace.Down => Down, _ => hot ? HeadHot : Head };
         g.Stamp(s, HeadAt() + (p.Back ? new Pt(2, 0) : default), HeadTurn, Mat.Fur, Ink);
+        // near ear: hangs back from the horn root and flicks on its own
+        if (!p.Back) g.Add(Mat.Fur, Fur.Line, t => { Pt a = H(3, 5), u = Dir(152 + p.Ear + HeadTurn), n = new Pt(-u.Y, u.X); t.Shape(new[] { a - n * 2, a + u * 6 - n * 3.2, a + u * 13, a + u * 7 + n * 2.6, a + n * 2 }).Form(Fur, 1, 1); t.Stroke(Fur.Dark, a + u * 2, a + u * 9); });
         Horn(false);
         // gold ring at the horn root
         g.Add(Mat.Gold, Ink, t => { Pt a = H(1, -2), b = H(-3, 4); if (p.Back) { a = H(0, -3); b = H(-1, 4); } t.Ribbon(new[] { a, b }, 1.2, 1.2).Form(FunkyLook.Gold, 1, 0); });

@@ -60,6 +60,59 @@ namespace FunkyMonkey.Tests
         }
     }
 
+    public class FlashBudgetTests
+    {
+        [Test]
+        public void NeverMoreThanThreeFlashesInAnySecond()
+        {
+            var budget = new FlashBudget();
+            var allowed = new System.Collections.Generic.List<float>();
+            for (float t = 0f; t < 10f; t += 0.1f)
+                if (budget.Allow(t, (int)(t * 10f) % 3 == 0)) allowed.Add(t);
+            Assert.Greater(allowed.Count, 10);
+            for (int i = 3; i < allowed.Count; i++) Assert.GreaterOrEqual(allowed[i] - allowed[i - 3], 0.999f);
+        }
+
+        [Test]
+        public void KeepsOneFlashForFunkyBeingHurt()
+        {
+            var budget = new FlashBudget();
+            Assert.IsTrue(budget.Allow(0f));
+            Assert.IsTrue(budget.Allow(0.3f));
+            Assert.IsFalse(budget.Allow(0.6f));
+            Assert.IsTrue(budget.Allow(0.6f, true));
+            Assert.IsFalse(budget.Allow(0.9f, true));
+        }
+
+        [Test]
+        public void EffectsInTheSameInstantCountOnce()
+        {
+            var budget = new FlashBudget();
+            for (int i = 0; i < 5; i++) Assert.IsTrue(budget.Allow(1f));
+            Assert.IsTrue(budget.Allow(1.3f));
+        }
+    }
+
+    public class HitReactTests
+    {
+        [Test]
+        public void RefusesAnythingThatIsNotPurelyVisual()
+        {
+            var fighter = new GameObject("Fighter");
+            var onRoot = fighter.AddComponent<SpriteRenderer>();
+            var child = new GameObject("Visual").AddComponent<SpriteRenderer>();
+            child.transform.SetParent(fighter.transform);
+            Assert.IsNull(HitReact.For(onRoot, fighter));
+            Assert.IsNotNull(HitReact.For(child, fighter));
+
+            var solid = new GameObject("Solid").AddComponent<SpriteRenderer>();
+            solid.transform.SetParent(fighter.transform);
+            solid.gameObject.AddComponent<BoxCollider2D>();
+            Assert.IsNull(HitReact.For(solid, fighter));
+            Object.DestroyImmediate(fighter);
+        }
+    }
+
     public class CameraMathTests
     {
         [Test]

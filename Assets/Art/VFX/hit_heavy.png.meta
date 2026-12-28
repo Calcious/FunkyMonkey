@@ -247,8 +247,8 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 104
-        height: 104
+        width: 144
+        height: 144
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -267,10 +267,10 @@ TextureImporter:
       name: hit_heavy_1
       rect:
         serializedVersion: 2
-        x: 104
+        x: 144
         y: 0
-        width: 104
-        height: 104
+        width: 144
+        height: 144
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -289,10 +289,10 @@ TextureImporter:
       name: hit_heavy_2
       rect:
         serializedVersion: 2
-        x: 208
+        x: 288
         y: 0
-        width: 104
-        height: 104
+        width: 144
+        height: 144
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -311,10 +311,10 @@ TextureImporter:
       name: hit_heavy_3
       rect:
         serializedVersion: 2
-        x: 312
+        x: 432
         y: 0
-        width: 104
-        height: 104
+        width: 144
+        height: 144
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -333,10 +333,10 @@ TextureImporter:
       name: hit_heavy_4
       rect:
         serializedVersion: 2
-        x: 416
+        x: 576
         y: 0
-        width: 104
-        height: 104
+        width: 144
+        height: 144
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -355,10 +355,10 @@ TextureImporter:
       name: hit_heavy_5
       rect:
         serializedVersion: 2
-        x: 520
+        x: 720
         y: 0
-        width: 104
-        height: 104
+        width: 144
+        height: 144
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -377,10 +377,10 @@ TextureImporter:
       name: hit_heavy_6
       rect:
         serializedVersion: 2
-        x: 624
+        x: 864
         y: 0
-        width: 104
-        height: 104
+        width: 144
+        height: 144
       alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -391,6 +391,28 @@ TextureImporter:
       bones: []
       spriteID: 2fa4fa1a8294b0e30800000000000000
       internalID: 4470747493955488498
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: hit_heavy_7
+      rect:
+        serializedVersion: 2
+        x: 1008
+        y: 0
+        width: 144
+        height: 144
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d169dda096894bc4a9615899d92b42b7
+      internalID: 1871838943
       vertices: []
       indices: 
       edges: []
@@ -416,6 +438,7 @@ TextureImporter:
       hit_heavy_4: 5671796746703132912
       hit_heavy_5: -8019908364217407311
       hit_heavy_6: 4470747493955488498
+      hit_heavy_7: 1871838943
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

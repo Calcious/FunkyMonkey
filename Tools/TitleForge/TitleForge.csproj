@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>TitleForge</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../ForgeCore/ForgeCore.csproj" />
+    <Compile Include="../UiForge/PngReader.cs" LinkBase="Shared" />
+    <!-- The previews use the game's own timing and placement. -->
+    <Compile Include="../../Assets/Scripts/UI/Screens/TitleMotion.cs" LinkBase="Shared" />
+  </ItemGroup>
+</Project>

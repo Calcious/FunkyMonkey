@@ -66,6 +66,11 @@ namespace FunkyMonkey
             SlashQuickDraw = "slash_quick_draw", SlashRakeA = "slash_rake_a", SlashRakeB = "slash_rake_b",
             SlashBananaBoogie = "slash_banana_boogie", SlashCyclone = "slash_cyclone", SlashExecution = "slash_execution",
             TelGlint = "tel_glint", TelBase = "tel_base", TelFill = "tel_fill", TelLane = "tel_lane", TelPost = "tel_post",
-            TelArrow = "tel_arrow", TelArc = "tel_arc";
+            TelArrow = "tel_arrow", TelArc = "tel_arc",
+            HitRing = "hit_ring", HitSparks = "hit_sparks", ChipsMetal = "chips_metal", CutLine = "cut_line",
+            HurtBurst = "hurt_burst", HurtBits = "hurt_bits", EdgeFrame = "edge_frame", DustKick = "dust_kick",
+            AxeCleave = "axe_cleave", AxeHammer = "axe_hammer", AxeTempest = "axe_tempest", RushWake = "rush_wake",
+            ShieldBack = "shield_back", ShieldPlates = "shield_plates", ShieldFlame = "shield_flame", ShieldUp = "shield_up",
+            ShieldRipple = "shield_ripple", ShieldBreak = "shield_break", ShieldMote = "shield_mote", GoNow = "go_now", Deflect = "deflect";
     }
 }

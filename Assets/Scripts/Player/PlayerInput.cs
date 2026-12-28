@@ -7,7 +7,7 @@ namespace FunkyMonkey
     public struct PlayerInputFrame
     {
         public Vector2 Move;
-        public bool JumpHeld, JumpPressed, AttackPressed, MoveTechPressed, HealPressed;
+        public bool JumpHeld, AttackHeld, JumpPressed, AttackPressed, MoveTechPressed, HealPressed;
     }
 
     public interface IPlayerInputSource
@@ -21,9 +21,11 @@ namespace FunkyMonkey
     public sealed class PlayerControlsInput : IPlayerInputSource, IDisposable
     {
         private readonly PlayerControls controls = new PlayerControls();
+        private readonly DoubleTap doubleTap = new DoubleTap();
 
         public void SetActive(bool active)
         {
+            doubleTap.Reset();
             if (active) controls.Player.Enable();
             else controls.Player.Disable();
         }
@@ -31,13 +33,16 @@ namespace FunkyMonkey
         public PlayerInputFrame Read()
         {
             PlayerControls.PlayerActions player = controls.Player;
+            Vector2 move = player.Move.ReadValue<Vector2>();
+            bool tapped = doubleTap.Tick(move.x, Time.unscaledDeltaTime);
             return new PlayerInputFrame
             {
-                Move = player.Move.ReadValue<Vector2>(),
+                Move = move,
                 JumpHeld = player.Jump.IsPressed(),
                 JumpPressed = player.Jump.WasPressedThisFrame(),
+                AttackHeld = player.Attack.IsPressed(),
                 AttackPressed = player.Attack.WasPressedThisFrame(),
-                MoveTechPressed = player.Dash.WasPressedThisFrame(),
+                MoveTechPressed = player.Dash.WasPressedThisFrame() || tapped,
                 HealPressed = player.Heal.WasPressedThisFrame()
             };
         }
@@ -56,6 +61,8 @@ namespace FunkyMonkey
 
         public Vector2 Move { get => frame.Move; set => frame.Move = value; }
         public bool JumpHeld { get => frame.JumpHeld; set => frame.JumpHeld = value; }
+
+        public bool AttackHeld { get => frame.AttackHeld; set => frame.AttackHeld = value; }
 
         public void PressJump(bool hold = true) { frame.JumpPressed = true; frame.JumpHeld = hold; }
         public void PressAttack() => frame.AttackPressed = true;

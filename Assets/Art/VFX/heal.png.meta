@@ -217,10 +217,10 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 56
-        height: 80
+        width: 88
+        height: 112
       alignment: 9
-      pivot: {x: 0.5, y: 0.0875}
+      pivot: {x: 0.5, y: 0.08035714}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -237,12 +237,12 @@ TextureImporter:
       name: heal_1
       rect:
         serializedVersion: 2
-        x: 56
+        x: 88
         y: 0
-        width: 56
-        height: 80
+        width: 88
+        height: 112
       alignment: 9
-      pivot: {x: 0.5, y: 0.0875}
+      pivot: {x: 0.5, y: 0.08035714}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -259,12 +259,12 @@ TextureImporter:
       name: heal_2
       rect:
         serializedVersion: 2
-        x: 112
+        x: 176
         y: 0
-        width: 56
-        height: 80
+        width: 88
+        height: 112
       alignment: 9
-      pivot: {x: 0.5, y: 0.0875}
+      pivot: {x: 0.5, y: 0.08035714}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -281,12 +281,12 @@ TextureImporter:
       name: heal_3
       rect:
         serializedVersion: 2
-        x: 168
+        x: 264
         y: 0
-        width: 56
-        height: 80
+        width: 88
+        height: 112
       alignment: 9
-      pivot: {x: 0.5, y: 0.0875}
+      pivot: {x: 0.5, y: 0.08035714}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -303,12 +303,12 @@ TextureImporter:
       name: heal_4
       rect:
         serializedVersion: 2
-        x: 224
+        x: 352
         y: 0
-        width: 56
-        height: 80
+        width: 88
+        height: 112
       alignment: 9
-      pivot: {x: 0.5, y: 0.0875}
+      pivot: {x: 0.5, y: 0.08035714}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -325,12 +325,12 @@ TextureImporter:
       name: heal_5
       rect:
         serializedVersion: 2
-        x: 280
+        x: 440
         y: 0
-        width: 56
-        height: 80
+        width: 88
+        height: 112
       alignment: 9
-      pivot: {x: 0.5, y: 0.0875}
+      pivot: {x: 0.5, y: 0.08035714}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -347,12 +347,12 @@ TextureImporter:
       name: heal_6
       rect:
         serializedVersion: 2
-        x: 336
+        x: 528
         y: 0
-        width: 56
-        height: 80
+        width: 88
+        height: 112
       alignment: 9
-      pivot: {x: 0.5, y: 0.0875}
+      pivot: {x: 0.5, y: 0.08035714}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -369,12 +369,12 @@ TextureImporter:
       name: heal_7
       rect:
         serializedVersion: 2
-        x: 392
+        x: 616
         y: 0
-        width: 56
-        height: 80
+        width: 88
+        height: 112
       alignment: 9
-      pivot: {x: 0.5, y: 0.0875}
+      pivot: {x: 0.5, y: 0.08035714}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -383,6 +383,50 @@ TextureImporter:
       bones: []
       spriteID: 586b2b823a3c221a0800000000000000
       internalID: -6835686178865105275
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: heal_8
+      rect:
+        serializedVersion: 2
+        x: 704
+        y: 0
+        width: 88
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.08035714}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9e15fbcedb740224fb9598806d4a216c
+      internalID: 79455581
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: heal_9
+      rect:
+        serializedVersion: 2
+        x: 792
+        y: 0
+        width: 88
+        height: 112
+      alignment: 9
+      pivot: {x: 0.5, y: 0.08035714}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ff74931d73fb63f4396849a4a5915535
+      internalID: -161220767
       vertices: []
       indices: 
       edges: []
@@ -409,6 +453,8 @@ TextureImporter:
       heal_5: 6503603955589506184
       heal_6: -5501504206055355469
       heal_7: -6835686178865105275
+      heal_8: 79455581
+      heal_9: -161220767
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

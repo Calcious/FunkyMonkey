@@ -12,6 +12,8 @@ namespace FunkyMonkey.UI
         private UiRect size;
         private bool centered;
 
+        private PixelText badge;
+
         public string Text { get => label.Text; set => label.Text = value; }
 
         public void Build(string text, UiRect r, bool center)
@@ -22,6 +24,16 @@ namespace FunkyMonkey.UI
             body = UiKit.Img(transform, "btn_idle", size);
             label = UiKit.Label(transform, text, size, Palette.Cream, center ? TextAlign.Center : TextAlign.Start);
             Refresh();
+        }
+
+        /// <summary>Small word at the right end, such as "New". Empty removes it.</summary>
+        public string Badge
+        {
+            set
+            {
+                if (badge == null) badge = UiKit.Label(transform, "", new UiRect(size.W - 62, 0, 50, size.H), Palette.Gold, TextAlign.End);
+                badge.Text = value;
+            }
         }
 
         protected override void Refresh()

@@ -158,6 +158,8 @@ namespace FunkyMonkey.UI
             return button;
         }
 
+        public static T Ensure<T>(GameObject host) where T : Component => host.TryGetComponent(out T found) ? found : host.AddComponent<T>();
+
         public static void Clear(Transform parent)
         {
             for (int i = parent.childCount - 1; i >= 0; i--) Remove(parent.GetChild(i).gameObject);

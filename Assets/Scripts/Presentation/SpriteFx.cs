@@ -5,7 +5,7 @@ namespace FunkyMonkey
     /// <summary>Pooled one-shot flipbooks. When the pool is full the oldest effect is reused.</summary>
     public class SpriteFx : MonoBehaviour
     {
-        [Min(4)] public int capacity = 40;
+        [Min(4)] public int capacity = 72;
 
         private sealed class Slot
         {
@@ -42,7 +42,8 @@ namespace FunkyMonkey
         /// <param name="facing">Negative mirrors the effect.</param>
         /// <param name="follow">The effect keeps its offset from this transform.</param>
         /// <param name="startFrame">Skips wind-up frames when the hit is already happening.</param>
-        public void Play(string effect, Vector2 position, float facing = 1f, int order = FxOrder.Spark, Transform follow = null, int startFrame = 0)
+        /// <param name="tint">For sheets drawn in greys, such as the shield.</param>
+        public void Play(string effect, Vector2 position, float facing = 1f, int order = FxOrder.Spark, Transform follow = null, int startFrame = 0, Color? tint = null)
         {
             Prepare();
             VfxClip clip = library != null ? library.Find(effect) : null;
@@ -64,8 +65,17 @@ namespace FunkyMonkey
             slot.time = Mathf.Min(startFrame, clip.frames.Length - 1) / Mathf.Max(1f, clip.fps);
             slot.renderer.flipX = facing < 0f;
             slot.renderer.sortingOrder = order;
+            slot.renderer.color = tint ?? Color.white;
             slot.renderer.enabled = true;
             Show(slot);
+        }
+
+        /// <summary>First frame to use when a bright flash is not allowed right now.</summary>
+        public int CalmStart(string effect)
+        {
+            Prepare();
+            VfxClip clip = library != null ? library.Find(effect) : null;
+            return clip != null ? clip.reducedStart : 0;
         }
 
         public void StopAll()

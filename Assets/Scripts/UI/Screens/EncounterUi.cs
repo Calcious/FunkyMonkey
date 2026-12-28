@@ -4,7 +4,7 @@ namespace FunkyMonkey.UI
 {
     /// <summary>
     /// Everything a boss scene needs. Add to one empty object. It stands between the director and the scene exit,
-    /// so the result screen appears before the original exit loads the Shrine.
+    /// so the result screen appears first; a loss can then retry the boss instead of leaving.
     /// </summary>
     [DefaultExecutionOrder(-50)]
     public sealed class EncounterUi : MonoBehaviour, ISceneExit
@@ -22,7 +22,8 @@ namespace FunkyMonkey.UI
 
         private void Awake()
         {
-            gameObject.AddComponent<BattleHud>();
+            gameObject.AddComponent<BattleHud>().BossUntouchable = IsBossUntouchable;
+            gameObject.AddComponent<MoveCallout>();
             gameObject.AddComponent<DialogueBox>();
             victory = gameObject.AddComponent<VictoryScreen>();
             defeat = gameObject.AddComponent<DefeatScreen>();
@@ -54,6 +55,12 @@ namespace FunkyMonkey.UI
             UiSignals.DialogueAdvanced -= OnDialogueAdvanced;
         }
 
+        private bool IsBossUntouchable()
+        {
+            BossController boss = director != null ? director.boss : null;
+            return boss != null && boss.IsFighting && boss.IsAlive && boss.IsInvulnerable;
+        }
+
         private void OnDialogueAdvanced() { if (director != null) director.AdvanceDialogue(); }
         private void OnVictory(string id, bool first) => firstClear = first;
 
@@ -70,7 +77,7 @@ namespace FunkyMonkey.UI
         /// <summary>Called by the director when the duel is over.</summary>
         void ISceneExit.ReturnToShrine()
         {
-            if (won) victory.Show(bossId, firstClear, Leave); else defeat.Show(Leave);
+            if (won) victory.Show(bossId, firstClear, Leave); else defeat.Show(() => UiServices.Navigation.RetryBoss(bossId), Leave);
         }
 
         private void Leave()

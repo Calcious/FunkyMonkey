@@ -22,7 +22,7 @@ namespace FunkyMonkey.UI
         public static class Title
         {
             public static readonly UiRect Items = new UiRect(24, 0, 156, 22); // rows are stacked upward from ItemsBottom
-            public const int ItemsBottom = 330, Step = 26;
+            public const int ItemsBottom = 340, Step = 23;
             public static readonly UiRect Subtitle = new UiRect(312, 300, 312, 30);
         }
 
@@ -55,14 +55,17 @@ namespace FunkyMonkey.UI
             public static readonly UiRect Badge = new UiRect(10, 8, 34, 34);
             public static readonly UiRect Health = new UiRect(42, 10, 172, 16);
             public static readonly UiRect Flask = new UiRect(50, 28, 12, 16);
-            public static readonly UiRect Tech = new UiRect(104, 28, 16, 16);
-            public static readonly UiRect TechBar = new UiRect(124, 33, 60, 6);
+            public static readonly UiRect FlaskKey = new UiRect(97, 28, 22, 16);
+            public static readonly UiRect Tech = new UiRect(128, 28, 16, 16);
+            public static readonly UiRect TechBar = new UiRect(148, 33, 44, 6);
+            public static readonly UiRect TechKey = new UiRect(196, 28, 42, 16);
             public static readonly UiRect Combo = new UiRect(189, 338, 54, 16);
             public const int FlaskStep = 15, ComboStep = 52;
             public static readonly UiRect BossName = new UiRect(396, 28, 180, 10);
             public static readonly UiRect BossHealth = new UiRect(396, 10, 234, 16);
             public static readonly UiRect Act = new UiRect(586, 28, 12, 12);
             public const int ActStep = 14;
+            public static readonly UiRect Untouchable = new UiRect(494, 44, 136, 16);
         }
 
         public static class Dialogue
@@ -80,21 +83,25 @@ namespace FunkyMonkey.UI
             public static readonly UiRect Portrait = new UiRect(272, 140, 96, 96);
             public static readonly UiRect Line = new UiRect(120, 246, 400, 34);
             public static readonly UiRect Button = new UiRect(230, 292, 180, 22);
+            public static readonly UiRect FirstOfTwo = new UiRect(230, 278, 180, 22);
+            public const int ButtonStep = 27;
         }
 
         public static class Pause
         {
-            public static readonly UiRect Panel = new UiRect(220, 74, 200, 212);
-            public static readonly UiRect Items = new UiRect(238, 126, 164, 22);
+            public static readonly UiRect Panel = new UiRect(220, 58, 200, 240);
+            public static readonly UiRect Items = new UiRect(238, 108, 164, 22);
             public const int Step = 28;
         }
 
         public static class Options
         {
-            public static readonly UiRect Panel = new UiRect(110, 52, 420, 272);
-            public static readonly UiRect Rows = new UiRect(130, 72, 380, 24);
-            public const int Step = 32;
-            public static readonly UiRect Back = new UiRect(240, 290, 160, 22);
+            public static readonly UiRect Panel = new UiRect(110, 48, 420, 278);
+            public static readonly UiRect Rows = new UiRect(130, 60, 380, 24);
+            public const int Step = 27;
+            public static readonly UiRect Note = new UiRect(154, 246, 350, 12);
+            public static readonly UiRect Controls = new UiRect(134, 284, 170, 22);
+            public static readonly UiRect Back = new UiRect(326, 284, 170, 22);
         }
 
         public static class Loadout
@@ -102,9 +109,37 @@ namespace FunkyMonkey.UI
             public static readonly UiRect Slots = new UiRect(16, 68, 280, 30);
             public const int SlotStep = 36;
             public static readonly UiRect ListPanel = new UiRect(316, 52, 308, 176);
-            public static readonly UiRect List = new UiRect(328, 80, 284, 22);
+            public static readonly UiRect List = new UiRect(328, 80, 268, 22);
+            public static readonly UiRect Bar = new UiRect(613, 82, 4, 138);
             public const int ListStep = 24, ListRows = 6;
             public static readonly UiRect Info = new UiRect(316, 236, 308, 88);
+        }
+
+        public static class Controls
+        {
+            public static readonly UiRect Panel = new UiRect(16, 48, 608, 280);
+            public static readonly UiRect Name = new UiRect(34, 82, 150, 16);
+            public static readonly UiRect Keyboard = new UiRect(190, 82, 214, 16);
+            public static readonly UiRect Gamepad = new UiRect(424, 82, 186, 16);
+            public const int HeaderY = 58, Step = 26, Gap = 5;
+            public static readonly UiRect Back = new UiRect(240, 294, 160, 22);
+        }
+
+        public static class Patch
+        {
+            public static readonly UiRect List = new UiRect(16, 54, 172, 22);
+            public const int ListStep = 25, ListRows = 11;
+            public static readonly UiRect ListBar = new UiRect(203, 54, 4, 272);
+            public static readonly UiRect Panel = new UiRect(214, 52, 410, 276);
+            public static readonly UiRect View = new UiRect(230, 62, 370, 256);
+            public static readonly UiRect Bar = new UiRect(610, 66, 4, 244);
+            public const int BulletIndent = 12, ScrollStep = 26;
+        }
+
+        public static class Callout
+        {
+            /// <summary>Closest the callout may come to the top (health bars) and bottom (floor telegraphs) of the screen.</summary>
+            public const int TopMargin = 62, BottomMargin = 96, SideMargin = 6, NameHeight = 12;
         }
 
         public static class Confirm

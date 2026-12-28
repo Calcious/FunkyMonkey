@@ -84,9 +84,9 @@ static class Sprites
         Add("portrait_frame", Panel(43, 9, Midnight, Gold, Rgba.Clear, 2), 16, 16, 16, 16);
 
         var key = new PixelCanvas(16, 16); key.Rect(1, 0, 14, 16, Ink); key.Rect(0, 1, 16, 14, Ink); key.Rect(1, 1, 14, 14, Rgba.Hex("B9A88B")); key.Rect(2, 1, 12, 11, Cream); Add("key", key, 5, 0, 5, 0);
-        AddTrack(); AddPads(); AddSmall();
+        AddTrack(); AddPads(); AddSmall(); AddCallouts(); AddBarLock();
 
-        foreach (string name in Icons.All.Keys) foreach (int size in new[] { 32, 48, 96 }) Add($"{name}_{size}", Icons.Draw(name, size));
+        foreach (string name in Icons.All.Keys) foreach (int size in new[] { 20, 32, 48, 96 }) Add($"{name}_{size}", Icons.Draw(name, size));
         Add("slash", Slash(88, 58)); Add("slash_big", Slash(108, 104));
         Pack(Path.Combine(dir, "ui_atlas"));
         Backdrop().SavePng(Path.Combine(dir, "bg_sunburst.png"));
@@ -120,7 +120,64 @@ static class Sprites
         Pad("ps_triangle", grey, "...##...\n...##...\n..####..\n..#..#..\n.##..##.\n.#....#.\n########\n########", Rgba.Hex("7FE0B8"));
         var start = new PixelCanvas(16, 16); start.Rect(1, 4, 14, 8, Cream); start.Outline(Ink); for (int i = 0; i < 3; i++) start.Rect(5, 5 + i * 2 + (i > 0 ? 0 : 0), 6, 1, Ink); Add("pad_start", start);
         var d = new PixelCanvas(16, 16); d.Rect(6, 1, 4, 14, Cream); d.Rect(1, 6, 14, 4, Cream); d.Rect(7, 7, 2, 2, Steel); d.Outline(Ink); Add("pad_dpad", d);
+        AddShoulder("pad_lb", "##..#####.\n##..##..##\n##..#####.\n##..##..##\n##..##..##\n##########"); AddShoulder("ps_l1", "##.....##.\n##....###.\n##.....##.\n##.....##.\n##.....##.\n#####.####");
+        var st = new PixelCanvas(16, 16); st.Ellipse(new(8, 8), 7, 7, Rgba.Hex("2C3540")); st.Ellipse(new(8, 8), 4.6, 4.6, (_, v) => v < -.2 ? Cream : Rgba.Hex("D8C5A0")); st.Outline(Ink); foreach (var (x, y) in new[] { (8, 1), (1, 8), (14, 8), (8, 14) }) st.Set(x, y, Cream); st.Rect(6, 5, 2, 6, Ink); st.Rect(8, 10, 3, 1, Ink); st.Rect(8, 9, 3, 1, Ink); Add("pad_stick", st);
         var m = new PixelCanvas(16, 16); m.Ellipse(new(8, 8), 5, 7, Cream); m.Shade(0, 0, 7, 7, (x, y) => m.Get(x, y).A > 0 ? Magenta : Rgba.Clear); m.Rect(8, 1, 1, 7, Ink); m.Rect(3, 7, 10, 1, Ink); m.Outline(Ink); Add("mouse_left", m);
+    }
+
+    static void AddShoulder(string name, string rows)
+    {
+        var c = new PixelCanvas(22, 16); c.Poly([new(4, 2), new(18, 2), new(21, 6), new(21, 14), new(1, 14), new(1, 6)], (_, y) => y > 11 ? Rgba.Hex("1D242C") : Rgba.Hex("2C3540")); c.Outline(Ink);
+        c.Blit(Art(rows, new() { ['#'] = Cream }), 6, 5); Add(name, c);
+    }
+
+    // One colour per combo slot, walking from the tabs' magenta to the Closer tab's gold and skipping danger red.
+    static readonly (string word, int height, string color)[] Callouts = [("OPENER", 15, "C8407F"), ("GROOVE", 18, "F0227A"), ("CHORUS", 21, "FF6FA8"), ("SOLO", 26, "F5923A"), ("CLOSER", 30, "F2B134")];
+
+    static void AddCallouts()
+    {
+        for (int n = 0; n < Callouts.Length; n++)
+        {
+            var (word, h, hex) = Callouts[n]; Rgba col = Rgba.Hex(hex), dark = Rgba.Lerp(col, Plum, .45), light = Rgba.Lerp(col, Cream, .6);
+            var mask = Fonts.Word(word, h); int mw = mask.GetLength(0), lean = h / 4, padX = 8 + n * 5, padY = 4 + n * 2, W = mw + lean + padX * 2, H = h + padY * 2 + 3;
+            var c = new PixelCanvas(W, H); Pt mid = new(W / 2.0, H / 2.0);
+            if (n == 4) // the finisher bursts
+            {
+                var burst = new List<Pt>(); for (int i = 0; i < 44; i++) { double a = i * Math.PI / 22, r = i % 2 == 0 ? (i % 4 == 0 ? 1 : .9) : .74; burst.Add(new(mid.X + Math.Cos(a) * (W / 2.0 - 2) * r, mid.Y + Math.Sin(a) * (H / 2.0 - 2) * r)); }
+                c.Poly(burst, (x, y) => (x + y) % 2 == 0 ? Magenta : Rgba.Hex("C51A66")); c.Outline(Ink);
+            }
+            if (n is >= 1 and <= 3) for (int i = 0; i < n; i++) // brush strokes under the word, one more each step
+            {
+                double y = padY + h + 1 - i * h * .42, left = 2 + i * 3, right = W - 3 - i * 6; Rgba s = i % 2 == 0 ? dark : Plum;
+                c.Poly([new(left, y + 1), new(right, y - 4), new(right - 9, y), new(left + 5, y + 3)], s);
+            }
+            bool M(int x, int y) => x >= 0 && y >= 0 && x < mw && y < h && mask[x, y];
+            var word1 = new PixelCanvas(W, H);
+            for (int y = 0; y < h; y++) for (int x = 0; x < mw; x++) if (M(x, y))
+            {
+                int px = padX + x + lean - y * lean / h, py = padY + y; Rgba k = !M(x, y - 1) ? light : y > h * .55 && y % 3 == 0 ? dark : col; word1.Set(px, py, k);
+            }
+            int drop = n < 2 ? 1 : 2; var ink = word1.Silhouette(n == 4 ? Rgba.Hex("7A1048") : Plum); for (int d = drop; d > 0; d--) { var shade = new PixelCanvas(W, H); shade.Blit(ink, d, d); shade.Outline(Ink, true); c.Blit(shade, 0, 0); }
+            word1.Outline(Ink, true); c.Blit(word1, 0, 0);
+            for (int i = 0; i < n - 1; i++) Star(c, i % 2 == 0 ? W - 6 - i * 3 : 6 + i * 2, i % 2 == 0 ? 6 + i * 2 : H - 9, n - 1, i % 2 == 0 ? Cream : Gold);
+            Add("call_" + word.ToLowerInvariant(), c);
+        }
+    }
+
+    static void Star(PixelCanvas c, int x, int y, int r, Rgba k) { for (int i = -r; i <= r; i++) { c.Set(x + i, y, k); c.Set(x, y + i, k); } if (r > 1) { c.Rect(x - 1, y - 1, 3, 3, k); } }
+
+    /// <summary>Chains across the boss bar in two halves that meet in the middle, so they can snap apart.</summary>
+    static void AddBarLock()
+    {
+        const int W = 234, H = 16; var plate = Slant(W, H, (x, y) => (x + y) / 5 % 2 == 0 ? Iron.WithAlpha(70) : Ink.WithAlpha(40), Steel, 2); var chain = new PixelCanvas(W, H);
+        for (int x = 4; x < W - 6; x += 11)
+        {
+            chain.Rect(x, 5, 9, 1, Rgba.Hex("B9C0CE")); chain.Rect(x, 10, 9, 1, Steel); chain.Rect(x - 1, 6, 1, 4, Rgba.Hex("B9C0CE")); chain.Rect(x + 9, 6, 1, 4, Steel); chain.Rect(x + 7, 7, 6, 2, Rgba.Hex("DDE2EA"));
+        }
+        chain.Outline(Ink); plate.Blit(chain, 0, 0);
+        foreach (bool left in new[] { true, false }) { var half = new PixelCanvas(W / 2, H); for (int y = 0; y < H; y++) for (int x = 0; x < W / 2; x++) half.Set(x, y, plate.Get(left ? x : x + W / 2, y)); Add(left ? "chain_left" : "chain_right", half); }
+        AddSlant("tab_steel", 16, (_, y) => y < 8 ? Rgba.Hex("B9C0CE") : Rgba.Hex("8E96A8"), Ink, 1);
+        var big = Art("....kkkkkk....\n...kssssssk...\n..kskkkkkksk..\n..ksk....ksk..\n..ksk....ksk..\n.kkkkkkkkkkkk.\nkwwwwwwwwwwwwk\nksssskksssssk.\nksssskkkkssssk\nksssskksssssk.\nksssssssssssk.\nkiiiiiiiiiiiik\n.kkkkkkkkkkkk.", Key); Add("lock_steel", big);
     }
 
     static void AddSmall()

@@ -12,6 +12,7 @@ namespace FunkyMonkey.UI
         protected override string Title => "Victory";
         protected override string Banner => "banner_big";
         protected override Color TitleColor => Palette.Cream;
+        protected override string[] Choices => new[] { "Return to Shrine" };
 
         public void Show(string bossId, bool firstClear, Action next)
         {
