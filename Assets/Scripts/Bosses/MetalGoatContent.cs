@@ -1,0 +1,114 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace FunkyMonkey
+{
+    /// <summary>Starting data for Metal Goat. All numbers are provisional.</summary>
+    public static class MetalGoatContent
+    {
+        public static void Fill(BossDefinition d)
+        {
+            d.id = BossIds.MetalGoat;
+            d.displayName = "Metal Goat";
+            d.titleLine = "The Unstoppable Encore";
+            d.sceneName = "Metal";
+            d.moveTechRewardId = MoveTechIds.IronGuard;
+            d.outerMusicId = "music.metal.lounge";
+            d.duelMusicId = "music.metal.duel";
+
+            d.maxHealth = 1000f;
+            d.actThresholds = new List<float> { 0.65f, 0f };
+            d.actTuning = new List<BossActTuning>
+            {
+                new BossActTuning(),
+                new BossActTuning(),
+                new BossActTuning { telegraphScale = 0.82f, recoveryScale = 0.85f, idleScale = 0.6f, moveScale = 1.3f, comboChance = 0.45f }
+            };
+            d.transitionSeconds = 1.4f;
+            d.staggerMax = 120f;
+            d.staggerSeconds = 2.2f;
+            d.staggerDecayPerSecond = 3f;
+            d.staggerInterruptsAttacks = false;
+            d.bodySize = new Vector2(1.6f, 2.6f);
+            d.moveSpeed = 2.4f;
+            d.stopDistance = 1.6f;
+            d.idleSeconds = 0.6f;
+            d.maxApproachSeconds = 2.5f;
+            d.minTelegraphSeconds = 0.45f;
+            d.minRecoverySeconds = 0.45f;
+            d.maxComboLength = 2;
+            d.contact = new BossContactRules();
+
+            var tempest = new BossAttackDefinition
+            {
+                id = MetalGoatBoss.SteelTempest, telegraph = 0.8f, active = 1.6f, recovery = 1.1f, cooldown = 6f,
+                damage = 8f, knockback = 5f, hitstop = 0.05f, minRange = 0f, maxRange = 7f, weight = 1f,
+                acts = new List<int> { 3 }, followUps = new List<string> { MetalGoatBoss.IronCleave }, moveSpeed = 4.5f
+            };
+            for (int i = 0; i < 4; i++)
+                tempest.windows.Add(Window(i * 0.4f, i * 0.4f + 0.25f, 0f, 1.1f, 4.2f, 2f));
+
+            d.attacks = new List<BossAttackDefinition>
+            {
+                new BossAttackDefinition
+                {
+                    id = MetalGoatBoss.HornRush, telegraph = 0.9f, active = 1.8f, recovery = 1f, cooldown = 5f,
+                    damage = 22f, knockback = 11f, hitstop = 0.1f, heavy = true, minRange = 4f, maxRange = 30f, weight = 1.2f,
+                    acts = new List<int> { 1, 3 }, moveSpeed = 13f,
+                    windows = new List<BossHitWindow> { Window(0f, 1.8f, 0.7f, 0.85f, 1.8f, 1.6f) }
+                },
+                new BossAttackDefinition
+                {
+                    id = MetalGoatBoss.IronCleave, telegraph = 0.65f, active = 0.25f, recovery = 0.8f, cooldown = 0.5f,
+                    damage = 16f, knockback = 7f, hitstop = 0.07f, minRange = 0f, maxRange = 3.4f, weight = 1.4f,
+                    acts = new List<int> { 1, 3 },
+                    followUps = new List<string> { MetalGoatBoss.ForgeHammer, MetalGoatBoss.SteelTempest },
+                    windows = new List<BossHitWindow> { Window(0f, 0.18f, 1.9f, 1.1f, 3.2f, 2.2f) }
+                },
+                new BossAttackDefinition
+                {
+                    id = MetalGoatBoss.ForgeHammer, telegraph = 0.95f, active = 0.4f, recovery = 1f, cooldown = 3f,
+                    damage = 24f, knockback = 9f, hitstop = 0.12f, heavy = true, minRange = 0f, maxRange = 6f, weight = 1f,
+                    acts = new List<int> { 1, 3 }, followUps = new List<string> { MetalGoatBoss.IronCleave },
+                    windows = new List<BossHitWindow> { Window(0f, 0.15f, 1.8f, 0.9f, 2.2f, 1.8f) }
+                },
+                tempest,
+                new BossAttackDefinition
+                {
+                    id = MetalGoatBoss.Apocalypse, telegraph = 1.4f, active = 1.1f, recovery = 1.9f, cooldown = 12f,
+                    damage = 32f, knockback = 13f, hitstop = 0.15f, heavy = true, minRange = 2f, maxRange = 30f, weight = 0.9f,
+                    acts = new List<int> { 3 },
+                    windows = new List<BossHitWindow> { Window(0.85f, 1f, 0f, 0.8f, 4.6f, 1.6f) }
+                },
+                new BossAttackDefinition
+                {
+                    id = MetalGoatBoss.InfernalSolo, telegraph = 1f, active = 18f, recovery = 0f, cooldown = 0f,
+                    damage = 12f, knockback = 5f, hitstop = 0.05f, weight = 0f, acts = new List<int> { 2 }
+                }
+            };
+
+            const string goat = "Metal Goat", funky = "Funky";
+            d.introLines = new List<BossDialogueLine>
+            {
+                new BossDialogueLine(goat, "HELLOOO, HELL STAGE! WHO'S READY TO GET FLATTENED?!"),
+                new BossDialogueLine(funky, "Great energy. You do know it's just the two of us?"),
+                new BossDialogueLine(goat, "TONIGHT ONLY! THE MONKEY WHO THINKS HE'S SMOOTH!"),
+                new BossDialogueLine(funky, "Thinks? Baby, butter takes lessons from me."),
+                new BossDialogueLine(goat, "THIS FIRST SONG IS CALLED... YOUR LAST SONG!")
+            };
+            d.defeatLines = new List<BossDialogueLine>
+            {
+                new BossDialogueLine(goat, "THANK YOU... YOU'VE BEEN... A TERRIBLE AUDIENCE..."),
+                new BossDialogueLine(funky, "Big sound, big heart. We'll work on the footwork."),
+                new BossDialogueLine(goat, "NO ENCORES! ...OKAY, MAYBE ONE ENCORE!")
+            };
+            d.playerLostLines = new List<BossDialogueLine>
+            {
+                new BossDialogueLine(goat, "GOOD NIGHT, EVERYBODY! DRIVE HOME SAFE!")
+            };
+        }
+
+        private static BossHitWindow Window(float start, float end, float x, float y, float width, float height) =>
+            new BossHitWindow { start = start, end = end, offset = new Vector2(x, y), size = new Vector2(width, height) };
+    }
+}
