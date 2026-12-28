@@ -63,3 +63,8 @@ ExportedObj/
 *.svd
 *.unityproj
 *.booproj
+
+# Tool build output
+/Tools/**/bin/
+/Tools/**/obj/
+/Tools/**/preview/
