@@ -1,0 +1,65 @@
+using FunkyMonkey;
+using NUnit.Framework;
+
+namespace FunkyMonkey.Tests
+{
+    public class ComboTests
+    {
+        private MoveLibrary library;
+
+        [SetUp] public void SetUp() => library = MoveLibrary.CreateStarting();
+
+        [Test]
+        public void StartingMovesAreValid()
+        {
+            Assert.AreEqual(5, library.moves.Count);
+            foreach (MoveDefinition move in library.moves) Assert.IsTrue(move.Validate(out string error), error);
+        }
+
+        [Test]
+        public void DefaultLoadoutIsStartingMovesAndValid()
+        {
+            var loadout = new ComboLoadout();
+            Assert.IsTrue(loadout.Validate(library, out string error), error);
+            CollectionAssert.AreEqual(MoveIds.Starting, loadout.moveIds);
+            loadout[ComboSlot.Opener] = "changed";
+            Assert.AreEqual(MoveIds.QuickDraw, MoveIds.Starting[0], "The shared default must not change");
+        }
+
+        [Test]
+        public void InvalidLoadoutsAreRejected()
+        {
+            Assert.IsFalse(new ComboLoadout { moveIds = null }.Validate(library, out _));
+            Assert.IsFalse(new ComboLoadout { moveIds = new[] { MoveIds.QuickDraw } }.Validate(library, out _));
+            Assert.IsFalse(new ComboLoadout().Validate(null, out _));
+
+            var unknown = new ComboLoadout();
+            unknown[ComboSlot.Solo] = "nope";
+            Assert.IsFalse(unknown.Validate(library, out _));
+
+            var wrongSlot = new ComboLoadout();
+            wrongSlot[ComboSlot.Opener] = MoveIds.Execution;
+            Assert.IsFalse(wrongSlot.Validate(library, out _));
+        }
+
+        [Test]
+        public void SequenceRunsInOrderAndWraps()
+        {
+            var sequencer = new ComboSequencer();
+            for (int i = 0; i < 5; i++) Assert.AreEqual((ComboSlot)i, sequencer.Advance());
+            Assert.AreEqual(ComboSlot.Opener, sequencer.Next);
+        }
+
+        [Test]
+        public void SequenceResetsOnlyAfterTheWindow()
+        {
+            var sequencer = new ComboSequencer();
+            sequencer.Advance();
+            sequencer.OpenWindow(0.5f);
+            sequencer.Tick(0.4f);
+            Assert.AreEqual(ComboSlot.Groove, sequencer.Next);
+            sequencer.Tick(0.2f);
+            Assert.AreEqual(ComboSlot.Opener, sequencer.Next);
+        }
+    }
+}

@@ -1,0 +1,281 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using FunkyMonkey;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
+
+namespace FunkyMonkey.Tests
+{
+    public class TargetDummy : MonoBehaviour, IDamageable
+    {
+        public readonly List<DamageInfo> Hits = new List<DamageInfo>();
+        public Action OnHit;
+        public Team Team => Team.Boss;
+        public bool IsAlive => true;
+
+        public HitOutcome ReceiveHit(in DamageInfo hit)
+        {
+            Hits.Add(hit);
+            OnHit?.Invoke();
+            return HitOutcome.Hit;
+        }
+    }
+
+    public class PlayerCombatTests
+    {
+        private readonly List<GameObject> spawned = new List<GameObject>();
+        private readonly List<string> attacks = new List<string>();
+        private PlayerController player;
+        private ScriptedPlayerInput input;
+
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            GameEvents.ResetAll();
+            attacks.Clear();
+            Block("Floor", 8, new Vector2(0f, -0.5f), new Vector2(60f, 1f));
+            var go = new GameObject("Player");
+            spawned.Add(go);
+            go.transform.position = new Vector3(0f, 0.02f);
+            player = PlayerFactory.Configure(go, null, null);
+            input = new ScriptedPlayerInput();
+            player.Input = input;
+            GameEvents.PlayerAttackStarted += (p, id, slot) => attacks.Add(id);
+            yield return Until(() => player.State == PlayerState.Grounded, 1f);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (GameObject go in spawned) if (go != null) Object.DestroyImmediate(go);
+            spawned.Clear();
+            GameEvents.ResetAll();
+        }
+
+        private GameObject Block(string name, int layer, Vector2 position, Vector2 size)
+        {
+            var go = new GameObject(name) { layer = layer };
+            go.transform.position = position;
+            go.AddComponent<BoxCollider2D>().size = size;
+            spawned.Add(go);
+            return go;
+        }
+
+        private TargetDummy Dummy(float x) => Block("Boss", 10, new Vector2(x, 1f), new Vector2(1f, 2f)).AddComponent<TargetDummy>();
+
+        private static IEnumerator Until(Func<bool> done, float timeout)
+        {
+            float end = Time.time + timeout;
+            while (!done() && Time.time < end) yield return new WaitForFixedUpdate();
+            Assert.IsTrue(done(), "Timed out");
+        }
+
+        private HitOutcome Hurt(float amount = 10f) => player.Vitals.ReceiveHit(new DamageInfo
+            { AttackId = "test", Team = Team.Boss, Amount = amount, Direction = Vector2.left, Knockback = 3f });
+
+        [UnityTest]
+        public IEnumerator MashingPerformsTheComboInOrder()
+        {
+            float end = Time.time + 6f;
+            while (attacks.Count < 5 && Time.time < end)
+            {
+                input.PressAttack();
+                yield return new WaitForFixedUpdate();
+            }
+            CollectionAssert.AreEqual(MoveIds.Starting, attacks);
+        }
+
+        [UnityTest]
+        public IEnumerator OnePressDuringAMoveIsBuffered()
+        {
+            input.PressAttack();
+            yield return Until(() => attacks.Count == 1, 0.5f);
+            input.PressAttack();
+            yield return Until(() => attacks.Count == 2, 0.6f);
+            Assert.AreEqual(MoveIds.Rake, attacks[1]);
+            yield return Until(() => player.State == PlayerState.Grounded, 1f);
+            yield return new WaitForSeconds(0.2f);
+            Assert.AreEqual(2, attacks.Count);
+        }
+
+        [UnityTest]
+        public IEnumerator ComboResetsAfterTheContinueWindow()
+        {
+            input.PressAttack();
+            yield return Until(() => attacks.Count == 1, 0.5f);
+            yield return new WaitForSeconds(1.1f);
+            input.PressAttack();
+            yield return Until(() => attacks.Count == 2, 0.5f);
+            Assert.AreEqual(MoveIds.QuickDraw, attacks[1]);
+        }
+
+        [UnityTest]
+        public IEnumerator EachWindowHitsATargetOnce()
+        {
+            TargetDummy dummy = Dummy(1.2f);
+            dummy.gameObject.AddComponent<CircleCollider2D>(); // two colliders, one target
+            input.PressAttack();
+            yield return Until(() => attacks.Count == 1, 0.5f);
+            yield return Until(() => player.State == PlayerState.Grounded, 1f);
+            Assert.AreEqual(1, dummy.Hits.Count);
+
+            input.PressAttack();
+            yield return Until(() => attacks.Count == 2, 0.5f);
+            yield return Until(() => player.State == PlayerState.Grounded, 1f);
+            Assert.AreEqual(3, dummy.Hits.Count, "Rake has two windows");
+        }
+
+        [UnityTest]
+        public IEnumerator DodgeCancelsAnAttackBeforeItHits()
+        {
+            TargetDummy dummy = Dummy(1.2f);
+            input.PressAttack();
+            yield return Until(() => player.State == PlayerState.Attacking, 0.5f);
+            input.PressMoveTech();
+            yield return Until(() => player.State == PlayerState.MoveTech, 0.1f);
+            Assert.AreEqual(ComboSlot.Opener, player.NextSlot, "An unswung attack does not advance the combo");
+            yield return Until(() => player.State == PlayerState.Grounded, 1f);
+            Assert.AreEqual(0, dummy.Hits.Count);
+        }
+
+        [UnityTest]
+        public IEnumerator DodgeEvadesThenBecomesVulnerable()
+        {
+            input.PressMoveTech();
+            yield return Until(() => player.State == PlayerState.MoveTech, 0.5f);
+            Assert.AreEqual(HitOutcome.Evaded, Hurt());
+            Assert.AreEqual(100f, player.Vitals.Health);
+            yield return Until(() => player.State == PlayerState.Grounded, 1f);
+            Assert.AreEqual(HitOutcome.Hit, Hurt());
+        }
+
+        [UnityTest]
+        public IEnumerator DodgePassesTheBossButNotAWall()
+        {
+            Dummy(1.4f);
+            Block("Wall", 8, new Vector2(4.5f, 2f), new Vector2(1f, 6f)); // face at x = 4
+            for (int i = 0; i < 3; i++)
+            {
+                input.PressMoveTech();
+                yield return Until(() => player.State == PlayerState.MoveTech, 0.5f);
+                yield return Until(() => player.State == PlayerState.Grounded, 1f);
+                if (i == 0) Assert.Greater(player.transform.position.x, 2.5f, "Should pass through the boss");
+                yield return new WaitForSeconds(0.4f);
+            }
+            Assert.Less(player.transform.position.x, 3.75f);
+            Assert.Greater(player.transform.position.x, 3.4f);
+        }
+
+        [UnityTest]
+        public IEnumerator HurtInterruptsTheAttackAndResetsTheCombo()
+        {
+            TargetDummy dummy = Dummy(1.2f);
+            input.PressAttack();
+            yield return Until(() => player.State == PlayerState.Attacking, 0.5f);
+            Assert.AreEqual(HitOutcome.Hit, Hurt());
+            Assert.AreEqual(PlayerState.Hurt, player.State);
+            Assert.AreEqual(ComboSlot.Opener, player.NextSlot);
+            Assert.AreEqual(HitOutcome.Ignored, Hurt(), "Brief invulnerability after a hit");
+            yield return Until(() => player.State == PlayerState.Grounded, 1f);
+            Assert.AreEqual(0, dummy.Hits.Count);
+        }
+
+        [UnityTest]
+        public IEnumerator BeingHitByTheTargetsReactionIsSafe()
+        {
+            TargetDummy dummy = Dummy(1.2f);
+            dummy.OnHit = () => Hurt();
+            input.PressAttack();
+            yield return Until(() => dummy.Hits.Count == 1, 1f);
+            Assert.AreEqual(PlayerState.Hurt, player.State);
+        }
+
+        [UnityTest]
+        public IEnumerator DeathIsRaisedOnceAndRefillRevives()
+        {
+            int deaths = 0;
+            GameEvents.PlayerDied += () => deaths++;
+            Assert.AreEqual(HitOutcome.Killed, Hurt(500f));
+            Assert.AreEqual(HitOutcome.Ignored, Hurt(500f));
+            input.PressAttack();
+            yield return new WaitForSeconds(0.2f);
+            Assert.AreEqual(1, deaths);
+            Assert.AreEqual(PlayerState.Dead, player.State);
+            Assert.AreEqual(0, attacks.Count);
+
+            player.Vitals.RefillForEncounter();
+            yield return Until(() => player.State == PlayerState.Grounded, 0.5f);
+            Assert.AreEqual(100f, player.Vitals.Health);
+        }
+
+        [UnityTest]
+        public IEnumerator FlaskHealsAndIsKeptWhenInterrupted()
+        {
+            PlayerVitals vitals = player.Vitals;
+            input.PressHeal();
+            yield return new WaitForSeconds(0.2f);
+            Assert.AreEqual(PlayerState.Grounded, player.State, "No drinking at full health");
+
+            Hurt(90f);
+            yield return new WaitForSeconds(1f);
+            input.PressHeal();
+            yield return Until(() => player.State == PlayerState.Healing, 0.5f);
+            Hurt(5f);
+            Assert.AreEqual(3, vitals.Flasks);
+            Assert.AreEqual(5f, vitals.Health, 0.01f);
+
+            yield return new WaitForSeconds(1f);
+            input.PressHeal();
+            yield return Until(() => player.State == PlayerState.Healing, 0.5f);
+            yield return Until(() => player.State == PlayerState.Grounded, 1.5f);
+            Assert.AreEqual(2, vitals.Flasks);
+            Assert.AreEqual(80f, vitals.Health, 0.01f);
+
+            vitals.RefillForEncounter();
+            Assert.AreEqual(3, vitals.Flasks);
+        }
+
+        [UnityTest]
+        public IEnumerator OnlyOneJumpAndLockedIgnoresInputAndHits()
+        {
+            int jumps = 0;
+            GameEvents.PlayerJumped += p => jumps++;
+            input.PressJump();
+            yield return Until(() => jumps == 1, 0.5f);
+            yield return new WaitForSeconds(0.2f);
+            input.PressJump();
+            yield return new WaitForSeconds(0.1f);
+            Assert.AreEqual(1, jumps);
+            yield return Until(() => player.State == PlayerState.Grounded, 2f);
+
+            player.SetControlEnabled(false);
+            input.PressAttack();
+            yield return new WaitForSeconds(0.1f);
+            Assert.AreEqual(PlayerState.Locked, player.State);
+            Assert.AreEqual(HitOutcome.Ignored, Hurt());
+            Assert.AreEqual(0, attacks.Count);
+            player.SetControlEnabled(true);
+            Assert.AreEqual(PlayerState.Grounded, player.State);
+        }
+
+        [UnityTest]
+        public IEnumerator DownAndJumpDropsThroughAOneWayPlatform()
+        {
+            GameObject platform = Block("Platform", 11, new Vector2(0f, 2.9f), new Vector2(4f, 0.2f));
+            platform.GetComponent<BoxCollider2D>().usedByEffector = true;
+            platform.AddComponent<PlatformEffector2D>().useOneWay = true;
+            player.GetComponent<Rigidbody2D>().position = new Vector2(0f, 3.05f);
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(PlayerState.Grounded, player.State);
+            Assert.Greater(player.transform.position.y, 2.8f);
+
+            input.Move = Vector2.down;
+            input.PressJump();
+            yield return new WaitForSeconds(1f);
+            Assert.Less(player.transform.position.y, 0.2f);
+        }
+    }
+}

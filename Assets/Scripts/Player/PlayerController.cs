@@ -1,0 +1,719 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace FunkyMonkey
+{
+    public enum PlayerState { Grounded, Airborne, Attacking, MoveTech, Hurt, Healing, Dead, Locked }
+
+    /// <summary>
+    /// Funky's movement and combat state machine. Input is buffered in Update; every state runs in FixedUpdate.
+    /// Health and hit results belong to PlayerVitals.
+    /// </summary>
+    [RequireComponent(typeof(Rigidbody2D), typeof(PlayerVitals))]
+    [DisallowMultipleComponent]
+    public class PlayerController : MonoBehaviour, IControllable, IMoveTechUser
+    {
+        private const float GroundProbeInset = 0.05f;
+        private const float GroundProbeReach = 0.1f;
+
+        public PlayerTuning tuning = new PlayerTuning();
+        public DodgeTech dodge = new DodgeTech();
+        public MoveLibrary library;
+        [SerializeField] private ComboLoadout loadout = new ComboLoadout();
+        [Tooltip("The body collider. Its bottom edge is at the feet.")] public Collider2D bodyCollider;
+        public SpriteAnimator animator;
+        public SpriteRenderer spriteRenderer;
+
+        private struct PressBuffer
+        {
+            private float left;
+            public bool Pending => left > 0f;
+            public void Press(float seconds) => left = seconds;
+            public void Tick(float dt) => left -= dt;
+            public void Clear() => left = 0f;
+        }
+
+        private readonly ComboSequencer sequencer = new ComboSequencer();
+        private readonly List<Collider2D> supports = new List<Collider2D>();
+        private readonly List<Collider2D> droppedPlatforms = new List<Collider2D>();
+        private readonly List<Collider2D> overlaps = new List<Collider2D>();
+        private readonly HashSet<IDamageable> struck = new HashSet<IDamageable>();
+        private readonly RaycastHit2D[] castHits = new RaycastHit2D[8];
+
+        private Rigidbody2D body;
+        private PlayerVitals vitals;
+        private IPlayerInputSource input;
+        private IMoveTech moveTech;
+        private PressBuffer jumpPress, attackPress, techPress, healPress;
+        private Vector2 moveInput;
+        private bool jumpHeld;
+        private bool controlEnabled = true;
+        private Vector2 velocity;
+        private float stateTime;
+        private float coyoteLeft;
+        private float airTime;
+        private float landPoseLeft;
+        private float dropLeft;
+        private float stepDistance;
+        private bool jumpRising;
+        private string pose;
+
+        private MoveDefinition move;
+        private ComboSlot moveSlot;
+        private int hitIndex;
+        private bool hitOpen;
+        private bool attackQueued;
+
+        public PlayerState State { get; private set; } = PlayerState.Airborne;
+        public float Facing { get; private set; } = 1f;
+        public bool IsGrounded { get; private set; }
+        public ComboSlot NextSlot => sequencer.Next;
+        public string CurrentMoveId => State == PlayerState.Attacking ? move.id : null;
+        public PlayerVitals Vitals => vitals;
+        /// <summary>A copy, so callers cannot bypass validation.</summary>
+        public ComboLoadout Loadout => loadout.Copy();
+
+        public IPlayerInputSource Input
+        {
+            get => input;
+            set
+            {
+                if (input == value) return;
+                ReleaseInput();
+                input = value;
+                input?.SetActive(isActiveAndEnabled);
+            }
+        }
+
+        public IMoveTech MoveTech
+        {
+            get => moveTech;
+            set
+            {
+                if (State == PlayerState.MoveTech) LeaveToNeutral();
+                moveTech = value ?? dodge;
+            }
+        }
+
+        Vector2 IMoveTechUser.Velocity { get => velocity; set => velocity = value; }
+
+        // ---------- Setup ----------
+
+        private void Awake()
+        {
+            body = GetComponent<Rigidbody2D>();
+            vitals = GetComponent<PlayerVitals>();
+            if (bodyCollider == null) bodyCollider = GetComponent<Collider2D>();
+            moveTech = dodge;
+            ConfigureBody(body);
+        }
+
+        private void Start()
+        {
+            if (library == null) library = MoveLibrary.CreateStarting();
+            if (animator == null) animator = GetComponentInChildren<SpriteAnimator>();
+            if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+            if (bodyCollider == null)
+            {
+                Debug.LogWarning("PlayerController needs a body collider. Use PlayerFactory.Configure.", this);
+                enabled = false;
+                return;
+            }
+            // No friction, so Funky does not stick to walls. The boss layer is excluded, so fighters pass through each other.
+            bodyCollider.sharedMaterial = new PhysicsMaterial2D("Funky") { friction = 0f, bounciness = 0f };
+            bodyCollider.excludeLayers |= tuning.hitMask;
+            bodyCollider.layerOverridePriority = 1;
+
+            if (!loadout.Validate(library, out string error))
+            {
+                Debug.LogWarning("Saved combo replaced with the default: " + error, this);
+                loadout = new ComboLoadout();
+            }
+        }
+
+        public static void ConfigureBody(Rigidbody2D body)
+        {
+            body.bodyType = RigidbodyType2D.Dynamic;
+            body.gravityScale = 0f; // gravity comes from PlayerTuning
+            body.linearDamping = 0f;
+            body.freezeRotation = true;
+            body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
+            body.sleepMode = RigidbodySleepMode2D.NeverSleep;
+        }
+
+        private void OnEnable()
+        {
+            input?.SetActive(true);
+            vitals.Damaged += OnDamaged;
+            vitals.Died += OnDied;
+            vitals.Refilled += OnRefilled;
+        }
+
+        private void OnDisable()
+        {
+            input?.SetActive(false);
+            vitals.Damaged -= OnDamaged;
+            vitals.Died -= OnDied;
+            vitals.Refilled -= OnRefilled;
+        }
+
+        private void OnDestroy() => ReleaseInput();
+
+        private void ReleaseInput()
+        {
+            input?.SetActive(false);
+            (input as IDisposable)?.Dispose();
+            input = null;
+        }
+
+        // ---------- Public requests ----------
+
+        /// <summary>Applies a combo if it is valid; otherwise keeps the current one.</summary>
+        public bool SetLoadout(ComboLoadout next, out string error)
+        {
+            if (library == null) library = MoveLibrary.CreateStarting();
+            if (next == null)
+            {
+                error = "No loadout";
+                return false;
+            }
+            if (!next.Validate(library, out error)) return false;
+            loadout = next.Copy();
+            sequencer.Reset();
+            return true;
+        }
+
+        /// <summary>Takes or returns control. While locked, Funky stands still, falls normally and cannot be hit.</summary>
+        public void SetControlEnabled(bool enabled)
+        {
+            controlEnabled = enabled;
+            pose = null;
+            ClearPresses();
+            if (State == PlayerState.Dead) return;
+            if (!enabled)
+            {
+                StopAction();
+                sequencer.Reset();
+                SetState(PlayerState.Locked);
+            }
+            else if (State == PlayerState.Locked) EnterNeutral();
+            vitals.IsProtected = !enabled;
+        }
+
+        /// <summary>Plays a clip such as "victory" while control is locked. Null returns to idle.</summary>
+        public void SetLockedPose(string clip) => pose = clip;
+
+        public void Face(float direction)
+        {
+            if (direction != 0f) Facing = Mathf.Sign(direction);
+        }
+
+        // ---------- Input ----------
+
+        private void Update()
+        {
+            if (input == null) Input = new PlayerControlsInput();
+            float dt = Time.unscaledDeltaTime;
+            jumpPress.Tick(dt);
+            attackPress.Tick(dt);
+            techPress.Tick(dt);
+            healPress.Tick(dt);
+
+            PlayerInputFrame frame = input.Read();
+            if (controlEnabled)
+            {
+                moveInput = frame.Move;
+                jumpHeld = frame.JumpHeld;
+                if (frame.JumpPressed) jumpPress.Press(tuning.jumpBuffer);
+                if (frame.AttackPressed) attackPress.Press(tuning.attackBuffer);
+                if (frame.MoveTechPressed) techPress.Press(tuning.moveTechBuffer);
+                if (frame.HealPressed) healPress.Press(tuning.healBuffer);
+            }
+            if (spriteRenderer != null) spriteRenderer.flipX = Facing < 0f;
+        }
+
+        private void ClearPresses()
+        {
+            jumpPress.Clear();
+            attackPress.Clear();
+            techPress.Clear();
+            healPress.Clear();
+            moveInput = Vector2.zero;
+            jumpHeld = false;
+        }
+
+        // ---------- States ----------
+
+        private void FixedUpdate()
+        {
+            float dt = Time.fixedDeltaTime;
+            velocity = body.linearVelocity;
+            stateTime += dt;
+            RestoreDroppedPlatforms(dt);
+            UpdateGround(dt);
+            moveTech.TickCooldown(this, dt);
+            if (State != PlayerState.Attacking && State != PlayerState.MoveTech) sequencer.Tick(dt);
+
+            switch (State)
+            {
+                case PlayerState.Grounded:
+                case PlayerState.Airborne: TickNeutral(dt); break;
+                case PlayerState.Attacking: TickAttack(dt); break;
+                case PlayerState.MoveTech: TickMoveTech(dt); break;
+                case PlayerState.Healing: TickHealing(dt); break;
+                case PlayerState.Hurt:
+                    SlowDown(dt * 0.25f);
+                    if (stateTime >= tuning.hurtDuration) EnterNeutral();
+                    break;
+                default:
+                    SlowDown(dt);
+                    break;
+            }
+
+            vitals.IsEvading = State == PlayerState.MoveTech && moveTech.IsEvading;
+            if (State != PlayerState.MoveTech || !moveTech.HoldsAltitude) ApplyGravity(dt);
+            body.linearVelocity = velocity;
+            Animate(dt);
+        }
+
+        private void TickNeutral(float dt)
+        {
+            SetState(IsGrounded ? PlayerState.Grounded : PlayerState.Airborne);
+            if (moveInput.x != 0f) Face(moveInput.x);
+
+            if (TryMoveTech() || TryAttack() || TryJump() || TryHeal()) return;
+
+            Run(dt);
+            if (jumpRising && !jumpHeld && velocity.y > 0f)
+            {
+                velocity.y *= tuning.jumpCutMultiplier;
+                jumpRising = false;
+            }
+        }
+
+        private void Run(float dt)
+        {
+            float target = Mathf.Abs(moveInput.x) > 0.1f ? moveInput.x * tuning.runSpeed : 0f;
+            float rate = !IsGrounded ? tuning.airAcceleration
+                : target != 0f ? tuning.groundAcceleration : tuning.groundDeceleration;
+            velocity.x = Mathf.MoveTowards(velocity.x, target, rate * dt);
+
+            if (!IsGrounded || target == 0f) return;
+            stepDistance += Mathf.Abs(velocity.x) * dt;
+            if (stepDistance < tuning.footstepDistance) return;
+            stepDistance = 0f;
+            GameEvents.Footstep?.Invoke(gameObject);
+        }
+
+        private void SlowDown(float dt)
+        {
+            if (IsGrounded) velocity.x = Mathf.MoveTowards(velocity.x, 0f, tuning.groundDeceleration * dt);
+        }
+
+        private bool TryJump()
+        {
+            if (!jumpPress.Pending) return false;
+            if (IsGrounded && moveInput.y < -0.5f && DropThroughPlatform())
+            {
+                jumpPress.Clear();
+                return true;
+            }
+            if (!IsGrounded && coyoteLeft <= 0f) return false;
+
+            StopAction();
+            jumpPress.Clear();
+            velocity.y = tuning.jumpVelocity;
+            jumpRising = true;
+            LeaveGround();
+            GameEvents.PlayerJumped?.Invoke(gameObject);
+            return true;
+        }
+
+        private void LeaveGround()
+        {
+            coyoteLeft = 0f;
+            IsGrounded = false;
+            SetState(PlayerState.Airborne);
+        }
+
+        private bool TryHeal()
+        {
+            if (!healPress.Pending || !IsGrounded || !vitals.CanDrink) return false;
+            healPress.Clear();
+            SetState(PlayerState.Healing);
+            Play("heal", vitals.drinkTime);
+            return true;
+        }
+
+        private void TickHealing(float dt)
+        {
+            SlowDown(dt);
+            if (TryMoveTech()) return;
+            if (stateTime < vitals.drinkTime) return;
+            vitals.FinishDrink();
+            EnterNeutral();
+        }
+
+        private bool TryMoveTech()
+        {
+            if (!techPress.Pending || !moveTech.CanUse(this)) return false;
+            techPress.Clear();
+            StopAction();
+            if (moveInput.x != 0f) Face(moveInput.x);
+            SetState(PlayerState.MoveTech);
+            jumpRising = false;
+            moveTech.Begin(this, Facing);
+            moveTech.Tick(this, Time.fixedDeltaTime);
+            Play(moveTech.Clip, moveTech.Duration);
+            GameEvents.MoveTechUsed?.Invoke(gameObject, moveTech.Id);
+            return true;
+        }
+
+        private void TickMoveTech(float dt)
+        {
+            moveTech.Tick(this, dt);
+            if (!moveTech.IsActive) EnterNeutral();
+        }
+
+        // ---------- Attacks ----------
+
+        private bool TryAttack()
+        {
+            if (!attackPress.Pending) return false;
+            attackPress.Clear();
+            StartAttack();
+            return true;
+        }
+
+        private void StartAttack()
+        {
+            attackQueued = false;
+            moveSlot = sequencer.Advance();
+            move = library.Find(loadout[moveSlot]);
+            if (moveInput.x != 0f) Face(moveInput.x);
+            hitIndex = 0;
+            hitOpen = false;
+            jumpRising = false;
+            SetState(PlayerState.Attacking);
+            stateTime = 0f;
+            if (IsGrounded && move.leapVelocity > 0f) velocity.y = move.leapVelocity;
+            Play(move.clip, move.Duration);
+            GameEvents.PlayerAttackStarted?.Invoke(gameObject, move.id, moveSlot);
+        }
+
+        private void TickAttack(float dt)
+        {
+            if (TryMoveTech()) return;
+
+            // One press during a move is remembered until it can chain. Mashing past the Closer
+            // only restarts the combo through the short normal buffer.
+            if (attackPress.Pending && moveSlot != ComboSlot.Closer)
+            {
+                attackPress.Clear();
+                attackQueued = true;
+            }
+
+            MoveInAttack(dt);
+            ResolveHits();
+            if (State != PlayerState.Attacking) return; // a target's reaction ended this attack
+
+            if (stateTime >= move.CancelTime)
+            {
+                if (TryJump()) return;
+                if (attackQueued || attackPress.Pending)
+                {
+                    attackPress.Clear();
+                    StartAttack();
+                    return;
+                }
+            }
+            if (stateTime >= move.Duration) LeaveToNeutral();
+        }
+
+        private void MoveInAttack(float dt)
+        {
+            if (!IsGrounded && move.leapVelocity <= 0f)
+            {
+                float target = moveInput.x * tuning.runSpeed;
+                velocity.x = Mathf.MoveTowards(velocity.x, target, tuning.airAcceleration * dt);
+                return;
+            }
+
+            float window = move.startup + move.active;
+            bool driving = stateTime < window && !BossAhead();
+            velocity.x = driving ? Facing * move.forwardDistance / window : 0f;
+        }
+
+        private bool BossAhead()
+        {
+            var filter = Filter(tuning.hitMask, true);
+            return bodyCollider.Cast(new Vector2(Facing, 0f), filter, castHits, tuning.attackStopDistance) > 0;
+        }
+
+        private void ResolveHits()
+        {
+            while (hitIndex < move.hits.Count)
+            {
+                HitWindow window = move.hits[hitIndex];
+                if (stateTime < window.time) return;
+
+                Vector2 center = body.position + new Vector2(window.offset.x * Facing, window.offset.y);
+                if (!hitOpen)
+                {
+                    hitOpen = true;
+                    struck.Clear();
+                    GameEvents.AttackActive?.Invoke(gameObject, move.id, center, Facing);
+                }
+                Strike(window, center);
+                if (State != PlayerState.Attacking) return;
+                if (stateTime < window.time + window.duration) return;
+                hitIndex++;
+                hitOpen = false;
+            }
+        }
+
+        private void Strike(HitWindow window, Vector2 center)
+        {
+            MoveDefinition current = move;
+            Physics2D.OverlapBox(center, window.size, 0f, Filter(tuning.hitMask, true), overlaps);
+            foreach (Collider2D target in overlaps)
+            {
+                IDamageable damageable = target.GetComponentInParent<IDamageable>();
+                if (damageable == null || damageable.Team == Team.Player || !damageable.IsAlive || !struck.Add(damageable)) continue;
+
+                var hit = new DamageInfo
+                {
+                    AttackId = current.id,
+                    Team = Team.Player,
+                    Amount = window.damage,
+                    Stagger = window.stagger,
+                    Point = target.ClosestPoint(center),
+                    Direction = new Vector2(Facing, 0f),
+                    Knockback = window.knockback,
+                    Hitstop = window.hitstop,
+                    Heavy = window.heavy,
+                    Source = gameObject
+                };
+                HitOutcome outcome = damageable.ReceiveHit(hit);
+                if (outcome != HitOutcome.Ignored)
+                    GameEvents.HitResolved?.Invoke(hit, outcome, ((Component)damageable).gameObject);
+                if (State != PlayerState.Attacking) return;
+            }
+        }
+
+        // ---------- Transitions ----------
+
+        /// <summary>Ends whatever Funky is doing without choosing the next state.</summary>
+        private void StopAction()
+        {
+            attackQueued = false;
+            if (State == PlayerState.Attacking)
+            {
+                // An attack cancelled before its first swing does not count as a combo step.
+                if (hitIndex == 0 && !hitOpen) sequencer.Repeat(moveSlot);
+                sequencer.OpenWindow(moveSlot == ComboSlot.Closer && sequencer.Next == ComboSlot.Opener ? 0f : WindowAfter(move));
+            }
+            else if (State == PlayerState.MoveTech)
+            {
+                moveTech.Cancel();
+                vitals.IsEvading = false;
+            }
+        }
+
+        // The Closer has no window of its own, so a cancelled one keeps the previous move's allowance.
+        private float WindowAfter(MoveDefinition ended)
+        {
+            if (moveSlot != ComboSlot.Closer) return ended.comboContinueWindow;
+            MoveDefinition previous = library.Find(loadout[ComboSlot.Solo]);
+            return previous != null ? previous.comboContinueWindow : 0f;
+        }
+
+        private void LeaveToNeutral()
+        {
+            StopAction();
+            EnterNeutral();
+        }
+
+        private void EnterNeutral() => SetState(!controlEnabled ? PlayerState.Locked : IsGrounded ? PlayerState.Grounded : PlayerState.Airborne);
+
+        private void SetState(PlayerState next)
+        {
+            if (State == next) return;
+            State = next;
+            stateTime = 0f;
+        }
+
+        private void OnDamaged(DamageInfo hit)
+        {
+            StopAction();
+            sequencer.Reset();
+            ClearPresses();
+            jumpRising = false;
+            SetState(PlayerState.Hurt);
+            stateTime = 0f;
+            float away = hit.Direction.x != 0f ? Mathf.Sign(hit.Direction.x) : -Facing;
+            PushBody(new Vector2(away * hit.Knockback * tuning.knockbackSpeed, hit.Knockback > 0f ? tuning.hurtLift : 0f));
+            Play("hurt", tuning.hurtDuration);
+        }
+
+        private void OnDied()
+        {
+            StopAction();
+            sequencer.Reset();
+            ClearPresses();
+            jumpRising = false;
+            SetState(PlayerState.Dead);
+            PushBody(new Vector2(0f, body.linearVelocity.y));
+            Play("death");
+        }
+
+        private void OnRefilled()
+        {
+            if (State == PlayerState.Dead) EnterNeutral();
+            vitals.IsProtected = !controlEnabled;
+        }
+
+        // Hits arrive outside or inside our own step, so both copies of the velocity are written.
+        private void PushBody(Vector2 next)
+        {
+            velocity = next;
+            body.linearVelocity = next;
+        }
+
+        // ---------- Physics ----------
+
+        private void ApplyGravity(float dt)
+        {
+            float gravity = tuning.gravity * (velocity.y < 0f && !IsGrounded ? tuning.fallGravityMultiplier : 1f);
+            velocity.y = Mathf.Max(velocity.y - gravity * dt, -tuning.maxFallSpeed);
+        }
+
+        private void UpdateGround(float dt)
+        {
+            bool was = IsGrounded;
+            FindSupports();
+            IsGrounded = supports.Count > 0 && velocity.y <= 0.1f;
+            if (IsGrounded)
+            {
+                if (!was && airTime > 0.1f)
+                {
+                    landPoseLeft = tuning.landPoseTime;
+                    GameEvents.PlayerLanded?.Invoke(gameObject);
+                }
+                airTime = 0f;
+                coyoteLeft = tuning.coyoteTime;
+                jumpRising = false;
+            }
+            else
+            {
+                airTime += dt;
+                coyoteLeft -= dt;
+            }
+        }
+
+        // The probe starts just above the feet and ignores anything it starts inside,
+        // so a one-way platform passing through Funky's body is never mistaken for ground.
+        private void FindSupports()
+        {
+            supports.Clear();
+            Bounds bounds = bodyCollider.bounds;
+            var origin = new Vector2(bounds.center.x, bounds.min.y + GroundProbeInset + 0.01f);
+            var size = new Vector2(bounds.size.x * 0.9f, 0.02f);
+            int count = Physics2D.BoxCast(origin, size, 0f, Vector2.down, Filter(tuning.groundMask, false), castHits, GroundProbeInset + GroundProbeReach);
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit2D hit = castHits[i];
+                if (hit.distance > 0f && hit.normal.y > 0.5f && !droppedPlatforms.Contains(hit.collider)) supports.Add(hit.collider);
+            }
+        }
+
+        private bool DropThroughPlatform()
+        {
+            foreach (Collider2D support in supports)
+                if ((tuning.oneWayMask & (1 << support.gameObject.layer)) == 0) return false;
+            if (supports.Count == 0) return false;
+
+            StopAction();
+            foreach (Collider2D support in supports)
+            {
+                Physics2D.IgnoreCollision(bodyCollider, support, true);
+                droppedPlatforms.Add(support);
+            }
+            dropLeft = tuning.dropThroughTime;
+            velocity.y = -2f;
+            LeaveGround();
+            return true;
+        }
+
+        private void RestoreDroppedPlatforms(float dt)
+        {
+            if (droppedPlatforms.Count == 0) return;
+            dropLeft -= dt;
+            if (dropLeft > 0f) return;
+            for (int i = droppedPlatforms.Count - 1; i >= 0; i--)
+            {
+                Collider2D platform = droppedPlatforms[i];
+                if (platform != null)
+                {
+                    if (platform.isActiveAndEnabled && bodyCollider.Distance(platform).isOverlapped) continue;
+                    Physics2D.IgnoreCollision(bodyCollider, platform, false);
+                }
+                droppedPlatforms.RemoveAt(i);
+            }
+        }
+
+        public float ClearDistance(Vector2 direction, float maxDistance)
+        {
+            const float skin = 0.02f;
+            int count = bodyCollider.Cast(direction, Filter(tuning.wallMask, false), castHits, maxDistance + skin);
+            float clear = maxDistance;
+            for (int i = 0; i < count; i++)
+                if (Vector2.Dot(castHits[i].normal, direction) < -0.5f)
+                    clear = Mathf.Min(clear, Mathf.Max(0f, castHits[i].distance - skin));
+            return clear;
+        }
+
+        private static ContactFilter2D Filter(LayerMask mask, bool triggers)
+        {
+            var filter = new ContactFilter2D { useTriggers = triggers };
+            filter.SetLayerMask(mask);
+            return filter;
+        }
+
+        // ---------- Animation ----------
+
+        private void Play(string clip, float duration = 0f)
+        {
+            if (animator != null) animator.Play(clip, duration, true);
+        }
+
+        private void Animate(float dt)
+        {
+            if (landPoseLeft > 0f) landPoseLeft -= dt;
+            if (animator == null) return;
+            switch (State)
+            {
+                case PlayerState.Grounded:
+                    if (Mathf.Abs(velocity.x) > 0.5f && moveInput.x != 0f) animator.Play("run");
+                    else animator.Play(landPoseLeft > 0f ? "land" : "idle");
+                    break;
+                case PlayerState.Airborne:
+                    animator.Play(velocity.y > 0f ? "jump" : "fall");
+                    break;
+                case PlayerState.Locked:
+                    animator.Play(!IsGrounded ? "fall" : string.IsNullOrEmpty(pose) ? "idle" : pose);
+                    break;
+            }
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            if (State != PlayerState.Attacking || move == null || hitIndex >= move.hits.Count) return;
+            HitWindow window = move.hits[hitIndex];
+            Gizmos.color = hitOpen ? Color.red : Color.yellow;
+            Gizmos.DrawWireCube(transform.position + new Vector3(window.offset.x * Facing, window.offset.y), window.size);
+        }
+    }
+}
