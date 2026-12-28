@@ -1,0 +1,95 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace FunkyMonkey.UI
+{
+    /// <summary>Read-only progress for title, boss select and results.</summary>
+    public interface IProgressView
+    {
+        bool HasSave { get; }
+        /// <summary>Whether a cleared boss may be fought again. The replay policy is the owner's decision.</summary>
+        bool AllowRematch { get; }
+        bool IsCleared(string bossId);
+        /// <summary>True only when the encounter is built and playable.</summary>
+        bool IsAvailable(string bossId);
+        /// <summary>Unscaled portrait (48 or 96 px) for a boss id or BossCatalog.FunkyId. Null uses the emblem icon.</summary>
+        Sprite Portrait(string id, int size);
+        /// <summary>What a first clear granted, in player words. Empty shows nothing.</summary>
+        string RewardText(string bossId);
+    }
+
+    public sealed class MoveView
+    {
+        public readonly string Id, Name, Description;
+        public MoveView(string id, string name, string description) { Id = id; Name = name; Description = description; }
+    }
+
+    /// <summary>The player's combo and Move Tech. Rules and saving live behind this; the screen only asks.</summary>
+    public interface ILoadoutView
+    {
+        IReadOnlyList<MoveView> OwnedMoves { get; }
+        IReadOnlyList<MoveView> OwnedTechs { get; }
+        string MoveIn(ComboSlot slot);
+        string EquippedTech { get; }
+        bool CanAssign(ComboSlot slot, string moveId);
+        void Assign(ComboSlot slot, string moveId);
+        void EquipTech(string techId);
+    }
+
+    /// <summary>Scene flow. Implementations should ignore calls while a transition is running.</summary>
+    public interface INavigation
+    {
+        void NewGame();      // clears progress, then goes to the first playable place
+        void Continue();
+        void GoToShrine();
+        void GoToTitle();
+        void StartBoss(string bossId);
+        void Quit();
+    }
+
+    /// <summary>Player options. Setters apply at once; Save writes them.</summary>
+    public interface ISettings
+    {
+        float MasterVolume { get; set; }
+        float MusicVolume { get; set; }
+        float SfxVolume { get; set; }
+        float ShakeStrength { get; set; }
+        bool ReducedFlashing { get; set; }
+        bool Fullscreen { get; set; }
+        void Save();
+    }
+
+    /// <summary>Optional. Without it the HUD shows the Move Tech icon but no cooldown.</summary>
+    public interface IMoveTechStatus
+    {
+        /// <summary>0 just used, 1 ready.</summary>
+        float Ready { get; }
+    }
+
+    /// <summary>Where the game plugs in. Assign before the first screen opens.</summary>
+    public static class UiServices
+    {
+        private static IProgressView progress;
+        private static ILoadoutView loadout;
+        private static INavigation navigation;
+        private static ISettings settings;
+        private static UiPreviewData fallback;
+
+        public static IProgressView Progress { get => progress ?? Fallback(nameof(IProgressView)); set => progress = value; }
+        public static ILoadoutView Loadout { get => loadout ?? Fallback(nameof(ILoadoutView)); set => loadout = value; }
+        public static INavigation Navigation { get => navigation ?? Fallback(nameof(INavigation)); set => navigation = value; }
+        public static ISettings Settings { get => settings ?? Fallback(nameof(ISettings)); set => settings = value; }
+        public static IMoveTechStatus MoveTech { get; set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() { progress = null; loadout = null; navigation = null; settings = null; fallback = null; MoveTech = null; }
+
+        // Keeps a half-wired scene usable, but says so, and never invents progress.
+        private static UiPreviewData Fallback(string missing)
+        {
+            if (fallback != null) return fallback;
+            Debug.LogWarning("UiServices: no " + missing + " registered. Menus are using empty stand-in data.");
+            return fallback = new UiPreviewData(false);
+        }
+    }
+}

@@ -25,7 +25,7 @@ namespace FunkyMonkey
         public static void NewGame()
         {
             data = new ProgressData();
-            Store.Save(data);
+            Write();
         }
 
         public static void Continue() => data = Store.Load() ?? new ProgressData();
@@ -35,7 +35,7 @@ namespace FunkyMonkey
         {
             if (System.Array.IndexOf(BossIds.Standard, bossId) < 0 || IsCleared(bossId)) return false;
             Data.completedLevels.Add(bossId);
-            Store.Save(Data);
+            Write();
             return true;
         }
 
@@ -44,10 +44,17 @@ namespace FunkyMonkey
             var copy = new string[MoveIds.Starting.Length];
             for (int i = 0; i < copy.Length; i++) copy[i] = i < moveIds.Count ? moveIds[i] : null;
             Data.comboLoadout = copy;
-            Store.Save(Data);
+            Write();
         }
 
-        public static void Save() => Store.Save(Data);
+        public static void Save() => Write();
+
+        /// <summary>A full disk or locked file must not stop the game; progress then lasts until quitting.</summary>
+        private static void Write()
+        {
+            try { Store.Save(Data); }
+            catch (System.Exception e) when (e is IOException || e is System.UnauthorizedAccessException) { Debug.LogWarning("Progress could not be saved: " + e.Message); }
+        }
 
         /// <summary>Tests pass their own store so they never touch a player's real save.</summary>
         public static void UseStore(ProgressStore testStore) { store = testStore; data = null; }

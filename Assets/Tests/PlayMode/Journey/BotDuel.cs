@@ -1,0 +1,109 @@
+bool opening = goat.State == BossState.Recovering || goat.State == BossState.Staggered || goat.State == BossState.Idle;using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace FunkyMonkey.Tests
+{
+    /// <summary>
+    /// A simple player fights Metal Goat without cheats: walks in, mashes attack, dodges most tells after a human
+    /// reaction delay and drinks when hurt. A balance probe, not a pass or fail test. Results: Logs/duel_*.txt.
+    /// </summary>
+    [Explicit, Category("Balance")]
+    public class BotDuel
+    {
+        [UnityTest, Timeout(280000)] public IEnumerator Careful() => Duel("careful", 0.9f);
+        [UnityTest, Timeout(280000)] public IEnumerator Average() => Duel("average", 0.65f);
+        [UnityTest, Timeout(280000)] public IEnumerator Careless() => Duel("careless", 0.25f);
+
+        /// <summary>Act 2: stand where no skull is falling, hop over rollers, sidestep shots, drink when hurt.</summary>
+        private static void Survive(PlayerController player, BossController goat, ScriptedPlayerInput input, float skill)
+        {
+            Vector2 me = player.transform.position;
+            float best = me.x, bestCost = float.MaxValue;
+            for (float x = goat.MinX; x <= goat.MaxX; x += 0.4f)
+            {
+                float cost = Mathf.Abs(x - me.x);
+                foreach (BossHazard h in goat.hazards.All)
+                    if (h != null && h.InUse && h.Spec.Velocity.x == 0f && h.Position.y > 0.3f && Mathf.Abs(h.Position.x - x) < 0.95f) cost += 100f;
+                if (cost < bestCost) { bestCost = cost; best = x; }
+            }
+            input.Move = Mathf.Abs(best - me.x) > 0.2f ? new Vector2(Mathf.Sign(best - me.x), 0f) : Vector2.zero;
+            bool threatened = false;
+            foreach (BossHazard h in goat.hazards.All)
+            {
+                if (h == null || !h.InUse || !h.Launched || h.Spec.Velocity.x == 0f) continue;
+                Vector2 to = me + new Vector2(0f, 0.75f) - h.Position;
+                if (Vector2.Dot(to, h.Spec.Velocity) <= 0f || to.magnitude > 3f) continue;
+                threatened = true;
+                if (Mathf.Abs(h.Spec.Velocity.y) < 0.1f) { if (to.magnitude < 2.2f && player.IsGrounded) input.PressJump(); }
+                else if (to.magnitude < 1.5f && Random.value < skill) input.PressMoveTech();
+            }
+            if (!threatened && bestCost < 100f && player.Vitals.Health < 60f && player.Vitals.Flasks > 0) { input.Move = Vector2.zero; input.PressHeal(); }
+        }
+
+        private static IEnumerator Duel(string label, float dodgeChance)
+        {
+            string save = Path.Combine(Application.temporaryCachePath, "duel.json");
+            GameProgress.UseStore(new ProgressStore(save, save + ".none"));
+            SceneManager.LoadScene("Metal");
+            yield return null;
+            yield return null;
+            var director = Object.FindFirstObjectByType<EncounterDirector>();
+            var player = Object.FindFirstObjectByType<PlayerController>();
+            var input = new ScriptedPlayerInput();
+            player.Input = input;
+            Random.InitState(7);
+
+            float until = Time.time + 25f;
+            input.Move = Vector2.right;
+            while (director.State != EncounterState.Intro && Time.time < until) yield return null;
+            input.Move = Vector2.zero;
+            while (director.State == EncounterState.Intro) { director.SkipDialogue(); yield return null; }
+
+            var hurt = new Dictionary<string, float>();
+            int telegraphs = 0;
+            float dodgeAt = -1f, start = Time.time, act2 = -1f, act3 = -1f;
+            var outcomes = new Dictionary<string, int>();
+            void Tell(GameObject boss, string id, float seconds) { telegraphs++; dodgeAt = Random.value < dodgeChance ? Time.time + Mathf.Max(0.22f, seconds - 0.05f + Random.Range(-0.08f, 0.08f)) : -1f; }
+            void Hit(DamageInfo hit, HitOutcome outcome, GameObject target)
+            {
+                if (hit.Team != Team.Boss) return;
+                string key = hit.AttackId + " " + outcome;
+                outcomes[key] = outcomes.TryGetValue(key, out int n) ? n + 1 : 1;
+                if (outcome == HitOutcome.Hit || outcome == HitOutcome.Killed) hurt[hit.AttackId] = (hurt.TryGetValue(hit.AttackId, out float d) ? d : 0f) + hit.Amount;
+            }
+            GameEvents.BossTelegraph += Tell;
+            GameEvents.HitResolved += Hit;
+            BossController goat = director.boss;
+            float nextPress = 0f;
+            while ((director.State == EncounterState.Fighting || director.State == EncounterState.PhaseTransition) && Time.time - start < 220f)
+            {
+                if (goat.Act == 2 && act2 < 0f) act2 = Time.time - start;
+                if (goat.Act == 3 && act3 < 0f) act3 = Time.time - start;
+                float gap = goat.transform.position.x - player.transform.position.x;
+                bool danger = goat.State == BossState.Telegraph || goat.State == BossState.Attacking;
+                input.Move = Mathf.Abs(gap) > 1.7f ? new Vector2(Mathf.Sign(gap), 0f) : Vector2.zero;
+                if (dodgeAt > 0f && Time.time >= dodgeAt) { dodgeAt = -1f; input.Move = new Vector2(Mathf.Sign(gap), 0f); input.PressMoveTech(); }
+                else if (player.Vitals.Health < 50f && player.Vitals.Flasks > 0 && opening) { input.Move = Vector2.zero; input.PressHeal(); }
+                else if (Mathf.Abs(gap) < 2.2f && Time.time >= nextPress) { input.PressAttack(); nextPress = Time.time + 0.14f; }
+                if (goat.Act == 2) Survive(player, goat, input, dodgeChance);
+                yield return null;
+            }
+            GameEvents.BossTelegraph -= Tell;
+            GameEvents.HitResolved -= Hit;
+
+            string report = $"{label}: {director.State} after {Time.time - start:0}s, act 2 at {act2:0}s, act 3 at {act3:0}s, goat {goat.Health:0}, Funky {player.Vitals.Health:0}, flasks left {player.Vitals.Flasks}, tells {telegraphs}\n"
+                + "  damage taken: " + string.Join(", ", hurt.OrderByDescending(p => p.Value).Select(p => $"{p.Key} {p.Value:0}")) + "\n"
+                + "  contacts: " + string.Join(", ", outcomes.OrderBy(p => p.Key).Select(p => $"{p.Key} x{p.Value}"));
+            Directory.CreateDirectory("Logs");
+            File.WriteAllText($"Logs/duel_{label}.txt", report);
+            GameProgress.UseStore(null);
+            if (File.Exists(save)) File.Delete(save);
+        }
+    }
+}

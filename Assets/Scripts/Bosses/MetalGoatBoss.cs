@@ -19,6 +19,8 @@ namespace FunkyMonkey
         public float shockwaveSpeed = 8f;
         public float shockwaveDamage = 10f;
         public float shockwaveLife = 1.6f;
+        [Tooltip("Visible but harmless this long, so stepping out of the marked zone is not punished at once.")]
+        public float shockwaveWarning = 0.3f;
 
         [Header("Apocalypse")]
         public float slamLeapHeight = 4f;
@@ -159,7 +161,7 @@ namespace FunkyMonkey
                     Kind = BossHazardKind.Shockwave,
                     Position = new Vector2(x, FloorY + shockwaveSize.y * 0.5f),
                     Velocity = new Vector2(side * shockwaveSpeed, 0f),
-                    Size = shockwaveSize, Life = shockwaveLife, Bounds = HazardBounds, Hit = hit
+                    Size = shockwaveSize, ArmDelay = shockwaveWarning, Life = shockwaveLife, Bounds = HazardBounds, Hit = hit
                 });
         }
 

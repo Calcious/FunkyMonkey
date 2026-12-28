@@ -58,6 +58,7 @@ namespace FunkyMonkey
         private float stepDistance;
         private bool jumpRising;
         private string pose;
+        private int controlReturnedFrame = -1;
 
         private MoveDefinition move;
         private ComboSlot moveSlot;
@@ -189,6 +190,7 @@ namespace FunkyMonkey
         public void SetControlEnabled(bool enabled)
         {
             controlEnabled = enabled;
+            if (enabled) controlReturnedFrame = Time.frameCount;
             pose = null;
             ClearPresses();
             if (State == PlayerState.Dead) return;
@@ -226,6 +228,8 @@ namespace FunkyMonkey
             {
                 moveInput = frame.Move;
                 jumpHeld = frame.JumpHeld;
+                // The button that closed the last dialogue line is also jump or attack; it must not do both.
+                if (Time.frameCount == controlReturnedFrame) frame.JumpPressed = frame.AttackPressed = frame.MoveTechPressed = frame.HealPressed = false;
                 if (frame.JumpPressed) jumpPress.Press(tuning.jumpBuffer);
                 if (frame.AttackPressed) attackPress.Press(tuning.attackBuffer);
                 if (frame.MoveTechPressed) techPress.Press(tuning.moveTechBuffer);

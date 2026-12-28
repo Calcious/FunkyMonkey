@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 98aa61e7cf81eab45af2fb659730a4fe, type: 3}
+  m_Name: PortraitLibrary
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.PortraitLibrary
+  entries:
+  - id: funky
+    size: 96
+    sprite: {fileID: 631044986, guid: cc1f8aef5e04214448341bdc15d2301e, type: 3}
+  - id: Metal
+    size: 96
+    sprite: {fileID: -1747114819, guid: ead98132f8fde35408eb6c3707d01f7a, type: 3}
+  - id: Pop
+    size: 96
+    sprite: {fileID: 167018392, guid: a1af5a5b9906b9a49b4ef337008eae48, type: 3}
+  - id: Dub
+    size: 96
+    sprite: {fileID: -1982084748, guid: 2f7d8ba942759f040974aaa5eeb3f46c, type: 3}
+  - id: Rap
+    size: 96
+    sprite: {fileID: 52810708, guid: 5d87c48df3c3d2b46a29753c71a50e0a, type: 3}
+  - id: Grunge
+    size: 96
+    sprite: {fileID: 1115406653, guid: 6a81c827fc6b91f48810a13e15b46934, type: 3}
+  - id: Synth
+    size: 96
+    sprite: {fileID: -485132831, guid: 8a9fcef8c1cb44f4d896f2fa9083358f, type: 3}
+  - id: Emo
+    size: 96
+    sprite: {fileID: -1429792898, guid: 7f0ae1bd1c3267f4cb641ca5c0840340, type: 3}
+  - id: Punk
+    size: 96
+    sprite: {fileID: -1085547493, guid: ae1523561558bab41add5cf74ca118ef, type: 3}

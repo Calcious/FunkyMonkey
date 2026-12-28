@@ -1,0 +1,135 @@
+using ForgeCore;
+
+namespace UiForge;
+
+/// <summary>Emblem-style icons. Each is drawn natively at every size it is used, so the game never scales them.</summary>
+static class Icons
+{
+    static readonly Rgba Ink = CorePalette.Ink, Cream = CorePalette.Cream, Gold = CorePalette.Gold;
+
+    public static readonly Dictionary<string, (Rgba color, Action<Pen> draw)> All = new()
+    {
+        ["icon_shrine"] = (CorePalette.Magenta, Shrine), ["icon_funky"] = (CorePalette.BrightTeal, Funky), ["icon_metal"] = (Rgba.Hex("FF7A1A"), Goat),
+        ["icon_pop"] = (Rgba.Hex("FF9AC8"), Flamingo), ["icon_dub"] = (Rgba.Hex("3FA9F5"), Peacock), ["icon_rap"] = (Rgba.Hex("8CCB3F"), Panda),
+        ["icon_grunge"] = (Rgba.Hex("C98A4B"), Crow), ["icon_synth"] = (Rgba.Hex("9B6CFF"), Hawk), ["icon_emo"] = (Rgba.Hex("B83A5E"), Owl), ["icon_punk"] = (Rgba.Hex("D6E23A"), Rat),
+    };
+
+    public static PixelCanvas Draw(string name, int size)
+    {
+        var (color, draw) = All[name];
+        var record = new PixelCanvas(size, size); double c = size / 2.0;
+        Rgba dark = Rgba.Lerp(color, CorePalette.Midnight, .72), mid = Rgba.Lerp(color, CorePalette.Midnight, .5);
+        record.Ellipse(new(c, c), c - 1, c - 1, (u, v) =>
+        {
+            double r = Math.Sqrt(u * u + v * v);
+            if (r > .9) return color;
+            bool shine = Math.Abs(u + v) < .22 * r; // light catching the grooves
+            return ((int)(r * size / 4)) % 2 == 0 ? shine ? mid : dark : shine ? dark : Rgba.Lerp(dark, Ink, .45);
+        });
+        var art = new PixelCanvas(size, size); draw(new Pen(art, size, color));
+        art.Rim(0, -1, Rgba.Lerp(color, Cream, .55)); art.Outline(Ink, true);
+        record.Blit(art, 0, 0); record.Outline(Ink); return record;
+    }
+
+    public sealed class Pen(PixelCanvas c, double s, Rgba color)
+    {
+        public readonly Rgba Main = color, Light = Rgba.Lerp(color, CorePalette.Cream, .5), Shade = Rgba.Lerp(color, CorePalette.Plum, .5), Deep = Rgba.Lerp(color, CorePalette.Ink, .7);
+        Pt P(double x, double y) => new(x * s, y * s);
+        public void Dot(double x, double y, double rx, double ry, Rgba k, double deg = 0) => c.Ellipse(P(x, y), rx * s, ry * s, k, deg);
+        public void Bar(double x, double y, double x2, double y2, double a, double b, Rgba k) => c.Limb(P(x, y), P(x2, y2), a * s, b * s, k);
+        public void Shape(Rgba k, params double[] v) => c.Poly(Points(v), k);
+        public void Curve(Rgba k, params double[] v) => c.Poly(PixelCanvas.Smooth(Points(v)), k);
+        List<Pt> Points(double[] v) { var o = new List<Pt>(); for (int i = 0; i < v.Length; i += 2) o.Add(P(v[i], v[i + 1])); return o; }
+    }
+
+    static void Shrine(Pen p)
+    {
+        p.Dot(.5, .5, .2, .2, Gold);
+        p.Curve(p.Main, .14, .22, .5, .29, .86, .22, .84, .35, .5, .38, .16, .35);
+        p.Shape(p.Shade, .24, .45, .76, .45, .76, .52, .24, .52);
+        p.Shape(p.Main, .28, .34, .37, .34, .34, .82, .23, .82); p.Shape(p.Main, .63, .34, .72, .34, .77, .82, .66, .82);
+    }
+
+    static void Funky(Pen p)
+    {
+        Rgba fur = Rgba.Hex("3A3547"), face = Rgba.Hex("A77A9A");
+        p.Shape(CorePalette.Magenta, .36, .3, .3, .1, .42, .17, .48, .05, .56, .16, .68, .09, .65, .3);
+        p.Dot(.22, .5, .09, .11, face); p.Dot(.78, .5, .09, .11, face); p.Dot(.5, .5, .28, .29, fur); p.Dot(.5, .63, .19, .16, face);
+        p.Dot(.38, .48, .125, .115, CorePalette.Magenta); p.Dot(.62, .48, .125, .115, CorePalette.Magenta); p.Bar(.42, .45, .58, .45, .022, .022, Gold);
+        p.Dot(.35, .44, .035, .03, Cream); p.Dot(.59, .44, .035, .03, Cream); p.Bar(.43, .7, .6, .67, .016, .016, Ink);
+        p.Bar(.32, .82, .5, .88, .035, .035, Gold); p.Bar(.5, .88, .68, .82, .035, .035, Gold);
+    }
+
+    static void Goat(Pen p)
+    {
+        Rgba bone = Rgba.Hex("D9CDB8"), horn = CorePalette.Steel;
+        foreach (int m in new[] { -1, 1 })
+        {
+            double X(double d) => .5 + m * d;
+            p.Bar(X(.1), .3, X(.27), .2, .075, .07, horn); p.Bar(X(.27), .2, X(.4), .33, .07, .055, horn); p.Bar(X(.4), .33, X(.36), .52, .055, .025, horn);
+            p.Bar(X(.2), .18, X(.22), .3, .012, .012, CorePalette.Iron); p.Bar(X(.31), .2, X(.27), .31, .012, .012, CorePalette.Iron);
+        }
+        p.Shape(bone, .34, .3, .66, .3, .7, .44, .59, .68, .57, .78, .43, .78, .41, .68, .3, .44);
+        p.Shape(p.Main, .35, .43, .46, .49, .43, .54, .36, .5); p.Shape(p.Main, .65, .43, .54, .49, .57, .54, .64, .5);
+        p.Shape(Ink, .46, .66, .54, .66, .5, .73); p.Shape(p.Shade, .43, .77, .57, .77, .5, .93);
+    }
+
+    static void Flamingo(Pen p)
+    {
+        p.Curve(p.Shade, .22, .66, .48, .56, .74, .66, .84, .84, .5, .9, .2, .84);
+        p.Bar(.42, .7, .62, .55, .07, .06, p.Main); p.Bar(.62, .55, .58, .4, .06, .055, p.Main); p.Bar(.58, .4, .42, .32, .055, .05, p.Main); p.Bar(.42, .32, .44, .2, .05, .05, p.Main);
+        p.Dot(.5, .2, .115, .095, p.Main); p.Shape(Cream, .58, .14, .73, .2, .72, .27, .59, .25); p.Shape(Ink, .7, .19, .76, .25, .7, .35, .65, .26);
+        p.Dot(.52, .18, .025, .025, Ink); p.Shape(Gold, .24, .3, .28, .4, .38, .41, .3, .47, .33, .57, .24, .51, .15, .57, .18, .47, .1, .41, .2, .4);
+    }
+
+    static void Peacock(Pen p)
+    {
+        for (int i = -2; i <= 2; i++)
+        {
+            double a = i * 32 * Math.PI / 180, x = .5 + Math.Sin(a) * .31, y = .6 - Math.Cos(a) * .36;
+            p.Bar(.5, .72, x, y, .02, .05, CorePalette.BrightTeal); p.Dot(x, y, .1, .13, CorePalette.BrightTeal, i * 32); p.Dot(x, y, .065, .085, Gold, i * 32); p.Dot(x, y, .035, .05, Rgba.Hex("2A2F8F"), i * 32);
+        }
+        p.Bar(.5, .56, .5, .82, .055, .11, p.Main); p.Dot(.5, .53, .085, .085, p.Main); p.Shape(Gold, .46, .55, .54, .55, .5, .64); p.Dot(.465, .51, .02, .02, Ink); p.Dot(.535, .51, .02, .02, Ink);
+    }
+
+    static void Panda(Pen p)
+    {
+        p.Dot(.28, .27, .11, .11, Rgba.Hex("2B2A33")); p.Dot(.72, .27, .11, .11, Rgba.Hex("2B2A33")); p.Dot(.5, .48, .31, .28, Cream);
+        p.Dot(.36, .48, .085, .1, Rgba.Hex("2B2A33"), 25); p.Dot(.64, .48, .085, .1, Rgba.Hex("2B2A33"), -25); p.Dot(.37, .47, .025, .025, Cream); p.Dot(.63, .47, .025, .025, Cream);
+        p.Dot(.5, .59, .045, .03, Ink); p.Shape(p.Main, .2, .28, .8, .28, .77, .38, .23, .38); p.Shape(p.Shade, .76, .3, .92, .38, .76, .4);
+        p.Bar(.34, .9, .62, .76, .035, .035, Gold); p.Dot(.67, .73, .08, .08, CorePalette.Steel);
+    }
+
+    static void Crow(Pen p)
+    {
+        Rgba feather = Rgba.Hex("4A4454");
+        p.Curve(p.Main, .2, .72, .36, .62, .64, .62, .8, .74, .78, .9, .22, .9); p.Bar(.3, .7, .3, .88, .015, .015, p.Shade); p.Bar(.5, .68, .5, .88, .015, .015, p.Shade); p.Bar(.68, .7, .68, .88, .015, .015, p.Shade);
+        p.Curve(feather, .26, .32, .4, .16, .56, .2, .62, .38, .56, .62, .36, .66, .22, .52); p.Shape(feather, .3, .24, .16, .12, .32, .16, .3, .06, .46, .17);
+        p.Shape(feather, .26, .4, .1, .52, .27, .56); p.Curve(Gold, .57, .28, .78, .34, .86, .52, .76, .46, .58, .44); p.Bar(.42, .33, .56, .36, .02, .02, Ink); p.Dot(.49, .38, .035, .03, CorePalette.Danger with { G = 120 });
+    }
+
+    static void Hawk(Pen p)
+    {
+        p.Dot(.5, .42, .24, .24, CorePalette.Magenta); for (int i = 0; i < 3; i++) p.Shape(p.Deep, .22, .44 + i * .075, .78, .44 + i * .075, .78, .47 + i * .075, .22, .47 + i * .075);
+        p.Shape(p.Main, .5, .5, .9, .26, .8, .5, .62, .68, .5, .88, .38, .68, .2, .5, .1, .26); p.Shape(p.Light, .5, .5, .9, .26, .66, .5, .5, .66, .34, .5, .1, .26);
+        p.Shape(p.Shade, .5, .56, .57, .68, .5, .88, .43, .68); p.Shape(Gold, .46, .56, .54, .56, .5, .67);
+    }
+
+    static void Owl(Pen p)
+    {
+        p.Dot(.62, .3, .25, .25, Cream); p.Dot(.7, .25, .22, .22, p.Deep);
+        p.Curve(Rgba.Hex("4B4660"), .24, .34, .5, .36, .76, .34, .8, .64, .64, .88, .36, .88, .2, .64); p.Shape(Rgba.Hex("4B4660"), .24, .44, .18, .2, .42, .37); p.Shape(Rgba.Hex("4B4660"), .76, .44, .82, .2, .58, .37);
+        p.Dot(.37, .53, .125, .125, Cream); p.Dot(.63, .53, .125, .125, Cream); p.Dot(.39, .54, .065, .075, p.Main); p.Dot(.61, .54, .065, .075, p.Main);
+        p.Shape(Gold, .45, .6, .55, .6, .5, .72); p.Shape(Rgba.Hex("2B2A33"), .24, .4, .52, .44, .24, .56); p.Bar(.35, .67, .35, .78, .015, .02, p.Main);
+    }
+
+    static void Rat(Pen p)
+    {
+        Rgba fur = CorePalette.Steel, pink = Rgba.Hex("D98AA0");
+        for (int i = 0; i < 5; i++) { double x = .3 + i * .1; p.Shape(p.Main, x - .055, .36, x + (i - 2) * .05, .06 + Math.Abs(i - 2) * .05, x + .055, .36); }
+        p.Dot(.22, .4, .135, .135, fur); p.Dot(.78, .4, .135, .135, fur); p.Dot(.22, .4, .075, .075, pink); p.Dot(.78, .4, .075, .075, pink);
+        p.Curve(fur, .3, .34, .5, .29, .7, .34, .73, .54, .58, .76, .5, .82, .42, .76, .27, .54); p.Dot(.5, .77, .055, .045, pink);
+        p.Shape(Cream, .33, .47, .46, .53, .35, .56); p.Shape(Cream, .67, .47, .54, .53, .65, .56); p.Dot(.41, .525, .022, .025, Ink); p.Dot(.59, .525, .022, .025, Ink);
+        p.Shape(Cream, .455, .82, .545, .82, .54, .91, .505, .87, .46, .91); p.Bar(.75, .52, .75, .64, .017, .017, Gold); p.Dot(.75, .66, .035, .035, Gold);
+    }
+}

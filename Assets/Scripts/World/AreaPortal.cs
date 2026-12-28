@@ -54,6 +54,8 @@ namespace FunkyMonkey
             leisureArea.SetActive(false);
             if (view != null) view.Snap();
             yield return null;
+            if (view != null) view.Snap();   // the intro has begun, so the arena limits now apply
+            yield return null;
 
             for (float t = 0f; t < fadeSeconds; t += Time.deltaTime) { SetCurtain(1f - t / fadeSeconds); yield return null; }
             SetCurtain(0f);

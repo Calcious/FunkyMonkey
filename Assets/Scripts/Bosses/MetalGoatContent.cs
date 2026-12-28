@@ -70,7 +70,7 @@ namespace FunkyMonkey
                     id = MetalGoatBoss.ForgeHammer, telegraph = 0.95f, active = 0.4f, recovery = 1f, cooldown = 3f,
                     damage = 24f, knockback = 9f, hitstop = 0.12f, heavy = true, minRange = 0f, maxRange = 6f, weight = 1f,
                     acts = new List<int> { 1, 3 }, followUps = new List<string> { MetalGoatBoss.IronCleave },
-                    windows = new List<BossHitWindow> { Window(0f, 0.15f, 1.8f, 0.9f, 2.2f, 1.8f) }
+                    windows = new List<BossHitWindow> { Window(0f, 0.15f, 1.8f, 1.95f, 2.2f, 3.9f) }   // matches the drawn overhead arc, so it also reaches the low platforms
                 },
                 tempest,
                 new BossAttackDefinition

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c9dcbf2409fb814faa77679cf89223e, type: 3}
+  m_Name: goat_shockwave
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.SpriteAnimSet
+  clips:
+  - name: loop
+    frames:
+    - {fileID: 2063970449, guid: 37239c8bf70cde146ace04885d0ce41b, type: 3}
+    - {fileID: -1269071758, guid: 37239c8bf70cde146ace04885d0ce41b, type: 3}
+    - {fileID: -1306389074, guid: 37239c8bf70cde146ace04885d0ce41b, type: 3}
+    - {fileID: 942091455, guid: 37239c8bf70cde146ace04885d0ce41b, type: 3}
+    fps: 14
+    loop: 1

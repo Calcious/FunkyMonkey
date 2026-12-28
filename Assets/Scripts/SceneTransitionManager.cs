@@ -13,7 +13,8 @@ public class SceneTransitionManager : MonoBehaviour
     public float fadeOutDuration = 1f;
     public float minimumFadeDisplayTime = 0.5f;
 
-    private bool isTransitioning = false;
+    private bool isTransitioning = false;   // fading out or loading; a fade-in may be interrupted
+    private Coroutine fadeIn;
 
     private void Awake()
     {
@@ -48,7 +49,8 @@ public class SceneTransitionManager : MonoBehaviour
     {
         if (isTransitioning)
         {
-            StartCoroutine(FadeIn());
+            isTransitioning = false;
+            fadeIn = StartCoroutine(FadeIn());
         }
     }
 
@@ -56,6 +58,7 @@ public class SceneTransitionManager : MonoBehaviour
     {
         if (!isTransitioning)
         {
+            StopFadeIn();
             StartCoroutine(TransitionToScene(sceneName));
         }
     }
@@ -64,8 +67,15 @@ public class SceneTransitionManager : MonoBehaviour
     {
         if (!isTransitioning)
         {
+            StopFadeIn();
             StartCoroutine(TransitionToSceneWithDelay(sceneName, delay));
         }
+    }
+
+    private void StopFadeIn()
+    {
+        if (fadeIn != null) StopCoroutine(fadeIn);
+        fadeIn = null;
     }
 
     private IEnumerator TransitionToScene(string sceneName)
@@ -116,11 +126,12 @@ public class SceneTransitionManager : MonoBehaviour
 
         float elapsed = 0f;
         Color color = fadeImage.color;
+        float from = color.a;
 
         while (elapsed < fadeOutDuration)
         {
             elapsed += Time.unscaledDeltaTime;
-            float alpha = Mathf.Lerp(0f, 1f, elapsed / fadeOutDuration);
+            float alpha = Mathf.Lerp(from, 1f, elapsed / fadeOutDuration);
             fadeImage.color = new Color(color.r, color.g, color.b, alpha);
             yield return null;
         }
@@ -147,7 +158,7 @@ public class SceneTransitionManager : MonoBehaviour
 
         fadeImage.color = new Color(color.r, color.g, color.b, 0f);
         fadeImage.raycastTarget = false;
-        isTransitioning = false;
+        fadeIn = null;
     }
 
     public void FadeInImmediate()

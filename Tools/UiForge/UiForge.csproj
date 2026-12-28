@@ -1,0 +1,16 @@
+<!-- Draws all UI art, fonts and preview mocks. Start this project with "dotnet run" to rebuild them. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>UiForge</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ForgeCore\ForgeCore.csproj" />
+    <!-- Layout and text rules are shared with the game so the mocks cannot drift from the real screens. -->
+    <Compile Include="..\..\Assets\Scripts\UI\Shared\*.cs" LinkBase="Shared" />
+    <Compile Include="..\..\Assets\Scripts\Core\Ids.cs" LinkBase="Shared" />
+  </ItemGroup>
+</Project>

@@ -23,14 +23,19 @@ namespace FunkyMonkey.EditorTools
             VfxContentBuilder.Build();
             MoveContentBuilder.Build();
             BossContentBuilder.Build();
+            AudioContentBuilder.Build();
+            BuildResources();
             BuildScenes();
         }
 
         public static void BuildScenes()
         {
             EnvironmentBuilder.ClearCache();
+            BuildMenu("MainMenu", typeof(UI.TitleScreen));
+            BuildMenu("LevelSelect", typeof(UI.BossSelectScreen));
             BuildShrine();
             BuildMetal();
+            UpdateBuildList();
             AssetDatabase.SaveAssets();
         }
 
@@ -44,6 +49,22 @@ namespace FunkyMonkey.EditorTools
             ArenaCamera view = View(player.transform, area.CameraRect, area.CameraRect);
             view.transform.position = new Vector3(player.transform.position.x, 3.6f, -10f);
             Common(1f);
+
+            var ui = new GameObject("ShrineUi").AddComponent<UI.ShrineUi>();
+            ShrineSpot altar = Trigger("LoadoutSpot", area.At(area.Data.spawns.loadout), new Vector2(3f, 3f)).AddComponent<ShrineSpot>();
+            altar.kind = ShrineSpotKind.Loadout;
+            altar.prompt = "Change combo";
+            altar.ui = ui;
+
+            EnvironmentBuilder.Prop gateProp = area.FindProp("venture");
+            GameObject gateObject = area.FindObject(gateProp.id);
+            var gate = gateObject.AddComponent<BossGate>();
+            GateFrames(gateObject, gate, area, gateProp);
+            ShrineSpot venture = Trigger("VentureSpot", area.At(area.Data.spawns.venture), new Vector2(3f, 3f)).AddComponent<ShrineSpot>();
+            venture.kind = ShrineSpotKind.Venture;
+            venture.prompt = "Venture";
+            venture.ui = ui;
+            venture.gate = gate;
             Save("Hub");
         }
 
@@ -61,12 +82,15 @@ namespace FunkyMonkey.EditorTools
             bossObject.transform.position = arena.At(arena.Data.spawns.boss);
             BossController boss = BossFactory.Configure(bossObject, definition, Anims("goat"));
             boss.spriteRenderer.flipX = true;
-            boss.hazards.skullSprite = FirstFrame("Assets/Art/Characters/goat/fx", "skull");
-            boss.hazards.shockwaveSprite = FirstFrame("Assets/Art/Characters/goat/fx", "shockwave");
+            boss.hazards.skullFrames = Strip("goat_skull", 24, 24);
+            boss.hazards.shockwaveFrames = Strip("goat_shockwave", 32, 24);
+            boss.hazards.skullSprite = boss.hazards.skullFrames[0];
+            boss.hazards.shockwaveSprite = boss.hazards.shockwaveFrames[0];
 
             var limits = new GameObject("BossArena").AddComponent<BossArena>();
-            limits.minX = ArenaOffset;
-            limits.maxX = ArenaOffset + arena.Data.widthUnits;
+            const float inset = 1.2f;   // keeps the wide goat fully on screen at the edges
+            limits.minX = ArenaOffset + inset;
+            limits.maxX = ArenaOffset + arena.Data.widthUnits - inset;
             limits.floorY = 0f;
             limits.raisedStage = arena.At(arena.Data.spawns.bossStage);
             boss.arena = limits;
@@ -75,11 +99,7 @@ namespace FunkyMonkey.EditorTools
             EnvironmentBuilder.Prop gateProp = lounge.FindProp("arena");
             GameObject gateObject = lounge.FindObject(gateProp.id);
             var gate = gateObject.AddComponent<BossGate>();
-            var gateArt = gateObject.AddComponent<GateArt>();
-            gateArt.gate = gate;
-            gateArt.opening = lounge.MainFrames(gateProp);
-            gateArt.openLoop = lounge.IdleFrames(gateProp);
-            gateArt.loopFps = gateProp.idleFps;
+            GateFrames(gateObject, gate, lounge, gateProp);
             var blocker = new GameObject("GateBlocker") { layer = 8 };
             blocker.transform.SetParent(gateObject.transform, false);
             blocker.transform.position = new Vector3(gateProp.x - 0.6f, 3f, 0f);
@@ -117,7 +137,47 @@ namespace FunkyMonkey.EditorTools
             portalObject.transform.SetParent(encounter.transform, true);
 
             Embers(arena.Root.transform, new Vector3(ArenaOffset + 12f, 3f, 0f), new Vector2(24f, 9f), AmbientKind.Embers, 26);
+            new GameObject("EncounterUi").AddComponent<UI.EncounterUi>();
             Save("Metal");
+        }
+
+        private static void BuildMenu(string sceneName, System.Type screen)
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var go = new GameObject("Main Camera") { tag = "MainCamera" };
+            go.transform.position = new Vector3(0f, 0f, -10f);
+            var cam = go.AddComponent<Camera>();
+            cam.orthographic = true;
+            cam.orthographicSize = 5.625f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Palette.Ink;
+            go.AddComponent<AudioListener>();
+            go.AddComponent<UniversalAdditionalCameraData>();
+            PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/SceneTransitionManager.prefab"));
+            new GameObject(screen.Name).AddComponent(screen);
+            Save(sceneName);
+        }
+
+        /// <summary>The player build holds only finished scenes. Prototype scenes stay in the project.</summary>
+        private static void UpdateBuildList() => EditorBuildSettings.scenes =
+            new[] { "MainMenu", "Hub", "LevelSelect", "Metal" }.Select(n => new EditorBuildSettingsScene($"Assets/Scenes/{n}.unity", true)).ToArray();
+
+        /// <summary>Data the menus look up at runtime.</summary>
+        private static void BuildResources()
+        {
+            var portraits = ScriptableObject.CreateInstance<PortraitLibrary>();
+            var files = new (string id, string file)[]
+            {
+                (UI.BossCatalog.FunkyId, "funky"), (BossIds.MetalGoat, "metal_goat"), (BossIds.ElectroPopFlamingo, "electro_flamingo"),
+                (BossIds.BassPeacock, "bass_peacock"), (BossIds.McBamboo, "mc_bamboo"), (BossIds.KurtCrowbain, "kurt_crowbain"),
+                (BossIds.SynthHawk, "synth_hawk"), (BossIds.EmoOwl, "emo_owl"), (BossIds.PunkRat, "punk_rat")
+            };
+            foreach (var (id, file) in files)
+            {
+                Sprite sprite = CharacterArtImporter.SliceStrip($"Assets/Art/Portraits/{file}.png", 1, 96, 96, new Vector2(0.5f, 0.5f))[0];
+                portraits.entries.Add(new PortraitLibrary.Entry { id = id, size = 96, sprite = sprite });
+            }
+            AssetDatabase.CreateAsset(portraits, "Assets/Resources/PortraitLibrary.asset");
         }
 
         // ---------------------------------------------------------------- pieces
@@ -131,6 +191,7 @@ namespace FunkyMonkey.EditorTools
             player.spriteRenderer.sortingOrder = 10;
             SpriteClip idle = anims != null ? anims.Find("idle") : null;
             if (idle != null) player.spriteRenderer.sprite = idle.frames[0];
+            go.AddComponent<PlayerSession>();
             return player;
         }
 
@@ -160,6 +221,15 @@ namespace FunkyMonkey.EditorTools
             new GameObject("Presentation").AddComponent<PresentationRoot>();
             var transitions = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/SceneTransitionManager.prefab");
             PrefabUtility.InstantiatePrefab(transitions);
+        }
+
+        private static void GateFrames(GameObject go, BossGate gate, EnvironmentBuilder area, EnvironmentBuilder.Prop prop)
+        {
+            var art = go.AddComponent<GateArt>();
+            art.gate = gate;
+            art.opening = area.MainFrames(prop);
+            art.openLoop = area.IdleFrames(prop);
+            art.loopFps = prop.idleFps;
         }
 
         private static GameObject Trigger(string name, Vector3 floorPoint, Vector2 size)
@@ -206,18 +276,12 @@ namespace FunkyMonkey.EditorTools
             emitter.sortingOrder = -30;
         }
 
-        private static SpriteAnimSet Anims(string id) => AssetDatabase.FindAssets("t:SpriteAnimSet", new[] { "Assets/Art/Characters" })
-            .Select(AssetDatabase.GUIDToAssetPath).Where(p => Path.GetFileNameWithoutExtension(p).Contains(id))
+        private static SpriteAnimSet Anims(string id) => AssetDatabase.FindAssets("t:SpriteAnimSet", new[] { "Assets/Art/Characters/" + id })
+            .Select(AssetDatabase.GUIDToAssetPath).Where(p => Path.GetFileNameWithoutExtension(p) == id)
             .Select(AssetDatabase.LoadAssetAtPath<SpriteAnimSet>).FirstOrDefault();
 
-        private static Sprite FirstFrame(string folder, string part)
-        {
-            if (!Directory.Exists(folder)) return null;
-            string file = Directory.GetFiles(folder, "*.png").FirstOrDefault(f => Path.GetFileName(f).Contains(part));
-            if (file == null) return null;
-            var size = part == "skull" ? new Vector2Int(24, 24) : new Vector2Int(32, 24);
-            return CharacterArtImporter.SliceStrip(file.Replace('\\', '/'), 4, size.x, size.y, new Vector2(0.5f, 0.5f))[0];
-        }
+        private static Sprite[] Strip(string name, int width, int height) =>
+            CharacterArtImporter.SliceStrip($"Assets/Art/Characters/goat/fx/{name}.png", 4, width, height, new Vector2(0.5f, 0.5f));
 
         private static void Save(string sceneName) =>
             EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), $"Assets/Scenes/{sceneName}.unity");

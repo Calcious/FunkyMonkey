@@ -1,0 +1,70 @@
+using System.Collections;
+using UnityEngine;
+
+namespace FunkyMonkey.UI
+{
+    /// <summary>Development only: shows one screen in an empty scene with sample data. Do not put it in a shipped scene.</summary>
+    public sealed class UiPreviewHost : MonoBehaviour
+    {
+        public enum Screen { Title, BossSelect, Story, Options, Credits, Loadout, LoadoutReadOnly, Battle, Dialogue, Victory, Defeat, Shrine }
+        [SerializeField] private Screen screen = Screen.Title;
+
+        private void Awake()
+        {
+            var data = new UiPreviewData(true);
+            UiServices.Progress = data;
+            UiServices.Loadout = data;
+            UiServices.Navigation = data;
+            UiServices.Settings = data;
+            UiServices.MoveTech = data;
+        }
+
+        private void Start()
+        {
+            switch (screen)
+            {
+                case Screen.Title: gameObject.AddComponent<TitleScreen>(); break;
+                case Screen.BossSelect: gameObject.AddComponent<BossSelectScreen>(); break;
+                case Screen.Story: gameObject.AddComponent<StoryIntro>().Open(); break;
+                case Screen.Options: gameObject.AddComponent<OptionsMenu>().Open(); break;
+                case Screen.Credits: gameObject.AddComponent<CreditsScreen>().Open(); break;
+                case Screen.Loadout: gameObject.AddComponent<LoadoutScreen>().Show(false); break;
+                case Screen.LoadoutReadOnly: gameObject.AddComponent<LoadoutScreen>().Show(true); break;
+                case Screen.Victory: gameObject.AddComponent<VictoryScreen>().Show(BossIds.MetalGoat, true, null); break;
+                case Screen.Defeat: gameObject.AddComponent<DefeatScreen>().Show(null); break;
+                case Screen.Shrine: gameObject.AddComponent<ShrineUi>(); UiSignals.InteractionPrompt?.Invoke("Open the duel board"); break;
+                case Screen.Battle: gameObject.AddComponent<EncounterUi>(); StartCoroutine(FakeFight()); break;
+                case Screen.Dialogue:
+                    gameObject.AddComponent<DialogueBox>();
+                    GameEvents.DialogueLine?.Invoke("Metal Goat", "This is a sample line, long enough to wrap onto a second row of the speech panel.");
+                    break;
+            }
+        }
+
+        private IEnumerator FakeFight()
+        {
+            GameEvents.EncounterStateChanged?.Invoke(BossIds.MetalGoat, EncounterState.OuterArea);
+            GameEvents.FlasksChanged?.Invoke(2, 3);
+            GameEvents.PlayerHealthChanged?.Invoke(100f, 100f);
+            yield return new WaitForSeconds(3f);
+            GameEvents.EncounterStateChanged?.Invoke(BossIds.MetalGoat, EncounterState.Fighting);
+            float player = 100f, boss = 100f;
+            for (int i = 0; ; i++)
+            {
+                GameEvents.PlayerAttackStarted?.Invoke(gameObject, MoveIds.Starting[i % 5], (ComboSlot)(i % 5));
+                boss = boss > 6f ? boss - 6f : 100f;
+                GameEvents.BossHealthChanged?.Invoke(BossIds.MetalGoat, boss, 100f);
+                GameEvents.BossPhaseChanged?.Invoke(BossIds.MetalGoat, boss > 66f ? 1 : boss > 40f ? 2 : 3);
+                if (i % 5 == 4)
+                {
+                    player = player > 25f ? player - 20f : 100f;
+                    GameEvents.PlayerHealthChanged?.Invoke(player, 100f);
+                    GameEvents.MoveTechUsed?.Invoke(gameObject, MoveTechIds.Dodge);
+                    ((UiPreviewData)UiServices.MoveTech).UseTech();
+                    yield return new WaitForSeconds(1.5f);
+                }
+                yield return new WaitForSeconds(.35f);
+            }
+        }
+    }
+}

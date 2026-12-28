@@ -23,6 +23,8 @@ namespace FunkyMonkey
         bool IsEvading { get; }
         /// <summary>False to let the controller apply gravity.</summary>
         bool HoldsAltitude { get; }
+        /// <summary>0 just used, 1 ready. For the HUD.</summary>
+        float Ready { get; }
 
         bool CanUse(IMoveTechUser user);
         void Begin(IMoveTechUser user, float direction);
@@ -55,6 +57,7 @@ namespace FunkyMonkey
         public bool IsActive { get; private set; }
         public bool IsEvading => IsActive && time >= evadeStart && time < evadeEnd;
         public bool HoldsAltitude { get; private set; }
+        public float Ready => IsActive ? 0f : cooldown <= 0f ? 1f : 1f - Mathf.Clamp01(cooldownLeft / cooldown);
 
         public bool CanUse(IMoveTechUser user) => !IsActive && cooldownLeft <= 0f && (user.IsGrounded || airUsed < airUses);
 
