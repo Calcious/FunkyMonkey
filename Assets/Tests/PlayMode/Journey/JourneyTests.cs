@@ -140,6 +140,7 @@ namespace FunkyMonkey.Tests
             }
             Assert.That(director.State, Is.EqualTo(EncounterState.Victory));
             Assert.That(sawActTwo, "Act 2 should happen");
+            Assert.That(((MetalGoatBoss)director.boss).hazards != null, "The goat needs its projectiles");
             Assert.That(GameProgress.IsCleared(BossIds.MetalGoat), "Victory should be saved");
             yield return Seconds(1f);
             yield return Shot("13_victory");

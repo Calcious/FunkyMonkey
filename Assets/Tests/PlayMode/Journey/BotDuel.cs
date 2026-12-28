@@ -1,4 +1,4 @@
-bool opening = goat.State == BossState.Recovering || goat.State == BossState.Staggered || goat.State == BossState.Idle;using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -86,7 +86,7 @@ namespace FunkyMonkey.Tests
                 if (goat.Act == 2 && act2 < 0f) act2 = Time.time - start;
                 if (goat.Act == 3 && act3 < 0f) act3 = Time.time - start;
                 float gap = goat.transform.position.x - player.transform.position.x;
-                bool danger = goat.State == BossState.Telegraph || goat.State == BossState.Attacking;
+                bool opening = goat.State == BossState.Recovering || goat.State == BossState.Staggered || goat.State == BossState.Idle;
                 input.Move = Mathf.Abs(gap) > 1.7f ? new Vector2(Mathf.Sign(gap), 0f) : Vector2.zero;
                 if (dodgeAt > 0f && Time.time >= dodgeAt) { dodgeAt = -1f; input.Move = new Vector2(Mathf.Sign(gap), 0f); input.PressMoveTech(); }
                 else if (player.Vitals.Health < 50f && player.Vitals.Flasks > 0 && opening) { input.Move = Vector2.zero; input.PressHeal(); }
