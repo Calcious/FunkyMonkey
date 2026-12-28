@@ -1,0 +1,41 @@
+using static SoundForge.Dsp;
+namespace SoundForge;
+
+/// <summary>Measures how far each pitched instrument lands from its written note, by autocorrelation of the sustained part.</summary>
+public static class SelfTest
+{
+    public static int Run()
+    {
+        var r = new Random(3); int bad = 0;
+        var ins = new (string, int[], Func<double, float[]>)[]
+        {
+            ("slap bass", new[] { 28, 33, 40, 50 }, m => Ins.SlapBass(r, m, 0.8, 0.8, false, false)), ("finger bass", new[] { 28, 36, 45 }, m => Ins.FingerBass(r, m, 0.8, 0.7)),
+            ("clav", new[] { 52, 62, 69, 76 }, m => Ins.Clav(r, m, 0.5, 0.8, false)), ("electric piano", new[] { 53, 64, 76 }, m => Ins.EPiano(m, 0.8, 0.6)),
+            ("brass", new[] { 55, 67, 76, 81 }, m => Ins.Brass(r, m, 0.5, 0.8)), ("koto", new[] { 69, 76, 81, 88 }, m => Ins.Koto(r, m, 0.8, 0.7, false)),
+            ("flute", new[] { 67, 76, 79 }, m => Ins.Flute(r, m, 0.6, 0.7)), ("organ", new[] { 62, 70 }, m => Ins.Organ(m, 0.6, 0.7, r)), ("pad", new[] { 69, 74 }, m => Ins.Pad(r, m, 0.8, 0.7, 0.1, 2500)),
+            ("electric guitar", new[] { 40, 47, 52, 64, 76, 88 }, m => Ins.Electric(r, m, 0.8, 0.8, false, false)),
+            ("guitar through amp", new[] { 40, 52, 76, 84 }, m => { var x = Ins.Electric(r, m, 0.8, 0.8, false, false); Dsp.Run(x, false, new Amp(20).P); return x; }),
+        };
+        foreach (var (name, notes, f) in ins)
+        {
+            var cents = notes.Select(m => 1200 * Math.Log2(Pitch(f(m), Hz(m)) / Hz(m))).ToArray(); bool fail = cents.Any(c => Math.Abs(c) > 12); if (fail) bad++;
+            Console.WriteLine($"{name,-20} cents off: {string.Join("  ", cents.Select(c => c.ToString("+0.0;-0.0")))}{(fail ? "  FAIL" : "")}");
+        }
+        return bad;
+    }
+    // Best lag within 80 cents of the target, averaged over several periods for precision.
+    static double Pitch(float[] x, double target)
+    {
+        double best = double.MinValue, at = target;
+        // at most 6 periods: more would let the search slip onto a neighbouring period
+        int s = SR / 6, w = SR / 6, periods = Math.Clamp((int)(0.06 * target), 1, 6);
+        for (double c = -80; c <= 80; c += 0.5)
+        {
+            double f = target * Math.Pow(2, c / 1200), lag = periods * SR / f; int L = (int)lag; double fr = lag - L, sum = 0, en = 1e-9;
+            for (int i = 0; i < w; i++) { double y = x[s + i + L] * (1 - fr) + x[s + i + L + 1] * fr; sum += x[s + i] * y; en += y * y; }
+            sum /= Math.Sqrt(en);
+            if (sum > best) { best = sum; at = f; }
+        }
+        return at;
+    }
+}

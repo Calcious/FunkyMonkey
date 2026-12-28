@@ -1,0 +1,92 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace FunkyMonkey.Tests
+{
+    public class AudioTests
+    {
+        private static HashSet<string> RenderedIds() => new HashSet<string>(
+            Directory.GetFiles(Path.Combine(Application.dataPath, "Audio"), "*.wav", SearchOption.AllDirectories)
+                .Select(f => Regex.Replace(Path.GetFileNameWithoutExtension(f), @"_\d+$", "")));
+
+        [Test]
+        public void EveryNamedRouteHasARenderedSound()
+        {
+            HashSet<string> ids = RenderedIds();
+            IEnumerable<string> routes = typeof(AudioRoutes).GetFields().Where(f => f.IsLiteral && f.Name != nameof(AudioRoutes.FunkyMovePrefix))
+                .Select(f => (string)f.GetRawConstantValue());
+            Assert.That(routes.Where(r => !ids.Contains(r)), Is.Empty);
+        }
+
+        [Test]
+        public void EveryGoatAttackHasATelegraphAndAnImpact()
+        {
+            HashSet<string> ids = RenderedIds();
+            string voice = AudioRoutes.BossVoice(BossIds.MetalGoat);
+            foreach (string attack in new[] { MetalGoatBoss.HornRush, MetalGoatBoss.IronCleave, MetalGoatBoss.ForgeHammer, MetalGoatBoss.SteelTempest, MetalGoatBoss.Apocalypse, MetalGoatBoss.InfernalSolo })
+            {
+                Assert.That(ids, Does.Contain(AudioRoutes.BossAttack(voice, attack, true)));
+                Assert.That(ids, Does.Contain(AudioRoutes.BossAttack(voice, attack, false)));
+            }
+            foreach (string name in new[] { "skull", "shockwave", "act_change", "defeat" }) Assert.That(ids, Does.Contain(AudioRoutes.BossSound(voice, name)));
+            Assert.That(ids, Does.Contain(AudioRoutes.Dialogue(voice)));
+        }
+
+        [Test]
+        public void ScenesMapToMusic()
+        {
+            Assert.AreEqual("music.title", AudioRoutes.SceneMusic("MainMenu"));
+            Assert.AreEqual("music.shrine", AudioRoutes.SceneMusic("Hub"));
+            Assert.AreEqual("music.select", AudioRoutes.SceneMusic("LevelSelect"));
+            Assert.AreEqual("music.metal.lounge", AudioRoutes.SceneMusic("Metal"));
+            Assert.AreEqual("music.metal.duel", AudioRoutes.DuelMusic(BossIds.MetalGoat));
+            Assert.IsNull(AudioRoutes.SceneMusic("SampleScene"));
+        }
+
+        [TestCase(HitOutcome.Hit, false, "sfx.hit.light")]
+        [TestCase(HitOutcome.Killed, true, "sfx.hit.heavy")]
+        [TestCase(HitOutcome.Guarded, true, "sfx.hit.guard")]
+        [TestCase(HitOutcome.Evaded, false, "sfx.player.evade")]
+        [TestCase(HitOutcome.Ignored, true, null)]
+        public void ContactSoundFollowsOutcome(HitOutcome outcome, bool heavy, string expected) => Assert.AreEqual(expected, AudioRoutes.Contact(outcome, heavy));
+
+        [Test]
+        public void LibraryFindsEntriesAndIgnoresUnknownIds()
+        {
+            var library = ScriptableObject.CreateInstance<AudioLibrary>();
+            library.entries.Add(new AudioEntry { id = "sfx.a" });
+            library.Rebuild();
+            Assert.IsTrue(library.TryGet("sfx.a", out AudioEntry e));
+            Assert.AreEqual("sfx.a", e.id);
+            Assert.IsFalse(library.TryGet("sfx.b", out _));
+            Assert.IsFalse(library.TryGet(null, out _));
+            Object.DestroyImmediate(library);
+        }
+
+        [Test]
+        public void VolumesAreSavedSeparatelyAndMasterKeepsTheOriginalKey()
+        {
+            var buses = new[] { AudioBus.Master, AudioBus.Music, AudioBus.Sfx };
+            var had = buses.Select(b => PlayerPrefs.HasKey(AudioSettingsStore.Key(b))).ToArray();
+            var old = buses.Select(AudioSettingsStore.Get).ToArray();
+            try
+            {
+                AudioSettingsStore.Set(AudioBus.Master, 0.5f);
+                AudioSettingsStore.Set(AudioBus.Music, 0.25f);
+                AudioSettingsStore.Set(AudioBus.Sfx, 3f);
+                Assert.AreEqual(0.5f, PlayerPrefs.GetFloat("MasterVolume"), 1e-4f);
+                Assert.AreEqual(0.25f, AudioSettingsStore.Get(AudioBus.Music), 1e-4f);
+                Assert.AreEqual(1f, AudioSettingsStore.Get(AudioBus.Sfx), 1e-4f);
+            }
+            finally
+            {
+                for (int i = 0; i < buses.Length; i++)
+                    if (had[i]) AudioSettingsStore.Set(buses[i], old[i]); else PlayerPrefs.DeleteKey(AudioSettingsStore.Key(buses[i]));
+            }
+        }
+    }
+}

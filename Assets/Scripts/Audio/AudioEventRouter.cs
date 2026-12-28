@@ -1,0 +1,208 @@
+using UnityEngine;
+using FunkyMonkey.UI;
+using UnityEngine.SceneManagement;
+
+namespace FunkyMonkey
+{
+    /// <summary>
+    /// Listens to gameplay and asks the AudioDirector for sounds. It never changes game state.
+    /// Menus ask through UiSignals.SoundRequested, or call AudioDirector.Play directly.
+    /// </summary>
+    [RequireComponent(typeof(AudioDirector))]
+    public class AudioEventRouter : MonoBehaviour
+    {
+        private const float BlipSeconds = 0.07f, CharactersPerBlip = 3f;
+        private const int MaxBlips = 16;
+
+        private AudioDirector director;
+        private BossHazardPool hazards;
+        private string bossVoice = "goat";
+        private int lastFlasks = -1;
+        private string blipId;
+        private int blipsLeft;
+        private float nextBlip;
+        private bool uiTypes; // the dialogue box reports its own typing, so our timed blips stand down
+
+        private void Awake() => director = GetComponent<AudioDirector>();
+
+        private void OnEnable()
+        {
+            GameEvents.HitResolved += OnHit;
+            GameEvents.AttackActive += OnAttackActive;
+            GameEvents.MoveTechUsed += OnMoveTech;
+            GameEvents.PlayerJumped += OnJumped;
+            GameEvents.PlayerLanded += OnLanded;
+            GameEvents.Footstep += OnFootstep;
+            GameEvents.FlasksChanged += OnFlasks;
+            GameEvents.PlayerDied += OnPlayerDied;
+            GameEvents.BossTelegraph += OnTelegraph;
+            GameEvents.BossPhaseChanged += OnPhase;
+            GameEvents.BossDied += OnBossDied;
+            GameEvents.EncounterStateChanged += OnEncounter;
+            GameEvents.DialogueLine += OnDialogue;
+            UiSignals.SoundRequested += OnUiSound;
+            UiSignals.GameSaved += OnSaved;
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        private void OnDisable()
+        {
+            GameEvents.HitResolved -= OnHit;
+            GameEvents.AttackActive -= OnAttackActive;
+            GameEvents.MoveTechUsed -= OnMoveTech;
+            GameEvents.PlayerJumped -= OnJumped;
+            GameEvents.PlayerLanded -= OnLanded;
+            GameEvents.Footstep -= OnFootstep;
+            GameEvents.FlasksChanged -= OnFlasks;
+            GameEvents.PlayerDied -= OnPlayerDied;
+            GameEvents.BossTelegraph -= OnTelegraph;
+            GameEvents.BossPhaseChanged -= OnPhase;
+            GameEvents.BossDied -= OnBossDied;
+            GameEvents.EncounterStateChanged -= OnEncounter;
+            GameEvents.DialogueLine -= OnDialogue;
+            UiSignals.SoundRequested -= OnUiSound;
+            UiSignals.GameSaved -= OnSaved;
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            WatchHazards(null);
+        }
+
+        private void Update()
+        {
+            if (blipsLeft <= 0 || Time.unscaledTime < nextBlip) return;
+            blipsLeft--;
+            nextBlip = Time.unscaledTime + BlipSeconds;
+            director.PlayOneShot(blipId);
+        }
+
+        // ---------------------------------------------------------------- scenes and encounter
+
+        private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (mode == LoadSceneMode.Additive) return;
+            blipsLeft = 0;
+            lastFlasks = -1;
+            WatchHazards(null);
+            string track = AudioRoutes.SceneMusic(scene.name);
+            if (track == null || !director.PlayMusic(track)) director.StopMusic();
+            director.PlayAmbience(AudioRoutes.SceneAmbience(scene.name));
+        }
+
+        private void OnEncounter(string bossId, EncounterState state)
+        {
+            bossVoice = AudioRoutes.BossVoice(bossId);
+            switch (state)
+            {
+                case EncounterState.OuterArea:
+                    director.PlayMusic(AudioRoutes.LoungeMusic(bossId));
+                    break;
+                case EncounterState.GateOpening:
+                    director.StopMusic(0.8f);
+                    director.PlayOneShot(AudioRoutes.GateOpen);
+                    director.PlayOneShot(AudioRoutes.GateSting, 0.15f);
+                    break;
+                case EncounterState.Intro:
+                    WatchHazards(FindFirstObjectByType<BossHazardPool>());
+                    break;
+                case EncounterState.Fighting:
+                    if (hazards == null) WatchHazards(FindFirstObjectByType<BossHazardPool>());
+                    director.PlayMusic(AudioRoutes.DuelMusic(bossId), 0.05f);
+                    break;
+                case EncounterState.Victory:
+                    director.StopMusic(0.5f);
+                    director.PlayOneShot(AudioRoutes.VictorySting, 0.9f); // after the boss's last roar
+                    break;
+                case EncounterState.Defeat:
+                    director.StopMusic(0.4f);
+                    director.PlayOneShot(AudioRoutes.DefeatSting, 0.6f);
+                    break;
+            }
+        }
+
+        private void WatchHazards(BossHazardPool pool)
+        {
+            if (hazards == pool) return;
+            if (!ReferenceEquals(hazards, null)) hazards.Launched -= OnHazardLaunched;
+            hazards = pool;
+            if (hazards != null) hazards.Launched += OnHazardLaunched;
+        }
+
+        // ---------------------------------------------------------------- combat
+
+        private void OnHit(DamageInfo hit, HitOutcome outcome, GameObject target)
+        {
+            string id = AudioRoutes.Contact(outcome, hit.Heavy);
+            if (id == null) return;
+            director.PlayOneShot(id);
+            if (outcome == HitOutcome.Evaded) return;
+            if (hit.Team == Team.Boss && outcome == HitOutcome.Hit) director.PlayOneShot(AudioRoutes.Hurt);
+            if (hit.Heavy || outcome == HitOutcome.Killed) director.Duck();
+        }
+
+        private void OnAttackActive(GameObject attacker, string attackId, Vector2 center, float facing)
+        {
+            if (attackId != null && attackId.StartsWith(AudioRoutes.FunkyMovePrefix, System.StringComparison.Ordinal))
+                director.PlayOneShot(AudioRoutes.Swing(attackId));
+            else
+                director.PlayOneShot(AudioRoutes.BossAttack(bossVoice, attackId, false));
+        }
+
+        private void OnTelegraph(GameObject boss, string attackId, float seconds) =>
+            director.PlayOneShot(AudioRoutes.BossAttack(bossVoice, attackId, true));
+
+        private void OnHazardLaunched(BossHazard hazard)
+        {
+            bool skull = hazard.Spec.Kind == BossHazardKind.Skull;
+            director.PlayOneShot(AudioRoutes.BossSound(bossVoice, skull ? "skull" : "shockwave"));
+            // Skulls ride on a guitar chord; the library's minimum interval keeps it to one per volley.
+            if (skull) director.PlayOneShot(AudioRoutes.BossAttack(bossVoice, hazard.Spec.Hit.AttackId, false));
+        }
+
+        private void OnPhase(string bossId, int act)
+        {
+            if (act < 2) return; // act 1 is announced whenever a boss resets
+            director.PlayOneShot(AudioRoutes.BossSound(AudioRoutes.BossVoice(bossId), "act_change"));
+            director.Duck(0.35f, 1f, 1.2f);
+        }
+
+        private void OnBossDied(string bossId) => director.PlayOneShot(AudioRoutes.BossSound(AudioRoutes.BossVoice(bossId), "defeat"));
+
+        // ---------------------------------------------------------------- Funky
+
+        private void OnMoveTech(GameObject player, string techId) => director.PlayOneShot(AudioRoutes.Dodge);
+        private void OnJumped(GameObject player) => director.PlayOneShot(AudioRoutes.Jump);
+        private void OnLanded(GameObject player) => director.PlayOneShot(AudioRoutes.Land);
+        private void OnFootstep(GameObject player) => director.PlayOneShot(AudioRoutes.Footstep);
+        private void OnPlayerDied() => director.PlayOneShot(AudioRoutes.Death);
+
+        private void OnFlasks(int left, int max)
+        {
+            if (lastFlasks >= 0 && left < lastFlasks) director.PlayOneShot(AudioRoutes.Flask);
+            lastFlasks = left;
+        }
+
+        private void OnSaved() => director.PlayOneShot(AudioRoutes.UiSave);
+
+        private void OnUiSound(string id)
+        {
+            if (id != UiSignals.SoundType)
+            {
+                director.PlayOneShot(id);
+                return;
+            }
+            uiTypes = true; // a typed letter speaks in the voice of whoever is talking
+            blipsLeft = 0;
+            director.PlayOneShot(blipId);
+        }
+
+        private void OnDialogue(string speaker, string text)
+        {
+            blipsLeft = 0;
+            if (string.IsNullOrEmpty(text)) return;
+            bool funky = speaker != null && speaker.IndexOf("Funky", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            blipId = funky ? AudioRoutes.FunkyVoice : AudioRoutes.Dialogue(bossVoice);
+            if (uiTypes) return;
+            blipsLeft = Mathf.Clamp(Mathf.CeilToInt(text.Length / CharactersPerBlip), 2, MaxBlips);
+            nextBlip = 0f;
+        }
+    }
+}

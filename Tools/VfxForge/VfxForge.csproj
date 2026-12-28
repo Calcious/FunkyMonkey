@@ -1,0 +1,12 @@
+<!-- Draws every effect sheet. Usage is described in Program.cs. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../ForgeCore/ForgeCore.csproj" />
+  </ItemGroup>
+</Project>

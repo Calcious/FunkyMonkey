@@ -1,0 +1,71 @@
+using System;
+
+namespace FunkyMonkey
+{
+    /// <summary>Pure mapping from game facts to audio ids. No playback here, so it can be tested on its own.</summary>
+    public static class AudioRoutes
+    {
+        public const string TitleMusic = "music.title", ShrineMusic = "music.shrine", SelectMusic = "music.select",
+            VictorySting = "sting.victory", DefeatSting = "sting.defeat", GateSting = "sting.gate",
+            GateOpen = "sfx.gate.open", ShrineAmbience = "sfx.ambience.shrine", LavaAmbience = "sfx.ambience.lava",
+            SwingLight = "sfx.player.swing_light", SwingHeavy = "sfx.player.swing_heavy", Dodge = "sfx.player.dodge",
+            Evade = "sfx.player.evade", Jump = "sfx.player.jump", Land = "sfx.player.land", Footstep = "sfx.player.footstep",
+            Hurt = "sfx.player.hurt", Flask = "sfx.player.flask", Death = "sfx.player.death",
+            HitLight = "sfx.hit.light", HitHeavy = "sfx.hit.heavy", Guard = "sfx.hit.guard",
+            UiMove = "sfx.ui.move", UiConfirm = "sfx.ui.confirm", UiBack = "sfx.ui.back", UiDenied = "sfx.ui.denied", UiSave = "sfx.ui.save", UiAdjust = "sfx.ui.adjust",
+            FunkyVoice = "sfx.dialogue.funky";
+
+        public const string FunkyMovePrefix = "funky.";
+
+        /// <summary>Music for a scene, or null when the scene has none. Boss scenes start on their lounge track.</summary>
+        public static string SceneMusic(string scene)
+        {
+            switch (scene)
+            {
+                case "MainMenu": return TitleMusic;
+                case "Hub": return ShrineMusic;
+                case "LevelSelect": return SelectMusic;
+                default: return IsBoss(scene) ? LoungeMusic(scene) : null;
+            }
+        }
+
+        public static string SceneAmbience(string scene) =>
+            scene == "Hub" ? ShrineAmbience : scene == BossIds.MetalGoat ? LavaAmbience : null;
+
+        public static bool IsBoss(string id) => Array.IndexOf(BossIds.Standard, id) >= 0;
+        public static string LoungeMusic(string bossId) => "music." + bossId.ToLowerInvariant() + ".lounge";
+        public static string DuelMusic(string bossId) => "music." + bossId.ToLowerInvariant() + ".duel";
+
+        /// <summary>The name a boss uses inside sound ids: sfx.goat.*, sfx.dialogue.goat.</summary>
+        public static string BossVoice(string bossId) => bossId == BossIds.MetalGoat ? "goat" : (bossId ?? "").ToLowerInvariant();
+
+        public static string BossAttack(string voice, string attackId, bool telegraph) =>
+            "sfx." + voice + "." + ShortName(attackId) + (telegraph ? ".telegraph" : ".impact");
+
+        public static string BossSound(string voice, string name) => "sfx." + voice + "." + name;
+        public static string Dialogue(string voice) => "sfx.dialogue." + voice;
+
+        public static string Swing(string moveId) =>
+            moveId == MoveIds.Execution || moveId == MoveIds.BananaBoogie || moveId == MoveIds.FunkyCyclone ? SwingHeavy : SwingLight;
+
+        /// <summary>Contact sound for a resolved hit, or null for silence.</summary>
+        public static string Contact(HitOutcome outcome, bool heavy)
+        {
+            switch (outcome)
+            {
+                case HitOutcome.Hit:
+                case HitOutcome.Killed: return heavy ? HitHeavy : HitLight;
+                case HitOutcome.Guarded: return Guard;
+                case HitOutcome.Evaded: return Evade;
+                default: return null;
+            }
+        }
+
+        private static string ShortName(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return "";
+            int dot = id.LastIndexOf('.');
+            return dot < 0 ? id : id.Substring(dot + 1);
+        }
+    }
+}

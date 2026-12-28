@@ -1,0 +1,103 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using UnityEditor;
+using UnityEngine;
+
+namespace FunkyMonkey.EditorTools
+{
+    /// <summary>
+    /// Sets import options and fills Resources/AudioLibrary from the rendered files. The file name is the id;
+    /// a trailing _1, _2, _3 marks variations. Mixing values live in <see cref="Tune"/>, so rebuilding is safe.
+    /// </summary>
+    public static class AudioContentBuilder
+    {
+        public const string MusicFolder = "Assets/Audio/Music", SfxFolder = "Assets/Audio/Sfx";
+        public const string LibraryPath = "Assets/Resources/AudioLibrary.asset";
+        private static readonly Regex Variation = new Regex(@"_\d+$");
+
+        [MenuItem("Funky Monkey/Content/Build Audio")]
+        public static void Build()
+        {
+            AssetDatabase.Refresh();
+            var byId = new SortedDictionary<string, List<AudioClip>>(StringComparer.Ordinal);
+            foreach (string folder in new[] { MusicFolder, SfxFolder })
+            {
+                if (!Directory.Exists(folder)) { Debug.LogError("Missing " + folder + ". Render it with Tools/SoundForge."); continue; }
+                foreach (string file in Directory.GetFiles(folder, "*.wav").OrderBy(f => f, StringComparer.Ordinal))
+                {
+                    string path = file.Replace('\\', '/'), name = Path.GetFileNameWithoutExtension(path);
+                    ConfigureImport(path, name);
+                    string id = Variation.Replace(name, "");
+                    if (!byId.TryGetValue(id, out List<AudioClip> clips)) byId[id] = clips = new List<AudioClip>();
+                    clips.Add(AssetDatabase.LoadAssetAtPath<AudioClip>(path));
+                }
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(LibraryPath));
+            var library = AssetDatabase.LoadAssetAtPath<AudioLibrary>(LibraryPath);
+            if (library == null)
+            {
+                library = ScriptableObject.CreateInstance<AudioLibrary>();
+                AssetDatabase.CreateAsset(library, LibraryPath);
+            }
+            library.entries = byId.Select(p => Tune(p.Key, p.Value.ToArray())).ToList();
+            library.Rebuild();
+            EditorUtility.SetDirty(library);
+            AssetDatabase.SaveAssets();
+        }
+
+        private static AudioEntry Tune(string id, AudioClip[] clips)
+        {
+            var e = new AudioEntry { id = id, clips = clips, volume = 0.9f, pitchVariation = 0.04f, maxSimultaneous = 3 };
+            bool Is(string prefix) => id.StartsWith(prefix, StringComparison.Ordinal);
+
+            // Music sits under combat; files are already matched in loudness.
+            if (Is("music.")) { e.bus = AudioBus.Music; e.loop = true; e.volume = 0.6f; }
+            else if (Is("sting.")) { e.bus = AudioBus.Music; e.volume = 0.75f; }
+            if (Is("music.") || Is("sting.")) { e.pitchVariation = 0f; e.maxSimultaneous = 1; e.minInterval = 0.5f; return e; }
+
+            if (Is("sfx.ambience.")) { e.loop = true; e.pitchVariation = 0f; e.maxSimultaneous = 1; }
+            else if (Is("sfx.ui.")) { e.pitchVariation = 0f; e.maxSimultaneous = 2; e.volume = 0.8f; }
+            else if (Is("sfx.dialogue.")) { e.pitchVariation = 0.06f; e.maxSimultaneous = 2; e.volume = 0.8f; e.minInterval = 0.055f; }
+            else if (Is("sfx.goat.")) { e.maxSimultaneous = 2; e.minInterval = 0.06f; e.pitchVariation = id.EndsWith(".telegraph") ? 0f : 0.03f; }
+            else if (Is("sfx.player.footstep")) { e.pitchVariation = 0.08f; e.volume = 0.7f; }
+            else if (Is("sfx.gate.")) e.pitchVariation = 0f;
+
+            switch (id)
+            {
+                case "sfx.goat.skull": e.maxSimultaneous = 3; e.minInterval = 0.1f; e.volume = 0.7f; break;
+                case "sfx.goat.infernal_solo.impact": e.maxSimultaneous = 1; e.minInterval = 1.2f; e.volume = 0.75f; break;
+                case "sfx.goat.infernal_solo.telegraph": e.maxSimultaneous = 1; e.volume = 0.75f; break;
+                case "sfx.player.evade": e.maxSimultaneous = 1; e.minInterval = 0.25f; e.pitchVariation = 0f; break;
+                case "sfx.player.swing_light":
+                case "sfx.player.swing_heavy": e.minInterval = 0.05f; e.volume = 0.75f; break;
+            }
+            return e;
+        }
+
+        private static void ConfigureImport(string path, string id)
+        {
+            var importer = AssetImporter.GetAtPath(path) as AudioImporter;
+            if (importer == null) return;
+            bool music = id.StartsWith("music."), longSound = music || id.StartsWith("sting.") || id.StartsWith("sfx.ambience.");
+            AudioImporterSampleSettings s = importer.defaultSampleSettings;
+            s.loadType = music ? AudioClipLoadType.Streaming : longSound ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
+            s.compressionFormat = longSound ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.ADPCM;
+            s.quality = 0.7f;
+            s.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate;
+            s.preloadAudioData = !music;
+
+            AudioImporterSampleSettings old = importer.defaultSampleSettings;
+            bool same = old.loadType == s.loadType && old.compressionFormat == s.compressionFormat && Mathf.Approximately(old.quality, s.quality)
+                && old.sampleRateSetting == s.sampleRateSetting && old.preloadAudioData == s.preloadAudioData;
+            if (same && !importer.forceToMono && importer.loadInBackground == music) return;
+            importer.defaultSampleSettings = s;
+            importer.forceToMono = false;
+            importer.loadInBackground = music;
+            importer.SaveAndReimport();
+        }
+    }
+}

@@ -1,0 +1,71 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace FunkyMonkey
+{
+    [Serializable]
+    public class VfxClip
+    {
+        public string name;
+        public Sprite[] frames;
+        public float fps = 20f;
+        public bool loop;
+        [Tooltip("Keeps playing during hitstop.")] public bool unscaled;
+        [Tooltip("First frame shown with Reduced Flashing on.")] public int reducedStart;
+    }
+
+    /// <summary>All effect flipbooks and materials. Built by VfxContentBuilder, loaded from Resources.</summary>
+    public class VfxLibrary : ScriptableObject
+    {
+        public const string ResourceName = "VfxLibrary";
+
+        public List<VfxClip> clips = new List<VfxClip>();
+        [Tooltip("Effects ignore scene lights.")] public Material effectMaterial;
+        [Tooltip("Solid color in the sprite's shape, for flashes and after-images.")] public Material solidMaterial;
+
+        [NonSerialized] private Dictionary<string, VfxClip> byName;
+        private static VfxLibrary loaded;
+
+        /// <summary>Null when the content has not been built; callers then simply show nothing.</summary>
+        public static VfxLibrary Load()
+        {
+            if (loaded == null) loaded = Resources.Load<VfxLibrary>(ResourceName);
+            return loaded;
+        }
+
+        public VfxClip Find(string clipName)
+        {
+            if (string.IsNullOrEmpty(clipName)) return null;
+            if (byName == null)
+            {
+                byName = new Dictionary<string, VfxClip>(clips.Count);
+                foreach (VfxClip c in clips)
+                    if (c != null && c.frames != null && c.frames.Length > 0 && !string.IsNullOrEmpty(c.name)) byName[c.name] = c;
+            }
+            return byName.TryGetValue(clipName, out VfxClip clip) ? clip : null;
+        }
+
+        public Sprite Frame(string clipName, int index = 0)
+        {
+            VfxClip clip = Find(clipName);
+            return clip == null ? null : clip.frames[Mathf.Clamp(index, 0, clip.frames.Length - 1)];
+        }
+
+        private void OnEnable() => byName = null;
+        private void OnValidate() => byName = null;
+    }
+
+    /// <summary>Effect names as drawn by Tools/VfxForge.</summary>
+    public static class Vfx
+    {
+        public const string HitLight = "hit_light", HitHeavy = "hit_heavy", Guard = "guard", Evade = "evade", Heal = "heal",
+            DeathBurst = "death_burst", PhaseRing = "phase_ring", EmberBurst = "ember_burst", FinisherFlash = "finisher_flash",
+            Ember = "ember", Firefly = "firefly",
+            DustDodge = "dust_dodge", DustJump = "dust_jump", DustLand = "dust_land", DustStep = "dust_step", DustSlam = "dust_slam",
+            SlashQuickDraw = "slash_quick_draw", SlashRakeA = "slash_rake_a", SlashRakeB = "slash_rake_b",
+            SlashBananaBoogie = "slash_banana_boogie", SlashCyclone = "slash_cyclone", SlashExecution = "slash_execution",
+            TelGlint = "tel_glint", TelBase = "tel_base", TelFill = "tel_fill", TelLane = "tel_lane", TelPost = "tel_post",
+            TelArrow = "tel_arrow", TelArc = "tel_arc";
+    }
+}

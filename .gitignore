@@ -68,3 +68,6 @@ ExportedObj/
 /Tools/**/bin/
 /Tools/**/obj/
 /Tools/**/preview/
+
+# The art and audio tools are plain .NET projects and must be kept
+!/Tools/**/*.csproj

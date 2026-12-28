@@ -1,0 +1,19 @@
+<!-- Fast compile check of all game scripts without opening Unity. Run: dotnet build Tools/CompileCheck -v q -nologo -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Unity>C:\Program Files\Unity\Hub\Editor\6000.2.9f1\Editor\Data</Unity>
+    <Root>$(MSBuildThisFileDirectory)..\..\</Root>
+    <DefineConstants>UNITY_EDITOR;UNITY_STANDALONE;UNITY_STANDALONE_WIN;UNITY_6000_0_OR_NEWER;UNITY_6000_2_OR_NEWER;ENABLE_INPUT_SYSTEM;ENABLE_LEGACY_INPUT_MANAGER;UNITY_INCLUDE_TESTS</DefineConstants>
+    <NoWarn>CS0618;CS0649;CS0169;CS0414;CS0108;CS1701;CS1702;MSB3277</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Root)Assets\Scripts\**\*.cs;$(Root)Assets\Editor\**\*.cs;$(Root)Assets\Tests\**\*.cs" />
+    <Reference Include="$(Unity)\Managed\UnityEngine\*.dll" Private="false" />
+    <Reference Include="$(Root)Library\ScriptAssemblies\*.dll" Exclude="$(Root)Library\ScriptAssemblies\Assembly-CSharp*.dll;$(Root)Library\ScriptAssemblies\FunkyMonkey*.dll;$(Root)Library\ScriptAssemblies\Bezi*.dll" Private="false" />
+    <Reference Include="$(Root)Library\PackageCache\com.unity.ext.nunit*\**\nunit.framework.dll" Private="false" />
+  </ItemGroup>
+</Project>

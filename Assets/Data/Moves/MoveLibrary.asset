@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c312802bc782c0745af4f212d1608b5a, type: 3}
+  m_Name: MoveLibrary
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.MoveLibrary
+  moves:
+  - {fileID: 11400000, guid: 987996617a212d44ca8c8206ff090fda, type: 2}
+  - {fileID: 11400000, guid: 11a1e585a03cc5e4aa480568381f1ad2, type: 2}
+  - {fileID: 11400000, guid: 58480bbedc991714fa70c519023e7208, type: 2}
+  - {fileID: 11400000, guid: c83bf328374947f47b09eba8395735cb, type: 2}
+  - {fileID: 11400000, guid: 2b1f26eec28a67a4996258a8320dd744, type: 2}

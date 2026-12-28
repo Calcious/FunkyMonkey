@@ -1,0 +1,221 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 998f13f8f3d0c774aa4bfef2390b5d5c, type: 3}
+  m_Name: MetalGoat
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.BossDefinition
+  id: Metal
+  displayName: Metal Goat
+  titleLine: The Unstoppable Encore
+  sceneName: Metal
+  moveTechRewardId: tech.iron_guard
+  outerMusicId: music.metal.lounge
+  duelMusicId: music.metal.duel
+  maxHealth: 1000
+  actThresholds:
+  - 0.65
+  - 0
+  actTuning:
+  - telegraphScale: 1
+    recoveryScale: 1
+    idleScale: 1
+    moveScale: 1
+    comboChance: 0
+  - telegraphScale: 1
+    recoveryScale: 1
+    idleScale: 1
+    moveScale: 1
+    comboChance: 0
+  - telegraphScale: 0.82
+    recoveryScale: 0.85
+    idleScale: 0.6
+    moveScale: 1.3
+    comboChance: 0.45
+  transitionSeconds: 1.4
+  staggerMax: 120
+  staggerSeconds: 2.2
+  staggerDecayPerSecond: 3
+  staggerInterruptsAttacks: 0
+  bodySize: {x: 1.6, y: 2.6}
+  moveSpeed: 2.4
+  stopDistance: 1.6
+  idleSeconds: 0.6
+  maxApproachSeconds: 2.5
+  minTelegraphSeconds: 0.45
+  minRecoverySeconds: 0.45
+  maxComboLength: 2
+  contact:
+    enabled: 0
+    damage: 5
+    knockback: 5
+    interval: 1
+  attacks:
+  - id: horn_rush
+    telegraph: 0.9
+    active: 1.8
+    recovery: 1
+    cooldown: 5
+    windows:
+    - start: 0
+      end: 1.8
+      offset: {x: 0.7, y: 0.85}
+      size: {x: 1.8, y: 1.6}
+      damageScale: 1
+    damage: 22
+    knockback: 11
+    hitstop: 0.1
+    heavy: 1
+    minRange: 4
+    maxRange: 30
+    weight: 1.2
+    acts: 0100000003000000
+    followUps: []
+    moveSpeed: 13
+  - id: iron_cleave
+    telegraph: 0.65
+    active: 0.25
+    recovery: 0.8
+    cooldown: 0.5
+    windows:
+    - start: 0
+      end: 0.18
+      offset: {x: 1.9, y: 1.1}
+      size: {x: 3.2, y: 2.2}
+      damageScale: 1
+    damage: 16
+    knockback: 7
+    hitstop: 0.07
+    heavy: 0
+    minRange: 0
+    maxRange: 3.4
+    weight: 1.4
+    acts: 0100000003000000
+    followUps:
+    - forge_hammer
+    - steel_tempest
+    moveSpeed: 0
+  - id: forge_hammer
+    telegraph: 0.95
+    active: 0.4
+    recovery: 1
+    cooldown: 3
+    windows:
+    - start: 0
+      end: 0.15
+      offset: {x: 1.8, y: 0.9}
+      size: {x: 2.2, y: 1.8}
+      damageScale: 1
+    damage: 24
+    knockback: 9
+    hitstop: 0.12
+    heavy: 1
+    minRange: 0
+    maxRange: 6
+    weight: 1
+    acts: 0100000003000000
+    followUps:
+    - iron_cleave
+    moveSpeed: 0
+  - id: steel_tempest
+    telegraph: 0.8
+    active: 1.6
+    recovery: 1.1
+    cooldown: 6
+    windows:
+    - start: 0
+      end: 0.25
+      offset: {x: 0, y: 1.1}
+      size: {x: 4.2, y: 2}
+      damageScale: 1
+    - start: 0.4
+      end: 0.65
+      offset: {x: 0, y: 1.1}
+      size: {x: 4.2, y: 2}
+      damageScale: 1
+    - start: 0.8
+      end: 1.05
+      offset: {x: 0, y: 1.1}
+      size: {x: 4.2, y: 2}
+      damageScale: 1
+    - start: 1.2
+      end: 1.45
+      offset: {x: 0, y: 1.1}
+      size: {x: 4.2, y: 2}
+      damageScale: 1
+    damage: 8
+    knockback: 5
+    hitstop: 0.05
+    heavy: 0
+    minRange: 0
+    maxRange: 7
+    weight: 1
+    acts: 03000000
+    followUps:
+    - iron_cleave
+    moveSpeed: 4.5
+  - id: apocalypse
+    telegraph: 1.4
+    active: 1.1
+    recovery: 1.9
+    cooldown: 12
+    windows:
+    - start: 0.85
+      end: 1
+      offset: {x: 0, y: 0.8}
+      size: {x: 4.6, y: 1.6}
+      damageScale: 1
+    damage: 32
+    knockback: 13
+    hitstop: 0.15
+    heavy: 1
+    minRange: 2
+    maxRange: 30
+    weight: 0.9
+    acts: 03000000
+    followUps: []
+    moveSpeed: 0
+  - id: infernal_solo
+    telegraph: 1
+    active: 18
+    recovery: 0
+    cooldown: 0
+    windows: []
+    damage: 12
+    knockback: 5
+    hitstop: 0.05
+    heavy: 0
+    minRange: 0
+    maxRange: 4
+    weight: 0
+    acts: 02000000
+    followUps: []
+    moveSpeed: 0
+  introLines:
+  - speaker: Metal Goat
+    text: HELLOOO, HELL STAGE! WHO'S READY TO GET FLATTENED?!
+  - speaker: Funky
+    text: Great energy. You do know it's just the two of us?
+  - speaker: Metal Goat
+    text: TONIGHT ONLY! THE MONKEY WHO THINKS HE'S SMOOTH!
+  - speaker: Funky
+    text: Thinks? Baby, butter takes lessons from me.
+  - speaker: Metal Goat
+    text: THIS FIRST SONG IS CALLED... YOUR LAST SONG!
+  defeatLines:
+  - speaker: Metal Goat
+    text: THANK YOU... YOU'VE BEEN... A TERRIBLE AUDIENCE...
+  - speaker: Funky
+    text: Big sound, big heart. We'll work on the footwork.
+  - speaker: Metal Goat
+    text: NO ENCORES! ...OKAY, MAYBE ONE ENCORE!
+  playerLostLines:
+  - speaker: Metal Goat
+    text: GOOD NIGHT, EVERYBODY! DRIVE HOME SAFE!

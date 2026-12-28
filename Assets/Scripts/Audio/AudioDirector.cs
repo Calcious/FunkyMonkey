@@ -1,0 +1,331 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace FunkyMonkey
+{
+    /// <summary>
+    /// Plays everything. Creates itself before the first scene, survives scene loads, and runs on
+    /// unscaled time so it keeps working through hitstop and pause. Unknown ids are silent.
+    /// </summary>
+    [DefaultExecutionOrder(-500)]
+    public class AudioDirector : MonoBehaviour
+    {
+        private const int VoiceCount = 24;
+        private const float SettingsPollSeconds = 0.5f;
+
+        private class Voice
+        {
+            public AudioSource Source;
+            public AudioEntry Entry;
+            public float StartedAt;
+            public double BusyUntil; // covers delayed starts, which report isPlaying straight away or not per platform
+            public bool Busy => Entry != null && (Source.isPlaying || Time.unscaledTimeAsDouble < BusyUntil);
+        }
+
+        /// <summary>A looping source that fades toward a level. Two of these make a crossfade.</summary>
+        private class Deck
+        {
+            public AudioSource Source;
+            public AudioEntry Entry;
+            public float Level, Target, Speed;
+
+            public void Tick(float dt, float gain)
+            {
+                if (Entry == null) return;
+                Level = Mathf.MoveTowards(Level, Target, Speed * dt);
+                Source.volume = Entry.volume * Level * gain;
+                if (Level <= 0f && Target <= 0f) Clear();
+            }
+
+            public void FadeTo(float target, float seconds)
+            {
+                Target = target;
+                Speed = seconds <= 0f ? 1000f : 1f / seconds;
+            }
+
+            public void Clear()
+            {
+                Source.Stop();
+                Source.clip = null;
+                Entry = null;
+                Level = Target = 0f;
+            }
+        }
+
+        public static AudioDirector Instance { get; private set; }
+
+        public AudioLibrary Library => library;
+        public string CurrentMusic => decks != null && decks[active].Entry != null && decks[active].Target > 0f ? decks[active].Entry.id : null;
+
+        private AudioLibrary library;
+        private readonly List<Voice> voices = new List<Voice>();
+        private readonly Dictionary<string, float> lastPlayed = new Dictionary<string, float>();
+        private readonly Dictionary<string, int> lastClip = new Dictionary<string, int>();
+        private Deck[] decks;
+        private Deck ambience;
+        private string queuedAmbience;
+        private int active;
+        private float master, music, sfx, nextPoll;
+        private bool prefsDirty;
+        private float duckDepth, duckHold, duckRelease, duck = 1f;
+
+        // ---------------------------------------------------------------- lifetime
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Instance = null;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void Bootstrap()
+        {
+            if (Instance != null) return;
+            var found = Resources.Load<AudioLibrary>(AudioLibrary.ResourcePath);
+            if (found == null)
+            {
+                Debug.LogWarning("AudioDirector: Resources/AudioLibrary is missing, the game will be silent. Run Funky Monkey > Content > Build Audio.");
+                return;
+            }
+            var go = new GameObject("AudioDirector");
+            DontDestroyOnLoad(go);
+            go.AddComponent<AudioDirector>().Init(found);
+            go.AddComponent<AudioEventRouter>();
+        }
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            Instance = this;
+            decks = new[] { NewDeck("Music A", 0), NewDeck("Music B", 0) };
+            ambience = NewDeck("Ambience", 32);
+            ambience.Source.ignoreListenerPause = false;
+            for (int i = 0; i < VoiceCount; i++) voices.Add(new Voice { Source = NewSource("Voice " + i, 128) });
+            ReadSettings();
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
+        /// <summary>Uses a specific library. The bootstrap calls this with the one in Resources.</summary>
+        public void Init(AudioLibrary value) => library = value;
+
+        private AudioSource NewSource(string sourceName, int priority)
+        {
+            var child = new GameObject(sourceName);
+            child.transform.SetParent(transform, false);
+            var source = child.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.spatialBlend = 0f;
+            source.priority = priority;
+            return source;
+        }
+
+        private Deck NewDeck(string sourceName, int priority)
+        {
+            var deck = new Deck { Source = NewSource(sourceName, priority) };
+            deck.Source.loop = true;
+            deck.Source.ignoreListenerPause = true;
+            return deck;
+        }
+
+        private void Update()
+        {
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+            if (Time.unscaledTime >= nextPoll)
+            {
+                nextPoll = Time.unscaledTime + SettingsPollSeconds;
+                ReadSettings(); // the original options menu writes PlayerPrefs directly
+                if (prefsDirty) PlayerPrefs.Save();
+                prefsDirty = false;
+            }
+
+            if (duckHold > 0f) { duckHold -= dt; duck = Mathf.MoveTowards(duck, duckDepth, dt / 0.03f); }
+            else duck = Mathf.MoveTowards(duck, 1f, dt * (1f - duckDepth) / Mathf.Max(0.05f, duckRelease));
+
+            foreach (Deck d in decks) d.Tick(dt, master * music * duck);
+            ambience.Tick(dt, master * sfx);
+            if (ambience.Entry == null && queuedAmbience != null) StartAmbience(queuedAmbience, 1f);
+
+            float bus = master * sfx;
+            foreach (Voice v in voices)
+            {
+                if (v.Entry == null) continue;
+                if (v.Busy) v.Source.volume = v.Entry.volume * (v.Entry.bus == AudioBus.Music ? master * music : bus);
+                else v.Entry = null;
+            }
+        }
+
+        // ---------------------------------------------------------------- one-shots
+
+        /// <summary>Plays a sound effect or stinger from anywhere. Safe when audio is not running.</summary>
+        public static void Play(string id, float delay = 0f)
+        {
+            if (Instance != null) Instance.PlayOneShot(id, delay);
+        }
+
+        public bool PlayOneShot(string id, float delay = 0f)
+        {
+            if (library == null || !library.TryGet(id, out AudioEntry e) || e.clips == null || e.clips.Length == 0) return false;
+            float now = Time.unscaledTime;
+            if (lastPlayed.TryGetValue(id, out float last) && now - last < e.minInterval) return false;
+
+            Voice voice = Allocate(e);
+            AudioClip clip = NextClip(e);
+            if (clip == null) return false;
+            lastPlayed[id] = now;
+
+            AudioSource s = voice.Source;
+            s.Stop();
+            s.clip = clip;
+            s.pitch = 1f + Random.Range(-e.pitchVariation, e.pitchVariation);
+            s.volume = e.volume * master * (e.bus == AudioBus.Music ? music : sfx);
+            s.ignoreListenerPause = e.bus == AudioBus.Music || id.StartsWith("sfx.ui.", System.StringComparison.Ordinal);
+            voice.Entry = e;
+            voice.StartedAt = now;
+            voice.BusyUntil = Time.unscaledTimeAsDouble + delay + 0.05;
+            if (delay > 0f) s.PlayDelayed(delay);
+            else s.Play();
+            return true;
+        }
+
+        /// <summary>Oldest voice of the same sound when at its limit, else a free voice, else the oldest effect.</summary>
+        private Voice Allocate(AudioEntry e)
+        {
+            Voice free = null, oldestSame = null, oldest = null;
+            int same = 0;
+            foreach (Voice v in voices)
+            {
+                if (!v.Busy) { v.Entry = null; if (free == null) free = v; continue; }
+                if (v.Entry == e)
+                {
+                    same++;
+                    if (oldestSame == null || v.StartedAt < oldestSame.StartedAt) oldestSame = v;
+                }
+                if (v.Entry.bus != AudioBus.Music && (oldest == null || v.StartedAt < oldest.StartedAt)) oldest = v;
+            }
+            if (same >= e.maxSimultaneous) return oldestSame;
+            return free ?? oldest ?? voices[0];
+        }
+
+        private AudioClip NextClip(AudioEntry e)
+        {
+            int count = e.clips.Length, pick = Random.Range(0, count);
+            if (count > 1 && lastClip.TryGetValue(e.id, out int previous) && pick == previous) pick = (pick + 1 + Random.Range(0, count - 1)) % count;
+            lastClip[e.id] = pick;
+            return e.clips[pick];
+        }
+
+        public void StopAllEffects()
+        {
+            foreach (Voice v in voices)
+            {
+                if (v.Entry == null || v.Entry.bus == AudioBus.Music) continue;
+                v.Source.Stop();
+                v.Entry = null;
+            }
+        }
+
+        // ---------------------------------------------------------------- music and ambience
+
+        /// <summary>Crossfades to a looping track. Asking for the track already playing does nothing.</summary>
+        public bool PlayMusic(string id, float fadeSeconds = 1f)
+        {
+            if (library == null || !library.TryGet(id, out AudioEntry e) || e.clips == null || e.clips.Length == 0 || e.clips[0] == null) return false;
+            SilenceLegacyMusic();
+            if (CurrentMusic == id) return true;
+
+            Deck current = decks[active], other = decks[1 - active];
+            if (other.Entry == e)
+            { // still fading out: bring it back where it was
+                active = 1 - active;
+                current.FadeTo(0f, fadeSeconds);
+                other.FadeTo(1f, fadeSeconds);
+                return true;
+            }
+            current.FadeTo(0f, fadeSeconds);
+            active = 1 - active;
+            other.Clear();
+            other.Entry = e;
+            other.Source.clip = e.clips[0];
+            other.Source.volume = 0f;
+            other.FadeTo(1f, fadeSeconds);
+            other.Source.Play();
+            return true;
+        }
+
+        public void StopMusic(float fadeSeconds = 1f)
+        {
+            foreach (Deck d in decks) d.FadeTo(0f, fadeSeconds);
+        }
+
+        /// <summary>Changes the background loop (lava, night garden). Null fades to silence.</summary>
+        public void PlayAmbience(string id, float fadeSeconds = 1f)
+        {
+            string playing = ambience.Entry != null && ambience.Target > 0f ? ambience.Entry.id : null;
+            if (playing == id && queuedAmbience == null) return;
+            queuedAmbience = null;
+            if (ambience.Entry == null) StartAmbience(id, fadeSeconds);
+            else if (ambience.Entry.id == id) ambience.FadeTo(1f, fadeSeconds);
+            else
+            {
+                ambience.FadeTo(0f, fadeSeconds);
+                queuedAmbience = id;
+            }
+        }
+
+        private void StartAmbience(string id, float fadeSeconds)
+        {
+            queuedAmbience = null;
+            if (id == null || library == null || !library.TryGet(id, out AudioEntry e) || e.clips.Length == 0 || e.clips[0] == null) return;
+            ambience.Entry = e;
+            ambience.Source.clip = e.clips[0];
+            ambience.Source.volume = 0f;
+            ambience.FadeTo(1f, fadeSeconds);
+            ambience.Source.Play();
+        }
+
+        /// <summary>Lowers the music briefly so an impact reads. Depth is the level it drops to, 0 to 1.</summary>
+        public void Duck(float depth = 0.6f, float holdSeconds = 0.12f, float releaseSeconds = 0.35f)
+        {
+            duckDepth = duckHold > 0f ? Mathf.Min(duckDepth, depth) : Mathf.Clamp01(depth);
+            duckHold = Mathf.Max(duckHold, holdSeconds);
+            duckRelease = releaseSeconds;
+        }
+
+        /// <summary>The prototype's music objects still exist in some scenes; never let two songs play at once.</summary>
+        private static void SilenceLegacyMusic()
+        {
+            var legacy = FindFirstObjectByType<MusicManager>();
+            if (legacy != null && legacy.TryGetComponent(out AudioSource source)) source.Stop();
+            if (AudioManager.Instance != null && AudioManager.Instance.musicSource != null) AudioManager.Instance.musicSource.Stop();
+        }
+
+        // ---------------------------------------------------------------- volume
+
+        public float GetVolume(AudioBus bus) => AudioSettingsStore.Get(bus);
+
+        /// <summary>Sets and saves a slider value from 0 to 1. Applies on the next frame.</summary>
+        public void SetVolume(AudioBus bus, float value)
+        {
+            AudioSettingsStore.Set(bus, value);
+            prefsDirty = true;
+            ReadSettings();
+        }
+
+        private void ReadSettings()
+        {
+            master = AudioSettingsStore.Get(AudioBus.Master);
+            music = AudioSettingsStore.Get(AudioBus.Music);
+            sfx = AudioSettingsStore.Get(AudioBus.Sfx);
+        }
+
+        private void OnApplicationQuit()
+        {
+            if (prefsDirty) PlayerPrefs.Save();
+        }
+    }
+}

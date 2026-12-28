@@ -1,0 +1,48 @@
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using ForgeCore;
+using VfxForge;
+
+// Writes Assets/Art/VFX/<effect>.png (horizontal strips) and vfx.json, which VfxContentBuilder slices in Unity.
+string root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Here()), "..", ".."));
+string outDir = Path.Combine(root, "Assets", "Art", "VFX");
+static string Here([CallerFilePath] string p = "") => p;
+
+List<Effect> all = [.. Slashes.All(), .. Impacts.All(), .. Dust.All(), .. Telegraphs.All()];
+foreach (Effect e in all) PixelCanvas.Strip(e.Frames).SavePng(Path.Combine(outDir, e.Name + ".png"));
+
+File.WriteAllText(Path.Combine(outDir, "vfx.json"), JsonSerializer.Serialize(new
+{
+    effects = all.Select(e => new
+    {
+        name = e.Name, file = e.Name + ".png", frames = e.Frames.Count,
+        frameWidth = e.Frames[0].Width, frameHeight = e.Frames[0].Height,
+        pivotX = e.PivotX, pivotY = e.PivotY, // pixels from the bottom-left of a frame
+        fps = e.Fps, loop = e.Loop, unscaled = e.Unscaled, reducedStart = e.ReducedStart
+    })
+}, new JsonSerializerOptions { WriteIndented = true }));
+Console.WriteLine($"{all.Count} effects written to {outDir}");
+
+if (args.Length > 0)
+{
+    // Contact sheet: every strip on the game's background color, 2x, wrapped to a readable width.
+    var only = args.Skip(1).ToArray();
+    var shown = all.Where(e => only.Length == 0 || only.Any(o => e.Name.Contains(o))).ToList();
+    const int width = 800; int x = 4, y = 4, row = 0; var spots = new List<(PixelCanvas c, int x, int y)>();
+    foreach (Effect e in shown)
+    {
+        foreach (PixelCanvas f in e.Frames)
+        {
+            if (x + f.Width > width) { x = 4; y += row + 4; row = 0; }
+            spots.Add((f, x, y)); x += f.Width + 2; row = Math.Max(row, f.Height);
+        }
+        x += 10;
+    }
+    var sheet = new PixelCanvas(width, y + row + 4); sheet.Fill(CorePalette.Midnight);
+    foreach (var s in spots)
+    {
+        sheet.Rect(s.x, s.y, s.c.Width, s.c.Height, Rgba.Hex("173A38"));
+        sheet.Blit(s.c, s.x, s.y);
+    }
+    sheet.Upscale(2).SavePng(args[0]);
+}
