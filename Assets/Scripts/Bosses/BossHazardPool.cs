@@ -48,8 +48,15 @@ namespace FunkyMonkey
             SpriteRenderer sr = hazard.spriteRenderer;
             sr.sprite = drawn ? look.frames[0] : PlaceholderSprite.Square;
             sr.color = drawn ? Color.white : Palette.Ember;
-            sr.flipX = spec.Velocity.x < 0f;
+            // A feather points where it flies; everything else is only mirrored.
+            bool aims = spec.Kind == BossHazardKind.Feather;
+            sr.flipX = !aims && spec.Velocity.x < 0f;
+            sr.flipY = aims && spec.Velocity.x < 0f;
+            hazard.transform.rotation = aims ? Quaternion.Euler(0f, 0f, Mathf.Atan2(spec.Velocity.y, spec.Velocity.x) * Mathf.Rad2Deg) : Quaternion.identity;
             hazard.transform.localScale = drawn ? Vector3.one : new Vector3(spec.Size.x, spec.Size.y, 1f);
+            // Light that fills the screen stays behind the fighters, so nobody disappears in it.
+            bool wide = spec.Kind == BossHazardKind.Column || spec.Kind == BossHazardKind.Lane || spec.Kind == BossHazardKind.Thunder || spec.Kind == BossHazardKind.Beam;
+            sr.sortingOrder = wide ? 6 : sortingOrder;
             Show(hazard, look, spec.ArmDelay > 0f);
 
             hazard.Begin(this, in spec);

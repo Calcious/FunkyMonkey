@@ -17,14 +17,17 @@ public sealed class Track
     public readonly string Id; public readonly double Bpm, Swing; public readonly int Bars, N; public readonly bool Loop; public readonly Random R;
     public readonly float[] L, Rt; readonly Dictionary<string, float[][]> buses = new(); readonly float[] send;
     public string Scale = "C D E F G A B"; public int NotesTotal, NotesOut;
-    public Track(string id, double bpm, int bars, double swing, bool loop, int seed, double tail = 0)
+    public Track(string id, double bpm, int bars, double swing, bool loop, int seed, double tail = 0, Func<double, double> warp = null)
     {
-        Id = id; Bpm = bpm; Bars = bars; Swing = swing; Loop = loop; R = new Random(seed);
-        N = (int)Math.Round((bars * 240 / bpm + tail) * SR); L = new float[N]; Rt = new float[N]; send = new float[N];
+        Id = id; Bpm = bpm; Bars = bars; Swing = swing; Loop = loop; R = new Random(seed); this.warp = warp;
+        N = (int)Math.Round(((warp?.Invoke(bars * 16) ?? bars * 240 / bpm) + tail) * SR); L = new float[N]; Rt = new float[N]; send = new float[N];
     }
+    /// <summary>Optional tempo curve: seconds for a position in sixteenths. Null keeps a steady beat.</summary>
+    readonly Func<double, double> warp;
     public double Step16 => 15 / Bpm;
     public double T(int bar, double step)
     {
+        if (warp != null) return warp(bar * 16 + step);
         double s = bar * 16 + step, fl = Math.Floor(s); bool odd = ((long)fl & 1) == 1;
         return (s + (odd ? Swing * (1 - (s - fl)) : Swing * (s - fl))) * Step16;
     }

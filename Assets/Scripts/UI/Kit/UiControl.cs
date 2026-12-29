@@ -55,6 +55,9 @@ namespace FunkyMonkey.UI
             Refresh();
         }
 
+        /// <summary>While true the pointer has to click to take the focus; passing over does nothing.</summary>
+        public bool IgnoresHover { get; set; }
+
         /// <summary>Lets a scrolling list use a direction before the focus moves. Return true when it was used.</summary>
         public Func<MoveDirection, bool> MoveOverride { get; set; }
 
@@ -74,7 +77,7 @@ namespace FunkyMonkey.UI
         public override void OnPointerEnter(PointerEventData eventData)
         {
             base.OnPointerEnter(eventData);
-            if (IsInteractable() && EventSystem.current != null && EventSystem.current.currentSelectedGameObject != gameObject)
+            if (!IgnoresHover && IsInteractable() && EventSystem.current != null && EventSystem.current.currentSelectedGameObject != gameObject)
                 EventSystem.current.SetSelectedGameObject(gameObject, eventData);
         }
 

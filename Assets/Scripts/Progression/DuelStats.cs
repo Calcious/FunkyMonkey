@@ -14,7 +14,32 @@ namespace FunkyMonkey
         public float seconds;
         public int hitsTaken, flasksUsed, flasksRegained;
         [Tooltip("Dodges that made an attack miss.")] public int perfectDodges;
+        [Tooltip("Closers that hit the boss.")] public int closers;
         [Tooltip("The act the fight ended in.")] public int act;
+    }
+
+    /// <summary>Totals over every fight, for relic challenges. Part of the save file.</summary>
+    [Serializable]
+    public class ChallengeCounts
+    {
+        public int perfectDodges, flasksRegained, closers;
+
+        public void Add(in DuelStats fight)
+        {
+            perfectDodges += fight.perfectDodges;
+            flasksRegained += fight.flasksRegained;
+            closers += fight.closers;
+        }
+
+        public int Of(RelicChallenge challenge) =>
+            challenge == RelicChallenge.PerfectDodges ? perfectDodges : challenge == RelicChallenge.FlasksRegained ? flasksRegained : closers;
+
+        public void Sanitize()
+        {
+            perfectDodges = Mathf.Max(0, perfectDodges);
+            flasksRegained = Mathf.Max(0, flasksRegained);
+            closers = Mathf.Max(0, closers);
+        }
     }
 
     /// <summary>One finished fight.</summary>
@@ -73,6 +98,8 @@ namespace FunkyMonkey
         /// <summary>The best run before this fight. Null when there was none.</summary>
         public DuelRun PreviousBest;
         public bool NewBest, NewFastest;
+        /// <summary>Relics whose challenge this fight completed.</summary>
+        public List<string> NewRelics = new List<string>();
     }
 
     /// <summary>

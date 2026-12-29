@@ -37,6 +37,7 @@ namespace FunkyMonkey.EditorTools
             BuildMenu("LevelSelect", typeof(UI.BossSelectScreen));
             BuildShrine();
             BuildMetal();
+            BuildSynth();
             UpdateBuildList();
             AssetDatabase.SaveAssets();
         }
@@ -81,25 +82,70 @@ namespace FunkyMonkey.EditorTools
 
         private static void BuildMetal()
         {
+            Duel duel = BuildDuel("metal_lounge", "metal_arena", BossContentBuilder.MetalGoatPath, "goat",
+                Hazard(BossHazardKind.Skull, "goat_skull", 4, 24, 24, 0), Hazard(BossHazardKind.Shockwave, "goat_shockwave", 4, 32, 24, 0),
+                Hazard(BossHazardKind.Spike, "goat_spike", 4, 32, 56, 1), Hazard(BossHazardKind.Pillar, "goat_pillar", 8, 48, 256, 4),
+                Hazard(BossHazardKind.Wave, "goat_wave", 4, 32, 48, 0), Hazard(BossHazardKind.Meteor, "goat_meteor", 4, 32, 40, 0),
+                Hazard(BossHazardKind.Flame, "goat_flame", 4, 40, 32, 0));
+            BuildLaterActs((MetalGoatBoss)duel.Boss, duel.View, duel.Arena, duel.Curtain, duel.Encounter);
+            Embers(duel.Arena.Root.transform, new Vector3(ArenaOffset + 12f, 3f, 0f), new Vector2(24f, 9f), AmbientKind.Embers, 26);
+            Save("Metal");
+        }
+
+        private static void BuildSynth()
+        {
+            Duel duel = BuildDuel("hawk_lounge", "hawk_roof", BossContentBuilder.SynthHawkPath, "hawk",
+                Hazard(BossHazardKind.Bolt, "hawk_bolt", 4, 24, 24, 0), Hazard(BossHazardKind.Cross, "hawk_cross", 4, 48, 48, 0),
+                Hazard(BossHazardKind.Feather, "hawk_feather", 4, 24, 16, 0), Hazard(BossHazardKind.Ripple, "hawk_ripple", 4, 32, 24, 0),
+                Hazard(BossHazardKind.Column, "hawk_vline", 8, 32, 360, 4), Hazard(BossHazardKind.Lane, "hawk_hline", 8, 960, 32, 4),
+                Hazard(BossHazardKind.Thunder, "hawk_thunder", 8, 48, 360, 4), Hazard(BossHazardKind.Beam, "hawk_beam", 8, 960, 72, 4));
+            var lift = new EnvironmentBuilder("hawk_lift", ChaseOffset);
+            var spire = new EnvironmentBuilder("hawk_spire", ConcertOffset);
+            var overload = new EnvironmentBuilder("hawk_overload", ConcertOffset);
+            BossArena show = Limits(spire);
+            var stages = duel.Encounter.AddComponent<BossStages>();
+            stages.firstRoot = duel.Arena.Root;
+            stages.view = duel.View;
+            stages.curtain = duel.Curtain;
+            stages.shatter = Wreckage(duel.View.transform, Vfx.WreckGlass);
+            stages.stages.Add(Stage(SynthHawkBoss.LiftAct, "Express Elevator", lift, Limits(lift), StageEntrance.Fall));
+            stages.stages.Add(Stage(SynthHawkBoss.SpireAct, "The Spire Show", spire, show, StageEntrance.Launch));
+            stages.stages.Add(Stage(SynthHawkBoss.OverloadAct, "Signal Overload", overload, show, StageEntrance.Ignite));
+            duel.Boss.stages = stages;
+            Save("Synth");
+        }
+
+        private static BossStage Stage(int act, string title, EnvironmentBuilder place, BossArena limits, StageEntrance entrance) => new BossStage
+        {
+            act = act, displayName = title, root = place.Root, arena = limits, cameraBounds = place.CameraRect, entrance = entrance,
+            playerSpawn = place.At(place.Data.spawns.player), bossSpawn = place.At(place.Data.spawns.boss)
+        };
+
+        /// <summary>What every boss scene shares: lounge, gate, first arena, boss and encounter.</summary>
+        private sealed class Duel
+        {
+            public BossController Boss;
+            public ArenaCamera View;
+            public EnvironmentBuilder Arena;
+            public SpriteRenderer Curtain;
+            public GameObject Encounter;
+        }
+
+        private static Duel BuildDuel(string loungeId, string arenaId, string definitionPath, string character, params HazardArt[] hazards)
+        {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var lounge = new EnvironmentBuilder("metal_lounge", 0f);
-            var arena = new EnvironmentBuilder("metal_arena", ArenaOffset);
+            var lounge = new EnvironmentBuilder(loungeId, 0f);
+            var arena = new EnvironmentBuilder(arenaId, ArenaOffset);
             PlayerController player = Player(lounge.At(lounge.Data.spawns.player));
             ArenaCamera view = View(player.transform, lounge.CameraRect, arena.CameraRect);
             Common(1f);
 
-            var definition = AssetDatabase.LoadAssetAtPath<BossDefinition>("Assets/Data/Bosses/MetalGoat.asset");
-            var bossObject = new GameObject("MetalGoat");
+            var definition = AssetDatabase.LoadAssetAtPath<BossDefinition>(definitionPath);
+            var bossObject = new GameObject(definition.name);
             bossObject.transform.position = arena.At(arena.Data.spawns.boss);
-            BossController boss = BossFactory.Configure(bossObject, definition, Anims("goat"));
+            BossController boss = BossFactory.Configure(bossObject, definition, Anims(character));
             boss.spriteRenderer.flipX = true;
-            boss.hazards.art = new System.Collections.Generic.List<HazardArt>
-            {
-                Hazard(BossHazardKind.Skull, "goat_skull", 4, 24, 24, 0), Hazard(BossHazardKind.Shockwave, "goat_shockwave", 4, 32, 24, 0),
-                Hazard(BossHazardKind.Spike, "goat_spike", 4, 32, 56, 1), Hazard(BossHazardKind.Pillar, "goat_pillar", 8, 48, 256, 4),
-                Hazard(BossHazardKind.Wave, "goat_wave", 4, 32, 48, 0), Hazard(BossHazardKind.Meteor, "goat_meteor", 4, 32, 40, 0),
-                Hazard(BossHazardKind.Flame, "goat_flame", 4, 40, 32, 0)
-            };
+            boss.hazards.art = hazards.ToList();
             boss.arena = Limits(arena);
 
             // Gate: art comes from the lounge layout, behaviour from BossGate.
@@ -138,21 +184,19 @@ namespace FunkyMonkey.EditorTools
             portal.view = view;
             portal.arenaBounds = arena.CameraRect;
             portal.curtain = Curtain(view.transform);
-            BuildLaterActs((MetalGoatBoss)boss, view, arena, portal.curtain, encounter);
 
             // Disabling the leisure area must not switch off the gate or a running cut.
             gateObject.transform.SetParent(encounter.transform, true);
             portalObject.transform.SetParent(encounter.transform, true);
 
-            Embers(arena.Root.transform, new Vector3(ArenaOffset + 12f, 3f, 0f), new Vector2(24f, 9f), AmbientKind.Embers, 26);
             new GameObject("EncounterUi").AddComponent<UI.EncounterUi>();
-            Save("Metal");
+            return new Duel { Boss = boss, View = view, Arena = arena, Curtain = portal.curtain, Encounter = encounter };
         }
 
         private static BossArena Limits(EnvironmentBuilder place)
         {
             var limits = new GameObject("BossArena " + place.Data.id).AddComponent<BossArena>();
-            const float inset = 1.2f;   // keeps the wide goat fully on screen at the edges
+            const float inset = 1.2f;   // keeps wide bosses fully on screen at the edges
             limits.minX = place.Offset + inset;
             limits.maxX = place.Offset + place.Data.widthUnits - inset;
             limits.floorY = 0f;
@@ -175,7 +219,7 @@ namespace FunkyMonkey.EditorTools
             stages.firstRoot = arena.Root;
             stages.view = view;
             stages.curtain = curtain;
-            stages.wreckage = Wreckage(view.transform);
+            stages.wreckage = Wreckage(view.transform, Vfx.WreckWall);
             stages.wreckageDirection = ChaseDirection;
             BossArena show = Limits(concert);
             stages.stages.Add(new BossStage
@@ -194,7 +238,7 @@ namespace FunkyMonkey.EditorTools
 
         private static HazardArt Hazard(BossHazardKind kind, string file, int count, int width, int height, int warningFrames)
         {
-            Sprite[] all = CharacterArtImporter.SliceStrip($"Assets/Art/Characters/goat/fx/{file}.png", count, width, height, new Vector2(0.5f, 0.5f));
+            Sprite[] all = CharacterArtImporter.SliceStrip($"Assets/Art/Characters/{file.Substring(0, file.IndexOf((char)95))}/fx/{file}.png", count, width, height, new Vector2(0.5f, 0.5f));
             return new HazardArt { kind = kind, warning = all.Take(warningFrames).ToArray(), frames = all.Skip(warningFrames).ToArray() };
         }
 
@@ -217,7 +261,7 @@ namespace FunkyMonkey.EditorTools
 
         /// <summary>The player build holds only finished scenes. Prototype scenes stay in the project.</summary>
         private static void UpdateBuildList() => EditorBuildSettings.scenes =
-            new[] { "MainMenu", "Hub", "LevelSelect", "Metal" }.Select(n => new EditorBuildSettingsScene($"Assets/Scenes/{n}.unity", true)).ToArray();
+            new[] { "MainMenu", "Hub", "LevelSelect", "Metal", "Synth" }.Select(n => new EditorBuildSettingsScene($"Assets/Scenes/{n}.unity", true)).ToArray();
 
         /// <summary>Data the menus look up at runtime.</summary>
         private static void BuildResources()
@@ -225,7 +269,7 @@ namespace FunkyMonkey.EditorTools
             var portraits = ScriptableObject.CreateInstance<PortraitLibrary>();
             var files = new (string id, string file)[]
             {
-                (UI.BossCatalog.FunkyId, "funky"), (UI.BossCatalog.FunkyId + "." + OutfitIds.SaturdayNight, "funky_saturday"), (BossIds.MetalGoat, "metal_goat"), (BossIds.ElectroPopFlamingo, "electro_flamingo"),
+                (UI.BossCatalog.FunkyId, "funky"), (UI.BossCatalog.FunkyId + "." + OutfitIds.SaturdayNight, "funky_saturday"), (UI.BossCatalog.FunkyId + "." + OutfitIds.TourShirt, "funky_tour"), (UI.BossCatalog.FunkyId + "." + OutfitIds.NeonRider, "funky_neon"), (BossIds.MetalGoat, "metal_goat"), (BossIds.ElectroPopFlamingo, "electro_flamingo"),
                 (BossIds.BassPeacock, "bass_peacock"), (BossIds.McBamboo, "mc_bamboo"), (BossIds.KurtCrowbain, "kurt_crowbain"),
                 (BossIds.SynthHawk, "synth_hawk"), (BossIds.EmoOwl, "emo_owl"), (BossIds.PunkRat, "punk_rat")
             };
@@ -239,6 +283,8 @@ namespace FunkyMonkey.EditorTools
             var outfits = ScriptableObject.CreateInstance<OutfitLibrary>();
             outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.Classic, animations = Anims("funky") });
             outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.SaturdayNight, animations = Anims("funky_saturday") });
+            outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.TourShirt, animations = Anims("funky_tour") });
+            outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.NeonRider, animations = Anims("funky_neon") });
             AssetDatabase.CreateAsset(outfits, "Assets/Resources/OutfitLibrary.asset");
         }
 
@@ -305,13 +351,13 @@ namespace FunkyMonkey.EditorTools
             return go;
         }
 
-        private static SpriteRenderer Wreckage(Transform view)
+        private static SpriteRenderer Wreckage(Transform view, string picture)
         {
             var go = new GameObject("Wreckage");
             go.transform.SetParent(view, false);
             go.transform.localPosition = new Vector3(0f, 0f, 5f);
             var r = go.AddComponent<SpriteRenderer>();
-            r.sprite = VfxLibrary.Load().Frame(Vfx.WreckWall);
+            r.sprite = VfxLibrary.Load().Frame(picture);
             r.sortingOrder = 999;
             r.enabled = false;
             return r;

@@ -9,7 +9,7 @@ namespace VfxForge;
 /// and they burn away with an ember rim instead of thinning into slivers. No magenta, no plum, no danger red.
 /// Hit boxes are in RemixMoves.cs. A move's pivot is Funky's axis at the height of the hit, unless noted.
 /// </summary>
-public static class Metal
+public static partial class Metal
 {
     static readonly Rgba Light = Rgba.Hex("C9D2E6"), Mid = Rgba.Hex("949BB0"), Iron = CorePalette.Iron, Rust = Rgba.Hex("A8481C"), Bone = Rgba.Hex("D9CDB8");
     static readonly Rgba[] Cold = [Cream, Cream, Light, Mid, Steel, Steel, Iron], Hot = [Cream, Lava, Lava, Ember, Ember, Rust, Iron];
@@ -190,11 +190,11 @@ public static class Metal
         // The boss's stamp: same skull as icon_metal. In big and white-hot, a beat to read it, then it burns.
         yield return Effect.Make("mark_metal_goat", 88, 88, 6, 12, (c, i, _) =>
         {
-            double size = new[] { 78, 66, 62, 62, 62, 64 }[i]; var art = new PixelCanvas(88, 88); Goat(art, 44, 44, size);
+            double size = new[] { 58, 50, 46, 46, 46, 48 }[i]; var art = new PixelCanvas(88, 88); Goat(art, 44, 44, size);
             if (i == 0) art = art.Silhouette(Lava);
             else Burn(art, i < 4 ? 0 : (i - 3) * .36, 59, 7);
             art.Outline(i == 0 ? Cream : Ember, true); if (i is > 0 and < 4) art.Outline(i == 1 ? Lava : Ember); art.Outline(CorePalette.Ink);
-            c.Blit(art, 0, 0); Embers(c, Math.Max(0, i - 3), 5, 44, 40, 60, 40, 14, 291);
+            c.Blit(art, 0, 0); Embers(c, Math.Max(0, i - 3), 5, 44, 42, 45, 30, 14, 291);
         }).With(reducedStart: 1);
 
         // Contact star for goat moves: a crooked X of steel, where Funky's own star is an upright cross.

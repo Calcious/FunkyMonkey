@@ -4,7 +4,7 @@ using ForgeCore;
 namespace VfxForge;
 
 /// <summary>Effects over a real arena shot (Logs/shots, taken by SceneShots in Unity) at 1x, to judge scale and clutter.</summary>
-public static class Mock
+public static partial class Mock
 {
     public static void Run(string root, string outDir, List<Effect> all)
     {

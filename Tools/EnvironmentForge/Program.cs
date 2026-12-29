@@ -3,11 +3,13 @@ using EnvironmentForge;
 using ForgeCore;
 
 // Run: dotnet run --project Tools/EnvironmentForge -c Release
+// Only the Synth Hawk places: add "-- hawk" (optionally followed by place ids, for example "-- hawk hawk_roof")
 var clock = Stopwatch.StartNew();
 var dir = new DirectoryInfo(AppContext.BaseDirectory);
 while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "Assets"))) dir = dir.Parent;
 if (dir == null) throw new Exception("Project root (folder with Assets) not found.");
 string root = dir.FullName, prev = Path.Combine(root, "Tools", "EnvironmentForge", "preview");
+if (args.Contains("hawk")) { NeonRun.All(root, prev, args.Where(a => a.StartsWith("hawk_")).ToArray()); Console.WriteLine($"EnvironmentForge: hawk places in {clock.Elapsed.TotalSeconds:0.0}s"); return; }
 
 void Mock(string name, Location l, double cx, double cy, int tick, double funky, double goat, bool telegraph = false, int gate = -1, double goatY = 0)
 {
@@ -53,7 +55,8 @@ Sheet.Save(Env("metal_arena"), Path.Combine(prev, "sheet_arena.png"), ("crowd.pn
 Sheet.Save(Env("metal_chase"), Path.Combine(prev, "sheet_chase_loose.png"), ("ob_firegate.png", 6, 6), ("pillar.png", 1, 1), ("ob_firegate_off.png", 1, 1), ("pillar_broken.png", 1, 1), ("ob_stack.png", 1, 1), ("ob_amp.png", 1, 1), ("ob_light.png", 1, 1), ("ob_spikes.png", 1, 1), ("rubble.png", 1, 1), ("debris.png", 6, 6));
 Sheet.Save(Env("metal_chase"), Path.Combine(prev, "sheet_chase_props.png"), ("stage_door.png", 6, 6), ("fan.png", 6, 6), ("beacon.png", 8, 8));
 foreach (string id in new[] { "metal_concert", "metal_inferno" }) Sheet.Save(Env(id), Path.Combine(prev, "sheet_" + id[6..] + ".png"), ("crowd_4.png", 3, 8), ("crowd_3.png", 3, 8), ("crowd_2.png", 3, 8), ("screen.png", 4, 8), ("flag.png", 8, 8), ("banner.png", 6, 6), ("surfer.png", 8, 8));
-Console.WriteLine($"EnvironmentForge: {builds.Length} locations in {clock.Elapsed.TotalSeconds:0.0}s");
+NeonRun.All(root, prev);
+Console.WriteLine($"EnvironmentForge: {builds.Length + 5} locations in {clock.Elapsed.TotalSeconds:0.0}s");
 
 /// <summary>Scale and value references only; never exported to Assets.</summary>
 static class StandIn
@@ -85,7 +88,7 @@ static class Sheet
         foreach (var (r, c) in imgs) { int fw = c.Width / r.frames; for (int k = 0; k < r.show; k++) { int f = k * r.frames / r.show; for (int j = 0; j < c.Height; j++) for (int i = 0; i < fw; i++) o.Set(k * fw + i, y + j, c.Get(f * fw + i, j)); } y += c.Height + 4; }
         o.SavePng(path);
     }
-    static PixelCanvas PngRead(string p)
+    internal static PixelCanvas PngRead(string p)
     {   // Reads only what ForgeCore writes: RGBA8, filter 0.
         var b = File.ReadAllBytes(p); int Be(int o) => b[o] << 24 | b[o + 1] << 16 | b[o + 2] << 8 | b[o + 3]; int w = Be(16), h = Be(20), len = Be(33); var c = new PixelCanvas(w, h);
         using var z = new System.IO.Compression.ZLibStream(new MemoryStream(b, 41, len), System.IO.Compression.CompressionMode.Decompress); var row = new byte[w * 4 + 1];

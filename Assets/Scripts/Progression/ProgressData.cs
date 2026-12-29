@@ -10,7 +10,7 @@ namespace FunkyMonkey
     [Serializable]
     public class ProgressData
     {
-        public const int CurrentVersion = 3;
+        public const int CurrentVersion = 4;
 
         public int version;                                   // 0 when read from a prototype save
         public List<string> completedLevels = new List<string>();
@@ -20,11 +20,33 @@ namespace FunkyMonkey
         public string outfit = OutfitIds.Classic;
         public List<DuelRecord> duels = new List<DuelRecord>();   // since version 3; at most one per boss
 
+        // Since version 4. Unlocks are kept apart from the counts, so changing a target never takes a relic back.
+        public ChallengeCounts challenges = new ChallengeCounts();
+        public List<string> unlockedRelics = new List<string>(), equippedRelics = new List<string>();
+
         /// <summary>Funky knows his own moves, and those of every boss he has beaten.</summary>
         public bool Knows(string moveOrTechId)
         {
             string boss = MoveIds.BossOf(moveOrTechId);
             return boss == null || completedLevels.Contains(boss);
+        }
+
+        /// <summary>Clothes earned from a boss need that boss beaten.</summary>
+        public bool Owns(string outfitId)
+        {
+            if (Array.IndexOf(OutfitIds.All, outfitId) < 0) return false;
+            string boss = OutfitIds.BossOf(outfitId);
+            return boss == null || completedLevels.Contains(boss);
+        }
+
+        /// <returns>Relics whose challenge has just been met.</returns>
+        public List<string> UnlockRelics()
+        {
+            var fresh = new List<string>();
+            foreach (RelicDefinition relic in Relics.All)
+                if (!unlockedRelics.Contains(relic.Id) && challenges.Of(relic.Challenge) >= relic.Target) fresh.Add(relic.Id);
+            unlockedRelics.AddRange(fresh);
+            return fresh;
         }
 
         /// <summary>Repairs missing or unknown values so a damaged or old file cannot break the game.</summary>
@@ -42,7 +64,7 @@ namespace FunkyMonkey
 
             if (string.IsNullOrEmpty(equippedMoveTech) || !Knows(equippedMoveTech)) equippedMoveTech = MoveTechIds.Dodge;
 
-            if (Array.IndexOf(OutfitIds.All, outfit) < 0) outfit = OutfitIds.Classic;
+            if (!Owns(outfit)) outfit = OutfitIds.Classic;
 
             var kept = new List<DuelRecord>();
             if (duels != null)
@@ -53,7 +75,26 @@ namespace FunkyMonkey
                     kept.Add(d);
                 }
             duels = kept;
+
+            challenges = challenges ?? new ChallengeCounts();
+            if (version < 4)
+                foreach (DuelRecord d in duels)
+                    foreach (DuelRun run in d.recent) challenges.Add(run.stats); // older saves start with what they still remember
+            challenges.Sanitize();
+            unlockedRelics = Known(unlockedRelics, r => true);
+            UnlockRelics();
+            equippedRelics = Known(equippedRelics, unlockedRelics.Contains);
+            if (equippedRelics.Count > Relics.Slots) equippedRelics.RemoveRange(Relics.Slots, equippedRelics.Count - Relics.Slots);
             version = CurrentVersion;
+        }
+
+        private static List<string> Known(List<string> ids, Predicate<string> allowed)
+        {
+            var kept = new List<string>();
+            if (ids != null)
+                foreach (string id in ids)
+                    if (Relics.Find(id) != null && allowed(id) && !kept.Contains(id)) kept.Add(id);
+            return kept;
         }
     }
 }

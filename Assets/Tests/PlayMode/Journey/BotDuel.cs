@@ -10,7 +10,7 @@ using UnityEngine.TestTools;
 namespace FunkyMonkey.Tests
 {
     /// <summary>
-    /// A simple player fights Metal Goat without cheats: walks in, mashes attack, dodges most tells after a human
+    /// A simple player fights each boss without cheats: walks in, mashes attack, dodges most tells after a human
     /// reaction delay and drinks when hurt. A balance probe, not a pass or fail test. Results: Logs/duel_*.txt.
     /// </summary>
     [Explicit, Category("Balance")]
@@ -20,6 +20,11 @@ namespace FunkyMonkey.Tests
         [UnityTest, Timeout(280000)] public IEnumerator Average() => Duel("average", 0.65f);
         [UnityTest, Timeout(280000)] public IEnumerator Remixed() => Duel("remixed", 0.65f, true);
         [UnityTest, Timeout(280000)] public IEnumerator Careless() => Duel("careless", 0.25f);
+
+        [UnityTest, Timeout(280000)] public IEnumerator HawkCareful() => Duel("hawk_careful", 0.9f, scene: "Synth");
+        [UnityTest, Timeout(280000)] public IEnumerator HawkAverage() => Duel("hawk_average", 0.65f, scene: "Synth");
+        [UnityTest, Timeout(280000)] public IEnumerator HawkRemixed() => Duel("hawk_remixed", 0.65f, true, "Synth");
+        [UnityTest, Timeout(280000)] public IEnumerator HawkCareless() => Duel("hawk_careless", 0.25f, scene: "Synth");
 
         /// <summary>Act 2: stand where no skull is falling, hop over rollers, sidestep shots, drink when hurt.</summary>
         private static void Survive(PlayerController player, BossController goat, ScriptedPlayerInput input, float skill)
@@ -65,13 +70,13 @@ namespace FunkyMonkey.Tests
             }
         }
 
-        private static IEnumerator Duel(string label, float dodgeChance, bool goatMoves = false)
+        private static IEnumerator Duel(string label, float dodgeChance, bool goatMoves = false, string scene = "Metal")
         {
             string save = Path.Combine(Application.temporaryCachePath, "duel.json");
             GameProgress.UseStore(new ProgressStore(save, save + ".none"));
             GameProgress.NewGame();
             if (goatMoves) { GameProgress.RecordVictory(BossIds.MetalGoat); GameProgress.SetLoadout(MoveIds.MetalGoat); }
-            SceneManager.LoadScene("Metal");
+            SceneManager.LoadScene(scene);
             yield return null;
             yield return null;
             var director = Object.FindFirstObjectByType<EncounterDirector>();
@@ -105,6 +110,7 @@ namespace FunkyMonkey.Tests
             GameEvents.HitResolved += Hit;
             BossController goat = director.boss;
             float nextPress = 0f;
+            HawkPilot pilot = goat is SynthHawkBoss ? new HawkPilot(dodgeChance) : null;
             while ((director.State == EncounterState.Fighting || director.State == EncounterState.PhaseTransition) && Time.time - start < 420f)
             {
                 if (goat.Act != act)
@@ -115,10 +121,18 @@ namespace FunkyMonkey.Tests
                 float gap = goat.transform.position.x - player.transform.position.x;
                 bool opening = goat.State == BossState.Recovering || goat.State == BossState.Staggered || goat.State == BossState.Idle;
                 input.Move = Mathf.Abs(gap) > 1.7f ? new Vector2(Mathf.Sign(gap), 0f) : Vector2.zero;
-                if (goat.Act == 3) dodgeAt = -1f;
+                if (pilot != null && goat.Act == SynthHawkBoss.GridAct) dodgeAt = -1f;
+                if (pilot == null && goat.Act == 3) dodgeAt = -1f;
                 if (dodgeAt > 0f && Time.time >= dodgeAt) { dodgeAt = -1f; input.Move = new Vector2(Mathf.Sign(gap), 0f); input.PressMoveTech(); }
                 else if (player.Vitals.Health < 50f && player.Vitals.Flasks > 0 && opening) { input.Move = Vector2.zero; input.PressHeal(); }
-                else if (Mathf.Abs(gap) < 2.2f && Time.time >= nextPress) { input.PressAttack(); nextPress = Time.time + 0.14f; }
+                else if (!(pilot != null && goat.IsInvulnerable) && Mathf.Abs(gap) < 2.2f && Time.time >= nextPress) { input.PressAttack(); nextPress = Time.time + 0.14f; }
+                if (pilot != null)
+                {
+                    bool busy = pilot.Step(player, goat, input);
+                    if (!busy && goat.Act == SynthHawkBoss.GridAct && player.Vitals.Health < 60f && player.Vitals.Flasks > 0 && !goat.hazards.All.Any(h => h != null && h.InUse)) { input.Move = Vector2.zero; input.PressHeal(); }
+                    yield return null;
+                    continue;
+                }
                 if (goat.Act == 2) Survive(player, goat, input, dodgeChance);
                 if (goat.Act == 3 && goat.State != BossState.PhaseTransition) ChaseRunner.Step(player, (MetalGoatBoss)goat, input);
                 if (goat.Act > 3) { input.JumpHeld = true; AvoidHazards(player, goat, input, dodgeChance); }
@@ -128,7 +142,7 @@ namespace FunkyMonkey.Tests
             GameEvents.BossTelegraph -= Tell;
             GameEvents.HitResolved -= Hit;
 
-            string report = $"{label}: {director.State} after {Time.time - start:0}s, goat {goat.Health:0}, Funky {player.Vitals.Health:0}, flasks left {player.Vitals.Flasks}, tells {telegraphs}\n"
+            string report = $"{label}: {director.State} after {Time.time - start:0}s, boss {goat.Health:0}, Funky {player.Vitals.Health:0}, flasks left {player.Vitals.Flasks}, tells {telegraphs}\n"
                 + "  " + string.Join("; ", acts) + "\n"
                 + "  damage taken: " + string.Join(", ", hurt.OrderByDescending(p => p.Value).Select(p => $"{p.Key} {p.Value:0}")) + "\n"
                 + "  contacts: " + string.Join(", ", outcomes.OrderBy(p => p.Key).Select(p => $"{p.Key} x{p.Value}"));

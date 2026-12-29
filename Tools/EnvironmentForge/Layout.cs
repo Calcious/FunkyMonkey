@@ -3,7 +3,9 @@ using ForgeCore;
 namespace EnvironmentForge;
 
 // Serialized 1:1 to layout.json. Units are world units (32 px), y up, floor top y = 0, left edge x = 0.
-public record LayerDef(string id, string file, double parallax, double x, double y, double width, double height, int order);
+public record LayerDef(string id, string file, double parallax, double x, double y, double width, double height, int order,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] double scrollY = 0,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] double tileHeight = 0);
 public record SliceDef(string left, string middle, string right, double tileWidth, double height);
 public record PlatformDef(string id, double x, double y, double width, string collision, string sprite, int order);
 public record PropDef(string id, string file, double x, double y, string pivot, int order, int frames, double fps, bool loop, bool autoplay, double parallax, bool flipX, double width, double height, string interact, string idleFile, int idleFrames, double idleFps);
@@ -34,6 +36,8 @@ public sealed class Location
 {
     public const double Top = 10.5, Bottom = -2.5;
     public const int H = 416, MaxTexture = 8192;
+    /// <summary>Highest step between platforms that Check accepts.</summary>
+    public double MaxRise = 2.6;
     public readonly LayoutDoc Doc = new();
     readonly Dictionary<string, PixelCanvas> art = new();
     readonly string dir;
@@ -54,6 +58,11 @@ public sealed class Location
     {
         Save(id + ".png", c);
         Doc.layers.Add(new(id, id + ".png", parallax, -1, y, c.Width / 32.0, c.Height / 32.0, order));
+    }
+    /// <summary>Vertically seamless tile that the game repeats and moves down at speed units per second.</summary>
+    public void ScrollLayer(string id, int order, PixelCanvas tile, double speed)
+    {
+        Save(id + ".png", tile); Doc.layers.Add(new(id, id + ".png", 0, -1, Bottom, tile.Width / 32.0, tile.Height / 32.0, order, speed, tile.Height / 32.0));
     }
     /// <summary>Repeats one seamless tile across the whole camera travel: one file, layers id_0, id_1, ... The tile must wrap at its edges.</summary>
     public void TiledLayer(string id, double parallax, int order, PixelCanvas tile, double y = Bottom, double startX = -1)
@@ -84,7 +93,7 @@ public sealed class Location
         foreach (double x in cams) foreach (double y in new[] { 3.625, 4.375 })
             if (Mock(x, y, 0, (_, _, _) => { }).Px.Any(p => p.R == 255 && p.G == 0 && p.B == 255)) throw new Exception($"{Doc.id}: uncovered pixels with the camera at {x}, {y}");
         foreach (var p in Doc.platforms.Where(p => p.collision == "oneway"))
-            if (!Doc.platforms.Any(q => q != p && q.y < p.y && p.y - q.y <= 2.6)) throw new Exception($"{Doc.id}: {p.id} is unreachable");
+            if (!Doc.platforms.Any(q => q != p && q.y < p.y && p.y - q.y <= MaxRise)) throw new Exception($"{Doc.id}: {p.id} is unreachable");
     }
 
     public PixelCanvas Art(string file) => art[file];
@@ -97,7 +106,8 @@ public sealed class Location
         int Sx(double wx, double p) => (int)Math.Round((wx + (camX - Doc.parallaxOriginX) * p - left) * 32);
         int Sy(double wy) => (int)Math.Round((top - wy) * 32);
         var draws = new List<(int order, int seq, Action run)>(); int n = 0;
-        foreach (var l in Doc.layers) { int lx = Sx(l.x, l.parallax); if (lx < 640 && lx + art[l.file].Width > 0) draws.Add((l.order, n++, () => s.Blit(art[l.file], lx, Sy(l.y + l.height)))); }
+        foreach (var l in Doc.layers.Where(l => l.tileHeight > 0)) for (int k = 0; k < 3; k++) { double ly = l.y - l.scrollY * tick / 60.0 % l.tileHeight + k * l.tileHeight; draws.Add((l.order, n++, () => s.Blit(art[l.file], Sx(l.x, l.parallax), Sy(ly + l.height)))); }
+        foreach (var l in Doc.layers.Where(l => l.tileHeight == 0)) { int lx = Sx(l.x, l.parallax); if (lx < 640 && lx + art[l.file].Width > 0) draws.Add((l.order, n++, () => s.Blit(art[l.file], lx, Sy(l.y + l.height)))); }
         foreach (var p in Doc.platforms.Where(p => p.sprite != null)) draws.Add((p.order, n++, () =>
         {
             var d = Doc.platformSprites[p.sprite]; int k = (int)p.width;

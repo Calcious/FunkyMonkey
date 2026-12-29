@@ -20,6 +20,7 @@ namespace FunkyMonkey
         public PlayerTuning tuning = new PlayerTuning();
         public DodgeTech dodge = new DodgeTech();
         public IronGuardTech ironGuard = new IronGuardTech();
+        public PhaseShiftTech phaseShift = new PhaseShiftTech();
         public MoveLibrary library;
         [SerializeField] private ComboLoadout loadout = new ComboLoadout();
         [Tooltip("The body collider. Its bottom edge is at the feet.")] public Collider2D bodyCollider;
@@ -66,6 +67,8 @@ namespace FunkyMonkey
         private string pose;
         private int controlReturnedFrame = -1;
 
+        private RelicEffects relics;
+        private float techRecharge = 1f;
         private MoveDefinition move;
         private float staggerScale = 1f;
         private bool critical;
@@ -83,6 +86,8 @@ namespace FunkyMonkey
         public PlayerVitals Vitals => vitals;
         /// <summary>Option: holding attack keeps the combo going.</summary>
         public bool HoldToAttack { get; set; }
+        /// <summary>True while the move in progress carries a bonus claimed from a Move Tech.</summary>
+        public bool IsCharged => State == PlayerState.Attacking && staggerScale > 1f;
         /// <summary>A copy, so callers cannot bypass validation.</summary>
         public ComboLoadout Loadout => loadout.Copy();
         /// <summary>Percent chance that a move deals double damage.</summary>
@@ -113,9 +118,10 @@ namespace FunkyMonkey
         }
 
         /// <summary>Equips a Move Tech by id. An unknown id gives the Dodge.</summary>
-        public void EquipMoveTech(string id) => MoveTech = id == MoveTechIds.IronGuard ? ironGuard : (IMoveTech)dodge;
+        public void EquipMoveTech(string id) => MoveTech = id == MoveTechIds.IronGuard ? ironGuard : id == MoveTechIds.PhaseShift ? phaseShift : (IMoveTech)dodge;
 
         Vector2 IMoveTechUser.Velocity { get => velocity; set => velocity = value; }
+        Vector2 IMoveTechUser.Aim => moveInput;
 
         // ---------- Setup ----------
 
@@ -190,9 +196,20 @@ namespace FunkyMonkey
 
         // ---------- Public requests ----------
 
+        private float RunSpeed => tuning.runSpeed * (1f + relics.Speed);
+
+        /// <summary>Global effects of the equipped relics.</summary>
+        public void ApplyRelics(in RelicEffects effects)
+        {
+            relics = effects;
+            vitals.ApplyRelics(effects);
+            ApplyBonuses();
+        }
+
         private void ApplyBonuses()
         {
-            CriticalChance = BuildBonuses.Total(loadout.moveIds, BonusStat.CriticalChance);
+            CriticalChance = relics.NoCriticals ? 0 : BuildBonuses.Total(loadout.moveIds, BonusStat.CriticalChance);
+            techRecharge = 1f + BuildBonuses.Total(loadout.moveIds, BonusStat.TechRecharge) * 0.01f;
             if (vitals == null) return;
             vitals.BossReduction = BuildBonuses.Total(loadout.moveIds, BonusStat.BossDamage);
             vitals.StageReduction = BuildBonuses.Total(loadout.moveIds, BonusStat.StageDamage);
@@ -288,7 +305,7 @@ namespace FunkyMonkey
             stateTime += dt;
             RestoreDroppedPlatforms(dt);
             UpdateGround(dt);
-            moveTech.TickCooldown(this, dt);
+            moveTech.TickCooldown(this, dt * techRecharge);
             if (State != PlayerState.Attacking && State != PlayerState.MoveTech) sequencer.Tick(dt);
 
             switch (State)
@@ -331,7 +348,7 @@ namespace FunkyMonkey
 
         private void Run(float dt)
         {
-            float target = Mathf.Abs(moveInput.x) > 0.1f ? moveInput.x * tuning.runSpeed : 0f;
+            float target = Mathf.Abs(moveInput.x) > 0.1f ? moveInput.x * RunSpeed : 0f;
             float rate = !IsGrounded ? tuning.airAcceleration
                 : target != 0f ? tuning.groundAcceleration : tuning.groundDeceleration;
             velocity.x = Mathf.MoveTowards(velocity.x, target, rate * dt);
@@ -368,7 +385,7 @@ namespace FunkyMonkey
             LeaveGround();
             if (inAir)
             {
-                if (moveInput.x != 0f) velocity.x = moveInput.x * tuning.runSpeed; // the second jump may change direction
+                if (moveInput.x != 0f) velocity.x = moveInput.x * RunSpeed; // the second jump may change direction
                 if (HasClip(AirJumpClip)) Play(AirJumpClip);
                 GameEvents.PlayerAirJumped?.Invoke(gameObject);
             }
@@ -510,13 +527,13 @@ namespace FunkyMonkey
         {
             if (!IsGrounded && move.leapVelocity <= 0f)
             {
-                float target = moveInput.x * tuning.runSpeed;
+                float target = moveInput.x * RunSpeed;
                 velocity.x = Mathf.MoveTowards(velocity.x, target, tuning.airAcceleration * dt);
                 return;
             }
 
-            float window = move.startup + move.active;
-            bool driving = stateTime < window && !BossAhead();
+            float window = move.travelSeconds > 0f ? move.travelSeconds : move.startup + move.active;
+            bool driving = stateTime < window && (move.forwardDistance < 0f || !BossAhead());
             velocity.x = driving ? Facing * move.forwardDistance / window : 0f;
         }
 
@@ -563,6 +580,7 @@ namespace FunkyMonkey
                     Team = Team.Player,
                     Amount = window.damage * (critical ? BuildBonuses.CriticalMultiplier : 1f),
                     Critical = critical,
+                    Charged = IsCharged,
                     Stagger = window.stagger * staggerScale,
                     Point = target.ClosestPoint(center),
                     Direction = new Vector2(Facing, 0f),
@@ -572,7 +590,11 @@ namespace FunkyMonkey
                     Source = gameObject
                 };
                 HitOutcome outcome = damageable.ReceiveHit(hit);
-                if (outcome == HitOutcome.Hit) vitals.EarnFlask(hit.Amount);
+                if (outcome == HitOutcome.Hit)
+                {
+                    vitals.EarnFlask(hit.Amount);
+                    if (relics.Poison > 0f && damageable is IPoisonable victim) victim.Poison(hit.Amount * relics.Poison, relics.PoisonSeconds);
+                }
                 if (outcome != HitOutcome.Ignored)
                     GameEvents.HitResolved?.Invoke(hit, outcome, ((Component)damageable).gameObject);
                 if (State != PlayerState.Attacking) return;
@@ -664,6 +686,7 @@ namespace FunkyMonkey
         private void ApplyGravity(float dt)
         {
             float gravity = tuning.gravity * (velocity.y < 0f && !IsGrounded ? tuning.fallGravityMultiplier : 1f);
+            if (State == PlayerState.Attacking && velocity.y < 0f) gravity *= move.fallGravity;
             velocity.y = Mathf.Max(velocity.y - gravity * dt, -tuning.maxFallSpeed);
         }
 

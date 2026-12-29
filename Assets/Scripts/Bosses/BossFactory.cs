@@ -11,12 +11,13 @@ namespace FunkyMonkey
             var boss = go.GetComponent<BossController>();
             if (boss == null)
             {
-                if (definition.id != BossIds.MetalGoat)
+                if (definition.id == BossIds.MetalGoat) boss = go.AddComponent<MetalGoatBoss>();
+                else if (definition.id == BossIds.SynthHawk) boss = go.AddComponent<SynthHawkBoss>();
+                else
                 {
                     Debug.LogWarning($"BossFactory: no boss class for '{definition.id}'.", go);
                     return null;
                 }
-                boss = go.AddComponent<MetalGoatBoss>();
             }
 
             go.layer = BossHits.BossLayer;

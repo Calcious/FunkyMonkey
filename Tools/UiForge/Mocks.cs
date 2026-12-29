@@ -20,7 +20,7 @@ static partial class Mocks
         bodyPx = PngReader.Load(Path.Combine(dir, "font_body.png")); displayPx = PngReader.Load(Path.Combine(dir, "font_display.png")); burst = PngReader.Load(Path.Combine(dir, "bg_sunburst.png"));
         art = PngReader.Load(Path.Combine(root, "Assets/Sprites/UI/MainMenuBackground.png"));
         pictures = Path.Combine(root, "Assets/Art");
-        Check(); Title(); Story(); Select(0); Select(1); Hud(); Dialogue(); Result(true); Result(false); Pause(); Options(); Loadout(); Credits(); Area(); Emblems(); LoadoutLocked(); Controls(false); Controls(true); Notes(File.ReadAllText(Path.Combine(root, "Assets/Resources/PatchNotes.txt")), 0, 0, "patch_notes"); Notes(File.ReadAllText(Path.Combine(root, "Assets/Resources/PatchNotes.txt")), 0, 9999, "patch_notes_end"); Notes(ManyVersions(), 3, 40, "patch_notes_many"); Notes("", -1, 0, "patch_notes_missing"); Callouts(); Untouchable();
+        Check(); RelicChecks(); RelicRoom(0, [100, 4, 63], [0], "relics"); RelicRoom(2, [100, 10, 63], [0, 1], "relics_locked"); Title(); Story(); Select(0); Select(1); Hud(); Dialogue(); Result(true); Result(false); Pause(); Options(); Loadout(); Credits(); Area(); Emblems(); LoadoutLocked(); Controls(false); Controls(true); Notes(File.ReadAllText(Path.Combine(root, "Assets/Resources/PatchNotes.txt")), 0, 0, "patch_notes"); Notes(File.ReadAllText(Path.Combine(root, "Assets/Resources/PatchNotes.txt")), 0, 9999, "patch_notes_end"); Notes(ManyVersions(), 3, 40, "patch_notes_many"); Notes("", -1, 0, "patch_notes_missing"); Callouts(); Untouchable();
         Rematch(1, 0, "rematch_one"); Rematch(4, 1, "rematch_four"); Rematch(8, 6, "rematch_eight"); RematchEmpty(); ClosetRoom(2, 1, "closet"); ClosetRoom(4, 0, "closet_four"); HudFlask(); HudEight();
         PngReader.Load(Path.Combine(dir, "ui_atlas.png")).Upscale(2).SavePng(Path.Combine(outDir, "atlas.png"));
     }
@@ -52,8 +52,10 @@ static partial class Mocks
         foreach (string s in new[] { "Teal, maroon and a straw hat. The look that started it all.", "Wide lapels, wider flares. Ivory and gold, ready for the dance floor." }) Fits(body, s, L.Closet.Blurb, true);
         foreach (string s in new[] { "Perfect dodges", "Flasks regained", "Phase reached" }) Fits(body, s, L.Result.Stat, false);
         foreach (string s in new[] { "Horn Rush Remix", "Iron Cleave Remix", "Forge Hammer Remix", "Steel Tempest Remix", "Apocalypse Remix", "Iron Guard", "Funky Cyclone", "Unknown remix", "Spotlight Step" }) Fits(display, MoveBrand.Headline(s), L.Loadout.InfoName, false);
-        foreach (var line in BonusText.Lines([.. MoveIds.Starting, .. MoveIds.MetalGoat])) { Fits(body, line.First, L.Loadout.BonusFirst, false); Fits(body, line.Second, L.Loadout.BonusSecond, false); Fits(body, line.Short, L.Loadout.TightText, false); }
-        foreach (var b in BossCatalog.Bosses) { Fits(body, b.ShortName + " x5", L.Loadout.TightName, false); Fits(body, BonusText.PerMove(b.Id), L.Loadout.InfoBonus, false); }
+        foreach (var line in BonusText.Lines([.. MoveIds.Starting, .. MoveIds.MetalGoat, .. MoveIds.SynthHawk])) { Fits(body, line.First, L.Loadout.BonusFirst, false); Fits(body, line.Second, L.Loadout.BonusSecond, false); }
+        // One line each is only used from four owners up, so nobody has more than two moves then.
+        foreach (var line in BonusText.Lines([MoveIds.QuickDraw, .. MoveIds.MetalGoat[..2], .. MoveIds.SynthHawk[..2]])) Fits(body, line.Short, L.Loadout.TightText, false);
+        foreach (var b in BossCatalog.Bosses) { Fits(body, BonusText.PerMove(b.Id), L.Loadout.InfoBonus, false); }
         Fits(body, RewardLine, L.Result.Line, true); Fits(body, "12:34   15 hits   3 flasks   1 regained   22 perfect dodges", L.Records.Best, false);
         Fits(body, "Hold the button to run your whole combo", L.Options.Note, false); Fits(body, "UNTOUCHABLE", new(0, 0, L.Hud.Untouchable.W - 40, 16), false);
         foreach (var row in ControlsGuide.Rows)
@@ -158,7 +160,7 @@ static partial class Mocks
     static void Pause()
     {
         Field(); HudParts(); Shade(150); var p = L.Pause.Panel; Img("panel_gold", new(p.X, p.Y, p.W + 3, p.H + 3)); Text("Paused", new(p.X, p.Y + 14, p.W, 24), Gold, A.Center, big: true);
-        string[] s = ["Resume", "View Loadout", "Options", "Controls", "Return to Shrine", "Quit to Title"]; for (int i = 0; i < 6; i++) Button(s[i], L.Pause.Items.Row(i, L.Pause.Step), i == 0 ? 1 : 0); Prompts(("Enter", "Select"), ("Esc", "Resume")); Save("pause");
+        string[] s = ["Resume", "View Loadout", "View Relics", "Options", "Controls", "Return to Shrine", "Quit to Title"]; for (int i = 0; i < 7; i++) Button(s[i], L.Pause.Items.Row(i, L.Pause.Step), i == 0 ? 1 : 0); Prompts(("Enter", "Select"), ("Esc", "Resume")); Save("pause");
     }
     static void Options()
     {

@@ -53,6 +53,7 @@ namespace FunkyMonkey.EditorTools
         {
             var e = new AudioEntry { id = id, clips = clips, volume = 0.9f, pitchVariation = 0.04f, maxSimultaneous = 3 };
             bool Is(string prefix) => id.StartsWith(prefix, StringComparison.Ordinal);
+            void Set(float volume, float interval, int max, float pitch) { e.volume = volume; e.minInterval = interval; e.maxSimultaneous = max; e.pitchVariation = pitch; }
 
             // Music sits under combat; files are already matched in loudness.
             if (Is("music.")) { e.bus = AudioBus.Music; e.loop = true; e.volume = 0.6f; }
@@ -62,7 +63,7 @@ namespace FunkyMonkey.EditorTools
             if (Is("sfx.ambience.")) { e.loop = true; e.pitchVariation = 0f; e.maxSimultaneous = 1; }
             else if (Is("sfx.ui.")) { e.pitchVariation = 0f; e.maxSimultaneous = 2; e.volume = 0.8f; }
             else if (Is("sfx.dialogue.")) { e.pitchVariation = 0.06f; e.maxSimultaneous = 2; e.volume = 0.8f; e.minInterval = 0.055f; }
-            else if (Is("sfx.goat.")) { e.maxSimultaneous = 2; e.minInterval = 0.06f; e.pitchVariation = id.EndsWith(".telegraph") ? 0f : 0.03f; }
+            else if (Is("sfx.goat.") || Is("sfx.hawk.")) { e.maxSimultaneous = 2; e.minInterval = 0.06f; e.pitchVariation = id.EndsWith(".telegraph") ? 0f : 0.03f; }
             else if (Is("sfx.player.footstep")) { e.pitchVariation = 0.08f; e.volume = 0.7f; }
             else if (Is("sfx.gate.")) e.pitchVariation = 0f;
 
@@ -92,6 +93,29 @@ namespace FunkyMonkey.EditorTools
                 case "sfx.remix.goat.apocalypse": e.maxSimultaneous = 1; e.minInterval = 0.7f; e.volume = 0.8f; e.pitchVariation = 0f; break;
                 case "sfx.remix.goat.iron_guard": e.maxSimultaneous = 1; e.volume = 0.8f; e.pitchVariation = 0f; break;
                 case "sfx.remix.goat.iron_guard_hit": e.maxSimultaneous = 2; e.minInterval = 0.1f; e.pitchVariation = 0.03f; break;
+                case "sfx.hawk.bolt": Set(0.55f, 0.05f, 4, 0f); break;   // in tune
+                case "sfx.hawk.beam": Set(0.6f, 1.5f, 1, 0f); break;
+                case "sfx.hawk.thunder": Set(0.65f, 0.12f, 2, 0.05f); break;
+                case "sfx.hawk.ripple": Set(0.6f, 0.12f, 2, 0.03f); break;
+                case "sfx.hawk.strafe": Set(0.7f, 0.3f, 1, 0.03f); break;
+                case "sfx.hawk.crash": Set(0.75f, 0.15f, 2, 0.06f); break;
+                case "sfx.hawk.neon_grid.impact": Set(0.6f, 0.25f, 2, 0f); break;
+                case "sfx.hawk.afterimage_array.impact": Set(0.8f, 0.1f, 3, 0.03f); break;
+                case "sfx.hawk.arpeggio.impact": Set(0.8f, 0.5f, 1, 0f); break;
+                case "sfx.hawk.final_transmission.impact":
+                case "sfx.hawk.thunder_chord.impact": Set(0.8f, 1f, 1, 0f); break;
+                case "sfx.hawk.act_change":
+                case "sfx.hawk.defeat": Set(0.9f, 1f, 1, 0f); break;
+                case "sfx.remix.hawk.laser_draw":
+                case "sfx.remix.hawk.phase_shift": Set(0.75f, 0.3f, 1, 0f); break;
+                case "sfx.remix.hawk.neon_cross":
+                case "sfx.remix.hawk.afterimage_array": Set(0.75f, 0.5f, 1, 0f); break;
+                case "sfx.remix.hawk.prism_spiral":
+                case "sfx.remix.hawk.final_transmission": Set(0.75f, 0.8f, 1, 0f); break;
+                case "sfx.player.critical": Set(0.8f, 0.12f, 2, 0f); break;
+                case "sfx.player.relic": Set(0.85f, 0.5f, 1, 0f); break;
+                case "sfx.player.iron_guard_release": Set(0.9f, 0.5f, 1, 0f); break;
+                case "sfx.ambience.rain": e.volume = 0.6f; break;
                 case "sfx.player.flask_regained": e.maxSimultaneous = 1; e.minInterval = 0.5f; e.pitchVariation = 0f; break;
             }
             return e;

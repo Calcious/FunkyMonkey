@@ -7,12 +7,12 @@ using FunkyMonkey.UI;
 namespace FunkyMonkey
 {
     /// <summary>Connects the menus to saved progress, settings and scene changes. Registers itself at startup.</summary>
-    public sealed class GameServices : IProgressView, ILoadoutView, INavigation, ISettings, IWardrobeView
+    public sealed class GameServices : IProgressView, ILoadoutView, INavigation, ISettings, IWardrobeView, IRelicsView
     {
         public const string TitleScene = "MainMenu", BossSelectScene = "LevelSelect";
 
         /// <summary>Bosses whose encounter is finished and playable. The rest show as not ready.</summary>
-        private static readonly string[] Playable = { BossIds.MetalGoat };
+        private static readonly string[] Playable = { BossIds.MetalGoat, BossIds.SynthHawk };
 
         public static event Action LoadoutChanged, ControlsChanged, OutfitChanged;
 
@@ -22,18 +22,21 @@ namespace FunkyMonkey
         private readonly List<MoveView> techs = new List<MoveView>
         {
             new MoveView(MoveTechIds.Dodge, "Dodge", "A low sidestep that slips through attacks. Cancels straight into a slash."),
-            new MoveView(MoveTechIds.IronGuard, "Iron Guard", "Stand firm and turn to iron. Hits barely hurt, and your next attack staggers far more.")
+            new MoveView(MoveTechIds.IronGuard, "Iron Guard", "Stand firm and turn to iron. Hits barely hurt, and your next attack staggers far more."),
+            new MoveView(MoveTechIds.PhaseShift, "Phase Shift", "Blink a short way in any direction you hold, even up. Nothing can touch you on the way.")
         };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Register()
         {
+            DisplaySettings.ApplyAtStart();
             var services = new GameServices();
             UiServices.Progress = services;
             UiServices.Loadout = services;
             UiServices.Navigation = services;
             UiServices.Settings = services;
             UiServices.Wardrobe = services;
+            UiServices.Relics = services;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -75,7 +78,8 @@ namespace FunkyMonkey
             Sprite dressed = id == BossCatalog.FunkyId ? portraits.Find(id + "." + GameProgress.Outfit, size) : null;
             return dressed != null ? dressed : portraits.Find(id, size);
         }
-        public string RewardText(string bossId) => bossId == BossIds.MetalGoat ? "Learned five remixed moves and Iron Guard. Equip them at the Shrine." : "";
+        public string RewardText(string bossId) =>
+            Array.IndexOf(Playable, bossId) < 0 ? "" : "Learned five remixed moves and " + RemixNames.Tech(bossId) + ". Equip them at the Shrine.";
 
         // ---------------------------------------------------------------- loadout
 
@@ -126,22 +130,50 @@ namespace FunkyMonkey
 
         // ---------------------------------------------------------------- wardrobe
 
-        public IReadOnlyList<OutfitView> Outfits { get; } = new[]
+        // One outfit per beaten boss joins the two Funky owns. Each new one needs an entry here, its art and OutfitIds.BossOf.
+        public IReadOnlyList<OutfitView> Outfits => new[]
         {
-            new OutfitView(OutfitIds.Classic, "Classic Funk", "Teal, maroon and a straw hat. The look that started it all."),
-            new OutfitView(OutfitIds.SaturdayNight, "Saturday Night", "Wide lapels, wider flares. Ivory and gold, ready for the dance floor.")
+            Dress(OutfitIds.Classic, "Classic Funk", "Teal, maroon and a straw hat. The look that started it all."),
+            Dress(OutfitIds.SaturdayNight, "Saturday Night", "Wide lapels, wider flares. Ivory and gold, ready for the dance floor."),
+            Dress(OutfitIds.TourShirt, "Tour Shirt", "Ripped sleeves, studs and a hat the goat signed himself. Front row, every night."),
+            Dress(OutfitIds.NeonRider, "Neon Rider", "Midnight leather, chrome shades and a cyan stripe that never quite cools down.")
         };
-        public string Worn => GameProgress.Outfit;
+
+        private static OutfitView Dress(string id, string name, string description)
+        {
+            if (GameProgress.OwnsOutfit(id)) return new OutfitView(id, name, description);
+            string hint = "Beat " + BossCatalog.Find(OutfitIds.BossOf(id)).Name + " to earn it.";
+            return new OutfitView(id, name, description, hint);
+        }
+        string IWardrobeView.Worn => GameProgress.Outfit;
 
         public void Wear(string outfitId)
         {
-            if (Worn == outfitId || Array.IndexOf(OutfitIds.All, outfitId) < 0) return;
+            if (((IWardrobeView)this).Worn == outfitId || !GameProgress.OwnsOutfit(outfitId)) return;
             GameProgress.SetOutfit(outfitId);
             OutfitChanged?.Invoke();
             UiSignals.GameSaved?.Invoke();
         }
 
         public SpriteAnimSet Animations(string outfitId) => OutfitLibrary.Load() != null ? OutfitLibrary.Load().Find(outfitId) : null;
+
+        // ---------------------------------------------------------------- relics
+
+        IReadOnlyList<RelicView> IRelicsView.Relics => Array.ConvertAll(Relics.All, r => new RelicView
+        {
+            Relic = r, Progress = GameProgress.ChallengeCount(r.Challenge),
+            Unlocked = GameProgress.HasRelic(r.Id), Equipped = GameProgress.EquippedRelics.Contains(r.Id)
+        });
+        IReadOnlyList<string> IRelicsView.Worn => GameProgress.EquippedRelics;
+        public bool CriticalsOff => Relics.Total(GameProgress.EquippedRelics).NoCriticals;
+
+        public bool Toggle(string relicId)
+        {
+            if (!GameProgress.RemoveRelic(relicId) && !GameProgress.EquipRelic(relicId)) return false;
+            LoadoutChanged?.Invoke();
+            UiSignals.GameSaved?.Invoke();
+            return true;
+        }
 
         // ---------------------------------------------------------------- navigation
 
@@ -186,7 +218,7 @@ namespace FunkyMonkey
             set { PlayerPrefs.SetInt(PresentationSettings.ReducedFlashingKey, value ? 1 : 0); PresentationSettings.Refresh(); }
         }
 
-        public bool Fullscreen { get => Screen.fullScreen; set => Screen.fullScreen = value; }
+        public bool Fullscreen { get => DisplaySettings.Fullscreen; set => DisplaySettings.Fullscreen = value; }
         public bool HoldToAttack
         {
             get => GameplaySettings.HoldToAttack;

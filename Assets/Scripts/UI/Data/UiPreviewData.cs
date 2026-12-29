@@ -4,7 +4,7 @@ using UnityEngine;
 namespace FunkyMonkey.UI
 {
     /// <summary>Stand-in for the game's data. With samples it shows a mid-game state; without, a fresh start.</summary>
-    public sealed class UiPreviewData : IProgressView, ILoadoutView, INavigation, ISettings, IMoveTechStatus, IWardrobeView
+    public sealed class UiPreviewData : IProgressView, ILoadoutView, INavigation, ISettings, IMoveTechStatus, IWardrobeView, IRelicsView
     {
         private readonly bool samples;
         private readonly string[] slots = (string[])MoveIds.Starting.Clone();
@@ -65,8 +65,37 @@ namespace FunkyMonkey.UI
         public IReadOnlyList<OutfitView> Outfits { get; set; } = new[]
         {
             new OutfitView(OutfitIds.Classic, "Classic Funk", "Teal, maroon and a straw hat."),
-            new OutfitView(OutfitIds.SaturdayNight, "Saturday Night", "Ivory and gold, ready for the dance floor.")
+            new OutfitView(OutfitIds.SaturdayNight, "Saturday Night", "Ivory and gold, ready for the dance floor."),
+            new OutfitView(OutfitIds.TourShirt, "Tour Shirt", "Black shirt, ripped sleeves, loud print.", "Beat Metal Goat to earn it.")
         };
+
+        private readonly List<string> relicsWorn = new List<string>();
+        /// <summary>Sample progress in the order of Relics.All; at or above the target counts as unlocked.</summary>
+        public int[] RelicProgress { get; set; } = { 100, 4, 63 };
+        IReadOnlyList<RelicView> IRelicsView.Relics
+        {
+            get
+            {
+                var views = new List<RelicView>();
+                for (int i = 0; i < Relics.All.Length; i++)
+                {
+                    RelicDefinition r = Relics.All[i];
+                    int progress = samples && i < RelicProgress.Length ? RelicProgress[i] : 0;
+                    views.Add(new RelicView { Relic = r, Progress = progress, Unlocked = progress >= r.Target, Equipped = relicsWorn.Contains(r.Id) });
+                }
+                return views;
+            }
+        }
+        IReadOnlyList<string> IRelicsView.Worn => relicsWorn;
+        public bool CriticalsOff => Relics.Total(relicsWorn).NoCriticals;
+        public bool Toggle(string relicId)
+        {
+            if (relicsWorn.Remove(relicId)) return true;
+            foreach (RelicView v in ((IRelicsView)this).Relics)
+                if (v.Relic.Id == relicId && v.Unlocked && relicsWorn.Count < Relics.Slots) { relicsWorn.Add(relicId); return true; }
+            return false;
+        }
+
         public string Worn { get; private set; } = OutfitIds.Classic;
         public void Wear(string outfitId) => Worn = outfitId;
         public SpriteAnimSet Animations(string outfitId) => null;

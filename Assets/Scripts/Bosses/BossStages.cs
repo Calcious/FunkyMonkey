@@ -13,7 +13,11 @@ namespace FunkyMonkey
         /// <summary>The boss brings the place down: a wall of wreckage sweeps across the screen.</summary>
         Wreckage,
         /// <summary>Same spot: it catches fire around the fighters, who keep moving.</summary>
-        Ignite
+        Ignite,
+        /// <summary>The floor gives way and both fall: broken glass and steel rush up across the screen.</summary>
+        Fall,
+        /// <summary>The place shoots up and bursts through a roof: the pieces rain down across the screen.</summary>
+        Launch
     }
 
     /// <summary>One place of a fight and the act that opens it.</summary>
@@ -44,6 +48,7 @@ namespace FunkyMonkey
 
         [Header("Wreckage")]
         [Tooltip("Sprite wider than the screen, under the camera.")] public SpriteRenderer wreckage;
+        [Tooltip("Sprite taller than the screen, for Fall and Launch.")] public SpriteRenderer shatter;
         [Tooltip("1 sweeps right, -1 left. Matches the way Funky runs next.")] public float wreckageDirection = -1f;
         public float sweepSeconds = 0.42f;
 
@@ -60,6 +65,7 @@ namespace FunkyMonkey
         {
             foreach (BossStage stage in stages) stage.root.SetActive(false);
             if (wreckage != null) wreckage.enabled = false;
+            if (shatter != null) shatter.enabled = false;
         }
 
         public bool Has(int act) => stages.Exists(s => s.act == act);
@@ -84,12 +90,14 @@ namespace FunkyMonkey
             bool Alive() => health == null || health.IsAlive;
             if (!Alive()) { Busy = false; yield break; }
 
-            bool sweep = next.entrance == StageEntrance.Wreckage && wreckage != null;
+            Vector2 way = next.entrance == StageEntrance.Fall ? Vector2.up : next.entrance == StageEntrance.Launch ? Vector2.down : new Vector2(wreckageDirection, 0f);
+            SpriteRenderer wall = next.entrance == StageEntrance.Curtain ? null : way.y != 0f ? shatter : wreckage;
+            bool sweep = wall != null;
             float seconds = sweep ? sweepSeconds : fadeSeconds;
             control?.SetControlEnabled(false);
             if (sweep) GameEvents.SceneryBroken?.Invoke(boss.Position + new Vector2(0f, 0.6f));
-            for (float t = 0f; t < seconds; t += Time.deltaTime) { Cover(sweep, t / seconds - 1f); yield return null; }
-            Cover(sweep, 0f);
+            for (float t = 0f; t < seconds; t += Time.deltaTime) { Cover(wall, way, t / seconds - 1f); yield return null; }
+            Cover(wall, way, 0f);
 
             next.root.SetActive(true);
             foreach (BossStage other in stages) if (other != next) other.root.SetActive(false);
@@ -111,23 +119,23 @@ namespace FunkyMonkey
             yield return null;
 
             if (sweep) GameEvents.SceneryBroken?.Invoke(boss.Position + new Vector2(0f, 0.6f));
-            for (float t = 0f; t < seconds; t += Time.deltaTime) { Cover(sweep, t / seconds); yield return null; }
-            Cover(sweep, 1f);
+            for (float t = 0f; t < seconds; t += Time.deltaTime) { Cover(wall, way, t / seconds); yield return null; }
+            Cover(wall, way, 1f);
             if (Alive()) control?.SetControlEnabled(true);
             Busy = false;
         }
 
         /// <param name="at">-1 clear and about to cover, 0 fully covered, 1 clear again.</param>
-        private void Cover(bool sweep, float at)
+        private void Cover(SpriteRenderer wall, Vector2 way, float at)
         {
-            if (!sweep) { SetCurtain(1f - Mathf.Abs(at)); return; }
-            wreckage.enabled = Mathf.Abs(at) < 1f;
-            Camera cam = wreckage.GetComponentInParent<Camera>();
-            float screen = cam != null ? cam.orthographicSize * 2f * cam.aspect : 20f, scale = Mathf.Max(1f, screen / 20f);
-            wreckage.flipX = wreckageDirection > 0f;
-            wreckage.transform.localScale = new Vector3(scale, scale, 1f);
-            float travel = (screen + wreckage.sprite.bounds.size.x * scale) * 0.5f;
-            wreckage.transform.localPosition = new Vector3(at * travel * wreckageDirection, 0f, 5f);
+            if (wall == null) { SetCurtain(1f - Mathf.Abs(at)); return; }
+            wall.enabled = Mathf.Abs(at) < 1f;
+            Camera cam = wall.GetComponentInParent<Camera>();
+            float tall = cam != null ? cam.orthographicSize * 2f : 11.25f, wide = cam != null ? tall * cam.aspect : 20f, scale = Mathf.Max(1f, wide / 20f);
+            if (way.x != 0f) wall.flipX = way.x > 0f; else wall.flipY = way.y < 0f;
+            wall.transform.localScale = new Vector3(scale, scale, 1f);
+            Vector2 size = wall.sprite.bounds.size, travel = (new Vector2(wide, tall) + size * scale) * 0.5f;
+            wall.transform.localPosition = new Vector3(at * travel.x * way.x, at * travel.y * way.y, 5f);
         }
 
         private void SetCurtain(float alpha)

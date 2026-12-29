@@ -191,7 +191,7 @@ namespace FunkyMonkey.UI
 
         private void OnTech(GameObject player, string techId) => SetTech(techId);
 
-        private static Sprite TechSprite(string id) => UiTheme.Get(id == MoveTechIds.Dodge ? "tech_dodge" : id == MoveTechIds.IronGuard ? "tech_guard" : "tech_other");
+        private static Sprite TechSprite(string id) => UiTheme.Get(id == MoveTechIds.Dodge ? "tech_dodge" : id == MoveTechIds.IronGuard ? "tech_guard" : id == MoveTechIds.PhaseShift ? "tech_shift" : "tech_other");
 
         private void OnEncounter(string bossId, EncounterState state)
         {

@@ -25,7 +25,6 @@ namespace FunkyMonkey.UI
         {
             gameObject.AddComponent<BattleHud>().BossUntouchable = IsBossUntouchable;
             gameObject.AddComponent<MoveCallout>();
-            gameObject.AddComponent<CriticalCallout>();
             gameObject.AddComponent<DialogueBox>();
             victory = gameObject.AddComponent<VictoryScreen>();
             defeat = gameObject.AddComponent<DefeatScreen>();
@@ -35,6 +34,7 @@ namespace FunkyMonkey.UI
             gameObject.AddComponent<LocationLabel>();
             gameObject.AddComponent<InteractionPrompt>();
             gameObject.AddComponent<SaveToast>();
+            gameObject.AddComponent<RelicToast>();
 
             if (director == null) director = FindFirstObjectByType<EncounterDirector>();
             if (director == null) return;

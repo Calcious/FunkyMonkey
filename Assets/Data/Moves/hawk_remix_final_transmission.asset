@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c43f7d8669cc8194c979743fdc8ad3d6, type: 3}
+  m_Name: hawk_remix_final_transmission
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.MoveDefinition
+  id: hawk_remix.final_transmission
+  displayName: Final Transmission Remix
+  description: Spring back, play the blade like a keytar, and let one long beam answer.
+  clip: remix_final_transmission
+  eligibleSlots: 04000000
+  startup: 0.44
+  active: 0.44
+  recovery: 0.24
+  cancelWindow: 0.1
+  comboContinueWindow: 0
+  forwardDistance: -2.4
+  travelSeconds: 0.26
+  leapVelocity: 5
+  fallGravity: 1
+  hits:
+  - time: 0.44
+    duration: 0.08
+    offset: {x: 1.2, y: 0.9}
+    size: {x: 2, y: 1.4}
+    damage: 5
+    stagger: 4
+    knockback: 0
+    hitstop: 0.03
+    heavy: 0
+  - time: 0.56
+    duration: 0.28
+    offset: {x: 5.2, y: 0.95}
+    size: {x: 9.2, y: 1.6}
+    damage: 24
+    stagger: 20
+    knockback: 6
+    hitstop: 0.12
+    heavy: 1

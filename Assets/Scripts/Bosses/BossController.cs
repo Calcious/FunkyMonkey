@@ -10,7 +10,7 @@ namespace FunkyMonkey
     /// Shared boss rules: states, attack choice, telegraphs, acts, stagger and health. Each boss adds
     /// only how its attacks move and what its acts do. Movement is kinematic and stays inside BossArena.
     /// </summary>
-    public abstract class BossController : MonoBehaviour, IDamageable, IControllable
+    public abstract class BossController : MonoBehaviour, IDamageable, IPoisonable, IControllable
     {
         public BossDefinition definition;
         public BossArena arena;
@@ -48,6 +48,10 @@ namespace FunkyMonkey
 
         private readonly Dictionary<string, float> readyAt = new Dictionary<string, float>();
         private readonly HashSet<IDamageable> struck = new HashSet<IDamageable>();
+        private struct Dose { public float perSecond, left; }
+        private const float PoisonStep = 0.5f;
+        private readonly List<Dose> doses = new List<Dose>();
+        private float poisonOwed, untilPoison;
         private Rigidbody2D body;
         private Transform target;
         private IDamageable targetHealth;
@@ -138,6 +142,7 @@ namespace FunkyMonkey
         {
             ClearHazards();
             IsFighting = false;
+            doses.Clear();
             if (State == BossState.Defeated || State == BossState.Dormant) return;
             current = null;
             EnterIdle(0f);
@@ -164,23 +169,53 @@ namespace FunkyMonkey
             if (hit.Team == Team.Boss || !IsFighting || !IsAlive) return HitOutcome.Ignored;
             if (IsInvulnerable) return HitOutcome.Guarded;
 
-            float actEnd = definition.ActEndHealth(Act);
-            Health = Mathf.Max(actEnd, Health - Mathf.Max(0f, hit.Amount));
-            RaiseHealth();
+            HitOutcome outcome = Lose(hit.Amount, out bool actEnded);
+            if (outcome == HitOutcome.Hit && !actEnded) AddStagger(hit.Stagger);
+            return outcome;
+        }
 
-            if (Health <= 0f)
+        private HitOutcome Lose(float amount, out bool actEnded)
+        {
+            float actEnd = definition.ActEndHealth(Act);
+            Health = Mathf.Max(actEnd, Health - Mathf.Max(0f, amount));
+            RaiseHealth();
+            actEnded = Health > 0f && actEnd > 0f && Health <= actEnd;
+            if (actEnded) BeginNextAct();
+            if (Health > 0f) return HitOutcome.Hit;
+            Die();
+            return HitOutcome.Killed;
+        }
+
+        public bool IsPoisoned => doses.Count > 0;
+
+        public void Poison(float total, float seconds)
+        {
+            if (total > 0f && seconds > 0f && IsFighting && IsAlive) doses.Add(new Dose { perSecond = total / seconds, left = seconds });
+        }
+
+        /// <summary>Poison waits while he is untouchable, so no part of the fight wastes it. It can end an act or the fight.</summary>
+        private void TickPoison(float dt)
+        {
+            if (doses.Count == 0 || IsInvulnerable) return;
+            for (int i = doses.Count - 1; i >= 0; i--)
             {
-                Die();
-                return HitOutcome.Killed;
+                Dose dose = doses[i];
+                poisonOwed += dose.perSecond * Mathf.Min(dt, dose.left);
+                dose.left -= dt;
+                if (dose.left <= 0f) doses.RemoveAt(i); else doses[i] = dose;
             }
-            if (actEnd > 0f && Health <= actEnd) BeginNextAct();
-            else AddStagger(hit.Stagger);
-            return HitOutcome.Hit;
+            untilPoison -= dt;
+            if (untilPoison > 0f && doses.Count > 0) return;
+            untilPoison = PoisonStep;
+            float amount = poisonOwed;
+            poisonOwed = 0f;
+            Lose(amount, out _);
         }
 
         private void Die()
         {
             if (State == BossState.Defeated) return;
+            doses.Clear();
             current = null;
             IsFighting = false;
             Enter(BossState.Defeated, 0f);
@@ -209,6 +244,7 @@ namespace FunkyMonkey
             if (!initialized || paused || dt <= 0f) return;
             clock += dt;
             StateTime += dt;
+            TickPoison(dt);
             if (!pendingStagger && State != BossState.Staggered)
                 StaggerBuildup = Mathf.Max(0f, StaggerBuildup - definition.staggerDecayPerSecond * dt);
 
@@ -224,6 +260,7 @@ namespace FunkyMonkey
                 case BossState.Idle: TickIdle(dt); break;
                 case BossState.Moving: TickMoving(dt); break;
                 case BossState.Telegraph:
+                    OnTelegraphTick(current, StateTime, StateDuration, dt);
                     if (StateTime >= StateDuration) BeginAttack();
                     break;
                 case BossState.Attacking: TickAttack(dt); break;
@@ -238,7 +275,7 @@ namespace FunkyMonkey
             }
 
             TickContact();
-            Position = new Vector2(Mathf.Clamp(Position.x, MinX, MaxX), Mathf.Max(Position.y, FloorY));
+            Position = new Vector2(Mathf.Clamp(Position.x, MinX - Overreach, MaxX + Overreach), Mathf.Max(Position.y, FloorY));
             if (body != null && Application.isPlaying) body.MovePosition(Position);
             else transform.position = Position;
         }
@@ -295,6 +332,7 @@ namespace FunkyMonkey
             Enter(BossState.Telegraph, seconds);
             Play("telegraph_" + attack.id, seconds);
             GameEvents.BossTelegraph?.Invoke(gameObject, attack.id, seconds);
+            OnTelegraphStarted(attack, seconds);
         }
 
         private void BeginAttack()
@@ -414,6 +452,10 @@ namespace FunkyMonkey
 
         // ---------------------------------------------------------------- hooks for each boss
 
+        /// <summary>How far he may leave the arena right now, for attacks that fly off the side.</summary>
+        protected virtual float Overreach => 0f;
+        protected virtual void OnTelegraphStarted(BossAttackDefinition attack, float seconds) { }
+        protected virtual void OnTelegraphTick(BossAttackDefinition attack, float time, float seconds, float dt) { }
         protected virtual void OnAttackStarted(BossAttackDefinition attack) { }
         /// <returns>True to end the active part early.</returns>
         protected virtual bool OnAttackTick(BossAttackDefinition attack, float time, float dt) => false;

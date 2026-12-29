@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace FunkyMonkey
 {
-    public enum BonusStat { CriticalChance, BossDamage, StageDamage }
+    public enum BonusStat { CriticalChance, BossDamage, StageDamage, TechRecharge }
 
     /// <summary>What one owner's moves are worth. Boss is null for Funky's own. Percent is per equipped combo move.</summary>
     public sealed class BuildBonusRule
@@ -30,7 +30,8 @@ namespace FunkyMonkey
         public static readonly BuildBonusRule[] Rules =
         {
             new BuildBonusRule(null, (BonusStat.CriticalChance, 1)),
-            new BuildBonusRule(BossIds.MetalGoat, (BonusStat.BossDamage, 5), (BonusStat.StageDamage, 10))
+            new BuildBonusRule(BossIds.MetalGoat, (BonusStat.BossDamage, 5), (BonusStat.StageDamage, 10)),
+            new BuildBonusRule(BossIds.SynthHawk, (BonusStat.TechRecharge, 8))
         };
 
         public static BuildBonusRule RuleFor(string bossId) => Array.Find(Rules, r => r.Boss == bossId);
@@ -42,7 +43,7 @@ namespace FunkyMonkey
             return n;
         }
 
-        /// <summary>Total percent for one stat: chance to double damage, or how much less Funky takes.</summary>
+        /// <summary>Total percent for one stat: chance to double damage, how much less Funky takes, or how much sooner his Move Tech returns.</summary>
         public static int Total(IEnumerable<string> moveIds, BonusStat stat)
         {
             int total = 0;

@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c43f7d8669cc8194c979743fdc8ad3d6, type: 3}
+  m_Name: hawk_remix_afterimage_array
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.MoveDefinition
+  id: hawk_remix.afterimage_array
+  displayName: Afterimage Array Remix
+  description: Do the robot. Three neon copies slash their way forward.
+  clip: remix_afterimage_array
+  eligibleSlots: 02000000
+  startup: 0.14
+  active: 0.42
+  recovery: 0.2
+  cancelWindow: 0.14
+  comboContinueWindow: 0.55
+  forwardDistance: 2.4
+  travelSeconds: 0
+  leapVelocity: 0
+  fallGravity: 1
+  hits:
+  - time: 0.14
+    duration: 0.08
+    offset: {x: 0.8, y: 0.9}
+    size: {x: 2.4, y: 1.6}
+    damage: 5
+    stagger: 4
+    knockback: 1
+    hitstop: 0.03
+    heavy: 0
+  - time: 0.31
+    duration: 0.08
+    offset: {x: 1.6, y: 0.9}
+    size: {x: 2.4, y: 1.6}
+    damage: 5
+    stagger: 4
+    knockback: 1
+    hitstop: 0.03
+    heavy: 0
+  - time: 0.48
+    duration: 0.08
+    offset: {x: 2.4, y: 0.9}
+    size: {x: 2.4, y: 1.6}
+    damage: 8
+    stagger: 6
+    knockback: 2
+    hitstop: 0.06
+    heavy: 0

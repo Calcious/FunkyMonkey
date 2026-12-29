@@ -18,8 +18,17 @@ namespace FunkyMonkey
             Mark = Vfx.MarkMetalGoat, HitStar = Vfx.HitMetal, Rim = Palette.Ember, AfterFlash = Palette.Lava
         };
 
+        private static readonly MoveStyle SynthHawk = new MoveStyle
+        {
+            Mark = Vfx.MarkSynthHawk, HitStar = Vfx.HitNeon, Rim = Palette.NeonCyan, AfterFlash = Palette.NeonPink
+        };
+
         /// <returns>Null for Funky's own moves, which need no rim or borrowed star.</returns>
-        public static MoveStyle For(string moveOrTechId) => MoveIds.BossOf(moveOrTechId) == BossIds.MetalGoat ? MetalGoat : null;
+        public static MoveStyle For(string moveOrTechId)
+        {
+            string boss = MoveIds.BossOf(moveOrTechId);
+            return boss == BossIds.MetalGoat ? MetalGoat : boss == BossIds.SynthHawk ? SynthHawk : null;
+        }
 
         /// <summary>The large emblem for any move: the boss it came from, or Funky's own.</summary>
         public static string MarkOf(string moveOrTechId) => For(moveOrTechId)?.Mark ?? Vfx.MarkFunky;

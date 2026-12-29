@@ -26,6 +26,11 @@ namespace FunkyMonkey.Tests
             Assert.AreEqual(BossIds.MetalGoat, MoveIds.BossOf(MoveTechIds.IronGuard));
             Assert.IsNull(MoveIds.BossOf(MoveTechIds.Dodge));
 
+            var hawk = new ComboLoadout { moveIds = (string[])MoveIds.SynthHawk.Clone() };
+            Assert.IsTrue(hawk.Validate(library, out error), error);
+            foreach (string id in MoveIds.SynthHawk) Assert.AreEqual(BossIds.SynthHawk, MoveIds.BossOf(id));
+            Assert.AreEqual(BossIds.SynthHawk, MoveIds.BossOf(MoveTechIds.PhaseShift));
+
             var mixed = new ComboLoadout();
             mixed[ComboSlot.Chorus] = MoveIds.ForgeHammerRemix;
             Assert.IsTrue(mixed.Validate(library, out _), "Moves from different bosses mix freely");

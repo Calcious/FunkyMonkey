@@ -20,6 +20,7 @@ namespace FunkyMonkey
         private int act = 1;
         private int lastFlasks = -1;
         private string remixPlaying;
+        private bool criticalHeard, chargeHeard; // once per move, however many hits it has
         private string blipId;
         private int blipsLeft;
         private float nextBlip;
@@ -144,6 +145,8 @@ namespace FunkyMonkey
             if (id == null) return;
             director.PlayOneShot(id);
             if (outcome == HitOutcome.Evaded) return;
+            if (hit.Critical && !criticalHeard) { criticalHeard = true; director.PlayOneShot(AudioRoutes.Critical); }
+            if (hit.Charged && !chargeHeard) { chargeHeard = true; director.PlayOneShot(AudioRoutes.ChargeSpent); }
             if (hit.Team == Team.Boss && outcome == HitOutcome.Hit) director.PlayOneShot(AudioRoutes.Hurt);
             if (hit.Heavy || outcome == HitOutcome.Killed) director.Duck();
         }
@@ -167,7 +170,7 @@ namespace FunkyMonkey
         private void OnHazardLaunched(BossHazard hazard)
         {
             bool skull = hazard.Spec.Kind == BossHazardKind.Skull;
-            director.PlayOneShot(AudioRoutes.BossSound(bossVoice, hazard.Spec.Kind.ToString().ToLowerInvariant()));
+            director.PlayOneShot(AudioRoutes.Hazard(bossVoice, hazard.Spec.Kind));
             // Skulls ride on a guitar chord; the library's minimum interval keeps it to one per volley.
             if (skull && act == 2) director.PlayOneShot(AudioRoutes.BossAttack(bossVoice, hazard.Spec.Hit.AttackId, false));
         }
@@ -191,7 +194,7 @@ namespace FunkyMonkey
         // ---------------------------------------------------------------- Funky
 
         private void OnMoveTech(GameObject player, string techId) => director.PlayOneShot(AudioRoutes.Remix(techId) ?? AudioRoutes.Dodge);
-        private void OnPlayerAttack(GameObject player, string moveId, ComboSlot slot) => remixPlaying = null;
+        private void OnPlayerAttack(GameObject player, string moveId, ComboSlot slot) { remixPlaying = null; criticalHeard = chargeHeard = false; }
         private void OnJumped(GameObject player) => director.PlayOneShot(AudioRoutes.Jump);
         private void OnAirJumped(GameObject player) => director.PlayOneShot(AudioRoutes.AirJump);
         private void OnSceneryBroken(Vector2 at) => director.PlayOneShot(AudioRoutes.BossSound(bossVoice, "crash"));

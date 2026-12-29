@@ -81,6 +81,13 @@ namespace FunkyMonkey
             MarkMetalGoat = "mark_metal_goat", HitMetal = "hit_metal";
 
         /// <summary>Funky's own emblem, a double-damage hit, and the wall of wreckage between phases (Tools/VfxForge/Funk.cs).</summary>
-        public const string MarkFunky = "mark_funky", CriticalBurst = "critical_burst", WreckWall = "wreck_wall";
+        public const string MarkFunky = "mark_funky", CriticalBurst = "critical_burst", WreckWall = "wreck_wall",
+            CriticalWave = "critical_wave", CriticalConfetti = "critical_confetti", IronGuardAura = "iron_guard_aura", IronGuardRelease = "iron_guard_release",
+            RelicPoison = "relic_poison", RelicRegen = "relic_regen";
+
+        /// <summary>Synth Hawk and the moves Funky remixed from him (Tools/VfxForge/Neon.cs).</summary>
+        public const string MarkSynthHawk = "mark_synth_hawk", HitNeon = "hit_neon", SlashLaserDraw = "slash_laser_draw", SlashNeonCross1 = "slash_neon_cross_1",
+            SlashNeonCross2 = "slash_neon_cross_2", CrossPop = "cross_pop", SlashAfterimage = "slash_afterimage", PrismSpiral = "prism_spiral",
+            TransmissionBeam = "transmission_beam", BeamMuzzle = "beam_muzzle", PhaseOut = "phase_out", PhaseIn = "phase_in", NeonBlast = "neon_blast", WreckGlass = "wreck_glass";
     }
 }

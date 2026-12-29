@@ -17,6 +17,7 @@ namespace FunkyMonkey
         public float Hitstop;      // seconds, unscaled
         public bool Heavy;
         public bool Critical;      // a lucky move: Amount is already doubled
+        public bool Charged;       // strengthened by a Move Tech, such as Iron Guard
         public bool FromStage;     // fire, traps and everything thrown, rather than the boss himself
         public GameObject Source;
     }
@@ -27,6 +28,13 @@ namespace FunkyMonkey
         Team Team { get; }
         bool IsAlive { get; }
         HitOutcome ReceiveHit(in DamageInfo hit);
+    }
+
+    /// <summary>Can take damage over time.</summary>
+    public interface IPoisonable
+    {
+        /// <param name="total">Damage dealt in all, spread evenly over the seconds. Doses add up.</param>
+        void Poison(float total, float seconds);
     }
 
     /// <summary>Encounter code uses this to take or return control without knowing how a fighter works.</summary>

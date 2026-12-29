@@ -6,7 +6,7 @@ using static SoundForge.Dsp;
 string root = AppContext.BaseDirectory; while (root != null && !Directory.Exists(Path.Combine(root, "Assets"))) root = Path.GetDirectoryName(root);
 string audio = Path.Combine(root ?? ".", "Assets", "Audio"), music = Path.Combine(audio, "Music"), sfx = Path.Combine(audio, "Sfx");
 string cmd = args.Length > 0 ? args[0] : "render", filter = args.Length > 1 ? args[1] : "";
-if (cmd == "render") Render(); else if (cmd == "analyze") return Analyze(); else if (cmd == "selftest") return SelfTest.Run(); else { Console.WriteLine("render [id-prefix] | analyze | selftest"); return 1; }
+if (cmd == "render") Render(); else if (cmd == "analyze") return Analyze(); else if (cmd == "selftest") return SelfTest.Run(); else { Console.WriteLine("render [id-prefix] | analyze [id-prefix] | selftest"); return 1; }
 return 0;
 
 void Render()
@@ -29,9 +29,11 @@ int Analyze()
         ["music.title"] = (104, 0.16, "E F# G A B C C# D"), ["music.shrine"] = (80, 0.3, "C D E F G A B"), ["music.select"] = (112, 0.1, "D Eb E F G A Bb C"),
         ["music.metal.lounge"] = (76, 0, "E F F# G A B C D"), ["music.metal.duel"] = (168, 0, "E F F# G A B C D"),
         ["music.metal.chase"] = (190, 0, "E F F# G A B C D"), ["music.metal.concert"] = (108, 0, "E F F# G A B C D"), ["music.metal.inferno"] = (184, 0, "E F F# G A B C D"),
+        // bpm 0: the tempo and key move, so rhythm and key are not checked
+        ["music.synth.lounge"] = (72, 0, "A B C D E F G"), ["music.synth.duel"] = (100, 0, "A B C D E F G"), ["music.synth.grid"] = (120, 0, "A Bb B C D E F"), ["music.synth.lift"] = (0, 0, ""), ["music.synth.spire"] = (104, 0, "A B C D E F G"), ["music.synth.overload"] = (118, 0, "A B C D E F G"),
     };
     Console.WriteLine("file                                 sec   peak    RMS   loud  crest     DC  seam/typ   low%  mid%  high%  grid-ms on-grid  key-rank");
-    foreach (var f in Directory.GetFiles(music, "*.wav").Concat(Directory.GetFiles(sfx, "*.wav")).Order())
+    foreach (var f in Directory.GetFiles(music, "*.wav").Concat(Directory.GetFiles(sfx, "*.wav")).Where(f => Path.GetFileName(f).StartsWith(filter)).Order())
     {
         bytes += new FileInfo(f).Length; string id = Path.GetFileNameWithoutExtension(f); var ch = Wav.Read(f); int n = ch[0].Length; bool loop = id.StartsWith("music.") || id.StartsWith("sfx.ambience");
         double peak = 0, sq = 0, dc = 0, seam = 0, typ = 0; int clip = 0;
@@ -43,7 +45,7 @@ int Analyze()
         }
         double pk = ToDb(peak), rms = 10 * Math.Log10(sq / n + 1e-12); var mono = new float[n]; foreach (var c in ch) for (int i = 0; i < n; i++) mono[i] += c[i] / ch.Length;
         var (lo, mi, hi) = Bands(mono); string extra = "";
-        if (meta.TryGetValue(id, out var m)) { var (med, on) = Grid(mono, m.bpm, m.swing); extra = $"  {med,6:F1} {on,6:P0}  {KeyRank(mono, m.key),5}/12"; }
+        if (meta.TryGetValue(id, out var m) && m.bpm > 0) { var (med, on) = Grid(mono, m.bpm, m.swing); extra = $"  {med,6:F1} {on,6:P0}  {KeyRank(mono, m.key),5}/12"; }
         bool fail = pk > -1 || clip > 0 || dc > 0.002 || (loop && seam > typ * 1.5); if (fail) bad++;
         Console.WriteLine($"{id,-34}{n / (double)SR,6:F2} {pk,6:F1} {rms,6:F1} {Loudness(ch),6:F1} {pk - rms,6:F1} {dc,6:F4} {(loop ? $"{seam:F3}/{typ:F3}" : "-"),11} {lo * 100,5:F0} {mi * 100,5:F0} {hi * 100,5:F0}{extra}{(fail ? "  FAIL" : "")}");
         if (id.StartsWith("music.")) { double[] sec = new double[8]; for (int i = 0; i < n; i++) sec[Math.Min(7, i * 8L / n)] += mono[i] * mono[i]; Console.WriteLine("    section RMS: " + string.Join(" ", sec.Select(x => $"{10 * Math.Log10(x / (n / 8.0)):F1}"))); }

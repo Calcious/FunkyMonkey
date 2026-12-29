@@ -10,6 +10,9 @@ namespace FunkyMonkey
 
         public static readonly Color Iron = Hex(0x2B2A33), Steel = Hex(0x6D7285), Ember = Hex(0xFF7A1A), Lava = Hex(0xFFC24A), Blood = Hex(0x8E1B1B);
 
+        // Synth Hawk
+        public static readonly Color NeonCyan = Hex(0x35E6FF), NeonPink = Hex(0xFF3DA5), NeonViolet = Hex(0x5B2BC4);
+
         public static Color Alpha(Color c, float a) { c.a = a; return c; }
 
         private static Color Hex(int v) => new Color32((byte)(v >> 16), (byte)(v >> 8), (byte)v, 255);

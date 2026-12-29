@@ -8,6 +8,7 @@ public static partial class Songs
     {
         ["music.title"] = Title, ["music.shrine"] = Shrine, ["music.select"] = Select, ["music.metal.lounge"] = Lounge, ["music.metal.duel"] = Duel,
         ["music.metal.chase"] = Chase, ["music.metal.concert"] = Concert, ["music.metal.inferno"] = Inferno,
+        ["music.synth.lounge"] = SynthLounge, ["music.synth.duel"] = SynthDuel, ["music.synth.grid"] = SynthGrid, ["music.synth.lift"] = SynthLift, ["music.synth.spire"] = SynthSpire, ["music.synth.overload"] = SynthOverload,
         ["sting.victory"] = Victory, ["sting.defeat"] = Defeat, ["sting.gate"] = Gate,
     };
 

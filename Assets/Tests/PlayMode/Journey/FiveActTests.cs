@@ -215,10 +215,10 @@ namespace FunkyMonkey.Tests
             player.transform.position = goat.transform.position + Vector3.left * 1.6f;
             player.GetComponent<Rigidbody2D>().position = player.transform.position;
             player.Face(1f);
-            var word = Object.FindFirstObjectByType<CriticalCallout>();
-            yield return JourneyTests.Capture("41_critical"); // sizes the new canvas for the picture
-            for (float t = 0f; t < 4f && !word.Showing; t += Time.deltaTime) { player.Vitals.RefillForEncounter(); input.PressAttack(); yield return null; }
-            Assert.That(word.Showing, "A lucky hit says so");
+            var confetti = Object.FindFirstObjectByType<ConfettiFx>();
+            for (float t = 0f; t < 4f && confetti.Live == 0; t += Time.deltaTime) { player.Vitals.RefillForEncounter(); input.PressAttack(); yield return null; }
+            Assert.That(confetti.Live, Is.GreaterThan(10), "A lucky hit throws confetti");
+            yield return new WaitForSecondsRealtime(0.12f);
             yield return JourneyTests.Capture("41_critical");
         }
 
@@ -235,12 +235,12 @@ namespace FunkyMonkey.Tests
             screen.Show(false);
             yield return new WaitForSecondsRealtime(0.5f);
             string Text() => string.Join("|", screen.GetComponentsInChildren<PixelText>().Select(t => t.Text));
-            Assert.That(Text(), Does.Contain("3% critical chance").And.Contain("10% less damage from bosses").And.Contain("20% less from fire and traps"));
+            Assert.That(Text(), Does.Contain("3% critical chance").And.Contain("Bosses hurt 10% less").And.Contain("Fire and traps 20% less"));
             yield return JourneyTests.Capture("45_bonuses");
             foreach (UiControl row in screen.GetComponentsInChildren<UiControl>())
                 if (row.GetComponentsInChildren<PixelText>().Any(t => t.Text == "Horn Rush Remix")) UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(row.gameObject);
             yield return new WaitForSecondsRealtime(0.2f);
-            Assert.That(Text(), Does.Contain("If you equip this move").And.Contain("2% critical chance").And.Contain("15% less damage from bosses"));
+            Assert.That(Text(), Does.Contain("If you equip this move").And.Contain("2% critical chance").And.Contain("Bosses hurt 15% less"));
             yield return JourneyTests.Capture("45_bonuses_preview");
         }
 

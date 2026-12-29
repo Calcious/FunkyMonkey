@@ -23,6 +23,7 @@ namespace FunkyMonkey
         public List<ShieldLook> looks = new List<ShieldLook>
         {
             new ShieldLook { bossId = BossIds.MetalGoat, flame = new Color32(0xFF, 0x9C, 0x2E, 255), body = Palette.Ember },
+            new ShieldLook { bossId = BossIds.SynthHawk, flame = Palette.NeonCyan, body = Palette.NeonViolet },
             new ShieldLook()
         };
 

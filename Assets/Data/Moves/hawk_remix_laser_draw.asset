@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c43f7d8669cc8194c979743fdc8ad3d6, type: 3}
+  m_Name: hawk_remix_laser_draw
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.MoveDefinition
+  id: hawk_remix.laser_draw
+  displayName: Laser Draw Remix
+  description: Blink forward on a line of light. The cut lands behind you.
+  clip: remix_laser_draw
+  eligibleSlots: 00000000
+  startup: 0.08
+  active: 0.12
+  recovery: 0.16
+  cancelWindow: 0.12
+  comboContinueWindow: 0.5
+  forwardDistance: 3.2
+  travelSeconds: 0.12
+  leapVelocity: 0
+  fallGravity: 1
+  hits:
+  - time: 0.1
+    duration: 0.1
+    offset: {x: -0.4, y: 0.85}
+    size: {x: 4.4, y: 1.1}
+    damage: 7
+    stagger: 4
+    knockback: 2
+    hitstop: 0.05
+    heavy: 0

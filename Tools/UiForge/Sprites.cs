@@ -87,6 +87,7 @@ static class Sprites
         AddTrack(); AddPads(); AddSmall(); AddCallouts(); AddBarLock();
 
         foreach (string name in Icons.All.Keys) foreach (int size in new[] { 20, 32, 48, 96 }) Add($"{name}_{size}", Icons.Draw(name, size));
+        foreach (string name in Icons.RelicArt.Keys) foreach (int size in new[] { 20, 48, 96 }) Add($"{name}_{size}", Icons.DrawRelic(name, size));
         Add("slash", Slash(88, 58)); Add("slash_big", Slash(108, 104));
         AddBrand(); Jukebox.AddSprites(); Closet.AddSprites();
         Pack(Path.Combine(dir, "ui_atlas"));
@@ -224,6 +225,7 @@ static class Sprites
         Add("check", Art(".........kk\n........kgk\n.......kggk\nkk....kggk.\nkgk..kggk..\nkggkkggk...\n.kggggk....\n..kggk.....\n...kk......", Key));
         var dodge = new PixelCanvas(16, 16); for (int i = 0; i < 3; i++) dodge.Poly([new(1 + i * 4.5, 2), new(4 + i * 4.5, 2), new(8 + i * 4.5, 8), new(4 + i * 4.5, 14), new(1 + i * 4.5, 14), new(5 + i * 4.5, 8)], new[] { DeepTeal, BrightTeal, Cream }[i]); dodge.Outline(Ink); Add("tech_dodge", dodge);
         var guard = new PixelCanvas(16, 16); guard.Poly([new(2, 2), new(14, 2), new(14, 8), new(8, 15), new(2, 8)], (x, y) => x < 8 ? Steel : Rgba.Hex("4C5063")); guard.Poly([new(8, 4), new(11, 7), new(8, 11), new(5, 7)], Ember); guard.Outline(Ink); Add("tech_guard", guard);
+        var shift = new PixelCanvas(16, 16); for (int i = 0; i < 3; i++) shift.Poly([new(3 + i * 4, 3 + (2 - i) * 1.5), new(5 + i * 4, 3 + (2 - i) * 1.5), new(5 + i * 4, 13 - (2 - i) * 1.5), new(3 + i * 4, 13 - (2 - i) * 1.5)], new[] { Rgba.Hex("5B2BC4"), Rgba.Hex("FF3DA5"), Rgba.Hex("35E6FF") }[i]); shift.Outline(Ink); Add("tech_shift", shift);
         var ring = new PixelCanvas(16, 16); ring.Ellipse(new(8, 8), 6, 6, (u, v) => u * u + v * v > .45 ? Cream : BrightTeal); ring.Outline(Ink); Add("tech_other", ring);
         var px = new PixelCanvas(4, 4); px.Fill(White); Add("white", px);
         // Scan-line fade used for vignettes: repeats across, clamps down.

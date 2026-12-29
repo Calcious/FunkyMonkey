@@ -2,12 +2,12 @@ using static SoundForge.Dsp;
 namespace SoundForge;
 
 /// <summary>Combat, interface and ambience sounds, built from a few layers: swept noise, thumps, struck metal and tones.</summary>
-public static class Sfx
+public static partial class Sfx
 {
     const double Tau = Math.PI * 2;
 
     /// <summary>One sound being built. Layers are added at a time offset in seconds.</summary>
-    sealed class S
+    sealed partial class S
     {
         public readonly float[] X; public readonly Random R; readonly bool loop;
         public S(double sec, int seed, bool loop = false) { X = new float[(int)(sec * SR)]; R = new Random(seed); this.loop = loop; }
@@ -228,6 +228,7 @@ public static class Sfx
             for (int i = 0; i < 5; i++) { double f = 1900 + n.NextDouble() * 700; s.Tone(n.NextDouble() * T, f, f * 1.25, 0.3 + n.NextDouble() * 0.3, 1, 0.03, 0, 0.04, 0.01); }
             s.Room(0.5, 0.88);
         })));
+        Hawk(); // Sfx.Hawk.cs, with its own seeds
     }
     /// <summary>A crowd roaring: a swell of breathy noise with separate voices inside it. peak = loudest point, 0..1.</summary>
     static void Cheer(S s, double t, double dur, int voices, double g, double peak)

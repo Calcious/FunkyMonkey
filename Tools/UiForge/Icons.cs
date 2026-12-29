@@ -3,7 +3,7 @@ using ForgeCore;
 namespace UiForge;
 
 /// <summary>Emblem-style icons. Each is drawn natively at every size it is used, so the game never scales them.</summary>
-static class Icons
+static partial class Icons
 {
     static readonly Rgba Ink = CorePalette.Ink, Cream = CorePalette.Cream, Gold = CorePalette.Gold;
 

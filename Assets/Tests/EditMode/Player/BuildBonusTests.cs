@@ -27,8 +27,8 @@ namespace FunkyMonkey.Tests
             List<BonusLine> lines = BonusText.Lines(Mix(3));
             Assert.AreEqual(2, lines.Count);
             Assert.AreEqual("2% critical chance", lines[0].First);
-            Assert.AreEqual("15% less damage from bosses", lines[1].First);
-            Assert.AreEqual("30% less from fire and traps", lines[1].Second);
+            Assert.AreEqual("Bosses hurt 15% less", lines[1].First);
+            Assert.AreEqual("Fire and traps 30% less", lines[1].Second);
             Assert.IsFalse(lines.Any(l => l.Changed));
         }
 

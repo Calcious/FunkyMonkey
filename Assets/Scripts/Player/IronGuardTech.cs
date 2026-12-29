@@ -15,7 +15,7 @@ namespace FunkyMonkey
         [Tooltip("An attack or jump may end the guard after this long.")] public float cancelAfter = 0.15f;
         [Tooltip("Seconds after the guard ends.")] public float cooldown = 0.8f;
         public float staggerMultiplier = 7.5f;
-        [Tooltip("The bonus is lost when no attack follows in this time.")] public float chargeSeconds = 4f;
+        [Tooltip("The bonus is meant for the very next attack: it is lost this long after the guard ends.")] public float chargeSeconds = 1.25f;
         [Tooltip("How quickly he stops, in units per second squared.")] public float braking = 160f;
 
         private float time, cooldownLeft, chargeLeft;
@@ -30,6 +30,8 @@ namespace FunkyMonkey
         public bool CanCancel => IsActive && time >= cancelAfter;
         public bool IsCharged => chargeLeft > 0f;
         public bool HoldsAltitude => false;
+        /// <summary>1 just charged, 0 lost.</summary>
+        public float ChargeLeft => chargeSeconds <= 0f ? 0f : Mathf.Clamp01(chargeLeft / chargeSeconds);
         public float Ready => IsActive ? 0f : cooldown <= 0f ? 1f : 1f - Mathf.Clamp01(cooldownLeft / cooldown);
 
         public bool CanUse(IMoveTechUser user) => !IsActive && cooldownLeft <= 0f;

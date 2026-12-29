@@ -4,7 +4,9 @@ using UnityEngine;
 
 namespace FunkyMonkey
 {
-    public enum TelegraphShape { Impact, Lane, Arc, Zone, Landing, Stage }
+    public enum TelegraphShape { Impact, Lane, Arc, Zone, Landing, Stage,
+        /// <summary>Only a glint on the boss: the danger marks itself somewhere else.</summary>
+        Glint }
 
     /// <summary>How one boss attack is announced. Sizes come from the boss's own hit data; these are used when there is none.</summary>
     [Serializable]
@@ -67,7 +69,18 @@ namespace FunkyMonkey
             new TelegraphEntry("stage_dive_land", TelegraphShape.Landing, 0f, 3.6f),
             new TelegraphEntry("skull_riff", TelegraphShape.Stage, 0f, 2f),
             new TelegraphEntry("hellgate", TelegraphShape.Stage, 0f, 2f),
-            new TelegraphEntry("brimstone", TelegraphShape.Stage, 0f, 2f)
+            new TelegraphEntry("brimstone", TelegraphShape.Stage, 0f, 2f),
+            new TelegraphEntry("laser_draw", TelegraphShape.Lane, 0f, 1.8f, 9f),
+            new TelegraphEntry("neon_cross", TelegraphShape.Arc, 1.6f, 2.8f),
+            new TelegraphEntry("afterimage_array", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("prism_spiral", TelegraphShape.Zone, 0f, 2.8f, 2.2f),
+            new TelegraphEntry("neon_divebomb", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("neon_divebomb_land", TelegraphShape.Landing, 0f, 3.4f),
+            new TelegraphEntry("neon_grid", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("skyline_strafe", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("arpeggio", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("thunder_chord", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("final_transmission", TelegraphShape.Glint, 0f, 0f)
         };
         [Min(1)] public int prewarm = 18;
         [Tooltip("Longest a landing marker waits for the boss to come down.")] public float maxLandingHold = 1.5f;
@@ -119,6 +132,9 @@ namespace FunkyMonkey
             TelegraphEntry entry = Find(attackId);
             Vector2 at = boss != null ? boss.Position : (Vector2)bossObject.transform.position;
             float facing = Facing(boss, bossObject);
+            float height = boss != null && boss.definition != null ? boss.definition.bodySize.y : 2.6f;
+            if (fx != null) fx.Play(Vfx.TelGlint, at + new Vector2(facing * 0.5f, height * 0.85f), facing, FxOrder.Glint, bossObject.transform);
+            if (entry.shape == TelegraphShape.Glint) return;
             float minX = boss != null ? boss.MinX : at.x - 100f, maxX = boss != null ? boss.MaxX : at.x + 100f;
             float targetX = player != null ? player.position.x : at.x + facing * 3f;
 
@@ -148,9 +164,6 @@ namespace FunkyMonkey
             if (entry.shape == TelegraphShape.Arc) SetExtra(m, Vfx.TelArc, new Vector2(at.x, y), facing, true);
             else if (entry.shape == TelegraphShape.Landing) SetExtra(m, Vfx.TelArrow, new Vector2((from + to) * 0.5f, y + 2.4f), 1f, false);
             else if (entry.shape == TelegraphShape.Impact) SetExtra(m, Vfx.TelArrow, new Vector2((from + to) * 0.5f, y + 0.5f), 1f, false);
-
-            float height = boss != null && boss.definition != null ? boss.definition.bodySize.y : 2.6f;
-            if (fx != null) fx.Play(Vfx.TelGlint, at + new Vector2(facing * 0.5f, height * 0.85f), facing, FxOrder.Glint, bossObject.transform);
         }
 
         /// <summary>The attack is now dangerous, so a marker waiting for it has done its job.</summary>
@@ -174,6 +187,11 @@ namespace FunkyMonkey
                 float fall = Mathf.Max(0f, spec.Position.y - floorY) / -spec.Velocity.y, half = spec.Size.x * 0.5f;
                 Place(m, spec.Position.x - half, spec.Position.x + half, floorY, spec.ArmDelay, fall, Fill.EdgesIn, bandSprite);
             }
+            else if (spec.Kind == BossHazardKind.Lane)
+            {
+                // A line across the whole screen draws its own warning; a floor band would say the floor is the danger.
+                if (fx != null) fx.Play(Vfx.TelGlint, spec.Position, 1f, FxOrder.Glint);
+            }
             else if (spec.Velocity == Vector2.zero)
             {
                 // Spikes, fire lanes and flames strike where they stand.
@@ -187,6 +205,16 @@ namespace FunkyMonkey
                 sinceHazardGlint = 0f;
                 fx.Play(Vfx.TelGlint, spec.Position, 1f, FxOrder.Glint);
             }
+        }
+
+        /// <summary>A dash that comes later: a lane that fills towards where it ends.</summary>
+        public void Dash(BossController boss, float fromX, float toX, float seconds)
+        {
+            Prepare();
+            if (library == null || seconds <= 0f) return;
+            Marker m = Rent();
+            m.boss = boss;
+            Place(m, fromX, toX, boss.FloorY, seconds, LingerSeconds, Fill.Forward, laneSprite);
         }
 
         public void CancelAll()

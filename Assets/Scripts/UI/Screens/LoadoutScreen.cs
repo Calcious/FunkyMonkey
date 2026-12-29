@@ -7,6 +7,8 @@ namespace FunkyMonkey.UI
 {
     /// <summary>
     /// Combo and Move Tech editing by selection: pick a slot, then pick a move. Outside the Shrine it only shows them.
+    /// A picked slot stays picked until a move is equipped, Back is pressed or another slot is clicked, so moving the
+    /// pointer across the other slots on the way to the list cannot change it.
     /// Moves a boss has yet to teach follow the owned ones, greyed out: they can be read but never equipped.
     /// </summary>
     public sealed class LoadoutScreen : UiScreen
@@ -31,7 +33,7 @@ namespace FunkyMonkey.UI
         {
             readOnly = viewOnly;
             current = 0;
-            choosing = false;
+            Pick(false);
             Open();
         }
 
@@ -65,7 +67,7 @@ namespace FunkyMonkey.UI
             if (index == TechRow) r = new UiRect(r.X, r.Y + UiLayout.Loadout.TechGap, r.W, r.H);
             var slot = UiKit.Group(Frame, "Slot " + index, r).gameObject.AddComponent<SlotRow>();
             slot.Build(index == TechRow ? "Move Tech" : ((ComboSlot)index).ToString(), r, index == TechRow);
-            slot.FocusGained += () => { choosing = false; SelectSlot(index); SetPrompts(-1); };
+            slot.FocusGained += () => { Pick(false); SelectSlot(index); SetPrompts(-1); };
             slot.Submitted += EnterList;
             return slot;
         }
@@ -75,7 +77,7 @@ namespace FunkyMonkey.UI
             UiRect r = UiLayout.Loadout.List.Row(index, UiLayout.Loadout.ListStep);
             var row = UiKit.Group(Frame, "Move " + index, r).gameObject.AddComponent<MoveRow>();
             row.Build(r);
-            row.FocusGained += () => { choosing = true; ShowEntry(window.At(index)); };
+            row.FocusGained += () => { Pick(true); ShowEntry(window.At(index)); };
             row.Submitted += () => Choose(index);
             row.MoveOverride = direction => PushList(index, direction);
             return row;
@@ -135,6 +137,21 @@ namespace FunkyMonkey.UI
                 s.navigation = n;
             }
         }
+
+        /// <summary>While a move is being chosen, its slot stays lit and the others ignore a passing pointer.</summary>
+        private void Pick(bool picked)
+        {
+            choosing = picked;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                slots[i].IgnoresHover = picked;
+                ((SlotRow)slots[i]).Picked = picked && i == current;
+            }
+        }
+
+        /// <summary>The slot being edited, and whether the player has settled on it.</summary>
+        public int CurrentSlot => current;
+        public bool Choosing => choosing;
 
         private void EnterList()
         {
@@ -203,7 +220,7 @@ namespace FunkyMonkey.UI
                 then = (string[])now.Clone();
                 then[current] = candidate.Id;
             }
-            bonuses.Show(now, then);
+            bonuses.Show(now, then, candidate != null ? candidate.Id : null, UiServices.Relics.CriticalsOff);
         }
 
         /// <param name="entry">Focused list entry, or -1 while a slot has the focus.</param>
@@ -281,7 +298,10 @@ namespace FunkyMonkey.UI
             private PixelText move;
             private UiRect size;
             private Color moveColor = UiTheme.Dim;
-            private bool tech;
+            private bool tech, picked;
+
+            /// <summary>Its move is being chosen in the list, so it stays lit without the focus.</summary>
+            public bool Picked { set { picked = value; Refresh(); } }
 
             public void Build(string slotName, UiRect r, bool isTech)
             {
@@ -315,10 +335,11 @@ namespace FunkyMonkey.UI
             protected override void Refresh()
             {
                 if (body == null) return;
-                UiKit.SetSprite(body, UiTheme.Get(Focused ? "cell_focus" : "cell_idle"));
-                UiKit.Place(body, new UiRect(0, 0, size.W + (Focused ? 11 : 0), size.H + (Focused ? 3 : 0)));
-                tab.color = Focused ? Palette.Magenta : tech ? Palette.BrightTeal : Palette.DeepTeal;
-                move.color = Focused ? Palette.Cream : moveColor;
+                bool lit = Focused || picked;
+                UiKit.SetSprite(body, UiTheme.Get(lit ? "cell_focus" : "cell_idle"));
+                UiKit.Place(body, new UiRect(0, 0, size.W + (lit ? 11 : 0), size.H + (lit ? 3 : 0)));
+                tab.color = lit ? Palette.Magenta : tech ? Palette.BrightTeal : Palette.DeepTeal;
+                move.color = lit ? Palette.Cream : moveColor;
             }
         }
     }

@@ -84,7 +84,7 @@ namespace FunkyMonkey.Tests
         public void SetUp()
         {
             var data = new UiPreviewData(true);
-            UiServices.Progress = data; UiServices.Loadout = data; UiServices.Navigation = data; UiServices.Settings = data; UiServices.Wardrobe = data;
+            UiServices.Progress = data; UiServices.Loadout = data; UiServices.Navigation = data; UiServices.Settings = data; UiServices.Wardrobe = data; UiServices.Relics = data;
             host = new GameObject("UI test");
         }
 
@@ -93,7 +93,7 @@ namespace FunkyMonkey.Tests
         {
             UnityEngine.Object.DestroyImmediate(host);
             foreach (EventSystem system in UnityEngine.Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None)) UnityEngine.Object.DestroyImmediate(system.gameObject);
-            UiServices.Progress = null; UiServices.Loadout = null; UiServices.Navigation = null; UiServices.Settings = null; UiServices.Wardrobe = null;
+            UiServices.Progress = null; UiServices.Loadout = null; UiServices.Navigation = null; UiServices.Settings = null; UiServices.Wardrobe = null; UiServices.Relics = null;
             Time.timeScale = 1f;
         }
 
@@ -111,6 +111,7 @@ namespace FunkyMonkey.Tests
         [TestCase(typeof(RecordsScreen))]
         [TestCase(typeof(RematchScreen))]
         [TestCase(typeof(ClosetScreen))]
+        [TestCase(typeof(RelicScreen))]
         [TestCase(typeof(MoveCallout))]
         public void ScreenBuildsOpensAndCloses(Type type)
         {

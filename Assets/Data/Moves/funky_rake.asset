@@ -23,7 +23,9 @@ MonoBehaviour:
   cancelWindow: 0.12
   comboContinueWindow: 0.5
   forwardDistance: 0.6
+  travelSeconds: 0
   leapVelocity: 0
+  fallGravity: 1
   hits:
   - time: 0.09
     duration: 0.06

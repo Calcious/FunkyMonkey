@@ -63,7 +63,7 @@ namespace FunkyMonkey.Tests
         public void SetUp()
         {
             data = new UiPreviewData(true);
-            UiServices.Progress = data; UiServices.Loadout = data; UiServices.Navigation = data; UiServices.Settings = data; UiServices.Wardrobe = data;
+            UiServices.Progress = data; UiServices.Loadout = data; UiServices.Navigation = data; UiServices.Settings = data; UiServices.Wardrobe = data; UiServices.Relics = data;
             host = new GameObject("Shrine UI test");
         }
 
@@ -73,7 +73,7 @@ namespace FunkyMonkey.Tests
             foreach (BattleHud hud in host.GetComponents<BattleHud>()) Call(hud, "OnDisable");
             Object.DestroyImmediate(host);
             foreach (EventSystem system in Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None)) Object.DestroyImmediate(system.gameObject);
-            UiServices.Progress = null; UiServices.Loadout = null; UiServices.Navigation = null; UiServices.Settings = null; UiServices.Wardrobe = null;
+            UiServices.Progress = null; UiServices.Loadout = null; UiServices.Navigation = null; UiServices.Settings = null; UiServices.Wardrobe = null; UiServices.Relics = null;
         }
 
         // Edit mode does not run Unity's own messages.
@@ -156,6 +156,36 @@ namespace FunkyMonkey.Tests
             Assert.AreEqual(OutfitIds.SaturdayNight, data.Worn);
             Assert.IsTrue(Words().Contains("Worn"));
             Assert.AreEqual("icon_funky_saturday_32", UiTheme.Badge().name);
+        }
+
+        [Test]
+        public void LockedClothesCanBeSeenButNotWorn()
+        {
+            var screen = host.AddComponent<ClosetScreen>();
+            screen.Open();
+            screen.Browse(2);
+            Assert.AreEqual(OutfitIds.TourShirt, screen.Shown.Id);
+            screen.Wear();
+            Assert.AreEqual(OutfitIds.Classic, data.Worn);
+            Assert.IsTrue(Words().Any(w => w.Contains("Beat Metal Goat")));
+        }
+
+        [Test]
+        public void ChosenSlotStaysPutWhileThePointerPassesOverOthers()
+        {
+            var screen = host.AddComponent<LoadoutScreen>();
+            screen.Show(false);
+            UiControl[] slots = Enumerable.Range(0, 6).Select(i => host.GetComponentsInChildren<UiControl>().Single(c => c.name == "Slot " + i)).ToArray();
+            UiControl row = host.GetComponentsInChildren<UiControl>().First(c => c.name == "Move 0");
+            slots[2].OnSelect(null);
+            Assert.AreEqual(2, screen.CurrentSlot);
+            row.OnSelect(null);
+            Assert.IsTrue(screen.Choosing);
+            foreach (UiControl s in slots) Assert.IsTrue(s.IgnoresHover);
+            slots[4].OnSelect(null);   // a click still moves on
+            Assert.AreEqual(4, screen.CurrentSlot);
+            Assert.IsFalse(screen.Choosing);
+            Assert.IsFalse(slots[1].IgnoresHover);
         }
 
         [Test]

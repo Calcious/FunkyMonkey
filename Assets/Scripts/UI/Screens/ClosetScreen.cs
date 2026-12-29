@@ -74,11 +74,14 @@ namespace FunkyMonkey.UI
             if (outfit == null) return;
             bool worn = outfit.Id == UiServices.Wardrobe.Worn;
             nameText.Text = outfit.Name;
-            blurb.Text = outfit.Description;
+            blurb.Text = outfit.Locked ? outfit.LockedHint : outfit.Description;
+            blurb.color = outfit.Locked ? UiTheme.Dim : Palette.Cream;
+            nameText.color = outfit.Locked ? UiTheme.Dim : Palette.Gold;
+            mirror.color = outfit.Locked ? UiTheme.LockedIcon : Color.white;
             count.Text = carousel.Index + 1 + " of " + outfits.Count;
             wornTag.SetActive(worn);
-            button.Text = worn ? "Wearing it" : "Wear it";
-            button.Locked = worn;
+            button.Text = outfit.Locked ? "Not earned yet" : worn ? "Wearing it" : "Wear it";
+            button.Locked = worn || outfit.Locked;
             window.Reveal(carousel.Index);
             for (int i = 0; i < hangers.Count; i++)
             {
@@ -92,7 +95,7 @@ namespace FunkyMonkey.UI
 
             prompts.Clear();
             if (outfits.Count > 1) prompts.Add(PromptAction.Navigate, "Browse");
-            if (!worn) prompts.Add(PromptAction.Confirm, "Wear");
+            if (!worn && !outfit.Locked) prompts.Add(PromptAction.Confirm, "Wear");
             prompts.Add(PromptAction.Back, "Back", OnBack);
         }
 
@@ -117,7 +120,7 @@ namespace FunkyMonkey.UI
         /// <summary>Puts on the outfit in the mirror.</summary>
         public void Wear()
         {
-            if (Shown == null) return;
+            if (Shown == null || Shown.Locked) return;
             UiServices.Wardrobe.Wear(Shown.Id);
             ShowOutfit();
         }
@@ -136,7 +139,8 @@ namespace FunkyMonkey.UI
         private sealed class Hanger
         {
             private readonly RectTransform root;
-            private readonly Image robe, tick, glow;
+            private static readonly Color Unearned = new Color(.45f, .52f, .56f);
+            private readonly Image robe, tick, glow, padlock;
             private readonly UiRect home;
 
             public Hanger(Transform parent, UiRect r, System.Action onClick)
@@ -146,6 +150,7 @@ namespace FunkyMonkey.UI
                 glow = UiKit.Img(root, "hanger_glow", new UiRect(-4, 6, r.W + 8, r.H - 2));
                 robe = UiKit.Icon(root, "robe_plain", new UiRect(0, 0, r.W, r.H));
                 tick = UiKit.Icon(root, "check", new UiRect(r.W - 14, r.H - 14, 11, 9));
+                padlock = UiKit.Icon(root, "lock_steel", new UiRect(0, 30, r.W, 14));
                 UiClick.Add(root.gameObject, onClick);
             }
 
@@ -153,7 +158,8 @@ namespace FunkyMonkey.UI
             {
                 string art = "robe_" + outfit.Id;
                 robe.sprite = UiTheme.Get(UiTheme.Has(art) ? art : "robe_plain");
-                robe.color = on ? Color.white : new Color(.62f, .56f, .56f);
+                robe.color = outfit.Locked ? on ? Unearned : UiTheme.LockedIcon : on ? Color.white : new Color(.62f, .56f, .56f);
+                padlock.enabled = outfit.Locked;
                 glow.enabled = on;
                 tick.enabled = worn;
                 UiKit.Place(root, new UiRect(home.X, home.Y + (on ? UiLayout.Closet.HangerDrop : 0), home.W, home.H));

@@ -1,0 +1,114 @@
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace FunkyMonkey.Tests
+{
+    public class RelicTests
+    {
+        private string folder, file;
+
+        [SetUp]
+        public void SetUp()
+        {
+            folder = Path.Combine(Path.GetTempPath(), "funky-relics-" + Path.GetRandomFileName());
+            Directory.CreateDirectory(folder);
+            file = Path.Combine(folder, "progress.json");
+            Restart();
+            GameProgress.NewGame();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            GameProgress.UseStore(null);
+            Directory.Delete(folder, true);
+        }
+
+        private void Restart() => GameProgress.UseStore(new ProgressStore(file, file + ".none"));
+        private static void Fight(int dodges, int flasks, int closers, bool won = false) =>
+            GameProgress.RecordDuel(BossIds.MetalGoat, new DuelStats { seconds = 60f, perfectDodges = dodges, flasksRegained = flasks, closers = closers, act = 1 }, won, 300f);
+
+        [Test]
+        public void ChallengesAddUpOverLostAndWonFightsAndSurviveRestart()
+        {
+            Fight(60, 1, 99);
+            Assert.IsFalse(GameProgress.HasRelic(RelicIds.Speed));
+            Assert.IsFalse(GameProgress.EquipRelic(RelicIds.Speed), "locked");
+            Restart();
+            Fight(40, 1, 1, true);
+            Assert.IsTrue(GameProgress.HasRelic(RelicIds.Speed));
+            Assert.IsTrue(GameProgress.HasRelic(RelicIds.Poison));
+            Assert.IsFalse(GameProgress.HasRelic(RelicIds.Regeneration));
+            Assert.IsTrue(GameProgress.EquipRelic(RelicIds.Speed));
+            Restart();
+            CollectionAssert.AreEqual(new[] { RelicIds.Speed }, GameProgress.EquippedRelics);
+            Assert.IsTrue(GameProgress.RemoveRelic(RelicIds.Speed));
+            GameProgress.NewGame();
+            Assert.IsFalse(GameProgress.HasRelic(RelicIds.Speed));
+        }
+
+        [Test]
+        public void AnOlderSaveLoadsWithoutRelicsAndABadOneIsRepaired()
+        {
+            File.WriteAllText(file, "{\"version\":3,\"completedLevels\":[\"" + BossIds.MetalGoat + "\"]}");
+            Restart();
+            Assert.IsTrue(GameProgress.IsCleared(BossIds.MetalGoat));
+            Assert.IsEmpty(GameProgress.EquippedRelics);
+            var data = new ProgressData();
+            data.equippedRelics.AddRange(new[] { "nonsense", RelicIds.Poison });
+            data.Sanitize();
+            Assert.IsEmpty(data.equippedRelics, "not unlocked, so not worn");
+        }
+
+        [Test]
+        public void EveryRelicGivesAndTakes()
+        {
+            foreach (RelicDefinition r in Relics.All)
+            {
+                Assert.IsNotEmpty(r.Gain);
+                Assert.IsNotEmpty(r.Cost);
+                Assert.IsNotEmpty(r.Condition);
+                Assert.Greater(r.Target, 0);
+            }
+            RelicEffects all = Relics.Total(Relics.All.Select(r => r.Id));
+            Assert.IsTrue(all.NoCriticals);
+            Assert.AreEqual(0.05f, all.Poison, 1e-5f);
+            Assert.AreEqual(10f, all.PoisonSeconds);
+            Assert.AreEqual(0.01f, all.Regeneration, 1e-5f);
+            Assert.AreEqual(-0.1f, all.MaxHealth, 1e-5f);
+            Assert.AreEqual(0.1f, all.Speed, 1e-5f);
+            Assert.AreEqual(0.1f, all.DamageTaken, 1e-5f);
+        }
+
+        [Test]
+        public void BossOutfitsAreEarned()
+        {
+            GameProgress.SetOutfit(OutfitIds.TourShirt);
+            Assert.AreEqual(OutfitIds.Classic, GameProgress.Outfit);
+            GameProgress.RecordVictory(BossIds.MetalGoat);
+            GameProgress.SetOutfit(OutfitIds.TourShirt);
+            Assert.AreEqual(OutfitIds.TourShirt, GameProgress.Outfit);
+            Assert.IsFalse(GameProgress.OwnsOutfit(OutfitIds.NeonRider));
+            GameProgress.RecordVictory(BossIds.SynthHawk);
+            Assert.IsTrue(GameProgress.OwnsOutfit(OutfitIds.NeonRider));
+        }
+
+        [Test]
+        public void FullscreenIsOnUnlessTurnedOff()
+        {
+            const string key = "display.fullscreen";
+            bool had = PlayerPrefs.HasKey(key);
+            int before = PlayerPrefs.GetInt(key, 1);
+            try
+            {
+                PlayerPrefs.DeleteKey(key);
+                Assert.IsTrue(DisplaySettings.Fullscreen);
+                DisplaySettings.Fullscreen = false;
+                Assert.IsFalse(DisplaySettings.Fullscreen);
+            }
+            finally { if (had) PlayerPrefs.SetInt(key, before); else PlayerPrefs.DeleteKey(key); }
+        }
+    }
+}

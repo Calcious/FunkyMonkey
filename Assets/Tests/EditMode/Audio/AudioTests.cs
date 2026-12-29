@@ -37,6 +37,24 @@ namespace FunkyMonkey.Tests
         }
 
         [Test]
+        public void EveryHawkAttackHasATelegraphAndAnImpact()
+        {
+            HashSet<string> ids = RenderedIds();
+            string voice = AudioRoutes.BossVoice(BossIds.SynthHawk);
+            var hawk = UnityEngine.ScriptableObject.CreateInstance<BossDefinition>();
+            SynthHawkContent.Fill(hawk);
+            foreach (BossAttackDefinition a in hawk.attacks)
+            {
+                Assert.That(ids, Does.Contain(AudioRoutes.BossAttack(voice, a.id, true)));
+                Assert.That(ids, Does.Contain(AudioRoutes.BossAttack(voice, a.id, false)));
+            }
+            foreach (string name in new[] { "act_change", "defeat" }) Assert.That(ids, Does.Contain(AudioRoutes.BossSound(voice, name)));
+            Assert.That(ids, Does.Contain(AudioRoutes.Dialogue(voice)));
+            foreach (string id in MoveIds.SynthHawk.Append(MoveTechIds.PhaseShift)) Assert.That(ids, Does.Contain(AudioRoutes.Remix(id)), id);
+            UnityEngine.Object.DestroyImmediate(hawk);
+        }
+
+        [Test]
         public void EveryGoatRemixHasASound()
         {
             HashSet<string> ids = RenderedIds();

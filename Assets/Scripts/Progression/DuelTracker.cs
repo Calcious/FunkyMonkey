@@ -10,6 +10,7 @@ namespace FunkyMonkey
         private DuelStats stats;
         private bool counting;
         private int flasks = -1;
+        private bool closerPending;  // this Closer has not landed yet; its later hits do not count again
         private bool dodgeCounted;   // a long swing reports the same dodge many times
 
         private void OnEnable()
@@ -19,6 +20,7 @@ namespace FunkyMonkey
             GameEvents.FlasksChanged += OnFlasks;
             GameEvents.BossPhaseChanged += OnAct;
             GameEvents.MoveTechUsed += OnMoveTech;
+            GameEvents.PlayerAttackStarted += OnAttack;
         }
 
         private void OnDisable()
@@ -28,6 +30,7 @@ namespace FunkyMonkey
             GameEvents.FlasksChanged -= OnFlasks;
             GameEvents.BossPhaseChanged -= OnAct;
             GameEvents.MoveTechUsed -= OnMoveTech;
+            GameEvents.PlayerAttackStarted -= OnAttack;
         }
 
         // Scaled time: a paused game does not cost the player a grade.
@@ -49,7 +52,9 @@ namespace FunkyMonkey
                     if (!counting) return;
                     counting = false;
                     DuelResult result = GameProgress.RecordDuel(bossId, stats, state == EncounterState.Victory, TargetSeconds());
-                    if (result != null) GameEvents.DuelFinished?.Invoke(bossId, result);
+                    if (result == null) break;
+                    GameEvents.DuelFinished?.Invoke(bossId, result);
+                    foreach (string relic in result.NewRelics) GameEvents.RelicUnlocked?.Invoke(relic);
                     break;
             }
         }
@@ -62,7 +67,14 @@ namespace FunkyMonkey
 
         private void OnHit(DamageInfo hit, HitOutcome outcome, GameObject target)
         {
-            if (!counting || hit.Team != Team.Boss) return;
+            if (!counting) return;
+            if (hit.Team == Team.Player)
+            {
+                if (!closerPending || outcome != HitOutcome.Hit && outcome != HitOutcome.Killed) return;
+                closerPending = false;
+                stats.closers++;
+                return;
+            }
             if (outcome == HitOutcome.Hit || outcome == HitOutcome.Killed) stats.hitsTaken++;
             if (outcome != HitOutcome.Evaded || dodgeCounted) return;
             dodgeCounted = true;
@@ -70,6 +82,8 @@ namespace FunkyMonkey
         }
 
         private void OnMoveTech(GameObject player, string techId) => dodgeCounted = false;
+
+        private void OnAttack(GameObject player, string moveId, ComboSlot slot) => closerPending = slot == ComboSlot.Closer;
 
         private void OnFlasks(int left, int max)
         {

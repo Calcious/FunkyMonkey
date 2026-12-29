@@ -61,6 +61,11 @@ public sealed class FunkyRig
         return pose.Flip ? r.g.Flipped() : r.g;
     }
 
+    /// <summary>Butt of the blade at the guard hand, and its point.</summary>
+    public Pt Handle => p.Held switch { Grip.Tail => TailTip, Grip.Foot => AnN + Dir(p.NR + p.Roll, 5) + Dir(p.NR + p.Roll + 90, 2), Grip.Body => T(p.GX, p.GY), _ => HaN };
+    public Pt Tip => Handle + Dir(p.Held is Grip.Tail or Grip.Foot ? p.Sword : p.Sword + p.Roll, BladeLength * p.Blade);
+    public static Pt TipOf(FunkyPose pose) { var r = new FunkyRig(pose, FunkyLook.Classic); r.Solve(); Pt t = r.Tip; return pose.Flip ? t with { X = Width - t.X } : t; }
+
     void Solve()
     {
         Hip = W(p.HipX, p.HipY); Neck = T(3, -18.5); ShN = T(-2.5, -15); ShF = T(5.5, -15.5);
@@ -126,7 +131,25 @@ public sealed class FunkyRig
             t.Ribbon(new[] { hip + (hip - knee) * (1 / Math.Max(1, (hip - knee).Length)), Mix(hip, knee, .5) + sag * .5, k1, cuff }, 3.6, 4.5, 4.4, 2.8).Form(r, 2, 1, 1);
             t.Stroke(r.Dark, Mix(hip, knee, .3) + new Pt(1, 0), Mix(hip, knee, .85) + new Pt(1, 1), Mix(k1, cuff, .7)); t.Stroke(r.Dark, cuff - n * 4 - ax * .04, cuff + n * 4 - ax * .04);
         });
-        g.Add(Mat.Gold, Rgba.Clear, t => t.Free(far ? Gold.Dark : Gold.Mid, cuff - n * 2.4, cuff + n * 2.4));
+        if (Look.Tour) Torn(far, r, hip, knee, cuff, n); if (Look.Neon) Grid(far, r, hip, knee, cuff, n);
+        g.Add(Mat.Gold, Rgba.Clear, t => t.Free(Look.Tour ? r.Hi : Look.Neon ? (far ? Look.TrimFar : Look.Glow) : far ? Gold.Dark : Gold.Mid, cuff - n * 2.4, cuff + n * 2.4));
+    }
+
+    /// <summary>A hole at the knee with threads across it, a smaller one on the thigh, and a frayed cuff.</summary>
+    void Torn(bool far, Ramp r, Pt hip, Pt knee, Pt cuff, Pt n)
+    {
+        Pt a = knee - hip, u = a * (1 / Math.Max(1, a.Length)), m = new(-u.Y, u.X); if (m.X < 0) m *= -1; Pt k = Mix(hip, knee, .86) + m * 1.4, h = Mix(hip, knee, .42) + m * .6;
+        void On(Pt q, Rgba c) { int x = (int)Math.Floor(q.X), y = (int)Math.Floor(q.Y); if (x >= 0 && y >= 0 && x < Width && y < Height && g.C.Get(x, y).A > 0 && g.C.Get(x, y) != r.Line) g.C.Set(x, y, c); }
+        for (int i = -2; i <= 2; i++) for (int j = -1; j <= 1; j++) On(k + m * i + u * (j * 1.2), j == 0 && i % 2 == 0 ? r.Hi : far ? Fur.Dark : j < 0 ? Fur.Line : Fur.Light);
+        if (!far) for (int i = -1; i <= 2; i++) On(h + m * i, i == 0 ? Fur.Mid : r.Hi);
+        g.Add(Mat.Leather, Rgba.Clear, t => { Pt d = cuff - knee; d *= 1 / Math.Max(1, d.Length); foreach (int i in new[] { -3, 0, 2 }) t.Free(i == 0 ? r.Hi : r.Light, cuff + n * i, cuff + n * i + d * (i == 0 ? 2 : 1.4)); });
+    }
+    /// <summary>Faint lines like a computer floor, only where there is already cloth.</summary>
+    void Grid(bool far, Ramp r, Pt hip, Pt knee, Pt cuff, Pt n)
+    {
+        Rgba c = far ? Rgba.Lerp(Look.Grid, r.Mid, .6) : Look.Grid; Pt u = knee - hip; u *= 1 / Math.Max(1, u.Length); Pt m = new(-u.Y, u.X);
+        void Line(Pt a, Pt b) { int s = (int)Math.Ceiling(Math.Max(Math.Abs(b.X - a.X), Math.Abs(b.Y - a.Y))); for (int i = 0; i <= s; i++) { Pt q = Mix(a, b, (double)i / Math.Max(1, s)); int x = (int)Math.Floor(q.X), y = (int)Math.Floor(q.Y); Rgba p = g.C.Get(x, y); if (p == r.Mid || p == r.Dark) g.C.Set(x, y, c); } }
+        foreach (double k in new[] { .35, .68 }) Line(Mix(hip, knee, k) - m * 6, Mix(hip, knee, k) + m * 6); Line(Mix(knee, cuff, .35) - n * 6, Mix(knee, cuff, .35) + n * 6); Line(hip, knee); Line(knee, cuff);
     }
 
     /// <summary>Tight to the knee, then a bell over the foot, with a gold stripe down the seam.</summary>
@@ -157,11 +180,17 @@ public sealed class FunkyRig
     {
         double d = p.Drag, l = p.Lift; Pt G(double x, double y, double k) => T(x, Math.Min(0, y)) + (new Pt(-d * k, Math.Max(0, y) - l * k)).Rotate(p.Roll);
         if (far) g.Add(Mat.Cloth, HaoriFar.Line, t => { t.Shape(new[] { G(3, -3, 0), G(6, -3, 0), G(8, 4, .5), G(8.5, 10, 1), G(5, 8, 1) }).Form(HaoriFar, 0, 2); t.Free(Look.TrimFar, G(8, 9.5, 1), G(5, 7.5, 1)); });
+        else if (Look.Tour) g.Add(Mat.Cloth, Haori.Line, t =>
+        {
+            // shirt tail torn into three points
+            t.Shape(new[] { G(-5, -4, 0), G(1, -3, 0), G(0, 5, .5), G(-2, 11, 1), G(-4, 6.5, .8), G(-6, 14, 1.15), G(-7.5, 8, .95), G(-11, 12, 1.25), G(-8, 3, .6) }).Form(Haori, 2, 1); t.Stroke(Haori.Dark, G(-2.5, -2, 0), G(-4, 5, .5));
+            t.Dot(G(-6, 12.5, 1.15), Look.Trim); t.Dot(G(-2, 9.5, 1), Look.Trim); t.Dot(G(-10, 11, 1.25), Look.Trim);
+        });
         else g.Add(Mat.Cloth, Haori.Line, t =>
         {
             var q = new[] { G(-5, -4, 0), G(1, -3, 0), G(-1, 4, .5), G(-4, 11, 1), G(-7, 14, 1.15), G(-12, 13, 1.3), G(-8.5, 4, .6) }; Pt u = new Pt(0, -2).Rotate(p.Roll);
             t.Shape(q).Form(Haori, 2, 1); t.Stroke(Haori.Dark, G(-2.5, -2, 0), G(-4, 5, .5), G(-7, 13, 1.1)); t.Stroke(Haori.Dark, G(-4.5, 0, 0), G(-8.5, 9, .9));
-            t.Free(Look.Trim, q[3], q[4], q[5]); t.Free(Gold.Mid, q[3] + u, q[4] + u, q[5] + u);
+            t.Free(Look.Trim, q[3], q[4], q[5]); t.Free(Look.Hem, q[3] + u, q[4] + u, q[5] + u);
         });
     }
 
@@ -172,10 +201,14 @@ public sealed class FunkyRig
             g.Add(Mat.Cloth, Haori.Line, t =>
             {
                 t.Shape(new[] { T(-5.5, -16), T(0, -18), T(5.5, -16), T(5, -8), T(4.5, 1), T(-4.5, 1), T(-5, -8) }).Form(Haori, 1, 2);
+                if (Look.Tour) return;
+                if (Look.Neon) { t.C.Ellipse(T(0, -10), 3.6, 3.6, (_, v) => v < -.1 ? Look.Obi.Light : (int)((v + 1) * 3.6) % 2 == 0 ? Look.Obi.Mid : Look.Haori.Dark); t.Free(Look.Glow, T(-4.5, -15), T(-4, 0)); t.Free(Look.Glow, T(4.5, -15), T(4, 0)); return; } // a setting sun
                 t.C.Ellipse(T(0, -10), 3, 3, Gold.Mid); t.C.Ellipse(T(0, -10), 1.7, 1.7, Look.Accent); t.Dot(T(0, -10), Gold.Hi); // record crest
             });
+            if (Look.Tour) g.Stamp(Look.Skull, T(0, -8), Math.Round(Turn / 15) * 15, Mat.Cloth, Rgba.Clear);
             g.Add(Mat.Cloth, Obi.Line, t => t.Shape(new[] { T(-4.6, -3.5), T(4.6, -3.5), T(4.6, 0), T(-4.6, 0) }).Form(Obi, 1, 1)); return;
         }
+        if (Look.Tour) { BandShirt(); return; } if (Look.Neon) { Jacket(); return; }
         double open = Look.Disco ? 2.2 : 0; // how far the robe falls open over the shirt
         g.Add(Mat.Fur, Fur.Line, t => t.Shape(new[] { T(-2, -18), T(4, -20), T(7, -16.5), T(7.5, -10), T(5.5, 0), T(-3, 0) }).Form(Fur, 1, 2));
         if (Look.Disco) g.Add(Mat.Leather, Rgba.Clear, t => { t.Shape(new[] { T(-1, -18), T(4, -12.5), T(7.4, -17), T(8, -10), T(6, 0), T(-3, 0) }).Form(Look.Shirt, 1, 1); });
@@ -192,6 +225,29 @@ public sealed class FunkyRig
         foreach (Pt b in new[] { T(-2.6, -18), T(-2, -14.6), T(.4, -11.6), T(7.6, -12.4), T(8.2, -15.8) }) Bead(b, 2, Look.Bead);
         g.Add(Mat.Leather, Rgba.Clear, t => { Pt e = low + new Pt(sw, 6 - p.Lift * .3).Rotate(Math.Abs(p.Roll) > 90 ? 180 : 0); t.Free(Look.Accent, low, e); t.Free(Look.AccentDark, low + new Pt(1, 1), e + new Pt(1, 0)); });
         Bead(low, 2.4, Look.Master);
+    }
+    void BandShirt()
+    {
+        g.Add(Mat.Fur, Fur.Line, t => t.Shape(new[] { T(-3, -18), T(4, -21), T(8, -17), T(7, -10), T(-3, -10) }).Form(Fur, 1, 2));
+        g.Add(Mat.Cloth, Haori.Line, t => { t.Shape(new[] { T(-5, -16), T(-3.4, -19), T(-1.4, -18.6), T(2.6, -14.6), T(6.6, -17.8), T(8.4, -16.6), T(8.8, -9), T(6.6, 0), T(-4.8, 0), T(-5.8, -8) }).Form(Haori, 1, 1); });
+        g.Stamp(Look.Skull, T(2.4, -7.6), Math.Round(Turn / 15) * 15, Mat.Cloth, Rgba.Clear);
+        // studded belt
+        g.Add(Mat.Cloth, Obi.Line, t => { t.Shape(new[] { T(-4.8, -3.4), T(6.2, -3.4), T(5.8, .4), T(-4.8, .4) }).Form(Obi, 1, 1); foreach (double x in new[] { -3.5, -1, 4.6 }) t.Dot(T(x, -1.5), Stud.Light); t.Free(Gold.Mid, T(1, -3), T(3, -3), T(3, -.4), T(1, -.4), T(1, -3)); });
+        // the beads sit high, like a collar, so the print stays readable
+        foreach (Pt b in new[] { T(-3, -16.6), T(-1.4, -13.6), T(1.4, -12), T(8, -13.4), T(8.8, -16.4) }) Bead(b, 1.9, Look.Bead); Bead(T(4.8, -11.6), 2.2, Look.Master);
+    }
+    void Jacket()
+    {
+        g.Add(Mat.Fur, Fur.Line, t => t.Shape(new[] { T(-2, -18), T(4, -20), T(7, -16.5), T(7, -10), T(-3, -10) }).Form(Fur, 1, 2));
+        g.Add(Mat.Cloth, HaoriFar.Line, t => t.Shape(new[] { T(4.4, -16), T(7.4, -19), T(8.8, -16), T(8.8, -9), T(6.4, 0), T(3.6, 0) }).Form(HaoriFar, 0, 1));
+        g.Add(Mat.Cloth, Haori.Line, t =>
+        {
+            t.Shape(new[] { T(-5, -16), T(-3.6, -20), T(-.6, -20), T(4.4, -13.4), T(4.4, 0), T(-4.8, 0), T(-5.8, -8) }).Form(Haori, 2, 1);
+            t.Free(Look.Glow, T(-.6, -20), T(4.4, -13.4), T(4.2, 0)); t.Stroke(Look.Glow, T(-5, -8), T(3.4, -8.6)); t.Stroke(Haori.Hi, T(-4, -9), T(1, -9.6));
+        });
+        g.Add(Mat.Cloth, Obi.Line, t => { t.Shape(new[] { T(-4.6, -3.6), T(5.8, -3.6), T(5.6, 0), T(-4.6, 0) }).Form(Obi, 1, 1); t.Stroke(Look.Glow, T(2, -4), T(2, 0)); });
+        double sw = -p.Drag * .35; Pt low = T(4.6, -10) + new Pt(sw * .4, 0);
+        foreach (Pt b in new[] { T(-2.8, -17.6), T(-1.4, -14.4), T(1.2, -11.8), T(8, -13), T(8.4, -16.2) }) Bead(b, 1.9, Look.Bead); Bead(low, 2.3, Look.Master);
     }
     /// <summary>Collar points wide enough to break the outline on both sides, and a chain with a medallion in the gap.</summary>
     void Lapels()
@@ -212,6 +268,7 @@ public sealed class FunkyRig
     void Arm(Pt s, Pt e, Pt h, bool far, bool fist)
     {
         Ramp r = far ? HaoriFar : Haori;
+        if (Look.Tour) { BareArm(s, e, h, far); if (fist) Fist(h, far); return; } if (Look.Neon) { RacingSleeve(s, e, h, far, r); if (fist) Fist(h, far); return; }
         g.Add(Mat.Fur, Fur.Line, t => t.Ribbon(new[] { e, h }, 2, 1.7).Form(Fur, 1, 1));
         Pt u = (h - e) * (1 / Math.Max(1, (h - e).Length)), n = new Pt(-u.Y, u.X);
         g.Add(Mat.Gold, Rgba.Clear, t => { foreach (double k in new[] { 2.6, 4.8 }) { Pt q = h - u * k; t.Free(k > 3 ? (far ? Obi.Dark : Obi.Mid) : far ? Gold.Dark : Gold.Light, q - n * 1.9, q + n * 1.9); } });
@@ -228,6 +285,22 @@ public sealed class FunkyRig
             if (h.X > s.X + 2) { g.Add(Mat.Fur, Fur.Line, t => t.Ribbon(new[] { e + v * .3, h }, 1.9, 1.7).Form(Fur, 1, 1)); g.Add(Mat.Gold, Rgba.Clear, t => { Pt q = h - u * 3; t.Free(Gold.Light, q - n * 1.9, q + n * 1.9); }); }
         }
         if (fist) Fist(h, far);
+    }
+    /// <summary>All fur from the shoulder down, with a wide studded cuff.</summary>
+    void BareArm(Pt s, Pt e, Pt h, bool far)
+    {
+        Ramp f = far ? new Ramp(Fur.Line, Fur.Line, Fur.Dark, Fur.Mid, Fur.Light) : Fur;
+        g.Add(Mat.Fur, Fur.Line, t => t.Ribbon(new[] { s, Mix(s, e, .5), e }, 3, 2.7, 2.1).Form(f, 1, 1)); g.Add(Mat.Fur, Fur.Line, t => t.Ribbon(new[] { e, h }, 2.2, 1.7).Form(f, 1, 1));
+        Pt u = (h - e) * (1 / Math.Max(1, (h - e).Length)), n = new(-u.Y, u.X), a = h - u * 7.6, b = h - u * 2.8;
+        g.Add(Mat.Metal, Ink, t => { t.Shape(new[] { a - n * 2.6, a + n * 2.6, b + n * 2.4, b - n * 2.4 }).Form(far ? HaoriFar : Haori, 1, 0); foreach (double k in new[] { .2, .8 }) foreach (int i in new[] { -1, 1 }) t.Dot(Mix(a, b, k) + n * (i * 1.3), far ? Stud.Mid : i < 0 ? Stud.Hi : Stud.Light); });
+    }
+    /// <summary>Slim sleeve to the wrist, a lit line down the outside, a lit cuff.</summary>
+    void RacingSleeve(Pt s, Pt e, Pt h, bool far, Ramp r)
+    {
+        Pt u = (h - e) * (1 / Math.Max(1, (h - e).Length)), n = new(-u.Y, u.X), w = h - u * 3; Rgba glow = far ? Look.TrimFar : Look.Glow;
+        g.Add(Mat.Cloth, r.Line, t => t.Ribbon(new[] { e, w }, 2.8, 2.5).Form(r, 1, 1));
+        g.Add(Mat.Cloth, r.Line, t => { t.Ribbon(new[] { s, Mix(s, e, .5), e }, 3.6, 3.3, 2.9).Form(r, far ? 1 : 2, 1); t.Stroke(glow, s, e); });
+        g.Add(Mat.Cloth, Rgba.Clear, t => { t.Free(glow, e, w); t.Free(far ? glow : Look.AccentHi, w - n * 2.4, w + n * 2.4); });
     }
     void Fist(Pt h, bool far)
     {

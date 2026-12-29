@@ -23,6 +23,11 @@ namespace FunkyMonkey
         [Header("Guard (provisional)")]
         [Tooltip("Seconds without further damage after a guarded hit.")] public float guardInvulnerability = 0.25f;
 
+        private const float RegenerationStep = 1f; // seconds; small enough to feel steady, large enough to see
+
+        private float baseMaxHealth;
+        private RelicEffects relics;
+        private float untilRegeneration = RegenerationStep;
         private float invulnerableLeft;
         private float earned;
         private int flasksEarned;
@@ -48,13 +53,39 @@ namespace FunkyMonkey
         public bool IsProtected { get; set; }
         public bool CanDrink => IsAlive && Flasks > 0 && Health < maxHealth;
 
-        private void Awake() => Fill();
+        private void Awake()
+        {
+            baseMaxHealth = maxHealth;
+            Fill();
+        }
 
         private void Start() => Notify();
 
         private void FixedUpdate()
         {
             if (invulnerableLeft > 0f) invulnerableLeft -= Time.fixedDeltaTime;
+            Regenerate(Time.fixedDeltaTime);
+        }
+
+        /// <summary>Global effects of the equipped relics. Full health may shrink; a wound never heals by swapping.</summary>
+        public void ApplyRelics(in RelicEffects effects)
+        {
+            relics = effects;
+            if (baseMaxHealth <= 0f) baseMaxHealth = maxHealth;
+            maxHealth = Mathf.Max(1f, baseMaxHealth * (1f + effects.MaxHealth));
+            Health = Mathf.Min(Health, maxHealth);
+            Notify();
+        }
+
+        private void Regenerate(float dt)
+        {
+            if (relics.Regeneration <= 0f || !IsAlive || IsProtected || Health >= maxHealth) { untilRegeneration = RegenerationStep; return; }
+            untilRegeneration -= dt;
+            if (untilRegeneration > 0f) return;
+            untilRegeneration += RegenerationStep;
+            Health = Mathf.Min(maxHealth, Health + maxHealth * relics.Regeneration * RegenerationStep);
+            GameEvents.PlayerHealthChanged?.Invoke(Health, maxHealth);
+            GameEvents.PlayerRegenerated?.Invoke(gameObject);
         }
 
         public HitOutcome ReceiveHit(in DamageInfo hit)
@@ -65,6 +96,7 @@ namespace FunkyMonkey
 
             bool guarded = DamageTaken < 1f;
             float share = 1f - (hit.FromStage ? StageReduction : BossReduction) * 0.01f;
+            share *= 1f + relics.DamageTaken;
             Health = Mathf.Max(0f, Health - Mathf.Max(0f, hit.Amount * DamageTaken * share));
             IsAlive = Health > 0f;
             GameEvents.PlayerHealthChanged?.Invoke(Health, maxHealth);

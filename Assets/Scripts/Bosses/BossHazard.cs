@@ -4,7 +4,9 @@ using UnityEngine;
 
 namespace FunkyMonkey
 {
-    public enum BossHazardKind { Skull, Shockwave, Spike, Pillar, Wave, Meteor, Flame }
+    public enum BossHazardKind { Skull, Shockwave, Spike, Pillar, Wave, Meteor, Flame,
+        // Synth Hawk
+        Bolt, Cross, Feather, Ripple, Column, Lane, Thunder, Beam }
 
     public struct BossHazardSpec
     {
@@ -27,13 +29,15 @@ namespace FunkyMonkey
         public bool InUse { get; private set; }
         public bool Launched { get; private set; }
         public Vector2 Position { get; private set; }
+        /// <summary>Warning time left.</summary>
+        public float SecondsToLaunch => Mathf.Max(0f, Spec.ArmDelay - age);
 
         private readonly HashSet<IDamageable> struck = new HashSet<IDamageable>();
         private BossHazardPool pool;
         private float age;
 
         // These break on whoever they hit; the rest pass through.
-        private bool BreaksOnHit => Spec.Kind == BossHazardKind.Skull || Spec.Kind == BossHazardKind.Meteor;
+        private bool BreaksOnHit => Spec.Kind == BossHazardKind.Skull || Spec.Kind == BossHazardKind.Meteor || Spec.Kind == BossHazardKind.Bolt || Spec.Kind == BossHazardKind.Feather;
 
         internal void Begin(BossHazardPool owner, in BossHazardSpec spec)
         {

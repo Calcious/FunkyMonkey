@@ -7,13 +7,14 @@ namespace FunkyMonkey
     {
         public const string TitleMusic = "music.title", ShrineMusic = "music.shrine", SelectMusic = "music.select",
             VictorySting = "sting.victory", DefeatSting = "sting.defeat", GateSting = "sting.gate",
-            GateOpen = "sfx.gate.open", CrowdAmbience = "sfx.ambience.crowd", CrowdCheer = "sfx.crowd.cheer", AirJump = "sfx.player.air_jump", ShrineAmbience = "sfx.ambience.shrine", LavaAmbience = "sfx.ambience.lava",
+            GateOpen = "sfx.gate.open", CrowdAmbience = "sfx.ambience.crowd", CrowdCheer = "sfx.crowd.cheer", AirJump = "sfx.player.air_jump", ShrineAmbience = "sfx.ambience.shrine", RainAmbience = "sfx.ambience.rain", LavaAmbience = "sfx.ambience.lava",
             SwingLight = "sfx.player.swing_light", SwingHeavy = "sfx.player.swing_heavy", Dodge = "sfx.player.dodge",
             Evade = "sfx.player.evade", Jump = "sfx.player.jump", Land = "sfx.player.land", Footstep = "sfx.player.footstep",
             Hurt = "sfx.player.hurt", Flask = "sfx.player.flask", Death = "sfx.player.death",
             HitLight = "sfx.hit.light", HitHeavy = "sfx.hit.heavy", Guard = "sfx.hit.guard",
             UiMove = "sfx.ui.move", UiConfirm = "sfx.ui.confirm", UiBack = "sfx.ui.back", UiDenied = "sfx.ui.denied", UiSave = "sfx.ui.save", UiAdjust = "sfx.ui.adjust",
-            FunkyVoice = "sfx.dialogue.funky", FlaskRegained = "sfx.player.flask_regained";
+            FunkyVoice = "sfx.dialogue.funky", FlaskRegained = "sfx.player.flask_regained",
+            Critical = "sfx.player.critical", RelicUnlocked = "sfx.player.relic", ChargeSpent = "sfx.player.iron_guard_release";
 
         public const string FunkyMovePrefix = "funky.";
 
@@ -30,7 +31,7 @@ namespace FunkyMonkey
         }
 
         public static string SceneAmbience(string scene) =>
-            scene == "Hub" ? ShrineAmbience : scene == BossIds.MetalGoat ? LavaAmbience : null;
+            scene == "Hub" ? ShrineAmbience : scene == BossIds.MetalGoat ? LavaAmbience : scene == BossIds.SynthHawk ? RainAmbience : null;
 
         public static bool IsBoss(string id) => Array.IndexOf(BossIds.Standard, id) >= 0;
         public static string LoungeMusic(string bossId) => "music." + bossId.ToLowerInvariant() + ".lounge";
@@ -39,20 +40,35 @@ namespace FunkyMonkey
         /// <summary>The track for one act of a duel.</summary>
         public static string ActMusic(string bossId, int act)
         {
+            if (bossId == BossIds.SynthHawk && act >= 2)
+                return "music.synth." + (act == 2 ? "grid" : act == 3 ? "lift" : act == 4 ? "spire" : "overload");
             if (bossId != BossIds.MetalGoat || act < 3) return DuelMusic(bossId);
             return "music.metal." + (act == 3 ? "chase" : act == 4 ? "concert" : "inferno");
         }
 
         /// <summary>Background sound for one act, or null to keep the scene's own.</summary>
-        public static string ActAmbience(string bossId, int act) => bossId == BossIds.MetalGoat && act >= 4 ? CrowdAmbience : null;
+        public static string ActAmbience(string bossId, int act) => (bossId == BossIds.MetalGoat || bossId == BossIds.SynthHawk) && act >= 4 ? CrowdAmbience : null;
 
         /// <summary>The name a boss uses inside sound ids: sfx.goat.*, sfx.dialogue.goat.</summary>
-        public static string BossVoice(string bossId) => bossId == BossIds.MetalGoat ? "goat" : (bossId ?? "").ToLowerInvariant();
+        public static string BossVoice(string bossId) => bossId == BossIds.MetalGoat ? "goat" : bossId == BossIds.SynthHawk ? "hawk" : (bossId ?? "").ToLowerInvariant();
 
         public static string BossAttack(string voice, string attackId, bool telegraph) =>
             "sfx." + voice + "." + ShortName(attackId) + (telegraph ? ".telegraph" : ".impact");
 
         public static string BossSound(string voice, string name) => "sfx." + voice + "." + name;
+        /// <summary>A hazard as it becomes dangerous. The hawk's lines share one laser, his shots one note.</summary>
+        public static string Hazard(string voice, BossHazardKind kind)
+        {
+            switch (kind)
+            {
+                case BossHazardKind.Cross:
+                case BossHazardKind.Feather: return BossSound(voice, "bolt");
+                case BossHazardKind.Column: return BossAttack(voice, "neon_grid", false);
+                case BossHazardKind.Lane: return BossSound(voice, "strafe");
+                default: return BossSound(voice, kind.ToString().ToLowerInvariant());
+            }
+        }
+
         public static string Dialogue(string voice) => "sfx.dialogue." + voice;
 
         public static string Swing(string moveId) =>

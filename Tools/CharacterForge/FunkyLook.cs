@@ -24,7 +24,29 @@ public sealed class FunkyLook
     /// <summary>Seventies cut: wide pointed lapels over a shirt, flared trousers, a chain for the beads, a broad hat band, larger glasses.</summary>
     public bool Disco; public Ramp Shirt = Ramp.Of("05090C", "0E141A", "1B232C", "34404C", "5A6A78");
 
+    /// <summary>Band shirt without sleeves, studs, torn denim, horns on the hat.</summary>
+    public bool Tour;
+    /// <summary>Zipped racing jacket with lit piping, a grid on the trousers, one-piece visor.</summary>
+    public bool Neon;
+    /// <summary>The inner stripe of every hem.</summary>
+    public Rgba Hem = Gold.Mid; public Rgba Glow = Rgba.Hex("35E6FF"), Grid = Rgba.Hex("2E5AA0");
+    public static readonly Ramp Bone = Ramp.Of("2A2024", "9A8676", "DCCBAC", "F6EAD0", "FFFFFF"), Stud = Ramp.Of("14161E", "565A6C", "8F97AC", "D3DAE6", "FFFFFF");
+
     public static readonly FunkyLook Classic = new FunkyLook().Cut();
+    public static readonly FunkyLook TourShirt = new FunkyLook
+    {
+        Tour = true, Haori = Ramp.Of("0A0C12", "1B1E28", "2C303E", "59627A", "9AA6BE"), HaoriFar = Ramp.Of("080A0F", "14161E", "20232E", "3C4356", "6A748C"),
+        Hakama = Ramp.Of("16233C", "35537C", "4E78AA", "7CA6D4", "BCDCF4"), HakamaFar = Ramp.Of("101A2E", "243A5A", "365680", "4E78AA", "7CA6D4"),
+        Obi = Ramp.Of("0E0A0C", "2C1A1C", "4A2A28", "6E4238", "9A6450"), Accent = Rgba.Hex("FF7A1A"), AccentDark = Rgba.Hex("8E3410"), AccentHi = Rgba.Hex("FFC24A"), Rim = Rgba.Hex("FF9A4A"),
+        Trim = Rgba.Hex("7C86A0"), TrimFar = Rgba.Hex("4A5268"), Hem = Rgba.Hex("2C303E"), Buckle = Rgba.Hex("8F97AC"), BuckleFar = Rgba.Hex("565A6C"),
+    }.Cut();
+    public static readonly FunkyLook NeonRider = new FunkyLook
+    {
+        Neon = true, Haori = Ramp.Of("0C1434", "23468C", "3C74C4", "82B8F2", "E2F6FF"), HaoriFar = Ramp.Of("0A1030", "18326A", "28549A", "3C74C4", "82B8F2"),
+        Hakama = Ramp.Of("0A0C26", "191C48", "272C68", "454EA0", "7C8CE0"), HakamaFar = Ramp.Of("080A1E", "12143A", "1C2052", "2F377C", "4A56B0"),
+        Obi = Ramp.Of("30082C", "8E1460", "E42C8C", "FF72B8", "FFC4E2"), Accent = Rgba.Hex("35E6FF"), AccentDark = Rgba.Hex("1478B4"), AccentHi = Rgba.Hex("D6FBFF"), Rim = Rgba.Hex("35E6FF"),
+        Trim = Rgba.Hex("35E6FF"), TrimFar = Rgba.Hex("1E8CC0"), Hem = Rgba.Hex("1E4E96"), Lens = Rgba.Hex("0E1230"), LensSheen = Rgba.Hex("1C2A66"), LensGlint = Rgba.Hex("35E6FF"), LensLow = Rgba.Hex("1E2A6A"), LensLowest = Rgba.Hex("2A5CB0"), LensEdge = Rgba.Hex("35E6FF"), Buckle = Rgba.Hex("35E6FF"), BuckleFar = Rgba.Hex("1478B4"),
+    }.Cut();
     public static readonly FunkyLook Saturday = new FunkyLook
     {
         Disco = true, Haori = Ramp.Of("5A3A30", "BE9F84", "EBDCBE", "FFF3D8", "FFFFFF"), HaoriFar = Ramp.Of("3E2622", "8A6C5C", "B89F88", "D8C4A4", "EBDCBE"),
@@ -35,7 +57,7 @@ public sealed class FunkyLook
         Lens = Rgba.Hex("BC5A0A"), LensSheen = Rgba.Hex("803406"), LensGlint = Rgba.Hex("FFE09A"), LensLow = Rgba.Hex("DC7A18"), LensLowest = Rgba.Hex("F6A03A"), LensEdge = Rgba.Hex("FFD27A"), Buckle = Rgba.Hex("BE1E38"), BuckleFar = Rgba.Hex("7E1220"),
     }.Cut();
 
-    public Stamp Sly, Smirk, Fierce, Hurt, HeadBack, Foot, FootFar, Horns;
+    public Stamp Sly, Smirk, Fierce, Hurt, HeadBack, Foot, FootFar, Horns, Skull;
     Dictionary<char, Rgba> K;
     /// <summary>Places the pieces once the colors are known.</summary>
     FunkyLook Cut()
@@ -144,6 +166,13 @@ public sealed class FunkyLook
         ".ssSSssz",
         "..szzzz.");
 
+        Skull = new(new(4.5, 3), new() { ['k'] = Haori.Line, ['W'] = Bone.Light, ['w'] = Bone.Mid, ['z'] = Bone.Dark },
+        "W.......W",
+        "Ww.....wW",
+        ".wWWWWWw.",
+        "..WkWkW..",
+        "..wWWWz..",
+        "...WkW...");
         return this;
     }
 
@@ -151,12 +180,17 @@ public sealed class FunkyLook
     static string[] Top => new[] { "..F.FfFfFf.F......", ".fFFffffffffff....", ".FfffffffffffDf...", ".FffffDDDDDDDDD..." };
     static string[] Chin => new[] { "FfffffDDzzsszz....", ".FffDfDDDDzzz.....", "..Ff.DfDDD........", "...F..D..........." };
     /// <summary>Disco glasses reach one row further down the cheek.</summary>
-    Stamp Face(params string[] mid) => new(new Pt(7.5, 15), K, Top.Concat(mid.Select(m => !Disco ? m : m.Replace(".gffDzLllzSzLlz", ".gffDLLLLlSLLLl").Replace(".fffDzSSSSSSSSs", ".fffDzlllzSzllz").Replace(".fffDzSSzSSzSSs", ".fffDzlllzSzllz").Replace(".fffDzLllzSSSSs", ".fffDLLLLlSzlls"))).Concat(Chin).ToArray());
+    Stamp Face(params string[] mid) => new(new Pt(7.5, 15), K, Top.Concat(Neon ? mid.Select(Visor) : mid.Select(m => !Disco ? m : m.Replace(".gffDzLllzSzLlz", ".gffDLLLLlSLLLl").Replace(".fffDzSSSSSSSSs", ".fffDzlllzSzllz").Replace(".fffDzSSzSSzSSs", ".fffDzlllzSzllz").Replace(".fffDzLllzSSSSs", ".fffDLLLLlSzlls"))).Concat(Chin).ToArray());
+
+    /// <summary>Fills the gap over the nose and runs one bright line along the lower edge.</summary>
+    static string Visor(string m) => m.Replace("LLLLLgLLLLL", "LLLLLLLLLLL").Replace("LLkkgkkLLL", "LLkkLkkLLL").Replace("SzgggccLLLgccLL.", "SzccccLLLcLLLLL.").Replace("SzsffcLLLLScLLL.", "SzsffLLLcLLLLLL.").Replace(".zsffLLLLlSLLLl.", ".zsffccccccccccc")
+        .Replace(".gffDzLllzSzLlz", ".gffDzssSSSzSsz").Replace("LLLLLgccLL.", "LLLLLLLLLL.").Replace("cLLLgccLL.", "LLLLLLLLL.").Replace(".zsffcLLLLSLLLl.", ".zsffccccccccccc").Replace(".gffDLLLllSzLlz", ".gffDzssSSSzSsz").Replace(".fffDzLllzSSSSs", ".fffDzSSSSSSSSs");
 
     /// <summary>The woven hat. Origin is the crown of the head; positive degrees dip the front brim.</summary>
     public void Hat(Fig g, Pt at, double deg, double k = 1)
     {
         Pt H(double x, double y) => at + new Pt(x * k, y * k).Rotate(deg);
+        if (Tour) foreach (int s in new[] { -1, 1 }) g.Add(Mat.Gold, Ink, t => t.Ribbon(new[] { H(s * 6, -4), H(s * 10, -6.6), H(s * 11.4, -9.6), H(s * 10.2, -12.6) }, 2.2 * k, 2 * k, 1.5 * k, .5).Form(Bone, 1, 1));
         g.Add(Mat.Hair, Ink, t =>
         {
             t.Shape(new[] { H(-18.5, 2.2), H(-12, -2.2), H(-6, -6.2), H(-1.6, -10.6), H(1.2, -10.6), H(6, -6.2), H(12, -2.2), H(18.5, 2.2), H(13, 4.4), H(5, 5.4), H(-5, 5.4), H(-13, 4.4) }).Form(Straw, 2, 2, 1);
@@ -166,6 +200,11 @@ public sealed class FunkyLook
             {
                 t.Paint(new[] { H(-6.6, -6), H(-2, -5), H(2, -5), H(6.6, -6), H(11, -2.8), H(4, -1.4), H(-4, -1.4), H(-11, -2.8) }, Accent); t.Stroke(AccentDark, H(-10.5, -2.6), H(-4, -1.6), H(4, -1.6), H(10.5, -2.6));
                 t.Stroke(Gold.Mid, H(18, 2.6), H(13, 3.8), H(5, 4.8), H(-5, 4.8), H(-13, 3.8), H(-17.5, 2.6)); return;
+            }
+            if (Neon)
+            {
+                t.Paint(new[] { H(-7, -5.6), H(-2, -4.6), H(2, -4.6), H(7, -5.6), H(10.5, -3), H(4, -1.6), H(-4, -1.6), H(-10.5, -3) }, Accent); t.Stroke(AccentHi, H(-8, -4.2), H(-3, -3.2), H(3, -3.2), H(8, -4.2));
+                t.Stroke(Accent, H(18, 2.6), H(13, 3.8), H(5, 4.8), H(-5, 4.8), H(-13, 3.8), H(-17.5, 2.6)); return;
             }
             t.Stroke(Accent, H(-7, -3.8), H(-3, -2.8), H(3, -2.8), H(7.5, -3.8)); t.Stroke(AccentDark, H(-8, -2.8), H(-3, -1.8), H(3, -1.8), H(8.5, -2.8));
             t.Stroke(Accent, H(18, 2.6), H(13, 3.8), H(5, 4.8), H(-5, 4.8), H(-13, 3.8), H(-17.5, 2.6));

@@ -70,7 +70,8 @@ namespace FunkyMonkey
             m.cancelWindow = cancel;
             m.comboContinueWindow = carryOn;
             m.forwardDistance = forward;
-            m.leapVelocity = 0f;
+            m.leapVelocity = m.travelSeconds = 0f;
+            m.fallGravity = 1f;
         }
 
         internal static HitWindow Hit(float time, float duration, float x, float y, float w, float h, float damage, float stagger, float knockback, float hitstop)

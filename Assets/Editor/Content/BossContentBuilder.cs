@@ -6,12 +6,12 @@ namespace FunkyMonkey.EditorTools
 {
     /// <summary>
     /// Creates or refreshes boss data assets in place, so scene references survive.
-    /// Building overwrites values edited in the Inspector: change MetalGoatContent to keep them.
+    /// Building overwrites values edited in the Inspector: change the content classes to keep them.
     /// </summary>
     public static class BossContentBuilder
     {
         public const string Folder = "Assets/Data/Bosses";
-        public const string MetalGoatPath = Folder + "/MetalGoat.asset";
+        public const string MetalGoatPath = Folder + "/MetalGoat.asset", SynthHawkPath = Folder + "/SynthHawk.asset";
 
         [MenuItem("Funky Monkey/Content/Build Boss Data")]
         public static void Build()
@@ -22,15 +22,21 @@ namespace FunkyMonkey.EditorTools
                 AssetDatabase.Refresh();
             }
 
-            var goat = AssetDatabase.LoadAssetAtPath<BossDefinition>(MetalGoatPath);
-            if (goat == null)
-            {
-                goat = ScriptableObject.CreateInstance<BossDefinition>();
-                AssetDatabase.CreateAsset(goat, MetalGoatPath);
-            }
-            MetalGoatContent.Fill(goat);
-            EditorUtility.SetDirty(goat);
+            Refresh(MetalGoatPath, MetalGoatContent.Fill);
+            Refresh(SynthHawkPath, SynthHawkContent.Fill);
             AssetDatabase.SaveAssets();
+        }
+
+        private static void Refresh(string path, System.Action<BossDefinition> fill)
+        {
+            var boss = AssetDatabase.LoadAssetAtPath<BossDefinition>(path);
+            if (boss == null)
+            {
+                boss = ScriptableObject.CreateInstance<BossDefinition>();
+                AssetDatabase.CreateAsset(boss, path);
+            }
+            fill(boss);
+            EditorUtility.SetDirty(boss);
         }
     }
 }

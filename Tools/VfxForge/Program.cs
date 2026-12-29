@@ -8,7 +8,7 @@ string root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Here()), "..",
 string outDir = Path.Combine(root, "Assets", "Art", "VFX");
 static string Here([CallerFilePath] string p = "") => p;
 
-List<Effect> all = [.. Slashes.All(), .. Impacts.All(), .. Dust.All(), .. Telegraphs.All(), .. Axe.All(), .. Shield.All(), .. Hurt.All(), .. Metal.All(), .. Funk.All()];
+List<Effect> all = [.. Slashes.All(), .. Impacts.All(), .. Dust.All(), .. Telegraphs.All(), .. Axe.All(), .. Shield.All(), .. Hurt.All(), .. Metal.All(), .. Funk.All(), .. Neon.All(), .. Metal.Charged(), .. Relics.All()];
 foreach (Effect e in all) PixelCanvas.Strip(e.Frames).SavePng(Path.Combine(outDir, e.Name + ".png"));
 
 File.WriteAllText(Path.Combine(outDir, "vfx.json"), JsonSerializer.Serialize(new
@@ -24,6 +24,7 @@ File.WriteAllText(Path.Combine(outDir, "vfx.json"), JsonSerializer.Serialize(new
 Console.WriteLine($"{all.Count} effects written to {outDir}");
 
 if (args.Length > 0 && args[0] == "mock") { Mock.Run(root, args[1], all); return; }
+if (args.Length > 0 && args[0] == "neon") { Mock.Neon(root, args[1], all); return; }
 
 if (args.Length > 0)
 {

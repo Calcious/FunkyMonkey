@@ -70,9 +70,15 @@ static partial class Mocks
         }
     }
 
+    static void Pie(UiRect r, int[] colors, int lit)
+    {
+        for (int y = 0; y < r.H; y++) for (int x = 0; x < r.W; x++) { int k = BonusPie.ColorAt(x, y, r.W, colors, lit); if (k >= 0) c.Set(r.X + x, r.Y + y, Hex(k)); }
+    }
+
     static void Bonuses(IReadOnlyList<string> now, IReadOnlyList<string> then)
     {
-        var p = L.Loadout.Bonus; Img("panel_teal", p); Text(then != null ? "If you equip this move" : "Build bonuses", Off(L.Loadout.BonusTitle, p), then != null ? Cream : Gold); int i = 0;
+        var p = L.Loadout.Bonus; Img("panel_teal", p); Text(then != null ? "If you equip this move" : "Build bonuses", Off(L.Loadout.BonusTitle, p), then != null ? Cream : Gold); int i = 0; string fresh = then?.FirstOrDefault(m => !now.Contains(m));
+        var slices = BonusText.Slices(then ?? now, fresh, out int lit); Pie(Off(L.Loadout.BonusPie, p), [.. slices.Select(s => s.Brand.Color)], lit);
         foreach (var line in BonusText.Lines(now, then))
         {
             var at = new UiRect(p.X, p.Y + L.Loadout.BonusTop + i++ * L.Loadout.RoomyStep, 0, 0); var words = line.Changed ? Gold : line.Moves == 0 ? Dim : Cream;

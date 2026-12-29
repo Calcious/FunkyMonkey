@@ -45,14 +45,36 @@ namespace FunkyMonkey.UI
         void EquipTech(string techId);
     }
 
+    /// <summary>One relic with the player's progress towards it.</summary>
+    public sealed class RelicView
+    {
+        public RelicDefinition Relic;
+        public int Progress;
+        public bool Unlocked, Equipped;
+    }
+
+    /// <summary>Relics and their challenges. Rules and saving live behind this; the screen only asks.</summary>
+    public interface IRelicsView
+    {
+        IReadOnlyList<RelicView> Relics { get; }
+        /// <summary>Ids in the order they were equipped.</summary>
+        IReadOnlyList<string> Worn { get; }
+        bool CriticalsOff { get; }
+        /// <returns>False when nothing changed: still locked, or every slot is taken.</returns>
+        bool Toggle(string relicId);
+    }
+
     /// <summary>One set of clothes for Funky.</summary>
     public sealed class OutfitView
     {
         public readonly string Id, Name, Description;
-        public OutfitView(string id, string name, string description) { Id = id; Name = name; Description = description; }
+        /// <summary>What to do to earn it. Null once it can be worn.</summary>
+        public readonly string LockedHint;
+        public bool Locked => LockedHint != null;
+        public OutfitView(string id, string name, string description, string lockedHint = null) { Id = id; Name = name; Description = description; LockedHint = lockedHint; }
     }
 
-    /// <summary>What hangs in the closet. Outfits only change how Funky looks.</summary>
+    /// <summary>What hangs in the closet, with the outfits still to be earned from bosses. Outfits only change how Funky looks.</summary>
     public interface IWardrobeView
     {
         IReadOnlyList<OutfitView> Outfits { get; }
@@ -106,6 +128,7 @@ namespace FunkyMonkey.UI
         private static INavigation navigation;
         private static ISettings settings;
         private static IWardrobeView wardrobe;
+        private static IRelicsView relics;
         private static UiPreviewData fallback;
 
         public static IProgressView Progress { get => progress ?? Fallback(nameof(IProgressView)); set => progress = value; }
@@ -113,10 +136,11 @@ namespace FunkyMonkey.UI
         public static INavigation Navigation { get => navigation ?? Fallback(nameof(INavigation)); set => navigation = value; }
         public static ISettings Settings { get => settings ?? Fallback(nameof(ISettings)); set => settings = value; }
         public static IWardrobeView Wardrobe { get => wardrobe ?? Fallback(nameof(IWardrobeView)); set => wardrobe = value; }
+        public static IRelicsView Relics { get => relics ?? Fallback(nameof(IRelicsView)); set => relics = value; }
         public static IMoveTechStatus MoveTech { get; set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() { progress = null; loadout = null; navigation = null; settings = null; wardrobe = null; fallback = null; MoveTech = null; }
+        private static void ResetStatics() { progress = null; loadout = null; navigation = null; settings = null; wardrobe = null; relics = null; fallback = null; MoveTech = null; }
 
         // Keeps a half-wired scene usable, but says so, and never invents progress.
         private static UiPreviewData Fallback(string missing)

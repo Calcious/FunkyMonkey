@@ -1,9 +1,22 @@
-# Status: M1 vertical slice (Metal Goat), second pass after the owner's playtest
+# Status: two complete bosses (Metal Goat, Synth Hawk)
 
 ## Play it
 - Built game: `Builds/Windows/FunkyMonkey.exe` (not in git; rebuild with menu Funky Monkey > Build Windows Player).
 - In Unity: open `Assets/Scenes/MainMenu.unity` and press Play.
 - The button list lives in `Assets/Scripts/UI/Shared/ControlsGuide.cs` and feeds the Controls screen and every on-screen hint. A test checks it against the real bindings.
+
+## Added in 0.6 (owner requests, 2026-12-28)
+- Synth Hawk, five acts. Spec: `08-synth-hawk.md`. Rules: `SynthHawkBoss`, numbers: `SynthHawkContent`. Scene `Synth` (replaces the empty prototype scene of that name), built by `SceneAssembler.BuildSynth`; `BuildDuel` holds what every boss scene shares.
+  - `BossStage.entrance`: Fall and Launch sweep `wreck_glass` up or down the screen. `ScrollingLayer` streams the city past the lift.
+  - Wide light (columns, lanes, lightning, beam) is drawn behind the fighters. Attacks made only of light show a glint on him; the danger marks itself.
+- Hawk remixes and `PhaseShiftTech` (4 units, eight directions, no attack). Bonus per hawk move: 8% faster Move Tech recharge (provisional, not confirmed by the owner).
+- Relics: `Core/Relics.cs` is one entry per relic; `RelicScreen`, `RelicToast`. Save version 4 counts challenges over every fight, lost ones included. Targets are provisional: 100 Closers (Poison), 10 flasks earned back (Health Regen), 100 perfect dodges (Movement Speed).
+- Closet: Tour Shirt (Metal Goat) and Neon Rider (Synth Hawk), greyed out until earned (`OutfitIds.BossOf`).
+- Build bonuses have a pie (`BonusPie`, `UiPie`). Emblem flashes are 25% smaller. Criticals throw confetti and a shockwave instead of a word.
+- Iron Guard: the charged hit lasts 1.25 s, with an aura and a burst.
+- Fullscreen: `DisplaySettings` applies the player's choice at every start; default on.
+- Loadout: choosing a move locks its slot (`UiControl.IgnoresHover`).
+- Tests: `SynthHawkRulesTests`, `RelicTests`, `SynthHawkTests` (every attack photographed), `BotDuel.Hawk*`.
 
 ## Added in 0.5 (owner requests, 2026-12-28)
 - Build bonuses: one rule per move owner in `BuildBonuses.Rules`, words in `BonusText`, shown by `BonusPanel` in the loadout. The Move Tech does not count. Numbers provisional.
@@ -55,7 +68,7 @@ Format: `# version | title | date`, `> summary`, `## section`, `- bullet`.
 
 ## Unlocks: decided and open
 - Decided: a beaten boss teaches Funky his own remix of that boss's style, not the boss's move. Locked ones show greyed out in the loadout.
-- Open: the design document's "List of Attacks" is empty, so names come from the attack lists in CLAUDE.md (one per combo slot). Metal Goat's set is built; the other seven show "Unknown remix".
+- Open: the design document's "List of Attacks" is empty, so names come from the attack lists in CLAUDE.md (one per combo slot). Metal Goat and Synth Hawk are built; the other six show "Unknown remix".
 - Open: the document says players may put moves in any order; CLAUDE.md says "eligible" slots. Today each starting move fits only its own slot.
 
 ## Testing
@@ -67,12 +80,12 @@ Format: `# version | title | date`, `> summary`, `## section`, `- bullet`.
 - Holding one direction while double-tapping the opposite key can dash in the held direction.
 
 ## Rebuilding scenes
-Funky Monkey > Rebuild Content And Scenes replaces MainMenu, Hub, LevelSelect and Metal, the goat's data and the effect library.
-Hand edits to those are lost. Change the layouts, `MetalGoatContent.cs` or `SceneAssembler.cs` instead.
+Funky Monkey > Rebuild Content And Scenes replaces MainMenu, Hub, LevelSelect, Metal and Synth, both bosses' data and the effect library.
+Hand edits to those are lost. Change the layouts, `MetalGoatContent.cs`, `SynthHawkContent.cs` or `SceneAssembler.cs` instead.
 
 ## Behaviour kept or assumed until decided
 - Beaten bosses stay locked on the Venture board; the Shrine jukebox is the way back to them.
 - Flasks do not refill between acts, and a retry starts at act 1. Both are open questions now that the fight is longer.
 - Flasks refill at the start of each attempt. All combat numbers are provisional.
-- The seven other bosses show "Not ready yet". Their prototype scenes are kept but are out of the build list.
+- The six other bosses show "Not ready yet". Their prototype scenes are kept but are out of the build list.
 - Prototype scripts are kept. Removing them is part of M5.

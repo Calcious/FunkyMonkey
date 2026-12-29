@@ -19,29 +19,45 @@ namespace FunkyMonkey
         public const string HornRushRemix = "goat_remix.horn_rush", IronCleaveRemix = "goat_remix.iron_cleave", ForgeHammerRemix = "goat_remix.forge_hammer",
             SteelTempestRemix = "goat_remix.steel_tempest", ApocalypseRemix = "goat_remix.apocalypse";
 
+        // What Funky learned from Synth Hawk.
+        public const string LaserDrawRemix = "hawk_remix.laser_draw", NeonCrossRemix = "hawk_remix.neon_cross", AfterimageArrayRemix = "hawk_remix.afterimage_array",
+            PrismSpiralRemix = "hawk_remix.prism_spiral", FinalTransmissionRemix = "hawk_remix.final_transmission";
+
         public static readonly string[] Starting = { QuickDraw, Rake, BananaBoogie, FunkyCyclone, Execution };
-        public static readonly string[] All = { QuickDraw, Rake, BananaBoogie, FunkyCyclone, Execution, HornRushRemix, IronCleaveRemix, ForgeHammerRemix, SteelTempestRemix, ApocalypseRemix };
+        public static readonly string[] All = { QuickDraw, Rake, BananaBoogie, FunkyCyclone, Execution, HornRushRemix, IronCleaveRemix, ForgeHammerRemix, SteelTempestRemix, ApocalypseRemix,
+            LaserDrawRemix, NeonCrossRemix, AfterimageArrayRemix, PrismSpiralRemix, FinalTransmissionRemix };
         public static readonly string[] MetalGoat = { HornRushRemix, IronCleaveRemix, ForgeHammerRemix, SteelTempestRemix, ApocalypseRemix };
+
+        public static readonly string[] SynthHawk = { LaserDrawRemix, NeonCrossRemix, AfterimageArrayRemix, PrismSpiralRemix, FinalTransmissionRemix };
 
         /// <summary>The boss a move or Move Tech was learned from, or null for Funky's own.</summary>
         public static string BossOf(string id)
         {
             if (id == null) return null;
-            return id.StartsWith("goat_remix.", System.StringComparison.Ordinal) || id == MoveTechIds.IronGuard ? BossIds.MetalGoat : null;
+            if (id.StartsWith("goat_remix.", System.StringComparison.Ordinal) || id == MoveTechIds.IronGuard) return BossIds.MetalGoat;
+            return id.StartsWith("hawk_remix.", System.StringComparison.Ordinal) || id == MoveTechIds.PhaseShift ? BossIds.SynthHawk : null;
         }
     }
 
     public static class MoveTechIds
     {
         // "tech." prefix keeps Bass Drop / Spotlight Step distinct from the attacks of the same name.
-        public const string Dodge = "tech.dodge", IronGuard = "tech.iron_guard";
+        public const string Dodge = "tech.dodge", IronGuard = "tech.iron_guard", PhaseShift = "tech.phase_shift";
+    }
+
+    public static class RelicIds
+    {
+        public const string Poison = "relic.poison", Regeneration = "relic.regeneration", Speed = "relic.speed";
     }
 
     /// <summary>Funky's clothes. They only change how he looks.</summary>
     public static class OutfitIds
     {
-        public const string Classic = "classic", SaturdayNight = "saturday_night";
-        public static readonly string[] All = { Classic, SaturdayNight };
+        public const string Classic = "classic", SaturdayNight = "saturday_night", TourShirt = "tour_shirt", NeonRider = "neon_rider";
+        public static readonly string[] All = { Classic, SaturdayNight, TourShirt, NeonRider };
+
+        /// <summary>The boss who has to be beaten to earn it, or null for clothes Funky already owns.</summary>
+        public static string BossOf(string id) => id == TourShirt ? BossIds.MetalGoat : id == NeonRider ? BossIds.SynthHawk : null;
     }
 
     public enum ComboSlot { Opener, Groove, Chorus, Solo, Closer }

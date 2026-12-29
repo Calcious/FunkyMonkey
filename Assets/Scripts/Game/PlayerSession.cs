@@ -60,6 +60,7 @@ namespace FunkyMonkey
             var saved = new ComboLoadout { moveIds = new List<string>(GameProgress.Loadout).ToArray() };
             if (!player.SetLoadout(saved, out string error)) Debug.LogWarning("Saved combo not used: " + error, this);
             player.EquipMoveTech(GameProgress.EquippedMoveTech);
+            player.ApplyRelics(Relics.Total(GameProgress.EquippedRelics));
         }
 
         private sealed class TechStatus : IMoveTechStatus

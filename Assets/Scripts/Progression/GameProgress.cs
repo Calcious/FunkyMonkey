@@ -55,6 +55,8 @@ namespace FunkyMonkey
             var run = new DuelRun { stats = stats, score = score, grade = won ? DuelGrading.Grade(score) : DuelGrade.None };
             var result = new DuelResult { Run = run, PreviousBest = record.HasWin ? record.best : null, NewFastest = won && record.HasWin && stats.seconds < record.fastestSeconds };
             result.NewBest = record.Add(run);
+            Data.challenges.Add(stats);
+            result.NewRelics = Data.UnlockRelics();
             Write();
             return result;
         }
@@ -75,9 +77,31 @@ namespace FunkyMonkey
 
         public static void SetOutfit(string outfitId)
         {
-            if (System.Array.IndexOf(OutfitIds.All, outfitId) < 0) return;
+            if (!Data.Owns(outfitId)) return;
             Data.outfit = outfitId;
             Write();
+        }
+
+        public static bool OwnsOutfit(string outfitId) => Data.Owns(outfitId);
+
+        public static IReadOnlyList<string> EquippedRelics => Data.equippedRelics;
+        public static bool HasRelic(string relicId) => Data.unlockedRelics.Contains(relicId);
+        public static int ChallengeCount(RelicChallenge challenge) => Data.challenges.Of(challenge);
+
+        /// <returns>False when it is still locked or every slot is taken.</returns>
+        public static bool EquipRelic(string relicId)
+        {
+            if (!HasRelic(relicId) || Data.equippedRelics.Contains(relicId) || Data.equippedRelics.Count >= Relics.Slots) return false;
+            Data.equippedRelics.Add(relicId);
+            Write();
+            return true;
+        }
+
+        public static bool RemoveRelic(string relicId)
+        {
+            if (!Data.equippedRelics.Remove(relicId)) return false;
+            Write();
+            return true;
         }
 
         public static void Save() => Write();

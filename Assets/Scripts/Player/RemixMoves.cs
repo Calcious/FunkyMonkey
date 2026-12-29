@@ -56,6 +56,54 @@ namespace FunkyMonkey
                     eruption.heavy = true;
                     m.hits = new List<HitWindow> { StartingMoves.Hit(0.5f, 0.08f, 1.3f, 0.6f, 2.6f, 1.1f, 10f, 12f, 1f, 0.05f), eruption };
                     return true;
+                case MoveIds.LaserDrawRemix:
+                    StartingMoves.Describe(m, "Laser Draw Remix", "Blink forward on a line of light. The cut lands behind you.", "remix_laser_draw", ComboSlot.Opener);
+                    StartingMoves.Time(m, 0.08f, 0.12f, 0.16f, 0.12f, 0.5f, 3.2f);
+                    m.travelSeconds = 0.12f;
+                    m.hits = new List<HitWindow> { StartingMoves.Hit(0.1f, 0.1f, -0.4f, 0.85f, 4.4f, 1.1f, 7f, 4f, 2f, 0.05f) };
+                    return true;
+                case MoveIds.NeonCrossRemix:
+                    StartingMoves.Describe(m, "Neon Cross Remix", "Moonwalk in and cut an X. It pops a beat later.", "remix_neon_cross", ComboSlot.Groove);
+                    StartingMoves.Time(m, 0.22f, 0.3f, 0.1f, 0.08f, 0.5f, 1.6f);
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.22f, 0.06f, 1.1f, 0.9f, 2.1f, 1.4f, 4f, 3f, 1f, 0.03f),
+                        StartingMoves.Hit(0.33f, 0.06f, 1.1f, 0.9f, 2.1f, 1.4f, 4f, 3f, 1f, 0.03f),
+                        StartingMoves.Hit(0.45f, 0.07f, 1.2f, 0.9f, 2.8f, 2f, 7f, 6f, 2f, 0.06f)
+                    };
+                    return true;
+                case MoveIds.AfterimageArrayRemix:
+                    StartingMoves.Describe(m, "Afterimage Array Remix", "Do the robot. Three neon copies slash their way forward.", "remix_afterimage_array", ComboSlot.Chorus);
+                    StartingMoves.Time(m, 0.14f, 0.42f, 0.2f, 0.14f, 0.55f, 2.4f);
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.14f, 0.08f, 0.8f, 0.9f, 2.4f, 1.6f, 5f, 4f, 1f, 0.03f),
+                        StartingMoves.Hit(0.31f, 0.08f, 1.6f, 0.9f, 2.4f, 1.6f, 5f, 4f, 1f, 0.03f),
+                        StartingMoves.Hit(0.48f, 0.08f, 2.4f, 0.9f, 2.4f, 1.6f, 8f, 6f, 2f, 0.06f)
+                    };
+                    return true;
+                case MoveIds.PrismSpiralRemix:
+                    StartingMoves.Describe(m, "Prism Spiral Remix", "Corkscrew up through a column of light, then float down.", "remix_prism_spiral", ComboSlot.Solo);
+                    StartingMoves.Time(m, 0.13f, 0.61f, 0.2f, 0.16f, 0.7f, 1f);
+                    m.leapVelocity = 13f;
+                    m.fallGravity = 0.2f;
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.13f, 0.07f, 0f, 0.9f, 3f, 2f, 5f, 4f, 0f, 0.02f),
+                        StartingMoves.Hit(0.3f, 0.07f, 0f, 0.7f, 3f, 2.4f, 5f, 4f, 0f, 0.02f),
+                        StartingMoves.Hit(0.47f, 0.07f, 0f, 0.4f, 3f, 2.8f, 5f, 4f, 0f, 0.02f),
+                        StartingMoves.Hit(0.64f, 0.1f, 0f, 0.2f, 3.6f, 3.4f, 7f, 6f, 2f, 0.06f)
+                    };
+                    return true;
+                case MoveIds.FinalTransmissionRemix:
+                    StartingMoves.Describe(m, "Final Transmission Remix", "Spring back, play the blade like a keytar, and let one long beam answer.", "remix_final_transmission", ComboSlot.Closer);
+                    StartingMoves.Time(m, 0.44f, 0.44f, 0.24f, 0.1f, 0f, -2.4f);
+                    m.travelSeconds = 0.26f;
+                    m.leapVelocity = 5f;
+                    HitWindow beam = StartingMoves.Hit(0.56f, 0.28f, 5.2f, 0.95f, 9.2f, 1.6f, 24f, 20f, 6f, 0.12f);
+                    beam.heavy = true;
+                    m.hits = new List<HitWindow> { StartingMoves.Hit(0.44f, 0.08f, 1.2f, 0.9f, 2f, 1.4f, 5f, 4f, 0f, 0.03f), beam };
+                    return true;
                 default: return false;
             }
         }

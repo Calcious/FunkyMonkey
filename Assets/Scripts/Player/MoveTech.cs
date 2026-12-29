@@ -8,6 +8,8 @@ namespace FunkyMonkey
     {
         bool IsGrounded { get; }
         Vector2 Velocity { get; set; }
+        /// <summary>The direction being held, up to length 1 on each axis.</summary>
+        Vector2 Aim { get; }
         /// <summary>Free distance before solid ground or a wall, up to maxDistance.</summary>
         float ClearDistance(Vector2 direction, float maxDistance);
     }

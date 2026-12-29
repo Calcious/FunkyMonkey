@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace FunkyMonkey.UI
 {
     /// <summary>
-    /// The build bonuses in the loadout: one entry per owner with moves in the combo. Always visible.
+    /// The build bonuses in the loadout: a pie of whose moves fill the combo, and one entry per owner. Always visible.
     /// While a move is being looked at, it shows the result of equipping it and lights up what changes.
     /// </summary>
     public sealed class BonusPanel
@@ -18,6 +18,7 @@ namespace FunkyMonkey.UI
         }
 
         private readonly PixelText title;
+        private readonly UiPie pie;
         private readonly List<Row> rows = new List<Row>();
 
         public BonusPanel(Transform parent)
@@ -25,6 +26,7 @@ namespace FunkyMonkey.UI
             UiKit.Img(parent, "panel_teal", UiLayout.Loadout.Bonus);
             RectTransform root = UiKit.Group(parent, "Bonuses", UiLayout.Loadout.Bonus);
             title = UiKit.Label(root, "", UiLayout.Loadout.BonusTitle, Palette.Gold);
+            pie = UiPie.Create(root, UiLayout.Loadout.BonusPie);
             for (int i = 0; i < UiLayout.Loadout.BonusRows; i++)
             {
                 var row = new Row { Root = UiKit.Group(root, "Bonus " + i, new UiRect(0, 0, UiLayout.Loadout.Bonus.W, UiLayout.Loadout.RoomyStep)) };
@@ -36,11 +38,14 @@ namespace FunkyMonkey.UI
             }
         }
 
-        public void Show(IReadOnlyList<string> equipped, IReadOnlyList<string> preview)
+        /// <param name="looked">The move that would come in with the preview.</param>
+        public void Show(IReadOnlyList<string> equipped, IReadOnlyList<string> preview, string looked, bool criticalsOff)
         {
+            List<BuildSlice> slices = BonusText.Slices(preview ?? equipped, preview != null ? looked : null, out int lit);
+            pie.Show(slices.ConvertAll(s => s.Brand.Color).ToArray(), lit);
             title.Text = preview != null ? "If you equip this move" : "Build bonuses";
             title.color = preview != null ? Palette.Cream : Palette.Gold;
-            List<BonusLine> lines = BonusText.Lines(equipped, preview);
+            List<BonusLine> lines = BonusText.Lines(equipped, preview, criticalsOff);
             bool roomy = lines.Count <= UiLayout.Loadout.RoomyRows;
             for (int i = 0; i < rows.Count; i++)
             {
@@ -54,11 +59,11 @@ namespace FunkyMonkey.UI
                 Color words = line.Changed ? Palette.Gold : line.Moves == 0 ? UiTheme.Dim : Palette.Cream;
                 row.Emblem.enabled = row.Second.enabled = roomy;
                 row.Emblem.sprite = UiTheme.Emblem(line.Brand);
-                row.Count.Text = roomy ? "x" + line.Moves : line.Brand.Name + " x" + line.Moves;
+                row.Count.Text = "x" + line.Moves;
                 row.Count.color = brand;
                 row.First.Text = roomy ? line.First : line.Short;
                 row.Second.Text = line.Second;
-                row.First.color = words;
+                row.First.color = roomy || line.Changed ? words : brand; // without room for an emblem, the color says whose it is
                 row.Second.color = line.Second.Contains("%") ? words : UiTheme.Dim;
                 UiKit.Place(row.Count, roomy ? UiLayout.Loadout.BonusCount : UiLayout.Loadout.TightName);
                 UiKit.Place(row.First, roomy ? UiLayout.Loadout.BonusFirst : UiLayout.Loadout.TightText);

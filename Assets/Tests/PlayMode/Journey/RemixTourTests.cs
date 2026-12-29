@@ -21,6 +21,7 @@ namespace FunkyMonkey.Tests
             GameProgress.UseStore(new ProgressStore(save, save + ".none"));
             GameProgress.NewGame();
             GameProgress.RecordVictory(BossIds.MetalGoat);
+            GameProgress.RecordVictory(BossIds.SynthHawk);
             GameProgress.SetLoadout(new[] { MoveIds.HornRushRemix, MoveIds.Rake, MoveIds.ForgeHammerRemix, MoveIds.FunkyCyclone, MoveIds.ApocalypseRemix });
             GameProgress.SetMoveTech(MoveTechIds.IronGuard);
         }
@@ -33,7 +34,7 @@ namespace FunkyMonkey.Tests
             if (File.Exists(save)) File.Delete(save);
         }
 
-        [UnityTest, Timeout(90000)]
+        [UnityTest, Timeout(150000)]
         public IEnumerator EveryRemixPlaysInTheArena()
         {
             SceneManager.LoadScene("Hub");
@@ -58,10 +59,10 @@ namespace FunkyMonkey.Tests
             string started = null;
             int swings = 0;
             GameEvents.PlayerAttackStarted += (p, id, slot) => { started = id; swings = 0; };
-            GameEvents.AttackActive += (who, id, at, facing) => { if (who == player.gameObject) swings++; };
-            for (int pass = 0; pass < 2; pass++)
+            GameEvents.AttackActive += (who, id, at, facing) => { if (player != null && who == player.gameObject) swings++; };
+            for (int pass = 0; pass < 3; pass++)
             {
-                if (pass == 1) Assert.That(player.SetLoadout(new ComboLoadout { moveIds = (string[])MoveIds.MetalGoat.Clone() }, out _));
+                if (pass > 0) Assert.That(player.SetLoadout(new ComboLoadout { moveIds = (string[])(pass == 1 ? MoveIds.MetalGoat : MoveIds.SynthHawk).Clone() }, out _));
                 Vector3 spot = goat.transform.position + Vector3.left * 3f;
                 player.transform.position = spot;
                 player.GetComponent<Rigidbody2D>().position = spot;
@@ -80,7 +81,7 @@ namespace FunkyMonkey.Tests
                         yield return null;
                         yield return null;
                         Time.timeScale = 0f;
-                        yield return JourneyTests.Capture($"5{pass}_{slot}_{h}");
+                        yield return JourneyTests.Capture($"{(pass == 2 ? "6" : "5" + pass)}_{slot}_{h}");
                         Time.timeScale = 1f;
                     }
                 }

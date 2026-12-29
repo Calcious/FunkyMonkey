@@ -37,8 +37,11 @@ namespace FunkyMonkey
         [Tooltip("After the move ends, how long a press still continues the combo.")] public float comboContinueWindow = 0.5f;
 
         [Header("Motion (ground only)")]
-        [Tooltip("Units travelled during startup and active.")] public float forwardDistance;
+        [Tooltip("Units travelled during startup and active. Negative springs backwards.")] public float forwardDistance;
+        [Tooltip("Seconds that travel takes. Zero spreads it over startup and active.")] public float travelSeconds;
         [Tooltip("Upward speed at the start; zero for none.")] public float leapVelocity;
+
+        [Range(0f, 1f), Tooltip("Share of gravity while falling during the move; below 1 he floats.")] public float fallGravity = 1f;
 
         [Tooltip("In time order, not overlapping.")] public List<HitWindow> hits = new List<HitWindow>();
 

@@ -17,7 +17,7 @@ namespace FunkyMonkey.UI
             UiServices.Navigation = data;
             UiServices.Settings = data;
             UiServices.MoveTech = data;
-            UiServices.Wardrobe = data;
+            UiServices.Wardrobe = data; UiServices.Relics = data;
         }
 
         private void Start()

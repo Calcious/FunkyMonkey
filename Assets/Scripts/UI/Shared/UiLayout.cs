@@ -107,8 +107,8 @@ namespace FunkyMonkey.UI
         public static class Pause
         {
             public static readonly UiRect Panel = new UiRect(220, 58, 200, 240);
-            public static readonly UiRect Items = new UiRect(238, 108, 164, 22);
-            public const int Step = 28;
+            public static readonly UiRect Items = new UiRect(238, 104, 164, 22);
+            public const int Step = 27;
         }
 
         public static class Options
@@ -132,12 +132,29 @@ namespace FunkyMonkey.UI
             public static readonly UiRect Info = new UiRect(316, 212, 308, 112);
             public static readonly UiRect InfoName = new UiRect(16, 10, 280, 20), InfoOwner = new UiRect(16, 34, 280, 12), InfoText = new UiRect(16, 51, 280, 30), InfoBonus = new UiRect(16, 78, 280, 14); // inside Info
 
-            /// <summary>Build bonuses, under the slots. Three owners get an emblem and two lines each; up to six share the same space in one line each.</summary>
+            /// <summary>Build bonuses, under the slots. The pie stands on the left. Three owners get an emblem and two lines each; up to five share the same space in one line each.</summary>
             public static readonly UiRect Bonus = new UiRect(16, 228, 280, 96);
             public static readonly UiRect BonusTitle = new UiRect(12, 5, 256, 14);                       // inside Bonus
             public const int BonusTop = 20, RoomyRows = 3, RoomyStep = 25, TightStep = 12, BonusRows = 6;
-            public static readonly UiRect BonusEmblem = new UiRect(12, 1, 20, 22), BonusCount = new UiRect(38, 0, 26, 24), BonusFirst = new UiRect(68, 0, 206, 12), BonusSecond = new UiRect(68, 12, 206, 12);
-            public static readonly UiRect TightName = new UiRect(12, 0, 112, 12), TightText = new UiRect(126, 0, 148, 12);
+            public static readonly UiRect BonusEmblem = new UiRect(76, 1, 20, 22), BonusCount = new UiRect(98, 0, 16, 24), BonusFirst = new UiRect(119, 0, 159, 12), BonusSecond = new UiRect(119, 12, 159, 12);
+            public static readonly UiRect BonusPie = new UiRect(9, 22, 64, 64);                         // inside Bonus
+            public static readonly UiRect TightName = new UiRect(80, 0, 16, 12), TightText = new UiRect(98, 0, 178, 12);
+        }
+
+        public static class Relics
+        {
+            public static readonly UiRect Row = new UiRect(16, 54, 280, 32);
+            public const int RowStep = 36, Rows = 5, RowIcon = 20;
+            public static readonly UiRect SlotsTitle = new UiRect(16, 244, 280, 14);
+            public static readonly UiRect Slot = new UiRect(16, 262, 60, 60);
+            public const int SlotStep = 70, SlotIcon = 48;
+            public static readonly UiRect Panel = new UiRect(316, 52, 308, 272);
+            // Inside the panel:
+            public static readonly UiRect Icon = new UiRect(16, 14, 96, 96);
+            public static readonly UiRect Name = new UiRect(126, 22, 170, 46), State = new UiRect(126, 78, 170, 12);
+            public static readonly UiRect Gain = new UiRect(16, 122, 276, 28), Cost = new UiRect(16, 154, 276, 28);
+            public static readonly UiRect GoalTitle = new UiRect(16, 192, 276, 12), Goal = new UiRect(16, 208, 276, 12);
+            public static readonly UiRect Bar = new UiRect(16, 228, 200, 16), Count = new UiRect(222, 228, 74, 16);
         }
 
         public static class Controls
@@ -208,6 +225,12 @@ namespace FunkyMonkey.UI
         }
 
         /// <summary>The Shrine wardrobe. The furniture is painted in bg_closet, drawn from the same numbers.</summary>
+        public static class RelicNote
+        {
+            public static readonly UiRect Box = new UiRect(200, 8, 240, 60);
+            public static readonly UiRect Icon = new UiRect(6, 6, 48, 48), Title = new UiRect(62, 12, 172, 14), Name = new UiRect(62, 30, 172, 14); // inside the box
+        }
+
         public static class Closet
         {
             public static readonly UiRect Sign = new UiRect(352, 10, 180, 34);

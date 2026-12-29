@@ -13,14 +13,14 @@ public static class Funk
         // Same size, beat and place as the bosses' stamps (Metal.cs). His own leaves in a swirl of confetti instead of burning.
         yield return Effect.Make("mark_funky", 88, 88, 6, 12, (c, i, _) =>
         {
-            double size = new[] { 80, 70, 66, 66, 66, 68 }[i]; var art = new PixelCanvas(88, 88); Face(art, 44, 43, size);
+            double size = new[] { 60, 52, 50, 50, 50, 51 }[i]; var art = new PixelCanvas(88, 88); Face(art, 44, 43, size);
             if (i == 0) art = art.Silhouette(Gold);
             art.Outline(i == 0 ? Cream : Magenta, true); if (i is > 0 and < 4) art.Outline(i == 1 ? Gold : Magenta); art.Outline(Ink);
             if (i >= 4) for (int y = 0; y < 88; y++) for (int x = 0; x < 88; x++) if (PixelCanvas.Bayer(x / 2, y / 2) < (i - 3) * .36) art.Erase(x, y);
             c.Blit(art, 0, 0);
             if (i > 0) for (int k = 0; k < 12; k++)
             {
-                Pt p = new Pt(44, 43) + new Pt(30 + i * 2.4 + Hash(k, 401) * 6, 0).Rotate(k * 30 + i * 13);
+                Pt p = new Pt(44, 43) + new Pt(23 + i * 1.8 + Hash(k, 401) * 4.5, 0).Rotate(k * 30 + i * 13);
                 if (i < 5 || k % 2 == 0) Diamond(c, p.X, p.Y, i < 4 ? 1 : 0, k % 3 == 0 ? Gold : k % 3 == 1 ? Magenta : Cream);
             }
         }).With(reducedStart: 1);

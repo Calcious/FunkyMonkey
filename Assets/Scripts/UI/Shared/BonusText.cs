@@ -13,12 +13,21 @@ namespace FunkyMonkey.UI
         public bool Changed => Moves != MovesBefore;
     }
 
+    /// <summary>One slice of the build pie.</summary>
+    public readonly struct BuildSlice
+    {
+        public readonly string MoveId;
+        public readonly MoveBrand Brand;
+        public BuildSlice(string moveId) { MoveId = moveId; Brand = MoveBrand.Of(moveId); }
+    }
+
     /// <summary>Plain words for BuildBonuses. Engine-free, so UiForge can check that they fit.</summary>
     public static class BonusText
     {
         /// <summary>Every owner with a rule and at least one move, Funky first. With a preview, also those about to drop out.</summary>
         /// <param name="preview">The combo being looked at, or null to describe the equipped one.</param>
-        public static List<BonusLine> Lines(IReadOnlyList<string> equipped, IReadOnlyList<string> preview = null)
+        /// <param name="criticalsOff">A relic takes the critical chance away.</param>
+        public static List<BonusLine> Lines(IReadOnlyList<string> equipped, IReadOnlyList<string> preview = null, bool criticalsOff = false)
         {
             var lines = new List<BonusLine>();
             foreach (BuildBonusRule rule in BuildBonuses.Rules)
@@ -27,9 +36,25 @@ namespace FunkyMonkey.UI
                 if (now == 0 && before == 0) continue;
                 var line = new BonusLine { Brand = rule.Boss == null ? MoveBrand.Funky : MoveBrand.OfBoss(rule.Boss), Moves = now, MovesBefore = before };
                 Describe(rule, now, out line.First, out line.Second, out line.Short);
+                if (criticalsOff && rule.Percent(BonusStat.CriticalChance) > 0)
+                {
+                    line.First = "No criticals";
+                    line.Second = "Turned off by a relic";
+                    line.Short = "No criticals";
+                }
                 lines.Add(line);
             }
             return lines;
+        }
+
+        /// <summary>One slice per filled step, neighbours grouped by owner. "lit" is the slice of the move being looked at, or -1.</summary>
+        public static List<BuildSlice> Slices(IReadOnlyList<string> moves, string looked, out int lit)
+        {
+            var slices = new List<BuildSlice>();
+            foreach (string id in moves) if (!string.IsNullOrEmpty(id)) slices.Add(new BuildSlice(id));
+            slices.Sort((a, b) => a.Brand.Order != b.Brand.Order ? a.Brand.Order.CompareTo(b.Brand.Order) : string.CompareOrdinal(a.MoveId, b.MoveId));
+            lit = looked == null ? -1 : slices.FindIndex(s => s.MoveId == looked);
+            return slices;
         }
 
         private static void Describe(BuildBonusRule rule, int moves, out string first, out string second, out string brief)
@@ -41,7 +66,8 @@ namespace FunkyMonkey.UI
                 if (first == "") { first = words; brief = small; }
                 else { second = words; brief += ", " + small; }
             }
-            if (second == "" && rule.Percent(BonusStat.CriticalChance) > 0) second = "A critical deals double damage";
+            if (second == "" && rule.Percent(BonusStat.TechRecharge) > 0) second = "Dodge and other techs";
+            if (second == "" && rule.Percent(BonusStat.CriticalChance) > 0) second = "Criticals hit twice as hard";
         }
 
         private static string Words(BonusStat stat, int percent)
@@ -49,8 +75,9 @@ namespace FunkyMonkey.UI
             switch (stat)
             {
                 case BonusStat.CriticalChance: return percent + "% critical chance";
-                case BonusStat.BossDamage: return percent + "% less damage from bosses";
-                default: return percent + "% less from fire and traps";
+                case BonusStat.BossDamage: return "Bosses hurt " + percent + "% less";
+                case BonusStat.TechRecharge: return percent + "% faster tech recharge";
+                default: return "Fire and traps " + percent + "% less";
             }
         }
 
@@ -59,7 +86,8 @@ namespace FunkyMonkey.UI
             switch (stat)
             {
                 case BonusStat.CriticalChance: return percent + "% critical";
-                case BonusStat.BossDamage: return "-" + percent + "% boss";
+                case BonusStat.BossDamage: return "-" + percent + "% bosses";
+                case BonusStat.TechRecharge: return percent + "% recharge";
                 default: return "-" + percent + "% traps";
             }
         }
