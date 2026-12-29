@@ -45,6 +45,12 @@ namespace FunkyMonkey
             GameEvents.BossPhaseChanged += OnPhase;
             GameEvents.BossDied += OnBossDied;
             GameEvents.BossAbsorbed += OnBossAbsorbed;
+            GameEvents.BossDashMarked += OnDashMarked;
+            GameEvents.BossStaggered += OnStaggered;
+            GameEvents.ShowtimeChanged += OnShowtime;
+            GameEvents.AttackEchoed += OnEcho;
+            GameEvents.MoveTechStruck += OnTechStruck;
+            GameEvents.PadBounced += OnPad;
             GameEvents.EncounterStateChanged += OnEncounter;
             GameEvents.DialogueLine += OnDialogue;
             UiSignals.SoundRequested += OnUiSound;
@@ -69,6 +75,12 @@ namespace FunkyMonkey
             GameEvents.BossPhaseChanged -= OnPhase;
             GameEvents.BossDied -= OnBossDied;
             GameEvents.BossAbsorbed -= OnBossAbsorbed;
+            GameEvents.BossDashMarked -= OnDashMarked;
+            GameEvents.BossStaggered -= OnStaggered;
+            GameEvents.ShowtimeChanged -= OnShowtime;
+            GameEvents.AttackEchoed -= OnEcho;
+            GameEvents.MoveTechStruck -= OnTechStruck;
+            GameEvents.PadBounced -= OnPad;
             GameEvents.EncounterStateChanged -= OnEncounter;
             GameEvents.DialogueLine -= OnDialogue;
             UiSignals.SoundRequested -= OnUiSound;
@@ -166,10 +178,38 @@ namespace FunkyMonkey
                 director.PlayOneShot(AudioRoutes.BossAttack(bossVoice, attackId, false));
         }
 
-        private void OnTelegraph(GameObject boss, string attackId, float seconds) =>
+        private void OnTelegraph(GameObject boss, string attackId, float seconds)
+        {
             director.PlayOneShot(AudioRoutes.BossAttack(bossVoice, attackId, true));
+            if (attackId == BassPeacockBoss.FreezeFrame) director.Duck(0.15f, 0.6f, 0.3f); // the record stops
+        }
 
         private void OnBossAbsorbed(GameObject boss, Vector2 at) => director.PlayOneShot(AudioRoutes.BossSound(bossVoice, "absorb"));
+
+        /// <summary>The peacock stands still for as long as he likes; this is the sound that gives him away.</summary>
+        private void OnDashMarked(GameObject boss, Vector2 from, Vector2 to, float seconds)
+        {
+            if (bossVoice == AudioRoutes.BossVoice(BossIds.BassPeacock)) director.PlayOneShot(AudioRoutes.BossSound(bossVoice, "gleam"));
+        }
+
+        private void OnStaggered(GameObject boss)
+        {
+            director.PlayOneShot(AudioRoutes.StaggerBreak);
+            director.Duck();
+        }
+
+        private int showtime;
+
+        private void OnShowtime(int step, int steps, int percent)
+        {
+            if (step > showtime) director.PlayOneShot(step >= steps ? AudioRoutes.ShowtimeFull : AudioRoutes.Showtime);
+            else if (step < showtime && steps > 0) director.PlayOneShot(AudioRoutes.ShowtimeLost);
+            showtime = step;
+        }
+
+        private void OnEcho(GameObject player, string moveId, Vector2 center, float facing) => director.PlayOneShot(AudioRoutes.Echo);
+        private void OnTechStruck(GameObject player, Vector2 at, float facing) => director.PlayOneShot(AudioRoutes.Remix(MoveTechIds.BassLeap) + "_land");
+        private void OnPad(Vector2 at) => director.PlayOneShot(AudioRoutes.BassPad);
 
         private void OnHazardLaunched(BossHazard hazard)
         {
@@ -198,7 +238,15 @@ namespace FunkyMonkey
         // ---------------------------------------------------------------- Funky
 
         private void OnMoveTech(GameObject player, string techId) => director.PlayOneShot(AudioRoutes.Remix(techId) ?? AudioRoutes.Dodge);
-        private void OnPlayerAttack(GameObject player, string moveId, ComboSlot slot) { remixPlaying = null; criticalHeard = chargeHeard = false; }
+        private void OnPlayerAttack(GameObject player, string moveId, ComboSlot slot)
+        {
+            remixPlaying = null;
+            criticalHeard = chargeHeard = false;
+            if (MoveIds.BossOf(moveId) != BossIds.BassPeacock) return;
+            // His sounds are timed from the start of the move, silences included.
+            director.PlayOneShot(AudioRoutes.Remix(moveId));
+            remixPlaying = moveId;
+        }
         private void OnJumped(GameObject player) => director.PlayOneShot(AudioRoutes.Jump);
         private void OnAirJumped(GameObject player) => director.PlayOneShot(AudioRoutes.AirJump);
         private void OnSceneryBroken(Vector2 at) => director.PlayOneShot(AudioRoutes.BossSound(bossVoice, "crash"));

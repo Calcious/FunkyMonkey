@@ -1,16 +1,29 @@
-# Status: three complete bosses (Metal Goat, Synth Hawk, Kurt Crowbain)
+# Status: four complete bosses (Metal Goat, Synth Hawk, Kurt Crowbain, Bass Peacock)
 
 ## Play it
 - Built game: `Builds/Windows/FunkyMonkey.exe` (not in git; rebuild with menu Funky Monkey > Build Windows Player).
 - In Unity: open `Assets/Scenes/MainMenu.unity` and press Play.
 - The button list lives in `Assets/Scripts/UI/Shared/ControlsGuide.cs` and feeds the Controls screen and every on-screen hint. A test checks it against the real bindings.
 
+## Added in 0.8 (owner requests, 2026-12-29)
+- Bass Peacock, five acts. Spec: `10-bass-peacock.md`. Rules: `BassPeacockBoss`, numbers: `BassPeacockContent`. Scene `Dub`, built by `SceneAssembler.BuildDub`.
+  - `StagedBoss`: what Kurt and Bass Peacock share (the untouchable show act, the leap onto Funky, the way between places).
+  - Hazards `BarTall` and `BarLow` are the equalizer: tall ones are stepped around, low ones jumped.
+  - `BassPad`: throws whoever stands on it (`ILaunchable`), then rests.
+- His remixes are built upside down (owner asked for movesets that differ): longest move first, shortest last. `MoveDefinition.returns`, `flies`, `diveTime` and `diveSpeed` are new. `BassLeapTech`: internal id `tech.bass_leap`, shown as "Bass Drop".
+- Showtime (owner decision): each peacock move adds 1% damage per second without being hit, up to 5 seconds. The Move Tech does not count.
+- Kurt Crowbain bonus is an echo now (owner decision): 2% chance per crow move that any move repeats itself (`AttackEcho`). An echo never echoes and does not count as a second Closer.
+- Stagger is shown now: bar under the boss health, burst, stars, word and sounds. Owner decision: stagger will be the MC Bamboo bonus. Do not give it to another boss.
+- Relic Stagger Power (owner set +20% stagger, -30% damage). Name and challenge (hit staggered bosses 100 times) are provisional.
+- Outfit: Main Stage.
+- Tests: `BassPeacockRulesTests`, `BassPeacockTests`, `BotDuel.Dub*`.
+
 ## Added in 0.7 (owner requests, 2026-12-28)
 - Kurt Crowbain, five acts. Spec: `09-kurt-crowbain.md`. Rules: `KurtCrowbainBoss`, numbers: `KurtCrowbainContent`. Scene `Grunge`, built by `SceneAssembler.BuildGrunge`.
   - Echoes are hazards (`EchoCut`, `EchoSlam`) with a warning, a short strike and a harmless fade (`BossHazardSpec.Fade`).
   - Feedback: `BossController.DamageShare` lets a boss swallow part of a blow; the ring hazard grows with it.
   - `CollapsingPlatform`: one-way platform that shakes, falls and returns. `StageEntrance.Drain`: the place turns into another picture without moving anybody. `ISlowable`: run slower for a moment.
-- Crowbain remixes and `ShoulderRushTech` (armor, no evasion, attack straight out of it). Bonus per Crowbain move: 8% more stagger (proposal, not confirmed by the owner). Outfit: Flannel Drifter.
+- Crowbain remixes and `ShoulderRushTech` (armor, no evasion, attack straight out of it). Bonus per Crowbain move was 8% more stagger; replaced in 0.8. Outfit: Flannel Drifter.
 - Synth Hawk bonus is attack speed now (owner decision): each hawk move adds 2% per combo step, so five give +10, 20, 30, 40 and 50%. `BuildBonuses.SpeedAt`. The recharge bonus is kept in code, unused.
 - Dialogue never advances by itself (owner decision). Click, Enter, Space or gamepad A.
 - Down drops through one-way platforms, one per press, never through the ground (`PlayerController.TryDrop`).
@@ -80,7 +93,7 @@ Format: `# version | title | date`, `> summary`, `## section`, `- bullet`.
 
 ## Unlocks: decided and open
 - Decided: a beaten boss teaches Funky his own remix of that boss's style, not the boss's move. Locked ones show greyed out in the loadout.
-- Open: the design document's "List of Attacks" is empty, so names come from the attack lists in CLAUDE.md (one per combo slot). Metal Goat and Synth Hawk are built; the other six show "Unknown remix".
+- Open: the design document's "List of Attacks" is empty, so names come from the attack lists in CLAUDE.md (one per combo slot). Four sets are built; the other four show "Unknown remix".
 - Open: the document says players may put moves in any order; CLAUDE.md says "eligible" slots. Today each starting move fits only its own slot.
 
 ## Testing
@@ -92,12 +105,12 @@ Format: `# version | title | date`, `> summary`, `## section`, `- bullet`.
 - Holding one direction while double-tapping the opposite key can dash in the held direction.
 
 ## Rebuilding scenes
-Funky Monkey > Rebuild Content And Scenes replaces MainMenu, Hub, LevelSelect, Metal and Synth, both bosses' data and the effect library.
+Funky Monkey > Rebuild Content And Scenes replaces MainMenu, Hub, LevelSelect and the four boss scenes, all boss data and the effect library.
 Hand edits to those are lost. Change the layouts, `MetalGoatContent.cs`, `SynthHawkContent.cs` or `SceneAssembler.cs` instead.
 
 ## Behaviour kept or assumed until decided
 - Beaten bosses stay locked on the Venture board; the Shrine jukebox is the way back to them.
 - Flasks do not refill between acts, and a retry starts at act 1. Both are open questions now that the fight is longer.
 - Flasks refill at the start of each attempt. All combat numbers are provisional.
-- The six other bosses show "Not ready yet". Their prototype scenes are kept but are out of the build list.
+- The four other bosses show "Not ready yet". Their prototype scenes are kept but are out of the build list.
 - Prototype scripts are kept. Removing them is part of M5.

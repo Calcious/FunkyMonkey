@@ -96,5 +96,11 @@ namespace FunkyMonkey
             SlashMeltdown2 = "slash_meltdown_2", SlashMeltdown3 = "slash_meltdown_3", EncoreSmash = "encore_smash", EncoreEcho = "encore_echo",
             RushTrail = "rush_trail", RushArmor = "rush_armor", Absorb = "absorb", FeatherBurst = "feather_burst", BeamDust = "beam_dust", WaterSplash = "water_splash",
             RelicAir = "relic_air", RelicShell = "relic_shell", WreckRust = "wreck_rust", WreckPlanks = "wreck_planks";
+
+        /// <summary>Bass Peacock, the moves Funky remixed from him, Showtime and stagger (Tools/VfxForge/Dub.cs).</summary>
+        public const string MarkBassPeacock = "mark_bass_peacock", HitDub = "hit_dub", SlashFan1 = "slash_fan_1", SlashFan2 = "slash_fan_2", SlashFan3 = "slash_fan_3",
+            SlashSubRise = "slash_sub_rise", SlashSubDive = "slash_sub_dive", WubWave = "wub_wave", ResonanceDisc = "resonance_disc", Earthshaker = "earthshaker", DropHush = "drop_hush",
+            LeapTrail = "leap_trail", LeapSlam = "leap_slam", GlassBurst = "glass_burst", PlumeBurst = "plume_burst", PadBounce = "pad_bounce", ConfettiPop = "confetti_pop",
+            ShowtimeTick = "showtime_tick", ShowtimeFull = "showtime_full", ShowtimeLost = "showtime_lost", EchoPuff = "echo_puff", StaggerBreak = "stagger_break", StaggerStars = "stagger_stars";
     }
 }

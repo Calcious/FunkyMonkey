@@ -74,11 +74,16 @@ namespace FunkyMonkey.UI
                 int rows = (int)(FlaskLiquid * fraction + .5f);
                 return FlaskFloor + (rows < 1 ? 1 : rows > FlaskLiquid ? FlaskLiquid : rows);
             }
-            public static readonly UiRect BossName = new UiRect(396, 28, 180, 10);
+            /// <summary>Under the health bar: how close the boss is to losing his balance, then how long he stays open.</summary>
+            public static readonly UiRect StaggerWord = new UiRect(396, 28, 62, 10), Stagger = new UiRect(460, 30, 169, 7);
+            public static readonly UiRect BossName = new UiRect(396, 42, 160, 10);
+            /// <summary>Showtime: one light per second without being hit, then the extra damage.</summary>
+            public static readonly UiRect Showtime = new UiRect(50, 48, 12, 12), ShowtimeText = new UiRect(116, 48, 100, 12);
+            public const int ShowtimeStep = 13;
             public static readonly UiRect BossHealth = new UiRect(396, 10, 234, 16);
-            public static readonly UiRect Act = new UiRect(560, 28, 12, 12);
+            public static readonly UiRect Act = new UiRect(560, 41, 12, 12);
             public const int ActStep = 14, Acts = 5;
-            public static readonly UiRect Untouchable = new UiRect(494, 44, 136, 16);
+            public static readonly UiRect Untouchable = new UiRect(494, 57, 136, 16);
         }
 
         public static class Dialogue
@@ -145,8 +150,8 @@ namespace FunkyMonkey.UI
 
         public static class Relics
         {
-            public static readonly UiRect Row = new UiRect(16, 52, 280, 28);
-            public const int RowStep = 31, Rows = 6, RowIcon = 20;
+            public static readonly UiRect Row = new UiRect(16, 52, 280, 25);
+            public const int RowStep = 27, Rows = 7, RowIcon = 20;
             public static readonly UiRect SlotsTitle = new UiRect(16, 244, 280, 14);
             public static readonly UiRect Slot = new UiRect(16, 262, 60, 60);
             public const int SlotStep = 70, SlotIcon = 48;
@@ -268,7 +273,7 @@ namespace FunkyMonkey.UI
         public static class Callout
         {
             /// <summary>Closest the callout may come to the top (health bars) and bottom (floor telegraphs) of the screen.</summary>
-            public const int TopMargin = 62, BottomMargin = 96, SideMargin = 6, NameHeight = 20, EmblemGap = 4;
+            public const int TopMargin = 75, BottomMargin = 96, SideMargin = 6, NameHeight = 20, EmblemGap = 4;
         }
 
         public static class Confirm

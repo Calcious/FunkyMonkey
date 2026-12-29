@@ -60,9 +60,9 @@ namespace FunkyMonkey.Tests
             int swings = 0;
             GameEvents.PlayerAttackStarted += (p, id, slot) => { started = id; swings = 0; };
             GameEvents.AttackActive += (who, id, at, facing) => { if (player != null && who == player.gameObject) swings++; };
-            for (int pass = 0; pass < 4; pass++)
+            for (int pass = 0; pass < 5; pass++)
             {
-                if (pass > 0) Assert.That(player.SetLoadout(new ComboLoadout { moveIds = (string[])(pass == 1 ? MoveIds.MetalGoat : pass == 2 ? MoveIds.SynthHawk : MoveIds.KurtCrowbain).Clone() }, out _));
+                if (pass > 0) Assert.That(player.SetLoadout(new ComboLoadout { moveIds = (string[])(pass == 1 ? MoveIds.MetalGoat : pass == 2 ? MoveIds.SynthHawk : pass == 3 ? MoveIds.KurtCrowbain : MoveIds.BassPeacock).Clone() }, out _));
                 Vector3 spot = goat.transform.position + Vector3.left * 3f;
                 player.transform.position = spot;
                 player.GetComponent<Rigidbody2D>().position = spot;
@@ -81,7 +81,7 @@ namespace FunkyMonkey.Tests
                         yield return null;
                         yield return null;
                         Time.timeScale = 0f;
-                        yield return JourneyTests.Capture($"{(pass == 3 ? "9" : pass == 2 ? "6" : "5" + pass)}_{slot}_{h}");
+                        yield return JourneyTests.Capture($"{(pass == 4 ? "D" : pass == 3 ? "9" : pass == 2 ? "6" : "5" + pass)}_{slot}_{h}");
                         Time.timeScale = 1f;
                     }
                 }

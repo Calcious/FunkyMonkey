@@ -92,7 +92,18 @@ namespace FunkyMonkey
             new TelegraphEntry("murder", TelegraphShape.Glint, 0f, 0f),
             new TelegraphEntry("meltdown", TelegraphShape.Zone, 1.4f, 3.2f, 4.6f),
             new TelegraphEntry("last_encore", TelegraphShape.Glint, 0f, 0f),
-            new TelegraphEntry("last_encore_land", TelegraphShape.Landing, 0f, 4f)
+            new TelegraphEntry("last_encore_land", TelegraphShape.Landing, 0f, 4f),
+            new TelegraphEntry("fan_cut", TelegraphShape.Lane, 1.5f, 3f, 2.5f),
+            new TelegraphEntry("plume_volley", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("peacock_drop", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("peacock_drop_land", TelegraphShape.Landing, 0f, 3.4f),
+            new TelegraphEntry("bass_line", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("freeze_frame", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("wub_display", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("mirror_match", TelegraphShape.Arc, 1.6f, 3.6f),
+            new TelegraphEntry("glass_rain", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("resonance", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("the_drop", TelegraphShape.Glint, 0f, 0f)
         };
         [Min(1)] public int prewarm = 18;
         [Tooltip("Longest a landing marker waits for the boss to come down.")] public float maxLandingHold = 1.5f;

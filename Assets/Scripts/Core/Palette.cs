@@ -16,6 +16,9 @@ namespace FunkyMonkey
         // Kurt Crowbain
         public static readonly Color Straw = Hex(0xC98A4B), Rust = Hex(0xB4602D), Bone = Hex(0xE4DCC4), Moss = Hex(0x5E6B3A);
 
+        // Bass Peacock
+        public static readonly Color Aqua = Hex(0x4FE8E0), Ultraviolet = Hex(0xA45CFF), Emerald = Hex(0x1FC98B), Pearl = Hex(0xF3ECFF);
+
         public static Color Alpha(Color c, float a) { c.a = a; return c; }
 
         private static Color Hex(int v) => new Color32((byte)(v >> 16), (byte)(v >> 8), (byte)v, 255);

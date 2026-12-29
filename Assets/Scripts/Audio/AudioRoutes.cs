@@ -14,7 +14,9 @@ namespace FunkyMonkey
             HitLight = "sfx.hit.light", HitHeavy = "sfx.hit.heavy", Guard = "sfx.hit.guard",
             UiMove = "sfx.ui.move", UiConfirm = "sfx.ui.confirm", UiBack = "sfx.ui.back", UiDenied = "sfx.ui.denied", UiSave = "sfx.ui.save", UiAdjust = "sfx.ui.adjust",
             FunkyVoice = "sfx.dialogue.funky", FlaskRegained = "sfx.player.flask_regained",
-            Critical = "sfx.player.critical", RelicUnlocked = "sfx.player.relic", ChargeSpent = "sfx.player.iron_guard_release";
+            Critical = "sfx.player.critical", RelicUnlocked = "sfx.player.relic", ChargeSpent = "sfx.player.iron_guard_release",
+            Showtime = "sfx.player.showtime", ShowtimeFull = "sfx.player.showtime_full", ShowtimeLost = "sfx.player.showtime_lost", Echo = "sfx.player.echo",
+            StaggerBreak = "sfx.boss.stagger_break", StaggerReady = "sfx.boss.stagger_ready", BassPad = "sfx.dub.pad", FestivalAmbience = "sfx.ambience.festival";
 
         public const string FunkyMovePrefix = "funky.";
 
@@ -44,15 +46,18 @@ namespace FunkyMonkey
                 return "music.synth." + (act == 2 ? "grid" : act == 3 ? "lift" : act == 4 ? "spire" : "overload");
             if (bossId == BossIds.KurtCrowbain && act >= 2)
                 return "music.grunge." + (act == 2 ? "chorus" : act == 3 ? "undertow" : act == 4 ? "dock" : "encore");
+            if (bossId == BossIds.BassPeacock && act >= 2)
+                return "music.dub." + (act == 2 ? "display" : act == 3 ? "mirrors" : act == 4 ? "festival" : "headline");
             if (bossId != BossIds.MetalGoat || act < 3) return DuelMusic(bossId);
             return "music.metal." + (act == 3 ? "chase" : act == 4 ? "concert" : "inferno");
         }
 
         /// <summary>Background sound for one act, or null to keep the scene's own.</summary>
-        public static string ActAmbience(string bossId, int act) => (bossId == BossIds.MetalGoat || bossId == BossIds.SynthHawk) && act >= 4 ? CrowdAmbience : null;
+        public static string ActAmbience(string bossId, int act) => act < 4 ? null
+            : bossId == BossIds.BassPeacock ? FestivalAmbience : bossId == BossIds.MetalGoat || bossId == BossIds.SynthHawk ? CrowdAmbience : null;
 
         /// <summary>The name a boss uses inside sound ids: sfx.goat.*, sfx.dialogue.goat.</summary>
-        public static string BossVoice(string bossId) => bossId == BossIds.MetalGoat ? "goat" : bossId == BossIds.SynthHawk ? "hawk" : bossId == BossIds.KurtCrowbain ? "crow" : (bossId ?? "").ToLowerInvariant();
+        public static string BossVoice(string bossId) => bossId == BossIds.MetalGoat ? "goat" : bossId == BossIds.SynthHawk ? "hawk" : bossId == BossIds.KurtCrowbain ? "crow" : bossId == BossIds.BassPeacock ? "dub" : (bossId ?? "").ToLowerInvariant();
 
         public static string BossAttack(string voice, string attackId, bool telegraph) =>
             "sfx." + voice + "." + ShortName(attackId) + (telegraph ? ".telegraph" : ".impact");
@@ -70,7 +75,7 @@ namespace FunkyMonkey
                 case BossHazardKind.EchoSlam: return BossSound(voice, "echo");
                 case BossHazardKind.WaveLow:
                 case BossHazardKind.WaveHigh: return BossSound(voice, "wave");
-                case BossHazardKind.Ring: return null;   // the attack itself sounds
+                case BossHazardKind.Ring: return voice == BossVoice(BossIds.BassPeacock) ? BossSound(voice, "ring") : null;   // the crow's attack itself sounds
                 case BossHazardKind.Lane: return BossSound(voice, "strafe");
                 default: return BossSound(voice, kind.ToString().ToLowerInvariant());
             }

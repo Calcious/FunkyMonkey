@@ -41,7 +41,7 @@ namespace FunkyMonkey.Tests
             spawned.Add(go);
             go.transform.position = new Vector3(0f, 0.02f);
             player = PlayerFactory.Configure(go, null, null);
-            player.CriticalRoll = () => 1f; // luck stays out of these tests
+            player.CriticalRoll = player.EchoRoll = () => 1f; // luck stays out of these tests
             input = new ScriptedPlayerInput();
             player.Input = input;
             GameEvents.PlayerAttackStarted += (p, id, slot) => attacks.Add(id);
@@ -539,6 +539,122 @@ namespace FunkyMonkey.Tests
                 MoveDefinition move = player.library.Find(MoveIds.SynthHawk[i]);
                 Assert.AreEqual(move.CancelTime / speeds[i], starts[i + 1] - starts[i], 0.06f, move.id);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator AnEchoRepeatsTheMoveOnTheSameSpotWithEveryHit()
+        {
+            player.EchoRoll = () => 0f;
+            Assert.IsTrue(player.SetLoadout(new ComboLoadout { moveIds = (string[])MoveIds.KurtCrowbain.Clone() }, out _));
+            Assert.AreEqual(10, player.EchoChance);
+            TargetDummy dummy = Dummy(1.5f);
+            input.PressAttack();
+            int hits = player.library.Find(MoveIds.RustCutRemix).hits.Count;
+            yield return Until(() => dummy.Hits.Count >= hits, 2f);
+            yield return Until(() => dummy.Hits.Count >= hits * 2, 2f);
+            yield return new WaitForSeconds(0.8f);
+            Assert.AreEqual(hits, dummy.Hits.FindAll(h => h.Echo).Count);
+            Assert.AreEqual(hits, dummy.Hits.FindAll(h => !h.Echo).Count);
+            for (int i = 0; i < hits; i++) Assert.AreEqual(dummy.Hits.FindAll(h => !h.Echo)[i].Amount, dummy.Hits.FindAll(h => h.Echo)[i].Amount, 0.01f);
+
+            Assert.IsTrue(player.SetLoadout(new ComboLoadout(), out _));
+            dummy.Hits.Clear();
+            yield return new WaitForSeconds(1f);
+            input.PressAttack();
+            yield return Until(() => dummy.Hits.Count > 0, 1f);
+            yield return new WaitForSeconds(0.8f);
+            Assert.IsFalse(dummy.Hits.Exists(h => h.Echo), "no crow moves, no echo");
+        }
+
+        [UnityTest]
+        public IEnumerator ShowtimeGrowsASecondAtATimeAndAHitEndsIt()
+        {
+            Assert.IsTrue(player.SetLoadout(new ComboLoadout { moveIds = (string[])MoveIds.BassPeacock.Clone() }, out _));
+            Assert.AreEqual(0, player.ShowtimeStep);
+            yield return new WaitForSeconds(2.2f);
+            Assert.AreEqual(2, player.ShowtimeStep);
+            Assert.AreEqual(10, player.ShowtimeBonus);
+            yield return new WaitForSeconds(4f);
+            Assert.AreEqual(5, player.ShowtimeStep, "five seconds at most");
+            TargetDummy dummy = Dummy(1.5f);
+            input.PressAttack();
+            yield return Until(() => dummy.Hits.Count > 0, 1f);
+            Assert.AreEqual(player.library.Find(MoveIds.BassDropRemix).hits[0].damage * 1.25f, dummy.Hits[0].Amount, 0.01f);
+            Hurt(5f);
+            Assert.AreEqual(0, player.ShowtimeStep);
+        }
+
+        [UnityTest]
+        public IEnumerator PeacockComboLandsEveryHit()
+        {
+            Assert.IsTrue(player.SetLoadout(new ComboLoadout { moveIds = (string[])MoveIds.BassPeacock.Clone() }, out string error), error);
+            TargetDummy dummy = Dummy(3f);
+            float end = Time.time + 9f;
+            while (attacks.Count < 5 && Time.time < end) { input.PressAttack(); yield return null; }
+            CollectionAssert.AreEqual(MoveIds.BassPeacock, attacks.GetRange(0, 5));
+            yield return new WaitForSeconds(0.6f);
+            foreach (string id in MoveIds.BassPeacock)
+            {
+                int landed = dummy.Hits.FindAll(h => h.AttackId == id).Count, all = player.library.Find(id).hits.Count;
+                // The record is past the boss when it turns around.
+                if (id == MoveIds.ResonanceSpinRemix) Assert.That(landed, Is.InRange(3, all), id);
+                else Assert.AreEqual(all, landed, id);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TheRecordFliesOutThroughTheBossAndComesBack()
+        {
+            var combo = new ComboLoadout();
+            combo[ComboSlot.Solo] = MoveIds.ResonanceSpinRemix;
+            Assert.IsTrue(player.SetLoadout(combo, out _));
+            while (player.CurrentMoveId != MoveIds.ResonanceSpinRemix || player.State != PlayerState.Attacking) { input.PressAttack(); yield return null; }
+            float from = player.transform.position.x, far = from;
+            Dummy(from + 2.5f);
+            while (player.State == PlayerState.Attacking && player.CurrentMoveId == MoveIds.ResonanceSpinRemix) { far = Mathf.Max(far, player.transform.position.x); yield return null; }
+            Assert.AreEqual(6f, far - from, 0.7f);
+            Assert.AreEqual(from, player.transform.position.x, 0.5f);
+        }
+
+        [UnityTest]
+        public IEnumerator BassLeapGoesUpUntouchedAndLandsWithAShock()
+        {
+            player.EquipMoveTech(MoveTechIds.BassLeap);
+            TargetDummy dummy = Dummy(2f);
+            input.PressMoveTech();
+            yield return Until(() => player.State == PlayerState.MoveTech, 0.5f);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(player.MoveTech.IsEvading);
+            float top = 0f;
+            while (player.State == PlayerState.MoveTech) { top = Mathf.Max(top, player.transform.position.y); yield return null; }
+            Assert.AreEqual(5f, top, 0.6f);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(player.IsGrounded);
+            Assert.AreEqual(1, dummy.Hits.Count);
+            Assert.AreEqual(MoveTechIds.BassLeap, dummy.Hits[0].AttackId);
+        }
+
+        [UnityTest]
+        public IEnumerator ABassPadThrowsHimHighAndThenRests()
+        {
+            var go = new GameObject("Pad");
+            spawned.Add(go);
+            go.AddComponent<BassPad>();
+            float top = 0f;
+            for (float t = 0f; t < 0.9f; t += Time.deltaTime) { top = Mathf.Max(top, player.transform.position.y); yield return null; }
+            Assert.That(top, Is.InRange(5f, 6.5f));
+        }
+
+        [UnityTest]
+        public IEnumerator StaggerPowerTradesDamageForStagger()
+        {
+            TargetDummy dummy = Dummy(1.2f);
+            player.ApplyRelics(Relics.Total(new[] { RelicIds.StaggerPower }));
+            input.PressAttack();
+            yield return Until(() => dummy.Hits.Count > 0, 1f);
+            HitWindow plain = player.library.Find(MoveIds.QuickDraw).hits[0];
+            Assert.AreEqual(plain.damage * 0.7f, dummy.Hits[0].Amount, 0.01f);
+            Assert.AreEqual(plain.stagger * 1.2f, dummy.Hits[0].Stagger, 0.01f);
         }
 
         [UnityTest]

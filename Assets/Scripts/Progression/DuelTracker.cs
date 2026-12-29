@@ -74,7 +74,8 @@ namespace FunkyMonkey
             {
                 if (outcome != HitOutcome.Hit && outcome != HitOutcome.Killed) return;
                 if (hit.Airborne) stats.airHits++;
-                if (!closerPending) return;
+                if (hit.OnStaggered) stats.staggeredHits++;
+                if (!closerPending || hit.Echo) return;
                 closerPending = false;
                 stats.closers++;
                 return;

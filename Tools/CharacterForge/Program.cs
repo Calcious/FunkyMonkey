@@ -7,14 +7,17 @@ string only = args.Length > 0 ? args[0] : "all"; int bad = 0;
 
 if (only is "all" or "funky") { Deliver("funky", "funky", 192, 144, FunkyClips.All(FunkyLook.Classic).ToList(), 4); Faces(); MetalSheet(); SynthSheet(); GrungeSheet(); }
 if (only is "all" or "funky" or "outfits") { Deliver("funky_saturday", "funky_saturday", 192, 144, FunkyClips.All(FunkyLook.Saturday).ToList(), 4); Outfits(); }
-foreach (var (id, look) in new[] { ("funky_tour", FunkyLook.TourShirt), ("funky_neon", FunkyLook.NeonRider), ("funky_flannel", FunkyLook.FlannelDrifter) }) if (only is "all" or "funky" or "outfits" || only == id) Deliver(id, id, 192, 144, FunkyClips.All(look).ToList(), 4);
+foreach (var (id, look) in new[] { ("funky_tour", FunkyLook.TourShirt), ("funky_neon", FunkyLook.NeonRider), ("funky_flannel", FunkyLook.FlannelDrifter), ("funky_stage", FunkyLook.MainStage) }) if (only is "all" or "funky" or "outfits" || only == id) Deliver(id, id, 192, 144, FunkyClips.All(look).ToList(), 4);
 if (only is "all" or "funky" or "outfits") BossOutfits();
 if (only is "all" or "funky" or "outfits" or "funky_flannel") FlannelSheet();
+if (only is "all" or "funky" or "outfits" or "funky_stage" or "stage") StageSheet();
 if (only == "grunge") GrungeSheet();
+if (only is "all" or "funky" or "bass") BassSheet();
 if (only == "tips") foreach (string s in FunkyClips.Tips()) Console.WriteLine(s);
 if (only is "all" or "goat") Deliver("goat", "goat", 160, 160, GoatClips.All().ToList(), 4);
 if (only is "all" or "hawk") { Deliver("hawk", "hawk", 192, 160, HawkClips.All().ToList(), 4); HawkFx.Save(art, prev); }
 if (only is "all" or "crow") { var crow = CrowClips.All().ToList(); Deliver("crow", "crow", 192, 160, crow, 4); CrowFx.Save(art, prev, crow); }
+if (only is "all" or "dub") { var dub = DubClips.All().ToList(); Deliver("dub", "dub", 256, 192, dub, 4); DubFx.Save(art, prev, dub); }
 if (only is "all" or "props") Props.Save(art, prev);
 if (only is "all" or "portraits") Portraits.Save(art, prev);
 return bad == 0 ? 0 : 1;
@@ -55,9 +58,10 @@ void Faces()
 void MetalSheet() => RemixSheet("funky_metal", FunkyClips.Metal(FunkyLook.Classic).ToList());
 void SynthSheet() => RemixSheet("funky_synth", FunkyClips.Synth(FunkyLook.Classic).ToList());
 void GrungeSheet() => RemixSheet("funky_grunge", FunkyClips.Grunge(FunkyLook.Classic).ToList());
-void RemixSheet(string file, List<Clip> clips)
+void BassSheet() => RemixSheet("funky_bass", FunkyClips.Bass(FunkyLook.Classic).ToList(), 140);
+void RemixSheet(string file, List<Clip> clips, int h = 112)
 {
-    const int w = 168, h = 112, cols = 10; int rows = clips.Sum(c => (c.Frames.Count + cols - 1) / cols), r = 0;
+    const int w = 168, cols = 10; int rows = clips.Sum(c => (c.Frames.Count + cols - 1) / cols), r = 0;
     var o = new PixelCanvas(cols * w, rows * h); o.Fill(Rgba.Hex("0B1418"));
     foreach (var c in clips)
     {
@@ -99,6 +103,16 @@ void FlannelSheet()
     var o = new PixelCanvas(cols * w, pick.Length / cols * 2 * h); string[] back = { "23282A", "4A5150", "1F5A57", "14130F" };
     for (int i = 0; i < pick.Length; i++) for (int k = 0; k < 2; k++) { var t = new PixelCanvas(w, h); t.Fill(Rgba.Hex(back[i / cols])); t.Blit((k == 0 ? a : b)[pick[i].Item1][pick[i].Item2].C, -31, h - 4 - 136); o.Blit(t, i % cols * w, (i / cols * 2 + k) * h); }
     o.Upscale(4).SavePng(Path.Combine(prev, "funky_flannel_vs_tour_4x.png")); o.SavePng(Path.Combine(prev, "funky_flannel_vs_tour_1x.png"));
+}
+
+// Main Stage in the middle, the two it could be mistaken for around it: Neon Rider above, Saturday Night below.
+void StageSheet()
+{
+    var pick = new[] { ("idle", 0), ("idle", 6), ("run", 1), ("jump", 0), ("fall", 0), ("quick_draw", 4), ("rake", 4), ("cyclone", 6), ("remix_bass_drop", 23), ("remix_bass_drop", 31), ("remix_wub_wub_waltz", 4), ("remix_wub_wub_waltz", 29), ("remix_subwoofer_swing", 23), ("remix_earthshaker", 2), ("iron_guard", 11), ("victory", 17) };
+    const int w = 130, h = 112, cols = 8; var sets = new[] { FunkyLook.NeonRider, FunkyLook.MainStage, FunkyLook.Saturday }.Select(l => FunkyClips.All(l).ToDictionary(c => c.Name, c => c.Frames)).ToArray(); string[] back = { "0D0B1E", "1F5A57" };
+    var o = new PixelCanvas(cols * w, pick.Length / cols * 3 * h);
+    for (int i = 0; i < pick.Length; i++) for (int k = 0; k < 3; k++) { var t = new PixelCanvas(w, h); t.Fill(Rgba.Hex(back[i / cols])); t.Blit(sets[k][pick[i].Item1][pick[i].Item2].C, -31, h - 4 - 136); o.Blit(t, i % cols * w, (i / cols * 3 + k) * h); }
+    o.Upscale(3).SavePng(Path.Combine(prev, "funky_stage_vs_3x.png")); o.SavePng(Path.Combine(prev, "funky_stage_vs_1x.png"));
 }
 
 static PixelCanvas Sheet(List<PixelCanvas> f, int w, int h, int cols, int k, bool black)

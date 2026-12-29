@@ -10,7 +10,7 @@ namespace FunkyMonkey
     /// Shared boss rules: states, attack choice, telegraphs, acts, stagger and health. Each boss adds
     /// only how its attacks move and what its acts do. Movement is kinematic and stays inside BossArena.
     /// </summary>
-    public abstract class BossController : MonoBehaviour, IDamageable, IPoisonable, IControllable
+    public abstract class BossController : MonoBehaviour, IDamageable, IPoisonable, IStaggerable, IControllable
     {
         public BossDefinition definition;
         public BossArena arena;
@@ -27,6 +27,10 @@ namespace FunkyMonkey
         public int Act { get; private set; } = 1;
         public float Health { get; private set; }
         public float StaggerBuildup { get; private set; }
+        public bool IsStaggered => State == BossState.Staggered;
+        /// <summary>How full his stagger bar is, 0 to 1. While he is staggered: how much of the opening is left.</summary>
+        public float StaggerShare => IsStaggered ? Mathf.Clamp01(1f - StateTime / Mathf.Max(0.01f, StateDuration)) : pendingStagger ? 1f
+            : definition == null || definition.staggerMax <= 0f ? 0f : Mathf.Clamp01(StaggerBuildup / definition.staggerMax);
         public int Facing { get; private set; } = -1;
         public Vector2 Position { get; protected set; }
         public string CurrentAttackId => current != null ? current.id : "";
@@ -334,7 +338,7 @@ namespace FunkyMonkey
             current = attack;
             lastAttackId = attack.id;
             CommittedTarget = target != null ? (Vector2)target.position : Position + new Vector2(Facing * 3f, 0f);
-            float seconds = Mathf.Max(definition.minTelegraphSeconds, attack.telegraph * definition.Tuning(Act).telegraphScale);
+            float seconds = TelegraphSeconds(attack, Mathf.Max(definition.minTelegraphSeconds, attack.telegraph * definition.Tuning(Act).telegraphScale));
             Enter(BossState.Telegraph, seconds);
             Play("telegraph_" + attack.id, seconds);
             GameEvents.BossTelegraph?.Invoke(gameObject, attack.id, seconds);
@@ -459,10 +463,11 @@ namespace FunkyMonkey
 
         // ---------------------------------------------------------------- hooks for each boss
 
-        /// <summary>How far he may leave the arena right now, for attacks that fly off the side.</summary>
+        protected virtual float TelegraphSeconds(BossAttackDefinition attack, float usual) => usual;
         /// <summary>Below 1 the blow is swallowed: it counts as guarded, and OnAbsorbed follows.</summary>
         protected virtual float DamageShare(in DamageInfo hit) => 1f;
         protected virtual void OnAbsorbed(in DamageInfo hit) { }
+        /// <summary>How far he may leave the arena right now, for attacks that fly off the side.</summary>
         protected virtual float Overreach => 0f;
         protected virtual void OnTelegraphStarted(BossAttackDefinition attack, float seconds) { }
         protected virtual void OnTelegraphTick(BossAttackDefinition attack, float time, float seconds, float dt) { }

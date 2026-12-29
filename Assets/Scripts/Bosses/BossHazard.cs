@@ -8,7 +8,9 @@ namespace FunkyMonkey
         // Synth Hawk
         Bolt, Cross, Feather, Ripple, Column, Lane, Thunder, Beam,
         // Kurt Crowbain
-        EchoCut, EchoSlam, WaveLow, WaveHigh, Bird, Surge, Girder, Ring }
+        EchoCut, EchoSlam, WaveLow, WaveHigh, Bird, Surge, Girder, Ring,
+        // Bass Peacock
+        BarTall, BarLow }
 
     public struct BossHazardSpec
     {

@@ -12,6 +12,11 @@ namespace FunkyMonkey.UI
     {
         /// <summary>Supplied by the scene: true while the boss cannot be hurt during the fight.</summary>
         public Func<bool> BossUntouchable { get; set; }
+        /// <summary>Supplied by the scene: his stagger bar, 0 to 1, and whether he is staggered right now.</summary>
+        public Func<float> BossStagger { get; set; }
+        public Func<bool> BossDazed { get; set; }
+        /// <summary>From here on the bar glows: one or two more good hits.</summary>
+        public const float NearlyStaggered = .75f;
 
         [Tooltip("Provisional: how long the combo tabs stay lit after the last attack.")]
         [SerializeField] private float comboLinger = 1.1f;
@@ -33,6 +38,11 @@ namespace FunkyMonkey.UI
         private float healthFraction = 1f, bossFraction = 1f, comboTime, charge, popTime;
         private int flasksLeft, flasksMax, act = 1, combo = -1, popped = -1;
         private bool healthKnown, bossKnown, flasksKnown, canEarn;
+        private Image staggerTrack, staggerFill;
+        private PixelText staggerWord, showtimeText;
+        private Image[] lights = new Image[0];
+        private bool staggerReady;
+        private int showtimeStep, showtimeSteps, showtimePercent;
 
         /// <summary>Whose move the tab of a slot shows.</summary>
         public MoveBrand BrandOf(ComboSlot slot) => brands[(int)slot];
@@ -52,6 +62,7 @@ namespace FunkyMonkey.UI
             GameEvents.BossHealthChanged += OnBossHealth;
             GameEvents.BossPhaseChanged += OnBossPhase;
             GameEvents.EncounterStateChanged += OnEncounter;
+            GameEvents.ShowtimeChanged += OnShowtime;
             UiSignals.LoadoutChanged += RefreshBrands;
             UiInput.KindChanged += DrawTechPlate;
         }
@@ -67,6 +78,7 @@ namespace FunkyMonkey.UI
             GameEvents.BossHealthChanged -= OnBossHealth;
             GameEvents.BossPhaseChanged -= OnBossPhase;
             GameEvents.EncounterStateChanged -= OnEncounter;
+            GameEvents.ShowtimeChanged -= OnShowtime;
             UiSignals.LoadoutChanged -= RefreshBrands;
             UiInput.KindChanged -= DrawTechPlate;
         }
@@ -88,7 +100,15 @@ namespace FunkyMonkey.UI
             UiKit.Img(bar, "track", new UiRect(-1, -1, t.W + 2, t.H + 2));
             techFill = UiKit.Img(bar, "track_fill", new UiRect(1, 1, t.W - 2, 4));
 
+            lights = new Image[BuildBonuses.ShowtimeSteps];
+            for (int i = 0; i < lights.Length; i++) lights[i] = UiKit.Img(playerGroup, "act_off", UiLayout.Hud.Showtime.Column(i, UiLayout.Hud.ShowtimeStep));
+            showtimeText = UiKit.Label(playerGroup, "", UiLayout.Hud.ShowtimeText, Palette.Aqua);
+
             bossGroup = UiKit.Frame(Root, Vector2.one);
+            UiRect s = UiLayout.Hud.Stagger;
+            staggerWord = UiKit.Label(bossGroup, "Stagger", UiLayout.Hud.StaggerWord, Palette.Cream);
+            staggerTrack = UiKit.Img(bossGroup, "track", new UiRect(s.X - 1, s.Y - 1, s.W + 2, s.H + 2));
+            staggerFill = UiKit.Img(bossGroup, "track_fill", new UiRect(s.X + 1, s.Y + 1, s.W - 2, s.H - 2));
             bossHealth = UiBar.Create(bossGroup, UiLayout.Hud.BossHealth, "bar_frame_boss", Palette.Orange);
             bossLock = UiBarLock.Create(bossGroup, UiLayout.Hud.BossHealth, UiLayout.Hud.Untouchable);
             bossName = UiKit.Label(bossGroup, "", UiLayout.Hud.BossName, Palette.Cream);
@@ -142,6 +162,7 @@ namespace FunkyMonkey.UI
             health.Set(healthFraction, true);
             bossHealth.Set(bossFraction, true);
             DrawFlasks();
+            DrawShowtime();
             DrawActs();
             DrawCombo();
             UpdateTech();
@@ -170,6 +191,43 @@ namespace FunkyMonkey.UI
             if (flaskGroup != null) DrawFlasks();
         }
 
+        private void OnShowtime(int step, int steps, int percent)
+        {
+            showtimeStep = step; showtimeSteps = steps; showtimePercent = percent;
+            if (showtimeText != null) DrawShowtime();
+        }
+
+        private void DrawShowtime()
+        {
+            bool full = showtimeStep >= showtimeSteps;
+            for (int i = 0; i < lights.Length; i++)
+            {
+                lights[i].enabled = i < showtimeSteps;
+                lights[i].sprite = UiTheme.Get(i < showtimeStep ? "act_on" : "act_off");
+                lights[i].color = i >= showtimeStep ? Color.white : full ? Palette.Gold : Palette.Aqua;
+            }
+            showtimeText.enabled = showtimeSteps > 0 && showtimeStep > 0;
+            showtimeText.Text = "+" + showtimePercent + "% damage";
+            showtimeText.color = full ? Palette.Gold : Palette.Aqua;
+        }
+
+        private void DrawStagger()
+        {
+            float share = BossStagger != null ? Mathf.Clamp01(BossStagger()) : 0f;
+            bool dazed = BossDazed != null && BossDazed(), near = !dazed && share >= NearlyStaggered, calm = UiServices.Settings.ReducedFlashing;
+            if (near && !staggerReady) UiSignals.PlaySound("sfx.boss.stagger_ready");
+            staggerReady = near;
+            int width = Mathf.RoundToInt((UiLayout.Hud.Stagger.W - 2) * share);
+            // Nothing to fill while he cannot be hurt.
+            staggerWord.enabled = staggerTrack.enabled = !(BossUntouchable != null && BossUntouchable());
+            staggerFill.enabled = width > 0 && staggerTrack.enabled;
+            staggerFill.rectTransform.sizeDelta = new Vector2(width, UiLayout.Hud.Stagger.H - 2);
+            bool beat = !calm && Mathf.Repeat(Time.time, .3f) < .15f;
+            staggerFill.color = dazed ? Palette.Aqua : near ? beat ? Palette.Cream : Palette.Gold : Palette.Gold;
+            staggerWord.Text = dazed ? "Staggered" : "Stagger";
+            staggerWord.color = dazed ? Palette.Aqua : near ? Palette.Gold : Palette.Cream;
+        }
+
         private void OnBossHealth(string id, float current, float max)
         {
             bossFraction = max > 0f ? current / max : 0f;
@@ -191,7 +249,7 @@ namespace FunkyMonkey.UI
 
         private void OnTech(GameObject player, string techId) => SetTech(techId);
 
-        private static Sprite TechSprite(string id) => UiTheme.Get(id == MoveTechIds.Dodge ? "tech_dodge" : id == MoveTechIds.IronGuard ? "tech_guard" : id == MoveTechIds.PhaseShift ? "tech_shift" : id == MoveTechIds.ShoulderRush ? "tech_rush" : "tech_other");
+        private static Sprite TechSprite(string id) => UiTheme.Get(id == MoveTechIds.Dodge ? "tech_dodge" : id == MoveTechIds.IronGuard ? "tech_guard" : id == MoveTechIds.PhaseShift ? "tech_shift" : id == MoveTechIds.ShoulderRush ? "tech_rush" : id == MoveTechIds.BassLeap ? "tech_leap" : "tech_other");
 
         private void OnEncounter(string bossId, EncounterState state)
         {
@@ -230,6 +288,7 @@ namespace FunkyMonkey.UI
             bool pulse = low && !UiServices.Settings.ReducedFlashing && Mathf.Repeat(Time.time, .8f) < .25f;
             badge.color = pulse ? Palette.Orange : Color.white;
 
+            if (bossGroup.gameObject.activeSelf) DrawStagger();
             bool locked = bossGroup.gameObject.activeSelf && BossUntouchable != null && BossUntouchable();
             bossLock.Set(locked, UiServices.Settings.ReducedFlashing);
             bossHealth.Color = locked ? Palette.Steel : bossColor;

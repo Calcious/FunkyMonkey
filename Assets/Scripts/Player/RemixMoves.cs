@@ -153,6 +153,56 @@ namespace FunkyMonkey
                         smash, StartingMoves.Hit(0.68f, 0.08f, 1.8f, 0.9f, 3f, 2f, 7f, 8f, 1f, 0.05f), StartingMoves.Hit(0.87f, 0.08f, 2.5f, 0.9f, 3f, 2f, 7f, 8f, 3f, 0.06f)
                     };
                     return true;
+                // Bass Peacock: a set built upside down. The build-up is the longest move there is, the drop the shortest.
+                case MoveIds.BassDropRemix:
+                    StartingMoves.Describe(m, "Bass Drop Remix", "The build-up. A drum roll of eight cuts, each one quicker than the last.", "remix_bass_drop", ComboSlot.Opener);
+                    StartingMoves.Time(m, 0.12f, 0.82f, 0.16f, 0.14f, 0.6f, 2.5f);
+                    m.hits = new List<HitWindow>();
+                    float[] roll = { 0.12f, 0.28f, 0.42f, 0.54f, 0.64f, 0.73f, 0.81f, 0.88f };
+                    for (int i = 0; i < roll.Length; i++)
+                        m.hits.Add(StartingMoves.Hit(roll[i], 0.05f, 1.1f, 0.95f, 2.4f, 1.6f, i == 7 ? 6f : 3f, i == 7 ? 6f : 2f, i == 7 ? 2f : 0f, i == 7 ? 0.05f : 0.015f));
+                    return true;
+                case MoveIds.SubwooferSwingRemix:
+                    StartingMoves.Describe(m, "Subwoofer Swing Remix", "Uppercut into the sky, then dive straight back down with the blade.", "remix_subwoofer_swing", ComboSlot.Groove);
+                    StartingMoves.Time(m, 0.14f, 0.4f, 0.12f, 0.1f, 0.6f, 1f);
+                    m.leapVelocity = 17f;
+                    m.travelSeconds = 0.3f;
+                    m.diveTime = 0.36f;
+                    m.diveSpeed = 34f;
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.14f, 0.1f, 0.9f, 0.9f, 2.2f, 3f, 9f, 8f, 1f, 0.05f),
+                        StartingMoves.Hit(0.46f, 0.08f, 0.5f, 0.7f, 3f, 2f, 13f, 12f, 2f, 0.06f)
+                    };
+                    return true;
+                case MoveIds.WubWubWaltzRemix:
+                    StartingMoves.Describe(m, "Wub Wub Waltz Remix", "Waltz on thin air. Every turn sends a bass wave flying far ahead.", "remix_wub_wub_waltz", ComboSlot.Chorus);
+                    StartingMoves.Time(m, 0.2f, 0.6f, 0.15f, 0.14f, 0.7f, -0.6f);
+                    m.leapVelocity = 10f;
+                    m.fallGravity = 0.04f;
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.2f, 0.1f, 4.4f, 0.4f, 8.2f, 3.2f, 5f, 4f, 1f, 0.03f),
+                        StartingMoves.Hit(0.44f, 0.1f, 4.4f, 0.4f, 8.2f, 3.2f, 5f, 4f, 1f, 0.03f),
+                        StartingMoves.Hit(0.7f, 0.1f, 4.4f, 0.4f, 8.2f, 3.2f, 8f, 7f, 2f, 0.05f)
+                    };
+                    return true;
+                case MoveIds.ResonanceSpinRemix:
+                    StartingMoves.Describe(m, "Resonance Spin Remix", "Fly flat like a spinning record, right through the boss and back again.", "remix_resonance_spin", ComboSlot.Solo);
+                    StartingMoves.Time(m, 0.08f, 0.67f, 0.1f, 0.1f, 0.6f, 6f);
+                    m.flies = m.returns = true;
+                    m.hits = new List<HitWindow>();
+                    float[] turns = { 0.08f, 0.22f, 0.36f, 0.52f, 0.66f };
+                    foreach (float at in turns) m.hits.Add(StartingMoves.Hit(at, 0.09f, 0f, 0.8f, 3.6f, 2f, 5f, 4f, 0f, 0.02f));
+                    return true;
+                case MoveIds.EarthshakerRemix:
+                    StartingMoves.Describe(m, "Earthshaker Remix", "The drop. One stomp, and the whole floor jumps. Your quickest finisher.", "remix_earthshaker", ComboSlot.Closer);
+                    StartingMoves.Time(m, 0.08f, 0.12f, 0.16f, 0.06f, 0f, 0f);
+                    m.diveSpeed = 34f;   // from the air he comes straight down
+                    HitWindow drop = StartingMoves.Hit(0.08f, 0.1f, 0f, 0.9f, 9f, 2.6f, 28f, 28f, 7f, 0.14f);
+                    drop.heavy = true;
+                    m.hits = new List<HitWindow> { drop };
+                    return true;
                 default: return false;
             }
         }

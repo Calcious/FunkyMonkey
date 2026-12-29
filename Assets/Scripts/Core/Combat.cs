@@ -19,6 +19,8 @@ namespace FunkyMonkey
         public bool Critical;      // a lucky move: Amount is already doubled
         public bool Charged;       // strengthened by a Move Tech, such as Iron Guard
         public bool Airborne;      // struck by Funky while off the ground
+        public bool Echo;          // the repeat of an attack, not the attack itself
+        public bool OnStaggered;   // the target was already dazed
         public bool FromStage;     // fire, traps and everything thrown, rather than the boss himself
         public GameObject Source;
     }
@@ -36,6 +38,20 @@ namespace FunkyMonkey
     {
         /// <param name="share">Share of the usual running speed.</param>
         void Slow(float share, float seconds);
+    }
+
+    /// <summary>Can be thrown into the air, for example by a bass pad.</summary>
+    public interface ILaunchable
+    {
+        /// <returns>False when he cannot be thrown right now.</returns>
+        bool Launch(float speed);
+        bool IsStanding { get; }
+    }
+
+    /// <summary>Can lose his balance for a while.</summary>
+    public interface IStaggerable
+    {
+        bool IsStaggered { get; }
     }
 
     /// <summary>Can take damage over time.</summary>

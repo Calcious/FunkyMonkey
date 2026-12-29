@@ -72,6 +72,8 @@ namespace FunkyMonkey
             m.forwardDistance = forward;
             m.leapVelocity = m.travelSeconds = 0f;
             m.fallGravity = 1f;
+            m.returns = m.flies = false;
+            m.diveTime = m.diveSpeed = 0f;
         }
 
         internal static HitWindow Hit(float time, float duration, float x, float y, float w, float h, float damage, float stagger, float knockback, float hitstop)

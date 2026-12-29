@@ -30,11 +30,16 @@ namespace FunkyMonkey
             Mark = Vfx.MarkKurtCrowbain, HitStar = Vfx.HitGrunge, StarGap = 0.3f, Rim = Palette.Straw, AfterFlash = Palette.Rust
         };
 
+        private static readonly MoveStyle BassPeacock = new MoveStyle
+        {
+            Mark = Vfx.MarkBassPeacock, HitStar = Vfx.HitDub, StarGap = 0.3f, Rim = Palette.Aqua, AfterFlash = Palette.Ultraviolet
+        };
+
         /// <returns>Null for Funky's own moves, which need no rim or borrowed star.</returns>
         public static MoveStyle For(string moveOrTechId)
         {
             string boss = MoveIds.BossOf(moveOrTechId);
-            return boss == BossIds.MetalGoat ? MetalGoat : boss == BossIds.SynthHawk ? SynthHawk : boss == BossIds.KurtCrowbain ? KurtCrowbain : null;
+            return boss == BossIds.MetalGoat ? MetalGoat : boss == BossIds.SynthHawk ? SynthHawk : boss == BossIds.KurtCrowbain ? KurtCrowbain : boss == BossIds.BassPeacock ? BassPeacock : null;
         }
 
         /// <summary>The large emblem for any move: the boss it came from, or Funky's own.</summary>

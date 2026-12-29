@@ -21,6 +21,12 @@ namespace FunkyMonkey
         public static Action<int, int> FlasksChanged;                              // left, max
         /// <summary>Progress towards earning a flask back by attacking, 0 to 1, and whether it can be earned right now.</summary>
         public static Action<float, bool> FlaskCharge;
+        /// <summary>Showtime: seconds without being hit that count, how many can count, and the extra damage in percent.</summary>
+        public static Action<int, int, int> ShowtimeChanged;
+        /// <summary>A strike of an echo: player, move id, center, facing.</summary>
+        public static Action<GameObject, string, Vector2, float> AttackEchoed;
+        public static Action<GameObject> EchoBegan;                                // the attack in progress will be repeated
+        public static Action<GameObject, Vector2, float> MoveTechStruck;           // a Move Tech hit the ground: player, where, facing
         public static Action PlayerDied;
         public static Action<GameObject> PlayerRegenerated;                        // a relic restored some health
 
@@ -30,6 +36,8 @@ namespace FunkyMonkey
         public static Action<string, int> BossPhaseChanged;                        // boss id, act, from 1
         /// <summary>A dash he will make later: boss, from, to, seconds until it starts. He leaves an image of himself at the end of it.</summary>
         public static Action<GameObject, Vector2, Vector2, float> BossDashMarked;
+        public static Action<Vector2> PadBounced;                                  // a bass pad threw Funky up: where
+        public static Action<GameObject, Vector2, Vector2> BossBlinked;             // he is suddenly somewhere else: from, to
         public static Action<string> BossDied;
         public static Action<GameObject, Vector2> BossAbsorbed;                    // he swallowed a blow, and where
         public static Action<GameObject> BossStaggered;                            // he is open
@@ -48,8 +56,9 @@ namespace FunkyMonkey
         {
             HitResolved = null; PlayerAttackStarted = null; AttackActive = null; MoveTechUsed = null;
             PlayerJumped = PlayerAirJumped = PlayerLanded = Footstep = null; PlayerHealthChanged = null; FlasksChanged = null; FlaskCharge = null; PlayerDied = null;
-            BossTelegraph = null; BossHealthChanged = null; BossPhaseChanged = null; BossDashMarked = null; BossDied = null; BossStaggered = null; BossAbsorbed = null; SceneryBroken = null;
+            BossTelegraph = null; BossHealthChanged = null; BossPhaseChanged = null; BossDashMarked = null; BossBlinked = null; PadBounced = null; BossDied = null; BossStaggered = null; BossAbsorbed = null; SceneryBroken = null;
             EncounterStateChanged = null; DialogueLine = null; VictoryRecorded = null; DuelFinished = null; LocationEntered = null; RelicUnlocked = null; PlayerRegenerated = null;
+            ShowtimeChanged = null; AttackEchoed = null; EchoBegan = null; MoveTechStruck = null;
         }
     }
 }

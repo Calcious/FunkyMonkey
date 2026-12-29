@@ -52,12 +52,12 @@ namespace FunkyMonkey.Tests
         [Test]
         public void EveryChallengeCountsSomethingOfItsOwn()
         {
-            var fight = new DuelStats { perfectDodges = 1, flasksRegained = 2, closers = 3, flasksUsed = 4, staggers = 5, airHits = 6 };
+            var fight = new DuelStats { perfectDodges = 1, flasksRegained = 2, closers = 3, flasksUsed = 4, staggers = 5, airHits = 6, staggeredHits = 7 };
             var counts = new ChallengeCounts();
             counts.Add(fight);
             counts.Add(fight);
             var seen = Relics.All.Select(r => counts.Of(r.Challenge)).ToArray();
-            CollectionAssert.AreEquivalent(new[] { 2, 4, 6, 8, 10, 12 }, seen);
+            CollectionAssert.AreEquivalent(new[] { 2, 4, 6, 8, 10, 12, 14 }, seen);
         }
 
         [Test]
@@ -97,6 +97,8 @@ namespace FunkyMonkey.Tests
             Assert.AreEqual(0.15f, all.DamageTakenIdle, 1e-5f);
             Assert.AreEqual(0.25f, all.AirDamage, 1e-5f);
             Assert.AreEqual(0.25f, all.AirDamageTaken, 1e-5f);
+            Assert.AreEqual(0.2f, all.Stagger, 1e-5f);
+            Assert.AreEqual(-0.3f, all.Damage, 1e-5f);
         }
 
         [Test]

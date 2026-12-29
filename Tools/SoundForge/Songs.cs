@@ -10,6 +10,7 @@ public static partial class Songs
         ["music.metal.chase"] = Chase, ["music.metal.concert"] = Concert, ["music.metal.inferno"] = Inferno,
         ["music.synth.lounge"] = SynthLounge, ["music.synth.duel"] = SynthDuel, ["music.synth.grid"] = SynthGrid, ["music.synth.lift"] = SynthLift, ["music.synth.spire"] = SynthSpire, ["music.synth.overload"] = SynthOverload,
         ["music.grunge.lounge"] = GrungeLounge, ["music.grunge.duel"] = GrungeDuel, ["music.grunge.chorus"] = GrungeChorus, ["music.grunge.undertow"] = GrungeUndertow, ["music.grunge.dock"] = GrungeDock, ["music.grunge.encore"] = GrungeEncore,
+        ["music.dub.lounge"] = DubLounge, ["music.dub.duel"] = DubDuel, ["music.dub.display"] = DubDisplay, ["music.dub.mirrors"] = DubMirrors, ["music.dub.festival"] = DubFestival, ["music.dub.headline"] = DubHeadline,
         ["sting.victory"] = Victory, ["sting.defeat"] = Defeat, ["sting.gate"] = Gate,
     };
 

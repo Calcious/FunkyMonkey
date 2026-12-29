@@ -63,7 +63,7 @@ namespace FunkyMonkey.EditorTools
             if (Is("sfx.ambience.")) { e.loop = true; e.pitchVariation = 0f; e.maxSimultaneous = 1; }
             else if (Is("sfx.ui.")) { e.pitchVariation = 0f; e.maxSimultaneous = 2; e.volume = 0.8f; }
             else if (Is("sfx.dialogue.")) { e.pitchVariation = 0.06f; e.maxSimultaneous = 2; e.volume = 0.8f; e.minInterval = 0.055f; }
-            else if (Is("sfx.goat.") || Is("sfx.hawk.") || Is("sfx.crow.")) { e.maxSimultaneous = 2; e.minInterval = 0.06f; e.pitchVariation = id.EndsWith(".telegraph") ? 0f : 0.03f; }
+            else if (Is("sfx.goat.") || Is("sfx.hawk.") || Is("sfx.crow.") || Is("sfx.dub.")) { e.maxSimultaneous = 2; e.minInterval = 0.06f; e.pitchVariation = id.EndsWith(".telegraph") ? 0f : 0.03f; }
             else if (Is("sfx.player.footstep")) { e.pitchVariation = 0.08f; e.volume = 0.7f; }
             else if (Is("sfx.gate.")) e.pitchVariation = 0f;
 
@@ -120,6 +120,34 @@ namespace FunkyMonkey.EditorTools
                 case "sfx.crow.surge": Set(0.7f, 0.5f, 1, 0.03f); break;
                 case "sfx.crow.girder": Set(0.7f, 0.15f, 3, 0.05f); break;
                 case "sfx.crow.crash": Set(0.75f, 0.15f, 2, 0.06f); break;
+                case "sfx.dub.wub_display.telegraph": Set(0.8f, 12f, 1, 0f); break;   // the lights go out once
+                case "sfx.dub.wub_display.impact": Set(0.6f, 2f, 1, 0f); break;
+                case "sfx.dub.the_drop.impact": Set(0.85f, 2f, 1, 0f); break;
+                case "sfx.dub.act_change":
+                case "sfx.dub.defeat": Set(0.9f, 1f, 1, 0f); break;
+                case "sfx.dub.bolt": Set(0.7f, 0.1f, 2, 0.03f); break;   // five feathers leave as one
+                case "sfx.dub.bartall": Set(0.6f, 0.09f, 3, 0f); break;
+                case "sfx.dub.barlow": Set(0.6f, 0.12f, 2, 0f); break;
+                case "sfx.dub.echo": Set(0.75f, 0.12f, 3, 0f); break;
+                case "sfx.dub.wave": Set(0.75f, 0.12f, 2, 0f); break;
+                case "sfx.dub.girder": Set(0.65f, 0.15f, 3, 0.04f); break;
+                case "sfx.dub.ring": Set(0.8f, 0.2f, 2, 0f); break;
+                case "sfx.dub.gleam": Set(1f, 0.3f, 1, 0f); break;
+                case "sfx.dub.pad": Set(0.8f, 0.2f, 2, 0f); break;
+                case "sfx.dub.crash": Set(0.75f, 0.15f, 2, 0.06f); break;
+                case "sfx.remix.dub.earthshaker":
+                case "sfx.remix.dub.bass_leap":
+                case "sfx.remix.dub.bass_leap_land": Set(0.8f, 0.3f, 1, 0f); break;
+                case "sfx.remix.dub.subwoofer_swing":
+                case "sfx.remix.dub.wub_wub_waltz":
+                case "sfx.remix.dub.resonance_spin": Set(0.75f, 0.6f, 1, 0f); break;
+                case "sfx.remix.dub.bass_drop": Set(0.75f, 0.9f, 1, 0f); break;
+                case "sfx.player.showtime": Set(0.45f, 0.3f, 1, 0f); break;
+                case "sfx.player.showtime_full":
+                case "sfx.player.showtime_lost": Set(0.7f, 0.5f, 1, 0f); break;
+                case "sfx.player.echo": Set(0.7f, 0.3f, 1, 0f); break;
+                case "sfx.boss.stagger_break": Set(1f, 0.5f, 1, 0f); break;
+                case "sfx.boss.stagger_ready": Set(0.6f, 1f, 1, 0f); break;
                 case "sfx.remix.crow.rust_cut":
                 case "sfx.remix.crow.shoulder_rush": Set(0.75f, 0.3f, 1, 0f); break;
                 case "sfx.remix.crow.feedback":

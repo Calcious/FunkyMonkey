@@ -17,6 +17,7 @@ namespace FunkyMonkey
         [Tooltip("Closers that hit the boss.")] public int closers;
         [Tooltip("Times the boss was staggered.")] public int staggers;
         [Tooltip("Hits on the boss while off the ground.")] public int airHits;
+        [Tooltip("Hits on the boss while he was staggered.")] public int staggeredHits;
         [Tooltip("The act the fight ended in.")] public int act;
     }
 
@@ -24,7 +25,7 @@ namespace FunkyMonkey
     [Serializable]
     public class ChallengeCounts
     {
-        public int perfectDodges, flasksRegained, closers, flasksDrunk, staggers, airHits;
+        public int perfectDodges, flasksRegained, closers, flasksDrunk, staggers, airHits, staggeredHits;
 
         public void Add(in DuelStats fight)
         {
@@ -34,6 +35,7 @@ namespace FunkyMonkey
             flasksDrunk += fight.flasksUsed;
             staggers += fight.staggers;
             airHits += fight.airHits;
+            staggeredHits += fight.staggeredHits;
         }
 
         public int Of(RelicChallenge challenge)
@@ -45,6 +47,7 @@ namespace FunkyMonkey
                 case RelicChallenge.FlasksDrunk: return flasksDrunk;
                 case RelicChallenge.Staggers: return staggers;
                 case RelicChallenge.AirHits: return airHits;
+                case RelicChallenge.StaggeredHits: return staggeredHits;
                 default: return closers;
             }
         }
@@ -57,6 +60,7 @@ namespace FunkyMonkey
             flasksDrunk = Mathf.Max(0, flasksDrunk);
             staggers = Mathf.Max(0, staggers);
             airHits = Mathf.Max(0, airHits);
+            staggeredHits = Mathf.Max(0, staggeredHits);
         }
     }
 

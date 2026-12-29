@@ -5,12 +5,13 @@ namespace UiForge;
 /// <summary>Relic icons on the same record as the emblems, so they belong to the same family.</summary>
 static partial class Icons
 {
-    static readonly Rgba Venom = Rgba.Hex("8FD13A"), Heart = Rgba.Hex("E8435C"), Wind = CorePalette.BrightTeal, Nectar = Rgba.Hex("F2A93B"), Plate = Rgba.Hex("9FB3C4"), Sky = Rgba.Hex("7FB8FF");
+    static readonly Rgba Venom = Rgba.Hex("8FD13A"), Heart = Rgba.Hex("E8435C"), Wind = CorePalette.BrightTeal, Nectar = Rgba.Hex("F2A93B"), Plate = Rgba.Hex("9FB3C4"), Sky = Rgba.Hex("7FB8FF"), Dizzy = Rgba.Hex("FFD24A");
 
     public static readonly Dictionary<string, (Rgba color, Action<Pen> draw)> RelicArt = new()
     {
         ["relic_poison"] = (Venom, PoisonDrop), ["relic_regen"] = (Heart, GrowingHeart), ["relic_speed"] = (Wind, WingedSandal),
-        ["relic_refill"] = (Nectar, TwoGourds), ["relic_armor"] = (Plate, ArmoredFist), ["relic_air"] = (Sky, FeatheredBlade)
+        ["relic_refill"] = (Nectar, TwoGourds), ["relic_armor"] = (Plate, ArmoredFist), ["relic_air"] = (Sky, FeatheredBlade),
+        ["relic_stagger"] = (Dizzy, RungBell)
     };
 
     public static PixelCanvas DrawRelic(string name, int size) => Draw(RelicArt[name].color, RelicArt[name].draw, size);
@@ -67,6 +68,18 @@ static partial class Icons
         p.Shape(Plate, .28, .48, .72, .48, .78, .58, .72, .72, .3, .72, .24, .6); p.Shape(deep, .32, .72, .7, .72, .76, .92, .26, .92);
         foreach (double x in new[] { .37, .48, .59 }) p.Line(x, .5, x, .64, .018, deep);
         p.Shape(light, .28, .48, .72, .48, .7, .52, .28, .53); p.Dot(.7, .62, .07, .06, Plate); p.Bar(.3, .79, .72, .79, .03, .03, gold);
+    }
+
+    /// <summary>A temple bell with a crack in it, struck so hard that stars fly.</summary>
+    static void RungBell(Pen p)
+    {
+        Rgba deep = Rgba.Hex("9A5A1E"), light = Rgba.Hex("FFF0B0"), body = Rgba.Hex("E0982E");
+        p.Bar(.5, .12, .5, .22, .09, .09, deep);
+        p.Shape(body, .4, .2, .6, .2, .7, .34, .74, .62, .82, .72, .18, .72, .26, .62, .3, .34);
+        p.Shape(deep, .6, .2, .7, .34, .74, .62, .82, .72, .66, .72, .62, .5); p.Bar(.2, .74, .8, .74, .05, .05, light); p.Dot(.5, .84, .07, .07, deep);
+        p.Line(.38, .3, .35, .56, .03, light); p.Line(.52, .28, .46, .42, .028, Ink); p.Line(.46, .42, .56, .52, .028, Ink); p.Line(.56, .52, .5, .66, .028, Ink);
+        foreach (var (x, y, s) in new[] { (.14, .3, .1), (.88, .24, .12), (.9, .52, .07) })
+            p.Shape(CorePalette.Magenta, x, y - s, x + s * .28, y - s * .28, x + s, y, x + s * .28, y + s * .28, x, y + s, x - s * .28, y + s * .28, x - s, y, x - s * .28, y - s * .28);
     }
 
     /// <summary>A blade with a wing, high above a cloud line.</summary>

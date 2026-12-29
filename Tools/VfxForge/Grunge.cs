@@ -9,7 +9,7 @@ namespace VfxForge;
 /// and nothing burns or glitches: it is torn off in strips. Bone over Rust over Moss with a soot edge; no glow, no fire, no clean circle.
 /// Magenta and gold appear only in Funky's own versions. The echoes are the same drawings in faded grey-magenta.
 /// </summary>
-public static class Grunge
+public static partial class Grunge
 {
     static readonly Rgba Soot = Rgba.Hex("14130F"), Wet = Rgba.Hex("23282A"), Concrete = Rgba.Hex("4A5150"), Fog = Rgba.Hex("8C9690"), Moss = Rgba.Hex("5E6B3A"), DarkMoss = Rgba.Hex("343C22"),
         Tube = Rgba.Hex("C9D69A"), Flannel = Rgba.Hex("7E2F2A"), Rust = Rgba.Hex("B4602D"), DarkRust = Rgba.Hex("6E3419"), Straw = Rgba.Hex("C98A4B"), Bone = Rgba.Hex("E4DCC4");

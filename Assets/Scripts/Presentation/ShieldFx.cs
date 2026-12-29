@@ -26,6 +26,7 @@ namespace FunkyMonkey
             new ShieldLook { bossId = BossIds.MetalGoat, flame = new Color32(0xFF, 0x9C, 0x2E, 255), body = Palette.Ember },
             new ShieldLook { bossId = BossIds.SynthHawk, flame = Palette.NeonCyan, body = Palette.NeonViolet },
             new ShieldLook { bossId = BossIds.KurtCrowbain, flame = Palette.Rust, metal = new Color32(0xB9, 0xA6, 0x8E, 255), body = Palette.Bone, glow = 0.35f },
+            new ShieldLook { bossId = BossIds.BassPeacock, flame = Palette.Aqua, metal = new Color32(0xC9, 0xBE, 0xEE, 255), body = Palette.Ultraviolet, glow = 0.4f },
             new ShieldLook()
         };
 

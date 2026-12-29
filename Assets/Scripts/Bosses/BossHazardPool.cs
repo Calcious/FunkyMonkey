@@ -56,7 +56,7 @@ namespace FunkyMonkey
             hazard.transform.localScale = drawn ? Vector3.one : new Vector3(spec.Size.x, spec.Size.y, 1f);
             // Light that fills the screen stays behind the fighters, so nobody disappears in it.
             bool wide = spec.Kind == BossHazardKind.Column || spec.Kind == BossHazardKind.Lane || spec.Kind == BossHazardKind.Thunder || spec.Kind == BossHazardKind.Beam
-                || spec.Kind == BossHazardKind.Ring || spec.Kind == BossHazardKind.Surge;
+                || spec.Kind == BossHazardKind.Ring || spec.Kind == BossHazardKind.Surge || spec.Kind == BossHazardKind.BarTall || spec.Kind == BossHazardKind.BarLow;
             sr.sortingOrder = wide ? 6 : sortingOrder;
             Show(hazard, look, spec.ArmDelay > 0f);
 

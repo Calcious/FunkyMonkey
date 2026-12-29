@@ -23,8 +23,12 @@ namespace FunkyMonkey.UI
 
         private void Awake()
         {
-            gameObject.AddComponent<BattleHud>().BossUntouchable = IsBossUntouchable;
+            var hud = gameObject.AddComponent<BattleHud>();
+            hud.BossUntouchable = IsBossUntouchable;
+            hud.BossStagger = () => Boss != null ? Boss.StaggerShare : 0f;
+            hud.BossDazed = () => Boss != null && Boss.IsStaggered;
             gameObject.AddComponent<MoveCallout>();
+            gameObject.AddComponent<StaggerCallout>();
             gameObject.AddComponent<DialogueBox>();
             victory = gameObject.AddComponent<VictoryScreen>();
             defeat = gameObject.AddComponent<DefeatScreen>();
@@ -60,9 +64,11 @@ namespace FunkyMonkey.UI
             UiSignals.DialogueAdvanced -= OnDialogueAdvanced;
         }
 
+        private BossController Boss => director != null ? director.boss : null;
+
         private bool IsBossUntouchable()
         {
-            BossController boss = director != null ? director.boss : null;
+            BossController boss = Boss;
             return boss != null && boss.IsFighting && boss.IsAlive && boss.IsInvulnerable;
         }
 

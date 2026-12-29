@@ -53,7 +53,9 @@ namespace FunkyMonkey
         private ScreenEdgeFx screenEdge;
         private ConfettiFx confetti;
         private ImageFx images;
-        private AuraFx chargeAura, poisonAura, rushPlate;
+        private AuraFx chargeAura, poisonAura, rushPlate, dazedStars, spotlight, disc;
+        private int showtime;
+        private bool showtimeFull;
         private bool phasing;   // waiting for the end of a Phase Shift
         private bool criticalShown, chargeShown;   // for the move in progress
         private readonly FlashBudget flashes = new FlashBudget();
@@ -98,6 +100,9 @@ namespace FunkyMonkey
             chargeAura = AuraFx.Create(transform, "Charge Aura");
             poisonAura = AuraFx.Create(transform, "Poison Aura");
             rushPlate = AuraFx.Create(transform, "Shoulder Plate");
+            dazedStars = AuraFx.Create(transform, "Dazed Stars");
+            spotlight = AuraFx.Create(transform, "Showtime");
+            disc = AuraFx.Create(transform, "Record");
             onHazardSpawned = OnHazardSpawned;
         }
 
@@ -130,6 +135,12 @@ namespace FunkyMonkey
             GameEvents.BossPhaseChanged += OnBossPhaseChanged;
             GameEvents.BossDied += OnBossDied;
             GameEvents.BossAbsorbed += OnBossAbsorbed;
+            GameEvents.BossStaggered += OnBossStaggered;
+            GameEvents.BossBlinked += OnBossBlinked;
+            GameEvents.ShowtimeChanged += OnShowtimeChanged;
+            GameEvents.AttackEchoed += OnAttackEchoed;
+            GameEvents.MoveTechStruck += OnMoveTechStruck;
+            GameEvents.PadBounced += OnPadBounced;
             GameEvents.EncounterStateChanged += OnEncounterStateChanged;
             PresentationSettings.Refresh();
             HookHazards();
@@ -155,6 +166,12 @@ namespace FunkyMonkey
             GameEvents.BossPhaseChanged -= OnBossPhaseChanged;
             GameEvents.BossDied -= OnBossDied;
             GameEvents.BossAbsorbed -= OnBossAbsorbed;
+            GameEvents.BossStaggered -= OnBossStaggered;
+            GameEvents.BossBlinked -= OnBossBlinked;
+            GameEvents.ShowtimeChanged -= OnShowtimeChanged;
+            GameEvents.AttackEchoed -= OnAttackEchoed;
+            GameEvents.MoveTechStruck -= OnMoveTechStruck;
+            GameEvents.PadBounced -= OnPadBounced;
             GameEvents.EncounterStateChanged -= OnEncounterStateChanged;
             UnhookHazards();
             burstsLeft = 0;
@@ -166,6 +183,9 @@ namespace FunkyMonkey
             chargeAura.Hide();
             poisonAura.Hide();
             rushPlate.Hide();
+            dazedStars.Hide();
+            spotlight.Hide();
+            disc.Hide();
             fx.StopAll();
         }
 
@@ -257,6 +277,15 @@ namespace FunkyMonkey
             if (bossController != null && bossController.IsPoisoned) poisonAura.Show(Vfx.RelicPoison, boss.transform, BossCenter() - (Vector2)boss.transform.position, FxOrder.Shield);
             else poisonAura.Hide();
 
+            if (bossController != null && bossController.IsStaggered)
+                dazedStars.Show(Vfx.StaggerStars, boss.transform, new Vector2(0f, bossController.definition.bodySize.y + 0.5f), FxOrder.Spark);
+            else dazedStars.Hide();
+            if (showtimeFull && player != null && playerVitals != null && playerVitals.IsAlive) spotlight.Show(Vfx.ShowtimeFull, player.transform, Vector2.zero, FxOrder.UnderFunky);
+            else spotlight.Hide();
+            if (playerController != null && playerController.State == PlayerState.Attacking && playerController.CurrentMoveId == MoveIds.ResonanceSpinRemix && swing > 0)
+                disc.Show(Vfx.ResonanceDisc, player.transform, new Vector2(0f, 0.8f), FxOrder.Slash);
+            else disc.Hide();
+
             if (burstsLeft <= 0) return;
             untilBurst -= Time.deltaTime;
             if (untilBurst > 0f) return;
@@ -268,6 +297,54 @@ namespace FunkyMonkey
             fx.Play(Vfx.HitRing, burstCenter + shift);
             if (IsMetal) fx.Play(Vfx.ChipsMetal, burstCenter + shift, n % 2 == 0 ? 1f : -1f);
             Shake(0.3f);
+        }
+
+        /// <summary>Nobody may miss this one: he is open now.</summary>
+        private void OnBossStaggered(GameObject source)
+        {
+            SetBoss(source);
+            telegraphs.CancelAll();
+            Bright(Vfx.StaggerBreak, BossCenter(), FxOrder.Spark);
+            fx.Play(Vfx.HitRing, BossCenter());
+            if (bossFlash != null) bossFlash.Flash(Palette.Cream, Palette.Gold, flashes.Allow(Time.unscaledTime));
+            Shake(shieldBreakShake);
+            HitstopController.Request(killHitstop);
+            if (arenaCamera != null) arenaCamera.PunchIn(closerPunch);
+        }
+
+        private void OnBossBlinked(GameObject source, Vector2 from, Vector2 to)
+        {
+            SetBoss(source);
+            fx.Play(Vfx.GlassBurst, from + new Vector2(0f, 1.4f), 1f, FxOrder.Behind);
+            fx.Play(Vfx.GlassBurst, to + new Vector2(0f, 1.4f), -1f, FxOrder.Behind);
+        }
+
+        private void OnShowtimeChanged(int step, int steps, int percent)
+        {
+            bool full = steps > 0 && step >= steps;
+            if (player != null && step > showtime && !full) fx.Play(Vfx.ShowtimeTick, (Vector2)player.transform.position + new Vector2((step - 3) * 0.35f, 2.3f), 1f, FxOrder.Spark, player.transform);
+            if (player != null && step < showtime && steps > 0) fx.Play(Vfx.ShowtimeLost, player.transform.position, 1f, FxOrder.Dust);
+            showtime = step;
+            showtimeFull = full;
+        }
+
+        private void OnAttackEchoed(GameObject user, string moveId, Vector2 center, float facing)
+        {
+            fx.Play(Vfx.SlashRustEcho, center - new Vector2(facing * 1.1f, 0f), facing, FxOrder.UnderFunky, null, 1);
+            fx.Play(Vfx.EchoPuff, center, facing, FxOrder.Dust);
+        }
+
+        private void OnMoveTechStruck(GameObject user, Vector2 at, float facing)
+        {
+            fx.Play(Vfx.LeapSlam, at, facing, FxOrder.UnderFunky, null, flashes.Allow(Time.unscaledTime) ? 0 : fx.CalmStart(Vfx.LeapSlam));
+            fx.Play(Vfx.DustSlam, at, facing, FxOrder.Dust);
+            Shake(remixSlamShake * 1.2f);
+        }
+
+        private void OnPadBounced(Vector2 at)
+        {
+            fx.Play(Vfx.PadBounce, at, 1f, FxOrder.Dust);
+            Shake(0.12f);
         }
 
         /// <summary>The rim lasts exactly as long as the borrowed move, and stays faintly while the next attack is charged.</summary>
@@ -371,7 +448,7 @@ namespace FunkyMonkey
                 if (arenaCamera != null) arenaCamera.PunchIn(closerPunch);
             }
 
-            if (bossFlash != null) bossFlash.Flash(Palette.Cream, style != null ? style.AfterFlash : IsNeon ? Palette.NeonPink : IsGrunge ? Palette.Rust : bossAfterFlash, bright);
+            if (bossFlash != null) bossFlash.Flash(Palette.Cream, style != null ? style.AfterFlash : IsNeon ? Palette.NeonPink : IsGrunge ? Palette.Rust : IsDub ? Palette.Aqua : bossAfterFlash, bright);
             if (bossReact != null) bossReact.Hit(direction, Step(comboRecoil, step));
             Shake(Step(comboHitShake, step));
             if (!closer || killed) return; // a kill has its own, larger finish
@@ -421,6 +498,8 @@ namespace FunkyMonkey
 
         private bool IsGrunge => bossController != null && bossController.definition != null && bossController.definition.id == BossIds.KurtCrowbain;
 
+        private bool IsDub => bossController != null && bossController.definition != null && bossController.definition.id == BossIds.BassPeacock;
+
         private bool IsNeon => bossController != null && bossController.definition != null && bossController.definition.id == BossIds.SynthHawk;
 
         private void OnPlayerAttackStarted(GameObject attacker, string moveId, ComboSlot slot)
@@ -431,7 +510,7 @@ namespace FunkyMonkey
             comboSlot = slot;
             style = MoveStyles.For(moveId);
             // The leap starts now, long before the blade comes down.
-            if (attacker != null && (moveId == MoveIds.BananaBoogie || moveId == MoveIds.ForgeHammerRemix || moveId == MoveIds.PrismSpiralRemix || moveId == MoveIds.FinalTransmissionRemix || moveId == MoveIds.LastEncoreRemix)) FootDust(attacker, Vfx.DustJump);
+            if (attacker != null && (moveId == MoveIds.BananaBoogie || moveId == MoveIds.ForgeHammerRemix || moveId == MoveIds.PrismSpiralRemix || moveId == MoveIds.FinalTransmissionRemix || moveId == MoveIds.LastEncoreRemix || moveId == MoveIds.WubWubWaltzRemix)) FootDust(attacker, Vfx.DustJump);
             if (attacker != null) StampMark(attacker.transform, moveId);
             if (moveId == MoveIds.LaserDrawRemix && playerFlash != null) playerFlash.Trail(0.14f);
             // Attack speed shows: from the second step on he leaves images of himself, longer ones the faster he gets.
@@ -559,6 +638,33 @@ namespace FunkyMonkey
                     else if (playerController != null) images.Show(playerController.spriteRenderer, feet, new Vector2(center.x - facing, feet.y), facing, Palette.Bone, 0.12f);
                     Shake(remixSlamShake * (hitNumber == 0 ? 1.5f : 0.7f));
                     break;
+                case MoveIds.BassDropRemix:
+                    fx.Play(hitNumber % 3 == 0 ? Vfx.SlashFan1 : hitNumber % 3 == 1 ? Vfx.SlashFan2 : Vfx.SlashFan3, side, facing, FxOrder.Slash, attacker);
+                    // The roll gets louder with every cut.
+                    Shake(remixSlamShake * (0.1f + hitNumber * 0.07f));
+                    if (hitNumber == 7) fx.Play(Vfx.HitRing, side + new Vector2(facing, 0f), facing, FxOrder.Dust);
+                    break;
+                case MoveIds.SubwooferSwingRemix:
+                    if (hitNumber == 0) { fx.Play(Vfx.SlashSubRise, feet, facing, FxOrder.Slash, null, 1); fx.Play(Vfx.DustJump, feet, facing, FxOrder.Dust); break; }
+                    fx.Play(Vfx.SlashSubDive, new Vector2(feet.x, GroundUnder(feet)), facing, FxOrder.Slash, null, 1);
+                    fx.Play(Vfx.DustSlam, new Vector2(feet.x, GroundUnder(feet)), facing, FxOrder.Dust);
+                    Shake(remixSlamShake);
+                    break;
+                case MoveIds.WubWubWaltzRemix:
+                    fx.Play(Vfx.WubWave, new Vector2(feet.x + facing * 0.3f, center.y), facing, FxOrder.UnderFunky);
+                    Shake(remixSlamShake * (hitNumber == 2 ? 0.7f : 0.35f));
+                    break;
+                case MoveIds.ResonanceSpinRemix:
+                    if (playerFlash != null && hitNumber == 0) playerFlash.Trail(0.6f);   // the record itself follows him, see Update
+                    break;
+                case MoveIds.EarthshakerRemix:
+                    var under = new Vector2(feet.x, GroundUnder(feet));
+                    fx.Play(Vfx.DropHush, side, facing, FxOrder.Behind);
+                    fx.Play(Vfx.Earthshaker, under, facing, FxOrder.UnderFunky, null, flashes.Allow(Time.unscaledTime) ? 0 : fx.CalmStart(Vfx.Earthshaker));
+                    fx.Play(Vfx.DustSlam, under, facing, FxOrder.Dust);
+                    fx.Play(Vfx.DustSlam, under, -facing, FxOrder.Dust);
+                    Shake(remixSlamShake * 1.8f);
+                    break;
                 case MoveIds.FinalTransmissionRemix:
                     if (hitNumber == 0) { Shake(remixSlamShake * 0.5f); break; }
                     var tip = feet + new Vector2(facing * 1.22f, 0.91f);
@@ -567,6 +673,12 @@ namespace FunkyMonkey
                     Shake(remixSlamShake * 1.4f);
                     break;
             }
+        }
+
+        private static float GroundUnder(Vector2 feet)
+        {
+            RaycastHit2D hit = Physics2D.Raycast(feet + Vector2.up * 0.3f, Vector2.down, 4f, (1 << 8) | (1 << 11));
+            return hit.collider != null ? hit.point.y : feet.y;
         }
 
         private void BossStrike(string attackId, Vector2 feet, Vector2 center, float facing)
@@ -656,6 +768,42 @@ namespace FunkyMonkey
                     Shake(swingShake);
                     break;
 
+                // Bass Peacock
+                case "fan_cut":
+                    fx.Play(Vfx.PlumeBurst, center, facing, FxOrder.Behind);
+                    fx.Play(Vfx.DustKick, ground, facing, FxOrder.Dust);
+                    Shake(swingShake + 0.05f);
+                    break;
+                case "mirror_match":
+                    fx.Play(Vfx.GlassBurst, center, facing, FxOrder.Behind);
+                    Shake(swingShake);
+                    break;
+                case "freeze_frame":
+                    if (bossFlash != null) bossFlash.Trail(0.3f);
+                    fx.Play(Vfx.DustDodge, ground, facing, FxOrder.Dust);
+                    fx.Play(Vfx.PlumeBurst, center, facing, FxOrder.Behind);
+                    Shake(slamShake);
+                    break;
+                case "peacock_drop":
+                    var down = new Vector2(center.x, floor);
+                    fx.Play(Vfx.DustSlam, down, facing, FxOrder.Dust);
+                    fx.Play(Vfx.PlumeBurst, down + new Vector2(0f, 1f), facing, FxOrder.Behind);
+                    fx.Play(Vfx.HitRing, down, facing, FxOrder.Dust);
+                    Shake(slamShake + 0.15f);
+                    break;
+                case "the_drop":
+                    fx.Play(Vfx.DropHush, center, facing, FxOrder.Behind);
+                    fx.Play(Vfx.DustJump, ground, facing, FxOrder.Dust);
+                    break;
+                case "plume_volley":
+                case "bass_line":
+                case "wub_display":
+                case "glass_rain":
+                case "resonance":
+                    fx.Play(Vfx.HitRing, center, facing, FxOrder.Behind);
+                    Shake(swingShake);
+                    break;
+
                 // Synth Hawk
                 case "laser_draw":
                 case "afterimage_array":
@@ -723,6 +871,16 @@ namespace FunkyMonkey
                 Shake(guardShake);
                 return;
             }
+            if (techId == MoveTechIds.BassLeap)
+            {
+                style = MoveStyles.For(techId);
+                StampMark(user.transform, techId);
+                fx.Play(Vfx.LeapTrail, user.transform.position, playerController != null ? playerController.Facing : 1f, FxOrder.UnderFunky);
+                fx.Play(Vfx.DustJump, user.transform.position, 1f, FxOrder.Dust);
+                if (playerFlash != null) playerFlash.Trail(0.6f);
+                Shake(guardShake);
+                return;
+            }
             if (techId != MoveTechIds.Dodge) return;
             float facing = playerController != null ? playerController.Facing : 1f;
             fx.Play(Vfx.DustDodge, user.transform.position, facing, FxOrder.Dust);
@@ -748,6 +906,11 @@ namespace FunkyMonkey
         private void OnSceneryBroken(Vector2 at)
         {
             if (IsNeon) fx.Play(Vfx.NeonBlast, at, 1f, FxOrder.Dust, null, fx.CalmStart(Vfx.NeonBlast));
+            else if (IsDub)
+            {
+                fx.Play(Vfx.ConfettiPop, at + new Vector2(0f, 1.2f), 1f, FxOrder.Dust);
+                fx.Play(Vfx.DustSlam, at, 1f, FxOrder.Dust);
+            }
             else if (IsGrunge)
             {
                 fx.Play(Vfx.BeamDust, at, 1f, FxOrder.Dust);
@@ -758,7 +921,7 @@ namespace FunkyMonkey
                 fx.Play(Vfx.DustSlam, at, 1f, FxOrder.Dust);
                 fx.Play(Vfx.EmberBurst, at, 1f);
             }
-            if (!IsNeon && !IsGrunge)
+            if (!IsNeon && !IsGrunge && !IsDub)
             {
                 fx.Play(Vfx.ChipsMetal, at, 1f);
                 fx.Play(Vfx.ChipsMetal, at, -1f);
@@ -822,7 +985,7 @@ namespace FunkyMonkey
             SetBoss(source);
             if (bossController == null) return;
             telegraphs.Dash(bossController, from.x, to.x, seconds);
-            images.Show(bossController.spriteRenderer, bossController.Position, to, to.x - from.x, seconds % 0.9f < 0.45f ? Palette.NeonCyan : Palette.NeonPink, seconds);
+            images.Show(bossController.spriteRenderer, bossController.Position, to, to.x - from.x, IsDub ? Palette.Aqua : seconds % 0.9f < 0.45f ? Palette.NeonCyan : Palette.NeonPink, seconds);
         }
 
         private void OnHazardSpawned(BossHazard hazard) =>

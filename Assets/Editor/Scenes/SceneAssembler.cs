@@ -39,6 +39,7 @@ namespace FunkyMonkey.EditorTools
             BuildMetal();
             BuildSynth();
             BuildGrunge();
+            BuildDub();
             UpdateBuildList();
             AssetDatabase.SaveAssets();
         }
@@ -144,6 +145,42 @@ namespace FunkyMonkey.EditorTools
             Save("Grunge");
         }
 
+        private static void BuildDub()
+        {
+            Duel duel = BuildDuel("dub_lounge", "dub_pavilion", BossContentBuilder.BassPeacockPath, "dub",
+                Hazard(BossHazardKind.Feather, "dub_feather", 4, 40, 16, 0), Hazard(BossHazardKind.WaveLow, "dub_wave", 4, 48, 40, 0),
+                Hazard(BossHazardKind.EchoCut, "dub_reflection", 12, 192, 128, 4), Hazard(BossHazardKind.Girder, "dub_pane", 2, 96, 48, 0),
+                Hazard(BossHazardKind.Ring, "dub_ring", 8, 192, 192, 4), Hazard(BossHazardKind.BarTall, "dub_bar_tall", 8, 64, 128, 4),
+                Hazard(BossHazardKind.BarLow, "dub_bar_low", 8, 64, 40, 4));
+            var dark = new EnvironmentBuilder("dub_blackout", ArenaOffset);
+            var mirrors = new EnvironmentBuilder("dub_mirrors", ChaseOffset);
+            var festival = new EnvironmentBuilder("dub_festival", ConcertOffset);
+            var headline = new EnvironmentBuilder("dub_headline", ConcertOffset);
+            foreach (EnvironmentBuilder place in new[] { duel.Lounge, mirrors, festival, headline })
+                foreach (EnvironmentBuilder.Prop prop in place.Data.props)
+                    if (prop.id.StartsWith("pad_", System.StringComparison.Ordinal)) Pad(place, prop);
+            BossArena show = Limits(festival);
+            var stages = duel.Encounter.AddComponent<BossStages>();
+            stages.firstRoot = duel.Arena.Root;
+            stages.view = duel.View;
+            stages.curtain = duel.Curtain;
+            stages.shatter = Wreckage(duel.View.transform, Vfx.WreckGlass);
+            stages.stages.Add(Stage(BassPeacockBoss.DisplayAct, "", dark, Limits(dark), StageEntrance.Drain));
+            stages.stages.Add(Stage(BassPeacockBoss.MirrorAct, "Hall of Mirrors", mirrors, Limits(mirrors), StageEntrance.Fall));
+            stages.stages.Add(Stage(BassPeacockBoss.FestivalAct, "The Festival", festival, show, StageEntrance.Launch));
+            stages.stages.Add(Stage(BassPeacockBoss.HeadlineAct, "The Headliner", headline, show, StageEntrance.Ignite));
+            duel.Boss.stages = stages;
+            Save("Dub");
+        }
+
+        private static void Pad(EnvironmentBuilder place, EnvironmentBuilder.Prop prop)
+        {
+            GameObject go = place.FindObject(prop.id);
+            var pad = go.AddComponent<BassPad>();
+            pad.picture = go.GetComponentInChildren<SpriteRenderer>();
+            pad.frames = place.MainFrames(prop);
+        }
+
         private static BossStage Stage(int act, string title, EnvironmentBuilder place, BossArena limits, StageEntrance entrance) => new BossStage
         {
             act = act, displayName = title, root = place.Root, arena = limits, cameraBounds = place.CameraRect, entrance = entrance,
@@ -155,7 +192,7 @@ namespace FunkyMonkey.EditorTools
         {
             public BossController Boss;
             public ArenaCamera View;
-            public EnvironmentBuilder Arena;
+            public EnvironmentBuilder Lounge, Arena;
             public SpriteRenderer Curtain;
             public GameObject Encounter;
         }
@@ -219,7 +256,7 @@ namespace FunkyMonkey.EditorTools
             portalObject.transform.SetParent(encounter.transform, true);
 
             new GameObject("EncounterUi").AddComponent<UI.EncounterUi>();
-            return new Duel { Boss = boss, View = view, Arena = arena, Curtain = portal.curtain, Encounter = encounter };
+            return new Duel { Boss = boss, View = view, Lounge = lounge, Arena = arena, Curtain = portal.curtain, Encounter = encounter };
         }
 
         private static BossArena Limits(EnvironmentBuilder place)
@@ -290,7 +327,7 @@ namespace FunkyMonkey.EditorTools
 
         /// <summary>The player build holds only finished scenes. Prototype scenes stay in the project.</summary>
         private static void UpdateBuildList() => EditorBuildSettings.scenes =
-            new[] { "MainMenu", "Hub", "LevelSelect", "Metal", "Synth", "Grunge" }.Select(n => new EditorBuildSettingsScene($"Assets/Scenes/{n}.unity", true)).ToArray();
+            new[] { "MainMenu", "Hub", "LevelSelect", "Metal", "Synth", "Grunge", "Dub" }.Select(n => new EditorBuildSettingsScene($"Assets/Scenes/{n}.unity", true)).ToArray();
 
         /// <summary>Data the menus look up at runtime.</summary>
         private static void BuildResources()
@@ -298,7 +335,7 @@ namespace FunkyMonkey.EditorTools
             var portraits = ScriptableObject.CreateInstance<PortraitLibrary>();
             var files = new (string id, string file)[]
             {
-                (UI.BossCatalog.FunkyId, "funky"), (UI.BossCatalog.FunkyId + "." + OutfitIds.SaturdayNight, "funky_saturday"), (UI.BossCatalog.FunkyId + "." + OutfitIds.TourShirt, "funky_tour"), (UI.BossCatalog.FunkyId + "." + OutfitIds.NeonRider, "funky_neon"), (UI.BossCatalog.FunkyId + "." + OutfitIds.FlannelDrifter, "funky_flannel"), (BossIds.MetalGoat, "metal_goat"), (BossIds.ElectroPopFlamingo, "electro_flamingo"),
+                (UI.BossCatalog.FunkyId, "funky"), (UI.BossCatalog.FunkyId + "." + OutfitIds.SaturdayNight, "funky_saturday"), (UI.BossCatalog.FunkyId + "." + OutfitIds.TourShirt, "funky_tour"), (UI.BossCatalog.FunkyId + "." + OutfitIds.NeonRider, "funky_neon"), (UI.BossCatalog.FunkyId + "." + OutfitIds.FlannelDrifter, "funky_flannel"), (UI.BossCatalog.FunkyId + "." + OutfitIds.MainStage, "funky_stage"), (BossIds.MetalGoat, "metal_goat"), (BossIds.ElectroPopFlamingo, "electro_flamingo"),
                 (BossIds.BassPeacock, "bass_peacock"), (BossIds.McBamboo, "mc_bamboo"), (BossIds.KurtCrowbain, "kurt_crowbain"),
                 (BossIds.SynthHawk, "synth_hawk"), (BossIds.EmoOwl, "emo_owl"), (BossIds.PunkRat, "punk_rat")
             };
@@ -315,6 +352,7 @@ namespace FunkyMonkey.EditorTools
             outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.TourShirt, animations = Anims("funky_tour") });
             outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.NeonRider, animations = Anims("funky_neon") });
             outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.FlannelDrifter, animations = Anims("funky_flannel") });
+            outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.MainStage, animations = Anims("funky_stage") });
             AssetDatabase.CreateAsset(outfits, "Assets/Resources/OutfitLibrary.asset");
         }
 

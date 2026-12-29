@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace FunkyMonkey
 {
     /// <summary>Things counted over every fight, won or lost, that challenges ask for.</summary>
-    public enum RelicChallenge { PerfectDodges, FlasksRegained, ClosersLanded, FlasksDrunk, Staggers, AirHits }
+    public enum RelicChallenge { PerfectDodges, FlasksRegained, ClosersLanded, FlasksDrunk, Staggers, AirHits, StaggeredHits }
 
     /// <summary>What the equipped relics do together. All values are shares of one: 0.05 is 5%.</summary>
     public struct RelicEffects
@@ -23,6 +23,8 @@ namespace FunkyMonkey
         public float DamageTakenAttacking, DamageTakenIdle;
         /// <summary>Added to damage dealt and taken while off the ground.</summary>
         public float AirDamage, AirDamageTaken;
+        /// <summary>Added to all damage dealt, and to all stagger.</summary>
+        public float Damage, Stagger;
 
         public void Add(in RelicEffects other)
         {
@@ -39,6 +41,8 @@ namespace FunkyMonkey
             DamageTakenIdle += other.DamageTakenIdle;
             AirDamage += other.AirDamage;
             AirDamageTaken += other.AirDamageTaken;
+            Damage += other.Damage;
+            Stagger += other.Stagger;
         }
     }
 
@@ -105,6 +109,13 @@ namespace FunkyMonkey
                 Gain = "Deal 25% more damage while in the air.", Cost = "Take 25% more damage while in the air.",
                 Condition = "Land 150 hits in the air", Challenge = RelicChallenge.AirHits, Target = 150,
                 Effects = new RelicEffects { AirDamage = 0.25f, AirDamageTaken = 0.25f }
+            },
+            new RelicDefinition
+            {
+                Id = RelicIds.StaggerPower, Name = "Stagger Power", Icon = "relic_stagger",
+                Gain = "Your hits stagger bosses 20% more.", Cost = "You deal 30% less damage.",
+                Condition = "Hit staggered bosses 100 times", Challenge = RelicChallenge.StaggeredHits, Target = 100,
+                Effects = new RelicEffects { Stagger = 0.2f, Damage = -0.3f }
             }
         };
 

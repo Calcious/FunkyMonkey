@@ -8,15 +8,13 @@ namespace FunkyMonkey
     /// below, with surges and breaking beams. 4: a stage at the docks. 5: the same stage alone, with everything so far.
     /// See Docs/Production/09-kurt-crowbain.md.
     /// </summary>
-    public class KurtCrowbainBoss : BossController
+    public class KurtCrowbainBoss : StagedBoss
     {
         public const string RustCut = "rust_cut", Feedback = "feedback", BrokenChord = "broken_chord", CarrionDrop = "carrion_drop",
             BleedingChorus = "bleeding_chorus", Undertow = "undertow", FallingBeam = "falling_beam", Murder = "murder", Meltdown = "meltdown", LastEncore = "last_encore";
         /// <summary>Warning ids for the spots where he will come down.</summary>
         public const string DropLanding = "carrion_drop_land", EncoreLanding = "last_encore_land";
         public const int DuelAct = 1, ChorusAct = 2, UndertowAct = 3, DockAct = 4, EncoreAct = 5;
-        private const float EdgeReach = 1f;
-
         [Header("Echo")]
         [Tooltip("Seconds between a strike and its echo.")] public float echoDelay = 0.9f;
         public float echoStrike = 0.16f, echoDamage = 10f;
@@ -36,11 +34,7 @@ namespace FunkyMonkey
         public float waveSpeed = 9f, waveDamage = 9f, waveLow = 0.5f, waveHigh = 2.6f;
         public Vector2 waveSize = new Vector2(1.1f, 0.9f);
 
-        [Header("Carrion Drop")]
-        public float riseSeconds = 0.35f, hangHeight = 4.4f, aimAt = 0.42f, fallSeconds = 0.15f;
-
         [Header("Bleeding Chorus")]
-        public float climbSeconds = 0.9f;
         [Range(0f, 1f)] public float slowTo = 0.7f;
         public float patternInterval = 2.9f, patternTail = 2.6f, rippleWarning = 0.8f, rippleSpeed = 7f, rippleDamage = 8f;
 
@@ -66,12 +60,12 @@ namespace FunkyMonkey
         /// <summary>Damage he has swallowed in the stance he is in.</summary>
         public float Swallowed { get; private set; }
 
-        public override bool IsInvulnerable => base.IsInvulnerable || Act == ChorusAct;
+        protected override int ShowAct => ChorusAct;
+        protected override string ShowAttack => BleedingChorus;
 
-        private Vector2 moveFrom, landing;
         private int fired;
         private float nextPatternAt;
-        private bool aimed, stageAsked, echoed;
+        private bool echoed;
         private BossHazard ring;
         private CollapsingPlatform doomed;
 
@@ -93,7 +87,7 @@ namespace FunkyMonkey
 
         protected override void OnTelegraphStarted(BossAttackDefinition attack, float seconds)
         {
-            moveFrom = Position;
+            base.OnTelegraphStarted(attack, seconds);
             switch (attack.id)
             {
                 case Feedback:
@@ -116,11 +110,6 @@ namespace FunkyMonkey
             }
         }
 
-        protected override void OnTelegraphTick(BossAttackDefinition attack, float time, float seconds, float dt)
-        {
-            if (Act != ChorusAct) FallToFloor(dt);
-        }
-
         private static CollapsingPlatform PlatformNear(Vector2 at)
         {
             CollapsingPlatform best = null;
@@ -133,15 +122,11 @@ namespace FunkyMonkey
 
         protected override void OnAttackStarted(BossAttackDefinition attack)
         {
-            moveFrom = Position;
-            landing = Position;
             nextPatternAt = 0f;
             fired = 0;
-            aimed = echoed = false;
+            echoed = false;
             PatternsFired = 0;
-            // Attacks without a swing of their own still have to announce themselves.
-            if (attack.windows.Count == 0 && attack.id != BleedingChorus)
-                GameEvents.AttackActive?.Invoke(gameObject, attack.id, Position + new Vector2(Facing * 0.8f, 1.2f), Facing);
+            base.OnAttackStarted(attack);
         }
 
         protected override bool OnAttackTick(BossAttackDefinition attack, float time, float dt)
@@ -197,8 +182,6 @@ namespace FunkyMonkey
             }
         }
 
-        private void Advance(float distance) => Position = new Vector2(Mathf.Clamp(Position.x + Facing * distance, MinX, MaxX), Position.y);
-
         protected override void OnHitWindowOpened(BossAttackDefinition attack, int index)
         {
             if (attack.id == CarrionDrop) Echo(BossHazardKind.EchoSlam, attack, Position.x, Facing, echoDelay);
@@ -206,37 +189,6 @@ namespace FunkyMonkey
 
         protected override float ExtraRecovery(BossAttackDefinition attack) =>
             attack.id == Meltdown ? meltdownRest : attack.id == LastEncore ? encoreRest : attack.id == Feedback && Swallowed <= 0f ? unfedRecovery : 0f;
-
-        protected override bool OnAttackEnded(BossAttackDefinition attack)
-        {
-            if (Act != ChorusAct || attack.id != BleedingChorus) return false;
-            BeginNextAct();
-            return true;
-        }
-
-        protected override bool LoopsWhileActive(BossAttackDefinition attack) => attack.id == BleedingChorus;
-
-        /// <summary>One lazy flap, a pause in the air over Funky, and down.</summary>
-        private void Drop(BossAttackDefinition attack, float time, string warning)
-        {
-            float slam = attack.windows[0].start;
-            if (time > slam) { Position = landing; return; }
-            float top = FloorY + hangHeight;
-            if (!aimed)
-            {
-                float t = Mathf.Clamp01(time / riseSeconds);
-                Position = Vector2.Lerp(moveFrom, Clamped(TargetPosition.x, top), Mathf.SmoothStep(0f, 1f, t));
-                if (time < aimAt) return;
-                aimed = true;
-                landing = Clamped(TargetPosition.x, FloorY);
-                GameEvents.BossTelegraph?.Invoke(gameObject, warning, slam - time);
-                return;
-            }
-            float fall = (time - (slam - fallSeconds)) / Mathf.Max(0.01f, fallSeconds);
-            Position = Vector2.Lerp(new Vector2(landing.x, top), landing, fall * fall * Mathf.Sign(fall));
-        }
-
-        private Vector2 Clamped(float x, float y) => new Vector2(Mathf.Clamp(x, MinX, MaxX), y);
 
         // ---------------------------------------------------------------- what he throws
 
@@ -295,62 +247,5 @@ namespace FunkyMonkey
         private void Ripple(BossAttackDefinition attack, bool high, int side, float warning) =>
             Wave(attack, high, side > 0 ? MinX - EdgeReach : MaxX + EdgeReach, side, rippleSpeed, rippleDamage, warning);
 
-        // ---------------------------------------------------------------- acts
-
-        protected override void OnTransitionStarted()
-        {
-            moveFrom = Position;
-            stageAsked = false;
-        }
-
-        protected override bool TickTransition(float dt)
-        {
-            if (Act == ChorusAct)
-            {
-                // The color goes first; then he climbs up and sits down.
-                if (!stageAsked && StateTime >= StateDuration * 0.5f)
-                {
-                    stageAsked = true;
-                    if (stages != null && stages.Has(Act)) stages.Enter(Act, this);
-                }
-                float t = (StateTime - StateDuration) / Mathf.Max(0.01f, climbSeconds);
-                Position = Arc(moveFrom, RaisedStage, 1.5f, Mathf.Clamp01(t));
-                return t >= 1f && (stages == null || !stages.Busy);
-            }
-            if (!stageAsked)
-            {
-                FallToFloor(dt);
-                if (StateTime < StateDuration) return false;
-                stageAsked = true;
-                if (stages != null) stages.Enter(Act, this);
-            }
-            return stages == null || !stages.Busy;
-        }
-
-        protected override void OnActStarted()
-        {
-            BossAttackDefinition chorus = definition.FindAttack(BleedingChorus);
-            if (Act != ChorusAct) base.OnActStarted();
-            else if (chorus != null) BeginTelegraph(chorus);
-            else BeginNextAct();
-        }
-
-        // ---------------------------------------------------------------- hazards
-
-        private BossHazard Hazard(BossHazardKind kind, BossAttackDefinition attack, float damage, Vector2 position, Vector2 velocity, Vector2 size, float warning, float life,
-            float fade = 0f, Vector2 hitOffset = default, bool flip = false, float lead = 0f)
-        {
-            if (hazards == null || position.x < MinX - EdgeReach - 0.01f || position.x > MaxX + EdgeReach + 0.01f) return null;
-            DamageInfo hit = MakeHit(attack, damage);
-            hit.FromStage = true;
-            hit.AttackId = attack.id + "_" + kind.ToString().ToLowerInvariant();
-            hit.Heavy = false;
-            hit.Knockback = Mathf.Min(hit.Knockback, 6f);
-            return hazards.Spawn(new BossHazardSpec
-            {
-                Kind = kind, Position = position, Velocity = velocity, Size = size, ArmDelay = warning, Life = life, Fade = fade, HitOffset = hitOffset, Flip = flip, Lead = lead,
-                Bounds = Rect.MinMaxRect(MinX - 3.5f, FloorY + 0.2f, MaxX + 3.5f, FloorY + 20f), Hit = hit
-            });
-        }
     }
 }

@@ -2,7 +2,7 @@ using ForgeCore;
 namespace CharacterForge;
 
 /// <summary>One outfit: colors, hand-placed pieces and the few cuts that differ. Fur, skin and gold belong to Funky and are the same in all of them.</summary>
-public sealed class FunkyLook
+public sealed partial class FunkyLook
 {
     public static readonly Rgba Ink = CorePalette.Ink;
     public static readonly Ramp Fur = Ramp.Of("1A0A10", "3A111B", "5E1F2C", "8E3644", "B8605E");
@@ -32,6 +32,8 @@ public sealed class FunkyLook
     public Rgba CheckLit = Rgba.Hex("6E2A20"), CheckMid = Rgba.Hex("4E1D19"), CheckDark = Rgba.Hex("171215"), Patch = Rgba.Hex("8A9A4C"), PatchDark = Rgba.Hex("5E6B3A");
     /// <summary>Zipped racing jacket with lit piping, a grid on the trousers, one-piece visor.</summary>
     public bool Neon;
+    /// <summary>Short festival kimono with a peacock eye, feather collar, one hem of lights, lights round the hat.</summary>
+    public bool Stage; public Rgba Lamp = Rgba.Hex("7CF6EC"), LampFar = Rgba.Hex("2A9AA0"); public Ramp Feather = Ramp.Of("0A2A34", "0E6270", "12909A", "2CC8B4", "9AF6DC");
     /// <summary>The inner stripe of every hem.</summary>
     public Rgba Hem = Gold.Mid; public Rgba Glow = Rgba.Hex("35E6FF"), Grid = Rgba.Hex("2E5AA0");
     public static readonly Ramp Bone = Ramp.Of("2A2024", "9A8676", "DCCBAC", "F6EAD0", "FFFFFF"), Stud = Ramp.Of("14161E", "565A6C", "8F97AC", "D3DAE6", "FFFFFF");
@@ -58,6 +60,13 @@ public sealed class FunkyLook
         Obi = Ramp.Of("30082C", "8E1460", "E42C8C", "FF72B8", "FFC4E2"), Accent = Rgba.Hex("35E6FF"), AccentDark = Rgba.Hex("1478B4"), AccentHi = Rgba.Hex("D6FBFF"), Rim = Rgba.Hex("35E6FF"),
         Trim = Rgba.Hex("35E6FF"), TrimFar = Rgba.Hex("1E8CC0"), Hem = Rgba.Hex("1E4E96"), Lens = Rgba.Hex("0E1230"), LensSheen = Rgba.Hex("1C2A66"), LensGlint = Rgba.Hex("35E6FF"), LensLow = Rgba.Hex("1E2A6A"), LensLowest = Rgba.Hex("2A5CB0"), LensEdge = Rgba.Hex("35E6FF"), Buckle = Rgba.Hex("35E6FF"), BuckleFar = Rgba.Hex("1478B4"),
     }.Cut();
+    public static readonly FunkyLook MainStage = new FunkyLook
+    {
+        Stage = true, Haori = Ramp.Of("120A2C", "2E1A62", "4A2C94", "6E48C6", "A98AF0"), HaoriFar = Ramp.Of("0E0824", "221450", "36206E", "4A2C94", "6E48C6"),
+        Hakama = Ramp.Of("4A2412", "A8681E", "DCA038", "F4CC68", "FFEDB0"), HakamaFar = Ramp.Of("36190E", "6E4016", "A06A24", "C48C34", "DCA038"),
+        Obi = Ramp.Of("08302E", "0F7A66", "1FC98B", "6CEBB0", "C8FFE0"), Accent = Rgba.Hex("A45CFF"), AccentDark = Rgba.Hex("4A2C94"), AccentHi = Rgba.Hex("D8B4FF"), Rim = Rgba.Hex("A45CFF"),
+        Trim = Rgba.Hex("2E1A62"), TrimFar = Rgba.Hex("221450"), Hem = Rgba.Hex("7CF6EC"), LensGlint = Rgba.Hex("8A6CE0"), LensLow = Rgba.Hex("35246E"), LensLowest = Rgba.Hex("5A3EA8"), LensEdge = Rgba.Hex("B49AF4"), Buckle = Rgba.Hex("1FC98B"), BuckleFar = Rgba.Hex("0F7A66"),
+    }.Cut();
     public static readonly FunkyLook Saturday = new FunkyLook
     {
         Disco = true, Haori = Ramp.Of("5A3A30", "BE9F84", "EBDCBE", "FFF3D8", "FFFFFF"), HaoriFar = Ramp.Of("3E2622", "8A6C5C", "B89F88", "D8C4A4", "EBDCBE"),
@@ -68,7 +77,7 @@ public sealed class FunkyLook
         Lens = Rgba.Hex("BC5A0A"), LensSheen = Rgba.Hex("803406"), LensGlint = Rgba.Hex("FFE09A"), LensLow = Rgba.Hex("DC7A18"), LensLowest = Rgba.Hex("F6A03A"), LensEdge = Rgba.Hex("FFD27A"), Buckle = Rgba.Hex("BE1E38"), BuckleFar = Rgba.Hex("7E1220"),
     }.Cut();
 
-    public Stamp Sly, Smirk, Fierce, Hurt, HeadBack, Foot, FootFar, Horns, Skull;
+    public Stamp Sly, Smirk, Fierce, Hurt, HeadBack, Foot, FootFar, Horns, Palm, Skull;
     Dictionary<char, Rgba> K;
     /// <summary>Places the pieces once the colors are known.</summary>
     FunkyLook Cut()
@@ -177,6 +186,16 @@ public sealed class FunkyLook
         ".ssSSssz",
         "..szzzz.");
 
+        Palm = new(new(3.5, 6), K,
+        ".W.W.W..",
+        ".S.S.S..",
+        ".SsSsS.W",
+        ".SSSSSsS",
+        "zSSSWSS.",
+        "zsSSSSz.",
+        ".szSsz..",
+        "..zzz...");
+
         Skull = new(new(4.5, 3), new() { ['k'] = Haori.Line, ['W'] = Bone.Light, ['w'] = Bone.Mid, ['z'] = Bone.Dark },
         "W.......W",
         "Ww.....wW",
@@ -233,6 +252,7 @@ public sealed class FunkyLook
                 t.Paint(new[] { H(-7, -5.6), H(-2, -4.6), H(2, -4.6), H(7, -5.6), H(10.5, -3), H(4, -1.6), H(-4, -1.6), H(-10.5, -3) }, Accent); t.Stroke(AccentHi, H(-8, -4.2), H(-3, -3.2), H(3, -3.2), H(8, -4.2));
                 t.Stroke(Accent, H(18, 2.6), H(13, 3.8), H(5, 4.8), H(-5, 4.8), H(-13, 3.8), H(-17.5, 2.6)); return;
             }
+            if (Stage) { StageHat(t, H, k); return; }
             t.Stroke(Accent, H(-7, -3.8), H(-3, -2.8), H(3, -2.8), H(7.5, -3.8)); t.Stroke(AccentDark, H(-8, -2.8), H(-3, -1.8), H(3, -1.8), H(8.5, -2.8));
             t.Stroke(Accent, H(18, 2.6), H(13, 3.8), H(5, 4.8), H(-5, 4.8), H(-13, 3.8), H(-17.5, 2.6));
         });

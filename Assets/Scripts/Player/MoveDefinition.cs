@@ -41,6 +41,10 @@ namespace FunkyMonkey
         [Tooltip("Seconds that travel takes. Zero spreads it over startup and active.")] public float travelSeconds;
         [Tooltip("Upward speed at the start; zero for none.")] public float leapVelocity;
 
+        [Tooltip("Second half of the travel leads back to where it began, through the boss both ways.")] public bool returns;
+        [Tooltip("Travels in the air too and does not fall while it does.")] public bool flies;
+        [Tooltip("From this moment he plunges at diveSpeed until he lands.")] public float diveTime;
+        public float diveSpeed;
         [Range(0f, 1f), Tooltip("Share of gravity while falling during the move; below 1 he floats.")] public float fallGravity = 1f;
 
         [Tooltip("In time order, not overlapping.")] public List<HitWindow> hits = new List<HitWindow>();

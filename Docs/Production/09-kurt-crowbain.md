@@ -53,7 +53,7 @@ In act 2 only Funky and dangerous things keep their color. He cannot be hurt the
 | Closer | `crow_remix.last_encore` | `remix_last_encore` | 1.15 | Runs up, leaps high, smashes the sword down like a guitar; two echoes smash after him; ends sitting cross-legged for a beat |
 | Move Tech | `tech.shoulder_rush` | `shoulder_rush` | 0.32 | Short armored dash, 4 units, shoulder first. Hits hurt far less and cannot stop him; attack straight out of it. No evasion |
 
-Build bonus (proposal): each Crowbain move makes bosses stagger 8% sooner.
+Build bonus (owner decision, 0.8): each Crowbain move adds a 2% chance that a move repeats itself as an echo. It was 8% more stagger until 0.7.
 Outfit for beating him: **Flannel Drifter** (`flannel_drifter`, sprites `funky_flannel`).
 
 ## Art deliverables

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace FunkyMonkey
 {
-    public enum BonusStat { CriticalChance, BossDamage, StageDamage, TechRecharge, AttackSpeed, Stagger }
+    public enum BonusStat { CriticalChance, BossDamage, StageDamage, TechRecharge, AttackSpeed, Echo, Showtime }
 
     /// <summary>What one owner's moves are worth. Boss is null for Funky's own. Percent is per equipped combo move.</summary>
     public sealed class BuildBonusRule
@@ -25,6 +25,8 @@ namespace FunkyMonkey
     public static class BuildBonuses
     {
         public const float CriticalMultiplier = 2f;
+        /// <summary>Showtime grows once a second without being hit, up to this many times.</summary>
+        public const int ShowtimeSteps = 5;
 
         /// <summary>Numbers are provisional. A new boss needs one line here and its words in BonusText.</summary>
         public static readonly BuildBonusRule[] Rules =
@@ -32,7 +34,8 @@ namespace FunkyMonkey
             new BuildBonusRule(null, (BonusStat.CriticalChance, 1)),
             new BuildBonusRule(BossIds.MetalGoat, (BonusStat.BossDamage, 5), (BonusStat.StageDamage, 10)),
             new BuildBonusRule(BossIds.SynthHawk, (BonusStat.AttackSpeed, 2)),
-            new BuildBonusRule(BossIds.KurtCrowbain, (BonusStat.Stagger, 8))
+            new BuildBonusRule(BossIds.KurtCrowbain, (BonusStat.Echo, 2)),
+            new BuildBonusRule(BossIds.BassPeacock, (BonusStat.Showtime, 1))
         };
 
         /// <summary>Attack speed builds up along the combo: each step adds the total once more, so the Closer is the fastest.</summary>

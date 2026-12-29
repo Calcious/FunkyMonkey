@@ -36,6 +36,17 @@ namespace FunkyMonkey.Tests
         }
 
         [Test]
+        public void CrowAndPeacockMovesAddTheirShare()
+        {
+            Assert.AreEqual(10, BuildBonuses.Total(MoveIds.KurtCrowbain, BonusStat.Echo));
+            Assert.AreEqual(5, BuildBonuses.Total(MoveIds.BassPeacock, BonusStat.Showtime));
+            Assert.AreEqual("10% chance to echo", BonusText.Lines(MoveIds.KurtCrowbain)[0].First);
+            BonusLine show = BonusText.Lines(MoveIds.BassPeacock)[0];
+            Assert.AreEqual("5% damage a second", show.First);
+            Assert.AreEqual("Without being hit, to 25%", show.Second);
+        }
+
+        [Test]
         public void RulesNameEachOwnerOnce() => Assert.That(BuildBonuses.Rules.Select(r => r.Boss), Is.Unique);
 
         [Test]

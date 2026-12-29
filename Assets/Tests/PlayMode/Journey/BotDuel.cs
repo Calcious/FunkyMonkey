@@ -31,6 +31,14 @@ namespace FunkyMonkey.Tests
         [UnityTest, Timeout(280000)] public IEnumerator CrowRemixed() => Duel("crow_remixed", 0.65f, true, "Grunge");
         [UnityTest, Timeout(280000)] public IEnumerator CrowCareless() => Duel("crow_careless", 0.25f, scene: "Grunge");
 
+        [UnityTest, Timeout(280000)] public IEnumerator DubCareful() => Duel("dub_careful", 0.9f, scene: "Dub");
+        [UnityTest, Timeout(280000)] public IEnumerator DubAverage() => Duel("dub_average", 0.65f, scene: "Dub");
+        [UnityTest, Timeout(280000)] public IEnumerator DubRemixed() => Duel("dub_remixed", 0.65f, true, "Dub");
+        [UnityTest, Timeout(280000)] public IEnumerator DubCareless() => Duel("dub_careless", 0.25f, scene: "Dub");
+        /// <summary>Two full sets against the same boss, to compare them.</summary>
+        [UnityTest, Timeout(280000)] public IEnumerator PeacockSet() => Duel("set_peacock", 0.65f, scene: "Grunge", set: MoveIds.BassPeacock);
+        [UnityTest, Timeout(280000)] public IEnumerator CrowSet() => Duel("set_crow", 0.65f, scene: "Grunge", set: MoveIds.KurtCrowbain);
+
         /// <summary>Act 2: stand where no skull is falling, hop over rollers, sidestep shots, drink when hurt.</summary>
         private static void Survive(PlayerController player, BossController goat, ScriptedPlayerInput input, float skill)
         {
@@ -75,12 +83,13 @@ namespace FunkyMonkey.Tests
             }
         }
 
-        private static IEnumerator Duel(string label, float dodgeChance, bool goatMoves = false, string scene = "Metal")
+        private static IEnumerator Duel(string label, float dodgeChance, bool goatMoves = false, string scene = "Metal", string[] set = null)
         {
             string save = Path.Combine(Application.temporaryCachePath, "duel.json");
             GameProgress.UseStore(new ProgressStore(save, save + ".none"));
             GameProgress.NewGame();
             if (goatMoves) { GameProgress.RecordVictory(BossIds.MetalGoat); GameProgress.SetLoadout(MoveIds.MetalGoat); }
+            if (set != null) { GameProgress.RecordVictory(MoveIds.BossOf(set[0])); GameProgress.SetLoadout(set); }
             SceneManager.LoadScene(scene);
             yield return null;
             yield return null;
@@ -117,7 +126,8 @@ namespace FunkyMonkey.Tests
             float nextPress = 0f;
             HawkPilot hawkPilot = goat is SynthHawkBoss ? new HawkPilot(dodgeChance) : null;
             CrowPilot crowPilot = goat is KurtCrowbainBoss ? new CrowPilot(dodgeChance) : null;
-            bool pilot = hawkPilot != null || crowPilot != null;
+            PeacockPilot peacockPilot = goat is BassPeacockBoss ? new PeacockPilot(dodgeChance) : null;
+            bool pilot = hawkPilot != null || crowPilot != null || peacockPilot != null;
             while ((director.State == EncounterState.Fighting || director.State == EncounterState.PhaseTransition) && Time.time - start < 420f)
             {
                 if (goat.Act != act)
@@ -136,7 +146,7 @@ namespace FunkyMonkey.Tests
                 else if (!(pilot && goat.IsInvulnerable) && !holdBack && Mathf.Abs(gap) < 2.2f && Time.time >= nextPress) { input.PressAttack(); nextPress = Time.time + 0.14f; }
                 if (pilot)
                 {
-                    bool busy = hawkPilot != null ? hawkPilot.Step(player, goat, input) : crowPilot.Step(player, goat, input);
+                    bool busy = hawkPilot != null ? hawkPilot.Step(player, goat, input) : crowPilot != null ? crowPilot.Step(player, goat, input) : peacockPilot.Step(player, goat, input);
                     if (!busy && goat.Act == SynthHawkBoss.GridAct && player.Vitals.Health < 60f && player.Vitals.Flasks > 0 && !goat.hazards.All.Any(h => h != null && h.InUse)) { input.Move = Vector2.zero; input.PressHeal(); }
                     yield return null;
                     continue;

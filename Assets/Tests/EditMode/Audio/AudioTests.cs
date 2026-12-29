@@ -76,6 +76,27 @@ namespace FunkyMonkey.Tests
         }
 
         [Test]
+        public void EveryPeacockAttackActAndHazardHasASound()
+        {
+            HashSet<string> ids = RenderedIds();
+            string voice = AudioRoutes.BossVoice(BossIds.BassPeacock);
+            var bird = UnityEngine.ScriptableObject.CreateInstance<BossDefinition>();
+            BassPeacockContent.Fill(bird);
+            foreach (BossAttackDefinition a in bird.attacks)
+            {
+                Assert.That(ids, Does.Contain(AudioRoutes.BossAttack(voice, a.id, true)));
+                Assert.That(ids, Does.Contain(AudioRoutes.BossAttack(voice, a.id, false)));
+            }
+            foreach (BossHazardKind kind in new[] { BossHazardKind.Feather, BossHazardKind.WaveLow, BossHazardKind.EchoCut, BossHazardKind.Girder, BossHazardKind.Ring, BossHazardKind.BarTall, BossHazardKind.BarLow })
+                Assert.That(ids, Does.Contain(AudioRoutes.Hazard(voice, kind)));
+            for (int act = 2; act <= 5; act++) Assert.That(ids, Does.Contain(AudioRoutes.ActMusic(BossIds.BassPeacock, act)));
+            foreach (string name in new[] { "act_change", "defeat", "gleam", "crash" }) Assert.That(ids, Does.Contain(AudioRoutes.BossSound(voice, name)));
+            foreach (string id in new[] { AudioRoutes.Dialogue(voice), bird.outerMusicId, bird.duelMusicId, AudioRoutes.Remix(MoveTechIds.BassLeap) + "_land" }) Assert.That(ids, Does.Contain(id));
+            foreach (string id in MoveIds.BassPeacock.Append(MoveTechIds.BassLeap)) Assert.That(ids, Does.Contain(AudioRoutes.Remix(id)), id);
+            UnityEngine.Object.DestroyImmediate(bird);
+        }
+
+        [Test]
         public void EveryGoatRemixHasASound()
         {
             HashSet<string> ids = RenderedIds();

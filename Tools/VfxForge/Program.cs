@@ -8,7 +8,10 @@ string root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Here()), "..",
 string outDir = Path.Combine(root, "Assets", "Art", "VFX");
 static string Here([CallerFilePath] string p = "") => p;
 
-List<Effect> all = [.. Slashes.All(), .. Impacts.All(), .. Dust.All(), .. Telegraphs.All(), .. Axe.All(), .. Shield.All(), .. Hurt.All(), .. Metal.All(), .. Funk.All(), .. Neon.All(), .. Metal.Charged(), .. Relics.All(), .. Grunge.All(), .. Grunge.Wrecks()];
+// The dub preview only looks: it draws its own set and writes nothing into the project.
+if (args.Length > 0 && args[0] == "dub") { Mock.Dub(root, args[1], [.. Dub.All(), .. Grunge.Echo()]); return; }
+
+List<Effect> all = [.. Slashes.All(), .. Impacts.All(), .. Dust.All(), .. Telegraphs.All(), .. Axe.All(), .. Shield.All(), .. Hurt.All(), .. Metal.All(), .. Funk.All(), .. Neon.All(), .. Metal.Charged(), .. Relics.All(), .. Grunge.All(), .. Grunge.Wrecks(), .. Dub.All(), .. Grunge.Echo()];
 foreach (Effect e in all) PixelCanvas.Strip(e.Frames).SavePng(Path.Combine(outDir, e.Name + ".png"));
 
 File.WriteAllText(Path.Combine(outDir, "vfx.json"), JsonSerializer.Serialize(new

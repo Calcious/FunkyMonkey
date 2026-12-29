@@ -1,4 +1,5 @@
 using FunkyMonkey;
+using System.Linq;
 using NUnit.Framework;
 
 namespace FunkyMonkey.Tests
@@ -34,6 +35,18 @@ namespace FunkyMonkey.Tests
             Assert.IsTrue(crow.Validate(library, out error), error);
             foreach (string id in MoveIds.KurtCrowbain) Assert.AreEqual(BossIds.KurtCrowbain, MoveIds.BossOf(id));
             Assert.AreEqual(BossIds.KurtCrowbain, MoveIds.BossOf(MoveTechIds.ShoulderRush));
+            var bird = new ComboLoadout { moveIds = (string[])MoveIds.BassPeacock.Clone() };
+            Assert.IsTrue(bird.Validate(library, out error), error);
+            foreach (string id in MoveIds.BassPeacock) Assert.AreEqual(BossIds.BassPeacock, MoveIds.BossOf(id));
+            Assert.AreEqual(BossIds.BassPeacock, MoveIds.BossOf(MoveTechIds.BassLeap));
+        }
+
+        [Test]
+        public void ThePeacockSetIsBuiltUpsideDown()
+        {
+            float Length(string id) { MoveDefinition m = library.Find(id); return m.startup + m.active + m.recovery; }
+            Assert.AreEqual(MoveIds.BassPeacock.Max(id => Length(id)), Length(MoveIds.BassDropRemix), 1e-4f, "the build-up is the longest move");
+            Assert.AreEqual(MoveIds.BassPeacock.Min(id => Length(id)), Length(MoveIds.EarthshakerRemix), 1e-4f, "the drop is the shortest");
 
             var mixed = new ComboLoadout();
             mixed[ComboSlot.Chorus] = MoveIds.ForgeHammerRemix;
