@@ -38,7 +38,7 @@ namespace FunkyMonkey.UI
             new BossCard(BossIds.EmoOwl, "Emo Owl", "Emo Owl", "2000s emotional rock", "Midnight Attic", "Crimson Nocturne",
                 "Graceful and haunting. Watch the pauses.", "icon_emo", 0xB83A5E),
             new BossCard(BossIds.PunkRat, "Punk Rat", "Punk Rat", "1970s-80s punk", "Junkyard Sanctuary", "Riot Ruins",
-                "Scrappy, frantic and not above a dirty trick.", "icon_punk", 0xD6E23A)
+                "Scrappy, frantic and not above a dirty trick.", "icon_punk", 0x2EF58A)
         };
 
         /// <summary>The 3x3 board in reading order with the Shrine in the centre.</summary>

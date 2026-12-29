@@ -62,19 +62,23 @@ namespace FunkyMonkey.UI
             first = second = brief = "";
             foreach (var (stat, percent) in rule.PerMove)
             {
-                string words = Words(stat, percent * moves), small = Brief(stat, percent * moves);
+                string words = Words(stat, Total(percent, moves)), small = Brief(stat, Total(percent, moves));
                 if (first == "") { first = words; brief = small; }
                 else { second = words; brief += ", " + small; }
             }
             if (second == "" && rule.Percent(BonusStat.TechRecharge) > 0) second = "Dodge and other techs";
             if (second == "" && rule.Percent(BonusStat.AttackSpeed) > 0)
-                second = "Closer: " + (BuildBonuses.SpeedAt(rule.Percent(BonusStat.AttackSpeed) * moves, ComboSlot.Closer) - 1f).ToString("0%", System.Globalization.CultureInfo.InvariantCulture) + " faster";
+                second = "Closer: " + (BuildBonuses.SpeedAt(Total(rule.Percent(BonusStat.AttackSpeed), moves), ComboSlot.Closer) - 1f).ToString("0%", System.Globalization.CultureInfo.InvariantCulture) + " faster";
             if (second == "" && rule.Percent(BonusStat.Echo) > 0) second = "The echo hits just as hard";
             if (second == "" && rule.Percent(BonusStat.Showtime) > 0)
-                second = "Without being hit, to " + rule.Percent(BonusStat.Showtime) * moves * BuildBonuses.ShowtimeSteps + "%";
+                second = "Without being hit, to " + Total(rule.Percent(BonusStat.Showtime), moves) * BuildBonuses.ShowtimeSteps + "%";
             if (second == "" && rule.Percent(BonusStat.Stagger) > 0) second = "Bosses lose balance sooner";
+            if (second == "" && rule.Percent(BonusStat.Underdog) > 0) second = "Grows as you lose health";
             if (second == "" && rule.Percent(BonusStat.CriticalChance) > 0) second = "Criticals hit twice as hard";
         }
+
+        /// <summary>Five of one style are a Solo Act, which makes that style stronger.</summary>
+        private static int Total(int percent, int moves) => moves < 5 ? percent * moves : (int)System.Math.Round(percent * moves * BuildConfigs.SoloActOwnBonus);
 
         private static string Words(BonusStat stat, int percent)
         {
@@ -86,6 +90,7 @@ namespace FunkyMonkey.UI
                 case BonusStat.Echo: return percent + "% chance to echo";
                 case BonusStat.Showtime: return percent + "% damage a second";
                 case BonusStat.Stagger: return percent + "% more stagger";
+                case BonusStat.Underdog: return "Up to " + percent + "% damage";
                 case BonusStat.AttackSpeed: return "Each step " + percent + "% faster";
                 default: return "Fire and traps " + percent + "% less";
             }
@@ -101,9 +106,24 @@ namespace FunkyMonkey.UI
                 case BonusStat.Echo: return percent + "% echo";
                 case BonusStat.Showtime: return percent + "% a second unhit";
                 case BonusStat.Stagger: return percent + "% stagger";
+                case BonusStat.Underdog: return percent + "% when hurt";
                 case BonusStat.AttackSpeed: return percent + "% speed a step";
                 default: return "-" + percent + "% traps";
             }
+        }
+
+        /// <summary>The build configuration in one line: its reward, or how to get one.</summary>
+        public static string Config(BuildConfig config) => config == BuildConfig.None ? "Three of one style, or five different ones" : BuildConfigs.Reward(config);
+
+        /// <summary>As many whole sentences as fit, so a long description never runs into the next line of a panel.</summary>
+        public static string Fit(string text, PixelFont font, int width, int lines)
+        {
+            if (string.IsNullOrEmpty(text) || font.LineCount(text, width) <= lines) return text ?? "";
+            for (int end = text.Length - 1; (end = text.LastIndexOf(". ", end - 1 < 0 ? 0 : end - 1, System.StringComparison.Ordinal)) > 0;)
+                if (font.LineCount(text.Substring(0, end + 1), width) <= lines) return text.Substring(0, end + 1);
+            string cut = text;
+            for (int space; font.LineCount(cut + "...", width) > lines && (space = cut.LastIndexOf(' ')) > 0;) cut = cut.Substring(0, space);
+            return cut + "...";
         }
 
         /// <summary>What one move of this owner adds, or "" while its boss has no rule yet.</summary>

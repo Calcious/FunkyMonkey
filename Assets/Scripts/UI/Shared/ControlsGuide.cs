@@ -1,7 +1,7 @@
 namespace FunkyMonkey.UI
 {
     public enum InputKind { KeyboardMouse, Xbox, PlayStation }
-    public enum PromptAction { Confirm, Back, Navigate, Interact, Pause, Heal, Dash }
+    public enum PromptAction { Confirm, Back, Navigate, Interact, Pause, Heal, Dash, Remix, Dice, Saves }
 
     /// <summary>One key cap, pad glyph or word on the Controls screen, with the bindings it stands for.</summary>
     public sealed class ControlPiece
@@ -48,7 +48,7 @@ namespace FunkyMonkey.UI
             Stick = ControlPiece.Pad("pad_stick", "pad_stick", "Move", G + "leftStick"),
             South = ControlPiece.Pad("pad_a", "ps_cross", "Jump", G + "buttonSouth"), East = ControlPiece.Pad("pad_b", "ps_circle", "Dash", G + "buttonEast"),
             West = ControlPiece.Pad("pad_x", "ps_square", "Attack", G + "buttonWest"), North = ControlPiece.Pad("pad_y", "ps_triangle", "Interact", G + "buttonNorth"),
-            Shoulder = ControlPiece.Pad("pad_lb", "ps_l1", "Heal", G + "leftShoulder"), Start = ControlPiece.Pad("pad_start", "pad_start", "Pause", G + "start"),
+            Shoulder = ControlPiece.Pad("pad_lb", "ps_l1", "Heal", G + "leftShoulder"), Trigger = ControlPiece.Pad("pad_lt", "ps_l2", "Remix", G + "leftTrigger"), RKey = ControlPiece.Cap("R", "Remix", K + "r"), FKey = ControlPiece.Cap("F", null), Start = ControlPiece.Pad("pad_start", "pad_start", "Pause", G + "start"),
             MenuPad = ControlPiece.Pad("pad_dpad", "pad_dpad", "Move", G + "dpad"),
             Or = ControlPiece.Say("or");
 
@@ -63,6 +63,7 @@ namespace FunkyMonkey.UI
             new ControlRow("Dash", List(Shift, ControlPiece.Cap("K", "Dash", K + "k"), ControlPiece.Say("or double-tap"),
                 ControlPiece.Cap("A", "Move", K + "a"), ControlPiece.Cap("D", "Move", K + "d")), List(East, ControlPiece.Say("or double-tap"), Stick)),
             new ControlRow("Heal", List(QKey), List(Shoulder)),
+            new ControlRow("Remix Attack", List(RKey), List(Trigger)),
             new ControlRow("Interact", List(EKey), List(North)),
             new ControlRow("Drop through platform", List(ControlPiece.Cap("S", "Move", K + "s"), Or, ControlPiece.Cap("Down", "Move", K + "downArrow")), List(Stick, ControlPiece.Say("down"), Or, MenuPad, ControlPiece.Say("down"))),
             new ControlRow("Pause", List(Escape), List(Start))
@@ -80,6 +81,9 @@ namespace FunkyMonkey.UI
                 case PromptAction.Pause: return keys ? Escape : Start;
                 case PromptAction.Heal: return keys ? QKey : Shoulder;
                 case PromptAction.Dash: return keys ? Shift : East;
+                case PromptAction.Remix: return keys ? RKey : Trigger;
+                case PromptAction.Dice: return keys ? RKey : West;   // these two only exist in the loadout
+                case PromptAction.Saves: return keys ? FKey : North;
                 default: return keys ? Wasd : MenuPad;
             }
         }

@@ -23,6 +23,8 @@ namespace FunkyMonkey
         public Vector2 echoSlamSize = new Vector2(3f, 1.5f), echoSlamOffset = new Vector2(0f, -1.75f);
         [Tooltip("Height of the middle of the echo's picture above its feet.")] public float echoCutCenter = 2f, echoSlamCenter = 2.5f;
 
+        [Tooltip("From the dock on every echo has an echo of its own, this much later, where Funky is now.")] public float distortionDelay = 0.65f;
+
         [Header("Feedback")]
         [Range(0f, 1f), Tooltip("Share of a blow that still hurts him while he takes it.")] public float absorbShare = 0.3f;
         public float ringRadius = 1.7f, ringRadiusPerDamage = 0.035f, ringRadiusMax = 4.4f;
@@ -139,6 +141,7 @@ namespace FunkyMonkey
                     {
                         echoed = true;
                         Echo(BossHazardKind.EchoCut, attack, Position.x, Facing, echoDelay);
+                        Distort(attack);
                     }
                     return false;
                 case BrokenChord:
@@ -184,7 +187,9 @@ namespace FunkyMonkey
 
         protected override void OnHitWindowOpened(BossAttackDefinition attack, int index)
         {
-            if (attack.id == CarrionDrop) Echo(BossHazardKind.EchoSlam, attack, Position.x, Facing, echoDelay);
+            if (attack.id != CarrionDrop) return;
+            Echo(BossHazardKind.EchoSlam, attack, Position.x, Facing, echoDelay);
+            Distort(attack);
         }
 
         protected override float ExtraRecovery(BossAttackDefinition attack) =>
@@ -197,6 +202,11 @@ namespace FunkyMonkey
             bool cut = kind == BossHazardKind.EchoCut;
             Hazard(kind, attack, echoDamage, Clamped(x, FloorY + (cut ? echoCutCenter : echoSlamCenter)), Vector2.zero, cut ? echoCutSize : echoSlamSize, delay, echoStrike,
                 echoPicture - echoStrike - (cut ? echoCutLead : echoSlamLead), cut ? new Vector2(echoCutOffset.x * facing, echoCutOffset.y) : echoSlamOffset, facing < 0, cut ? echoCutLead : echoSlamLead);
+        }
+
+        private void Distort(BossAttackDefinition attack)
+        {
+            if (Act >= DockAct) Echo(BossHazardKind.EchoSlam, attack, TargetPosition.x, -Facing, echoDelay + distortionDelay);
         }
 
         private void Wave(BossAttackDefinition attack, bool high, float x, int side, float speed, float damage, float warning) =>

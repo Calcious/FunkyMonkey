@@ -32,30 +32,35 @@ MonoBehaviour:
     idleScale: 1
     moveScale: 1
     comboChance: 0
+    chain: 0
   - telegraphScale: 1
     recoveryScale: 1
     idleScale: 1
     moveScale: 1
     comboChance: 0
+    chain: 0
   - telegraphScale: 1
     recoveryScale: 1
     idleScale: 0.85
     moveScale: 1.1
     comboChance: 0.2
+    chain: 0
   - telegraphScale: 0.95
     recoveryScale: 0.95
     idleScale: 0.75
     moveScale: 1.2
     comboChance: 0.35
+    chain: 0
   - telegraphScale: 0.88
     recoveryScale: 0.9
     idleScale: 0.6
     moveScale: 1.4
     comboChance: 0.45
+    chain: 0
   transitionSeconds: 1.4
   staggerMax: 110
   staggerSeconds: 2.5
-  staggerDecayPerSecond: 3
+  staggerDecayPerSecond: 3.75
   staggerInterruptsAttacks: 0
   bodySize: {x: 1.4, y: 2.6}
   moveSpeed: 2.8
@@ -65,6 +70,9 @@ MonoBehaviour:
   minTelegraphSeconds: 0.5
   minRecoverySeconds: 0.5
   maxComboLength: 2
+  breathPerAttack: 0
+  patience: 0
+  answerId: 
   contact:
     enabled: 0
     damage: 5

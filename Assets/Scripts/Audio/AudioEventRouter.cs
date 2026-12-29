@@ -54,10 +54,29 @@ namespace FunkyMonkey
             GameEvents.WordReturned += OnWordReturned;
             GameEvents.VinylTurned += OnVinylTurned;
             GameEvents.SignalWarned += OnSignal;
+            GameEvents.LidBounced += OnLidBounced;
+            GameEvents.BossCaught += OnBossCaught;
+            GameEvents.PipeWarned += OnPipeWarned;
+            GameEvents.BossWinded += OnBossWinded;
+            GameEvents.FlaskTaken += OnFlaskTaken;
+            GameEvents.FlaskDrunk += OnFlaskDrunk;
+            GameEvents.RemixMeterChanged += OnRemixMeter;
+            GameEvents.RemixAttackStarted += OnRemixStarted;
+            GameEvents.RemixAttackImpact += OnRemixImpact;
+            GameEvents.RemixAttackDenied += OnRemixDenied;
+            GameEvents.PlayerStaggered += OnLostBalance;
+            GameEvents.ComboFlowChanged += OnComboFlow;
+            GameEvents.ComboRefrained += OnRefrain;
+            GameEvents.DiscordChanged += OnDiscord;
             GameEvents.EncounterStateChanged += OnEncounter;
             GameEvents.DialogueLine += OnDialogue;
             UiSignals.SoundRequested += OnUiSound;
             UiSignals.MusicRequested += OnMusicRequested;
+            UiSignals.QuietMusic += OnQuiet;
+            UiSignals.QuietEffects += OnQuietEffects;
+            GameEvents.TravelStarted += OnTravel;
+            GameEvents.TravelEnded += OnArrived;
+            GameEvents.RunSignal += OnRunSignal;
             UiSignals.GameSaved += OnSaved;
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
@@ -88,17 +107,41 @@ namespace FunkyMonkey
             GameEvents.WordReturned -= OnWordReturned;
             GameEvents.VinylTurned -= OnVinylTurned;
             GameEvents.SignalWarned -= OnSignal;
+            GameEvents.LidBounced -= OnLidBounced;
+            GameEvents.BossCaught -= OnBossCaught;
+            GameEvents.PipeWarned -= OnPipeWarned;
+            GameEvents.BossWinded -= OnBossWinded;
+            GameEvents.FlaskTaken -= OnFlaskTaken;
+            GameEvents.FlaskDrunk -= OnFlaskDrunk;
+            GameEvents.RemixMeterChanged -= OnRemixMeter;
+            GameEvents.RemixAttackStarted -= OnRemixStarted;
+            GameEvents.RemixAttackImpact -= OnRemixImpact;
+            GameEvents.RemixAttackDenied -= OnRemixDenied;
+            GameEvents.PlayerStaggered -= OnLostBalance;
+            GameEvents.ComboFlowChanged -= OnComboFlow;
+            GameEvents.ComboRefrained -= OnRefrain;
+            GameEvents.DiscordChanged -= OnDiscord;
             GameEvents.EncounterStateChanged -= OnEncounter;
             GameEvents.DialogueLine -= OnDialogue;
             UiSignals.SoundRequested -= OnUiSound;
             UiSignals.MusicRequested -= OnMusicRequested;
+            UiSignals.QuietMusic -= OnQuiet;
+            UiSignals.QuietEffects -= OnQuietEffects;
+            GameEvents.TravelStarted -= OnTravel;
+            GameEvents.TravelEnded -= OnArrived;
+            GameEvents.RunSignal -= OnRunSignal;
             UiSignals.GameSaved -= OnSaved;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             WatchHazards(null);
         }
 
+        private float techReady = 1f;
+
         private void Update()
         {
+            float ready = UiServices.MoveTech != null ? UiServices.MoveTech.Ready : 1f;
+            if (ready >= 1f && techReady < 1f) director.PlayOneShot(AudioRoutes.TechReady);
+            techReady = ready;
             if (blipsLeft <= 0 || Time.unscaledTime < nextBlip) return;
             blipsLeft--;
             nextBlip = Time.unscaledTime + BlipSeconds;
@@ -154,9 +197,9 @@ namespace FunkyMonkey
         private void WatchHazards(BossHazardPool pool)
         {
             if (hazards == pool) return;
-            if (!ReferenceEquals(hazards, null)) hazards.Launched -= OnHazardLaunched;
+            if (!ReferenceEquals(hazards, null)) { hazards.Launched -= OnHazardLaunched; hazards.Spawned -= OnHazardSpawned; }
             hazards = pool;
-            if (hazards != null) hazards.Launched += OnHazardLaunched;
+            if (hazards != null) { hazards.Launched += OnHazardLaunched; hazards.Spawned += OnHazardSpawned; }
         }
 
         // ---------------------------------------------------------------- combat
@@ -228,8 +271,70 @@ namespace FunkyMonkey
         private void OnSignal(Vector2 at, bool high) => director.PlayOneShot(AudioRoutes.BossSound(bossVoice, "signal_warn"));
         private void OnPad(Vector2 at) => director.PlayOneShot(AudioRoutes.BassPad);
 
+        private void OnLidBounced(Vector2 at) => Say("clang");
+        private void OnBossCaught(GameObject boss, Vector2 at, float share) => Say("caught");
+        private void OnPipeWarned(GameObject boss, bool high, float seconds) => Say(high ? "pipe_warn_high" : "pipe_warn_low");
+        private void OnBossWinded(GameObject boss) => Say("pant");
+        private void OnFlaskDrunk(GameObject boss) => Say("drink");
+        private void Say(string name) => director.PlayOneShot(AudioRoutes.BossSound(bossVoice, name));
+
+        // ---------------------------------------------------------------- the remix systems
+
+        private bool meterFull, sceneSounds;
+        private float impactAt;
+        private int comboPoints;
+
+        private void OnRemixMeter(float share, bool owned)
+        {
+            bool full = owned && share >= 1f;
+            if (full && !meterFull) director.PlayOneShot(AudioRoutes.RemixReady);
+            meterFull = full;
+        }
+
+        private void OnRemixStarted(GameObject player, string remixId, float seconds, bool cinematic)
+        {
+            sceneSounds = cinematic;
+            impactAt = Time.unscaledTime + seconds;
+            if (!cinematic) return;
+            director.StopAllEffects();
+            director.Duck(0.06f, seconds, 0.8f);   // the held breath needs silence
+            director.PlayOneShot(AudioRoutes.Special(remixId, true));
+        }
+
+        /// <summary>The scene carries its own impact. A skipped one, or none at all, needs the impact alone.</summary>
+        private void OnRemixImpact(GameObject player, string remixId)
+        {
+            if (sceneSounds && Time.unscaledTime > impactAt - 0.15f) return;
+            if (sceneSounds) director.StopAllEffects();
+            director.PlayOneShot(AudioRoutes.Special(remixId, false));
+        }
+
+        private void OnRemixDenied(GameObject player) => director.PlayOneShot(AudioRoutes.RemixDenied);
+        private void OnLostBalance(GameObject player, float seconds) => director.PlayOneShot(AudioRoutes.LostBalance);
+        private void OnRefrain(GameObject player) => director.PlayOneShot(AudioRoutes.Refrain);
+        private void OnDiscord(bool on) { if (on) director.PlayOneShot(AudioRoutes.Discord); }
+
+        private void OnComboFlow(int volume, int tempo)
+        {
+            if (volume + tempo > comboPoints) director.PlayOneShot(AudioRoutes.VolumeUp);
+            comboPoints = volume + tempo;
+        }
+
+        private void OnFlaskTaken(Vector2 thief, bool back)
+        {
+            lastFlasks += back ? 1 : -1;   // no gulp: nobody drank it
+            if (back) director.PlayOneShot(AudioRoutes.FlaskBack);
+            else Say("steal");
+        }
+
+        private void OnHazardSpawned(BossHazard hazard)
+        {
+            if (AudioRoutes.HazardWarning(bossVoice, hazard.Spec.Kind) is string warning) director.PlayOneShot(warning);
+        }
+
         private void OnHazardLaunched(BossHazard hazard)
         {
+            if (hazard.Spec.Kind == BossHazardKind.BinRat) director.PlayOneShot(AudioRoutes.BossSound(bossVoice, "laugh"), 0.35f);
             bool skull = hazard.Spec.Kind == BossHazardKind.Skull;
             director.PlayOneShot(AudioRoutes.Hazard(bossVoice, hazard.Spec.Kind));
             // Skulls ride on a guitar chord; the library's minimum interval keeps it to one per volley.
@@ -261,7 +366,7 @@ namespace FunkyMonkey
             remixPlaying = null;
             criticalHeard = chargeHeard = false;
             string teacher = MoveIds.BossOf(moveId);
-            if (teacher != BossIds.BassPeacock && teacher != BossIds.McBamboo) return;
+            if (teacher != BossIds.BassPeacock && teacher != BossIds.McBamboo && teacher != BossIds.PunkRat) return;
             // His sounds are timed from the start of the move, silences included.
             director.PlayOneShot(AudioRoutes.Remix(moveId));
             remixPlaying = moveId;
@@ -281,6 +386,25 @@ namespace FunkyMonkey
         }
 
         private void OnMusicRequested(string id) => director.PlayMusic(id ?? AudioRoutes.SceneMusic(SceneManager.GetActiveScene().name), 0.6f);
+        private void OnQuietEffects() => director.StopAllEffects();
+        private void OnQuiet() => director.StopMusic(0.3f);
+
+        private void OnTravel(PassageKind kind)
+        {
+            director.PlayOneShot(AudioRoutes.TravelBreak);
+            string way = AudioRoutes.Travel(kind, bossVoice);
+            if (way != null) director.PlayAmbience(way, 0.15f);
+        }
+
+        private void OnArrived(PassageKind kind)
+        {
+            if (kind == PassageKind.Run) return;
+            director.PlayOneShot(AudioRoutes.TravelLand);
+            string scene = SceneManager.GetActiveScene().name;
+            director.PlayAmbience(AudioRoutes.ActAmbience(scene, act) ?? AudioRoutes.SceneAmbience(scene), 0.3f);
+        }
+
+        private void OnRunSignal(int way) { if (way != 0) director.PlayOneShot(AudioRoutes.RunArrow); }
         private void OnSaved() => director.PlayOneShot(AudioRoutes.UiSave);
 
         private void OnUiSound(string id)

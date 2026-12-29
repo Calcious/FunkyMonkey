@@ -11,7 +11,8 @@ static partial class Icons
     {
         ["relic_poison"] = (Venom, PoisonDrop), ["relic_regen"] = (Heart, GrowingHeart), ["relic_speed"] = (Wind, WingedSandal),
         ["relic_refill"] = (Nectar, TwoGourds), ["relic_armor"] = (Plate, ArmoredFist), ["relic_air"] = (Sky, FeatheredBlade),
-        ["relic_stagger"] = (Dizzy, RungBell)
+        ["relic_stagger"] = (Dizzy, RungBell),
+        ["relic_remix"] = (CorePalette.Magenta, ChargedRecord), ["relic_risk"] = (Rgba.Hex("E8435C"), SkullFlask), ["relic_steady"] = (Rgba.Hex("7CC24A"), RootedFoot)
     };
 
     public static PixelCanvas DrawRelic(string name, int size) => Draw(RelicArt[name].color, RelicArt[name].draw, size);

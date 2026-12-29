@@ -8,16 +8,10 @@ namespace FunkyMonkey
     /// <summary>How the fight reaches a place.</summary>
     public enum StageEntrance
     {
-        /// <summary>A short fade to black, for walking through a doorway.</summary>
-        Curtain,
-        /// <summary>The boss brings the place down: a wall of wreckage sweeps across the screen.</summary>
-        Wreckage,
+        /// <summary>The fighters travel there through a passage. Nothing ever covers the screen.</summary>
+        Travel,
         /// <summary>Same spot: it catches fire around the fighters, who keep moving.</summary>
         Ignite,
-        /// <summary>The floor gives way and both fall: broken glass and steel rush up across the screen.</summary>
-        Fall,
-        /// <summary>The place shoots up and bursts through a roof: the pieces rain down across the screen.</summary>
-        Launch,
         /// <summary>Same spot: the picture quietly turns into another one, for example without its color.</summary>
         Drain
     }
@@ -32,6 +26,8 @@ namespace FunkyMonkey
         public BossArena arena;
         public Rect cameraBounds;
         public StageEntrance entrance;
+        [Tooltip("The way there. Without one the fight is simply moved.")] public Passage passage;
+        [Tooltip("For a passage Funky runs through: how far he is inside when the act begins.")] public float runIn = 7f;
         public Vector2 playerSpawn, bossSpawn;
         [Tooltip("Zero uses the duel framing. Otherwise the camera sits this far ahead of the player.")] public float cameraLead;
     }
@@ -45,14 +41,12 @@ namespace FunkyMonkey
         public List<BossStage> stages = new List<BossStage>();
         [Tooltip("The place where the fight starts.")] public GameObject firstRoot;
         public ArenaCamera view;
-        [Tooltip("Black sprite that covers the screen.")] public SpriteRenderer curtain;
-        public float fadeSeconds = 0.3f;
-
-        [Header("Wreckage")]
-        [Tooltip("Sprite wider than the screen, under the camera.")] public SpriteRenderer wreckage;
-        [Tooltip("Sprite taller than the screen, for Fall and Launch.")] public SpriteRenderer shatter;
-        [Tooltip("1 sweeps right, -1 left. Matches the way Funky runs next.")] public float wreckageDirection = -1f;
-        public float sweepSeconds = 0.42f;
+        [Header("Travel")]
+        [Tooltip("The boss gets into place while everything starts to shake.")] public float prepareSeconds = 0.55f;
+        public float settleSeconds = 0.4f;
+        [Tooltip("On the run he stays this far behind, at this speed.")] public float chaseGap = 6.5f, chaseSpeed = 11f;
+        [Tooltip("How much faster Funky runs on the way.")] public float rush = 1.4f;
+        [Tooltip("The sign to run stays until Funky has come this far.")] public float signDistance = 6f;
 
         [Header("Ignite")]
         public float igniteSeconds = 0.7f, burnAwaySeconds = 0.5f;
@@ -60,14 +54,14 @@ namespace FunkyMonkey
         public int blasts = 5;
 
         public bool Busy { get; private set; }
+        /// <summary>The passage the fight is going through right now, or null.</summary>
+        public Passage Under { get; private set; }
 
         private GameObject currentRoot;
 
         private void Awake()
         {
             foreach (BossStage stage in stages) stage.root.SetActive(false);
-            if (wreckage != null) wreckage.enabled = false;
-            if (shatter != null) shatter.enabled = false;
         }
 
         public bool Has(int act) => stages.Exists(s => s.act == act);
@@ -78,73 +72,297 @@ namespace FunkyMonkey
             if (next == null || Busy) return;
             Busy = true;
             if (currentRoot == null) currentRoot = firstRoot;
-            StartCoroutine(next.entrance == StageEntrance.Ignite || next.entrance == StageEntrance.Drain ? Ignite(next, boss) : Move(next, boss));
+            StartCoroutine(next.entrance == StageEntrance.Ignite || next.entrance == StageEntrance.Drain ? Ignite(next, boss) : next.passage == null ? Cut(next, boss) : next.passage.kind == PassageKind.Run ? Run(next, boss) : Travel(next, boss));
         }
 
         // ---------------------------------------------------------------- to another place
 
-        private IEnumerator Move(BossStage next, BossController boss)
+        /// <summary>Colliders of a place that stand in the way while it moves or is entered.</summary>
+        private static List<Collider2D> Loosen(GameObject root, Predicate<Collider2D> which)
         {
-            GameObject player = GameObject.FindGameObjectWithTag("Player");
-            var control = player != null ? player.GetComponent<IControllable>() : null;
-            var health = player != null ? player.GetComponent<IDamageable>() : null;
-            // The blow that ended the act may have crossed with one that ended Funky; then the defeat owns the controls.
-            bool Alive() => health == null || health.IsAlive;
-            if (!Alive()) { Busy = false; yield break; }
+            var loose = new List<Collider2D>();
+            foreach (Collider2D c in root.GetComponentsInChildren<Collider2D>(true))
+                if (c.enabled && which(c)) { c.enabled = false; loose.Add(c); }
+            return loose;
+        }
 
-            Vector2 way = next.entrance == StageEntrance.Fall ? Vector2.up : next.entrance == StageEntrance.Launch ? Vector2.down : new Vector2(wreckageDirection, 0f);
-            SpriteRenderer wall = next.entrance == StageEntrance.Curtain ? null : way.y != 0f ? shatter : wreckage;
-            bool sweep = wall != null;
-            float seconds = sweep ? sweepSeconds : fadeSeconds;
-            control?.SetControlEnabled(false);
-            if (sweep) GameEvents.SceneryBroken?.Invoke(boss.Position + new Vector2(0f, 0.6f));
-            for (float t = 0f; t < seconds; t += Time.deltaTime) { Cover(wall, way, t / seconds - 1f); yield return null; }
-            Cover(wall, way, 0f);
+        private static void HideForeground(GameObject root)
+        {
+            foreach (SpriteRenderer r in root.GetComponentsInChildren<SpriteRenderer>(true)) if (r.sortingOrder >= 12) r.enabled = false;
+        }
 
-            next.root.SetActive(true);
+        /// <summary>The wall in front of the opening they come through. It stays open.</summary>
+        private static void HideEdge(GameObject root, float x)
+        {
+            foreach (SpriteRenderer r in root.GetComponentsInChildren<SpriteRenderer>(true)) if (r.sortingOrder >= 20 && Mathf.Abs(r.transform.position.x - x) < 2f) r.enabled = false;
+        }
+
+        private static Rect Around(float x, Rect heights) => Rect.MinMaxRect(x - 10f, heights.yMin, x + 10f, heights.yMax);
+
+        private Rect Seen()
+        {
+            Camera cam = view != null ? view.GetComponent<Camera>() : Camera.main;
+            if (cam == null) return new Rect(-10f, -5.6f, 20f, 11.25f);
+            var half = new Vector2(cam.orthographicSize * cam.aspect, cam.orthographicSize);
+            return new Rect((Vector2)cam.transform.position - half, half * 2f);
+        }
+
+        private void Arrive(BossStage next)
+        {
             foreach (BossStage other in stages) if (other != next) other.root.SetActive(false);
-            if (firstRoot != null) firstRoot.SetActive(false);
+            if (firstRoot != null && firstRoot != next.root) firstRoot.SetActive(false);
             currentRoot = next.root;
             if (view != null) { view.arenaBounds = next.cameraBounds; view.Lead = next.cameraLead; }
-            boss.MoveTo(next.bossSpawn, next.arena);
-            if (player != null)
-            {
-                var body = player.GetComponent<Rigidbody2D>();
-                if (body != null) { body.linearVelocity = Vector2.zero; body.position = next.playerSpawn; }
-                player.transform.position = next.playerSpawn;
-                if (player.TryGetComponent(out PlayerController funky)) funky.Face(next.bossSpawn.x - next.playerSpawn.x);
-            }
-            if (!string.IsNullOrEmpty(next.displayName)) GameEvents.LocationEntered?.Invoke(next.displayName);
-            Physics2D.SyncTransforms();
-            if (view != null) view.Snap();
-            yield return null;
-            yield return null;
+        }
 
-            if (sweep) GameEvents.SceneryBroken?.Invoke(boss.Position + new Vector2(0f, 0.6f));
-            for (float t = 0f; t < seconds; t += Time.deltaTime) { Cover(wall, way, t / seconds); yield return null; }
-            Cover(wall, way, 1f);
-            if (Alive()) control?.SetControlEnabled(true);
+        private void Announce(BossStage next)
+        {
+            if (!string.IsNullOrEmpty(next.displayName)) GameEvents.LocationEntered?.Invoke(next.displayName);
+        }
+
+        private void Break(float x, float floor, float reach)
+        {
+            for (int i = -1; i <= 1; i++) GameEvents.SceneryBroken?.Invoke(new Vector2(x + i * reach, floor + 0.3f));
+        }
+
+        private PlayerController Funky()
+        {
+            GameObject player = GameObject.FindGameObjectWithTag("Player");
+            return player != null ? player.GetComponent<PlayerController>() : null;
+        }
+
+        /// <summary>A scene without a passage.</summary>
+        private IEnumerator Cut(BossStage next, BossController boss)
+        {
+            PlayerController funky = Funky();
+            next.root.SetActive(true);
+            Arrive(next);
+            boss.MoveTo(next.bossSpawn, next.arena);
+            if (funky != null) funky.Carry(next.playerSpawn - (Vector2)funky.transform.position);
+            if (view != null) view.Snap();
+            Announce(next);
+            Physics2D.SyncTransforms();
+            yield return null;
+            Under = null;
             Busy = false;
         }
 
-        /// <param name="at">-1 clear and about to cover, 0 fully covered, 1 clear again.</param>
-        private void Cover(SpriteRenderer wall, Vector2 way, float at)
+        /// <summary>
+        /// Fall, Launch and Ride. The fighters stand on something that moves; to them it stands still and the world goes by.
+        /// Halfway, where only the passage is in sight, everything they can see is moved to the coordinates of the next place.
+        /// Funky keeps control all the way.
+        /// </summary>
+        private IEnumerator Travel(BossStage next, BossController boss)
         {
-            if (wall == null) { SetCurtain(1f - Mathf.Abs(at)); return; }
-            wall.enabled = Mathf.Abs(at) < 1f;
-            Camera cam = wall.GetComponentInParent<Camera>();
-            float tall = cam != null ? cam.orthographicSize * 2f : 11.25f, wide = cam != null ? tall * cam.aspect : 20f, scale = Mathf.Max(1f, wide / 20f);
-            if (way.x != 0f) wall.flipX = way.x > 0f; else wall.flipY = way.y < 0f;
-            wall.transform.localScale = new Vector3(scale, scale, 1f);
-            Vector2 size = wall.sprite.bounds.size, travel = (new Vector2(wide, tall) + size * scale) * 0.5f;
-            wall.transform.localPosition = new Vector3(at * travel.x * way.x, at * travel.y * way.y, 5f);
+            Passage passage = Under = next.passage;
+            PlayerController funky = Funky();
+            Rect from = view != null ? view.arenaBounds : next.cameraBounds, to = next.cameraBounds;
+            Vector2 way = passage.Way;
+            float floor = boss.FloorY, half = passage.halfRide, middle = Mathf.Clamp(funky != null ? funky.transform.position.x : boss.Position.x, from.xMin + half, from.xMax - half);
+            GameObject old = currentRoot;
+            passage.gameObject.SetActive(true);
+            GameEvents.TravelStarted?.Invoke(passage.kind);
+            if (view != null) view.Rumble(0.4f, prepareSeconds);
+
+            // He jumps on; whatever carries them arrives.
+            Vector2 start = boss.Position;
+            float me = funky != null ? funky.transform.position.x : middle, side = start.x < me ? -1f : 1f, room = half - 0.8f;
+            float land = Landing(me, side, middle, room);
+            if (passage.kind != PassageKind.Fall) passage.Board(new Vector2(middle, floor));
+            Vector2 coming = passage.kind == PassageKind.Ride ? -way * 24f : new Vector2(0f, -7f);
+            for (float t = 0f; t < prepareSeconds; t += Time.deltaTime)
+            {
+                float share = t / prepareSeconds;
+                if (passage.kind == PassageKind.Fall && funky != null)
+                {
+                    // The floor breaks under him wherever he runs or dashes to until then.
+                    me = funky.transform.position.x;
+                    middle = Mathf.Clamp(me, from.xMin + half, from.xMax - half);
+                    land = Landing(me, side, middle, room);
+                }
+                boss.Carry(ArcTo(start, new Vector2(land, floor), 2.2f, share), "phase", (int)Mathf.Sign(me - land));
+                passage.ShowRide(coming * (1f - share) * (1f - share));
+                yield return null;
+            }
+            passage.ShowRide(Vector2.zero);
+            boss.Carry(new Vector2(land, floor), "idle", (int)Mathf.Sign(me - land));
+
+            if (passage.kind == PassageKind.Fall) passage.Board(new Vector2(middle, floor));
+            float edge = way.x < 0f ? from.xMin : from.xMax, farEdge = way.x < 0f ? to.xMax : to.xMin, arriveAt = to.center.x;
+            Vector2 origin = passage.Upright ? new Vector2(middle, floor) : new Vector2(edge, floor);
+            passage.Lay(origin);
+            float length = passage.Upright ? passage.Length : Mathf.Abs(middle - edge) + passage.Length + Mathf.Abs(arriveAt - farEdge);
+            passage.Scatter(Seen(), 16);
+            Break(middle, floor, half * 0.8f);
+            Loosen(old, c => true);
+            // Nothing in the old place moves by itself any more; it would come loose from the picture.
+            foreach (CollapsingPlatform beam in old.GetComponentsInChildren<CollapsingPlatform>()) beam.enabled = false;
+            HideForeground(old);
+
+            Vector3 oldHome = old.transform.position, newHome = Vector3.zero, passageHome = origin;
+            List<Collider2D> waiting = null;
+            float gone = 0f;
+            for (float t = 0f; t < passage.seconds; t += Time.deltaTime)
+            {
+                float before = gone;
+                gone = length * TravelMath.Way(t / passage.seconds, passage.gain, passage.brake);
+                if (waiting == null && gone >= length * 0.5f)
+                {
+                    var by = new Vector2(arriveAt - middle, next.arena.floorY - floor);
+                    if (funky != null) funky.Carry(by);
+                    boss.MoveTo(boss.Position + by, next.arena);
+                    if (view != null) view.Carry(by);
+                    passage.Carry(by);
+                    passageHome += (Vector3)by;
+                    old.SetActive(false);
+                    old.transform.position = oldHome;
+                    next.root.SetActive(true);
+                    newHome = next.root.transform.position;
+                    waiting = Loosen(next.root, c => true);
+                    if (passage.kind == PassageKind.Ride) HideEdge(next.root, farEdge);
+                    Arrive(next);
+                    if (view != null) { view.arenaBounds = Around(arriveAt, to); view.Lead = 0f; }
+                    Announce(next);
+                    middle = arriveAt;
+                }
+                passage.transform.position = passageHome - (Vector3)(way * gone);
+                if (waiting != null) next.root.transform.position = newHome + (Vector3)(way * (length - gone));
+                else
+                {
+                    old.transform.position = oldHome - (Vector3)(way * gone);
+                    if (gone > 14f && view != null) view.arenaBounds = Around(middle, from);
+                }
+                passage.Fly(-way * ((gone - before) / Mathf.Max(0.0001f, Time.deltaTime)), Seen(), Time.deltaTime);
+                if (view != null) view.Rumble(0.22f, 0.1f);
+                yield return null;
+            }
+
+            passage.transform.position = passageHome - (Vector3)(way * length);
+            next.root.transform.position = newHome;
+            foreach (Collider2D c in waiting) if (c != null) c.enabled = true;
+            passage.Unboard();
+            // Whatever went wrong on the way, he arrives.
+            if (funky != null && funky.transform.position.y < next.arena.floorY - 1f) funky.Carry(new Vector2(arriveAt, next.arena.floorY + 1f) - (Vector2)funky.transform.position);
+            Physics2D.SyncTransforms();
+            if (view != null) { view.arenaBounds = to; view.Lead = next.cameraLead; view.AddTrauma(0.7f); }
+            Break(middle, next.arena.floorY, half * 0.8f);
+            GameEvents.TravelEnded?.Invoke(passage.kind);
+            for (float t = 0f; t < settleSeconds; t += Time.deltaTime)
+            {
+                float share = t / settleSeconds;
+                if (passage.kind == PassageKind.Launch) passage.FadeFinish(1f - share);
+                passage.ShowRide(passage.kind == PassageKind.Ride ? way * 26f * share * share : new Vector2(0f, -8f * share));
+                yield return null;
+            }
+            passage.Clear(passage.Upright);
+            passage.transform.SetParent(next.root.transform, true);   // the broken wall they came through stays
+            Under = null;
+            Busy = false;
         }
 
-        private void SetCurtain(float alpha)
+        /// <summary>
+        /// The wall breaks and Funky runs through by himself, the boss behind him. The old place is put next to the new one first,
+        /// with everybody in it, so the way is really there.
+        /// </summary>
+        private IEnumerator Run(BossStage next, BossController boss)
         {
-            if (curtain == null) return;
-            curtain.enabled = alpha > 0f;
-            curtain.color = Palette.Alpha(Palette.Ink, alpha);
+            Passage passage = Under = next.passage;
+            PlayerController funky = Funky();
+            if (funky == null) { yield return Cut(next, boss); yield break; }
+            Rect from = view != null ? view.arenaBounds : next.cameraBounds, to = next.cameraBounds;
+            int way = passage.direction;
+            float floor = next.arena.floorY, enter = way < 0 ? to.xMax : to.xMin, open = enter - way * passage.Length, oldEdge = way < 0 ? from.xMin : from.xMax;
+            var by = new Vector2(open - oldEdge, floor - boss.FloorY);
+            GameObject old = currentRoot;
+            old.transform.position += (Vector3)by;
+            funky.Carry(by);
+            if (view != null) view.Carry(by);
+            var wide = new GameObject("Way").AddComponent<BossArena>();
+            wide.minX = -10000f;
+            wide.maxX = 10000f;
+            wide.floorY = floor;
+            boss.MoveTo(boss.Position + by, wide);
+            next.root.SetActive(true);
+            Physics2D.SyncTransforms();   // the walls are found by where they are now
+            HideForeground(old);
+            HideEdge(next.root, enter);
+            List<Collider2D> walls = Loosen(next.root, c => c.bounds.size.y > 15f);
+            Loosen(old, c => c.bounds.size.y > 15f && Mathf.Abs(c.bounds.center.x - open) < 3f);
+            passage.gameObject.SetActive(true);
+            passage.Lay(new Vector2(open, floor));
+            passage.Pave();
+            Physics2D.SyncTransforms();
+            Rect all = Rect.MinMaxRect(Mathf.Min(to.xMin, from.xMin + by.x), to.yMin, Mathf.Max(to.xMax, from.xMax + by.x), to.yMax);
+            if (view != null) { view.arenaBounds = all; view.Lead = way * 3.2f; view.Rumble(0.4f, prepareSeconds); }
+            GameEvents.TravelStarted?.Invoke(PassageKind.Run);
+            GameEvents.SceneryBroken?.Invoke(new Vector2(open, floor + 1.2f));
+            GameEvents.SceneryBroken?.Invoke(new Vector2(open, floor + 3.4f));
+            GameEvents.RunSignal?.Invoke(way);
+
+            // He leaps behind Funky and comes after him.
+            Vector2 start = boss.Position;
+            for (float t = 0f; t < prepareSeconds; t += Time.deltaTime)
+            {
+                float at = funky.transform.position.x - way * chaseGap;
+                boss.Carry(ArcTo(start, new Vector2(at, floor), 2.6f, t / prepareSeconds), "phase", way);
+                yield return null;
+            }
+            float begin = funky.transform.position.x, goal = enter + way * next.runIn, him = funky.transform.position.x - way * chaseGap;
+            bool told = true;
+            float still = 0f, last = begin;
+            funky.Rush = rush;
+            while ((funky.transform.position.x - goal) * way < 0f)
+            {
+                float mine = funky.transform.position.x, target = mine - way * chaseGap;
+                bool runs = (target - him) * way > 0.05f;
+                if (runs) him = Mathf.MoveTowards(him, target, chaseSpeed * Time.deltaTime);
+                boss.Carry(new Vector2(him, floor), runs ? "walk" : "idle", way);
+                still = (mine - last) * way > 0.01f ? 0f : still + Time.deltaTime;
+                last = mine;
+                if (told && still == 0f && (mine - begin) * way > signDistance) { told = false; GameEvents.RunSignal?.Invoke(0); }
+                else if (!told && still > 1f) { told = true; GameEvents.RunSignal?.Invoke(way); }
+                yield return null;
+            }
+            funky.Rush = 1f;
+            if (told) GameEvents.RunSignal?.Invoke(0);
+            foreach (Collider2D c in walls) if (c != null) c.enabled = true;
+            Announce(next);
+            GameEvents.TravelEnded?.Invoke(PassageKind.Run);
+            old.transform.position -= (Vector3)by;
+            Arrive(next);
+            passage.transform.SetParent(next.root.transform, true);
+            if (next.cameraLead == 0f)
+            {
+                // Past him in one leap, head first.
+                start = boss.Position;
+                float inside = way < 0 ? next.arena.minX : next.arena.maxX, land = funky.transform.position.x + way * 6.5f;
+                land = way < 0 ? Mathf.Max(land, inside) : Mathf.Min(land, inside);
+                for (float t = 0f; t < prepareSeconds; t += Time.deltaTime)
+                {
+                    boss.Carry(ArcTo(start, new Vector2(land, floor), 4.5f, t / prepareSeconds), "phase", way);
+                    yield return null;
+                }
+                boss.MoveTo(new Vector2(land, floor), next.arena);
+                GameEvents.SceneryBroken?.Invoke(new Vector2(land, floor + 0.3f));
+            }
+            else boss.MoveTo(boss.Position, next.arena);
+            Destroy(wide.gameObject);
+            Physics2D.SyncTransforms();
+            Under = null;
+            Busy = false;
+        }
+
+        /// <summary>A few steps beside Funky, on the near side if there is room.</summary>
+        private static float Landing(float him, float side, float middle, float room)
+        {
+            float land = Mathf.Clamp(him + side * 3.6f, middle - room, middle + room);
+            return Mathf.Abs(land - him) >= 2.4f ? land : Mathf.Clamp(him - side * 3.6f, middle - room, middle + room);
+        }
+
+        private static Vector2 ArcTo(Vector2 from, Vector2 to, float height, float t)
+        {
+            t = Mathf.Clamp01(t);
+            return Vector2.Lerp(from, to, t) + new Vector2(0f, 4f * height * t * (1f - t));
         }
 
         // ---------------------------------------------------------------- the same place, on fire
@@ -189,6 +407,7 @@ namespace FunkyMonkey
                 old.transform.position -= Vector3.forward * 0.5f;
                 old.SetActive(false);
             }
+            Under = null;
             Busy = false;
         }
 

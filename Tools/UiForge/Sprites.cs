@@ -82,12 +82,16 @@ static class Sprites
         Add("cell_off", Panel(43, 9, Ink, OffEdge, Rgba.Clear, 1), 16, 16, 16, 16);
         Add("cell_focus", Panel(43, 9, Rgba.Hex("3A1838"), Magenta, Gold, 3), 16, 16, 16, 16);
         Add("portrait_frame", Panel(43, 9, Midnight, Gold, Rgba.Clear, 2), 16, 16, 16, 16);
+        // Low rows need a smaller cut, or their corners would be squeezed.
+        Add("row_idle", Panel(23, 5, Rgba.Hex("102628"), DeepTeal, Rgba.Clear, 2), 9, 9, 9, 9);
+        Add("row_focus", Panel(23, 5, Rgba.Hex("3A1838"), Magenta, Gold, 2), 9, 9, 9, 9);
 
         var key = new PixelCanvas(16, 16); key.Rect(1, 0, 14, 16, Ink); key.Rect(0, 1, 16, 14, Ink); key.Rect(1, 1, 14, 14, Rgba.Hex("B9A88B")); key.Rect(2, 1, 12, 11, Cream); Add("key", key, 5, 0, 5, 0);
-        AddTrack(); AddPads(); AddSmall(); AddCallouts(); AddBarLock();
+        AddTrack(); AddPads(); AddSmall(); AddCallouts(); AddBarLock(); AddRemix();
 
-        foreach (string name in Icons.All.Keys) foreach (int size in new[] { 20, 32, 48, 96 }) Add($"{name}_{size}", Icons.Draw(name, size));
-        foreach (string name in Icons.RelicArt.Keys) foreach (int size in new[] { 20, 48, 96 }) Add($"{name}_{size}", Icons.DrawRelic(name, size));
+        foreach (string name in Icons.All.Keys) foreach (int size in new[] { 15, 32, 48, 96 }) Add($"{name}_{size}", Icons.Draw(name, size)); // 15 px beside text, the rest stand alone
+        foreach (string name in Icons.RemixArt.Keys) { Add(name, Icons.DrawRemix(name, 32)); Add(name + "_16", Icons.DrawRemix(name, 16)); }
+        foreach (string name in Icons.RelicArt.Keys) foreach (int size in new[] { 15, 48, 96 }) Add($"{name}_{size}", Icons.DrawRelic(name, size));
         Add("slash", Slash(88, 58)); Add("slash_big", Slash(108, 104));
         AddBrand(); Jukebox.AddSprites(); Closet.AddSprites();
         Pack(Path.Combine(dir, "ui_atlas"));
@@ -110,7 +114,7 @@ static class Sprites
             Add(name, c, cap, 0, cap, 0);
         }
         var edge = new PixelCanvas(11, 22); for (int y = 0; y < 22; y++) for (int x = 0; x < 4; x++) edge.Set(Lean(22, y) + x, y, x == 3 ? Ink : White); Add("edge_brand", edge);
-        foreach (int size in new[] { 20, 48 }) Add("brand_funky_" + size, Icons.Draw("icon_funky", size, Magenta)); Add("icon_funky_saturday_32", Icons.DrawSaturday(32));
+        foreach (int size in new[] { 15, 48 }) Add("brand_funky_" + size, Icons.Draw("icon_funky", size, Magenta)); Add("icon_funky_saturday_32", Icons.DrawSaturday(32));
 
         // The flask Funky earns back: a gold outline waits, then gold rises inside it.
         Rgba glow = Rgba.Hex("FFD977");
@@ -148,6 +152,7 @@ static class Sprites
         var start = new PixelCanvas(16, 16); start.Rect(1, 4, 14, 8, Cream); start.Outline(Ink); for (int i = 0; i < 3; i++) start.Rect(5, 5 + i * 2 + (i > 0 ? 0 : 0), 6, 1, Ink); Add("pad_start", start);
         var d = new PixelCanvas(16, 16); d.Rect(6, 1, 4, 14, Cream); d.Rect(1, 6, 14, 4, Cream); d.Rect(7, 7, 2, 2, Steel); d.Outline(Ink); Add("pad_dpad", d);
         AddShoulder("pad_lb", "##..#####.\n##..##..##\n##..#####.\n##..##..##\n##..##..##\n##########"); AddShoulder("ps_l1", "##.....##.\n##....###.\n##.....##.\n##.....##.\n##.....##.\n#####.####");
+        AddTrigger("pad_lt", "##..######\n##..######\n##....##..\n##....##..\n##....##..\n#####.##.."); AddTrigger("ps_l2", "##...####.\n##..##..##\n##.....##.\n##....##..\n##...##...\n####.#####");
         var st = new PixelCanvas(16, 16); st.Ellipse(new(8, 8), 7, 7, Rgba.Hex("2C3540")); st.Ellipse(new(8, 8), 4.6, 4.6, (_, v) => v < -.2 ? Cream : Rgba.Hex("D8C5A0")); st.Outline(Ink); foreach (var (x, y) in new[] { (8, 1), (1, 8), (14, 8), (8, 14) }) st.Set(x, y, Cream); st.Rect(6, 5, 2, 6, Ink); st.Rect(8, 10, 3, 1, Ink); st.Rect(8, 9, 3, 1, Ink); Add("pad_stick", st);
         var m = new PixelCanvas(16, 16); m.Ellipse(new(8, 8), 5, 7, Cream); m.Shade(0, 0, 7, 7, (x, y) => m.Get(x, y).A > 0 ? Magenta : Rgba.Clear); m.Rect(8, 1, 1, 7, Ink); m.Rect(3, 7, 10, 1, Ink); m.Outline(Ink); Add("mouse_left", m);
     }
@@ -158,37 +163,96 @@ static class Sprites
         c.Blit(Art(rows, new() { ['#'] = Cream }), 6, 5); Add(name, c);
     }
 
+    /// <summary>A trigger seen from the front: taller and rounder than a shoulder button.</summary>
+    static void AddTrigger(string name, string rows)
+    {
+        var c = new PixelCanvas(22, 16); c.Poly([new(7, 1), new(15, 1), new(19, 4), new(20, 9), new(18, 15), new(4, 15), new(2, 9), new(3, 4)], (_, y) => y < 3 ? Rgba.Hex("46525F") : y > 12 ? Rgba.Hex("1D242C") : Rgba.Hex("2C3540")); c.Outline(Ink);
+        c.Blit(Art(rows, new() { ['#'] = Cream }), 6, 5); Add(name, c);
+    }
+
     // One colour per combo slot, walking from the tabs' magenta to the Closer tab's gold and skipping danger red.
-    static readonly (string word, int height, string color)[] Callouts = [("OPENER", 15, "C8407F"), ("GROOVE", 18, "F0227A"), ("CHORUS", 21, "FF6FA8"), ("SOLO", 26, "F5923A"), ("CLOSER", 30, "F2B134")];
+    static readonly (string word, int height, string color)[] Callouts = [("OPENER", 11, "C8407F"), ("GROOVE", 14, "F0227A"), ("CHORUS", 16, "FF6FA8"), ("SOLO", 20, "F5923A"), ("CLOSER", 23, "F2B134")];
 
     static void AddCallouts()
     {
-        for (int n = 0; n < Callouts.Length; n++)
+        for (int n = 0; n < Callouts.Length; n++) AddCallout("call_" + Callouts[n].word.ToLowerInvariant(), Callouts[n].word, n, Callouts[n].height, Callouts[n].color);
+        AddCallout("call_refrain", "REFRAIN!", 1, 14, "4FE8E0");
+    }
+
+    /// <param name="n">How loud: strokes, stars and a burst join in from step to step.</param>
+    static void AddCallout(string name, string word, int n, int h, string hex)
+    {
+        Rgba col = Rgba.Hex(hex), dark = Rgba.Lerp(col, Plum, .45), light = Rgba.Lerp(col, Cream, .6);
+        var mask = Fonts.Word(word, h); int mw = mask.GetLength(0), lean = h / 4, padX = 6 + n * 4, padY = 3 + n * 3 / 2, W = mw + lean + padX * 2, H = h + padY * 2 + 3;
+        var c = new PixelCanvas(W, H); Pt mid = new(W / 2.0, H / 2.0);
+        if (n == 4) // the finisher bursts
         {
-            var (word, h, hex) = Callouts[n]; Rgba col = Rgba.Hex(hex), dark = Rgba.Lerp(col, Plum, .45), light = Rgba.Lerp(col, Cream, .6);
-            var mask = Fonts.Word(word, h); int mw = mask.GetLength(0), lean = h / 4, padX = 8 + n * 5, padY = 4 + n * 2, W = mw + lean + padX * 2, H = h + padY * 2 + 3;
-            var c = new PixelCanvas(W, H); Pt mid = new(W / 2.0, H / 2.0);
-            if (n == 4) // the finisher bursts
-            {
-                var burst = new List<Pt>(); for (int i = 0; i < 44; i++) { double a = i * Math.PI / 22, r = i % 2 == 0 ? (i % 4 == 0 ? 1 : .9) : .74; burst.Add(new(mid.X + Math.Cos(a) * (W / 2.0 - 2) * r, mid.Y + Math.Sin(a) * (H / 2.0 - 2) * r)); }
-                c.Poly(burst, (x, y) => (x + y) % 2 == 0 ? Magenta : Rgba.Hex("C51A66")); c.Outline(Ink);
-            }
-            if (n is >= 1 and <= 3) for (int i = 0; i < n; i++) // brush strokes under the word, one more each step
-            {
-                double y = padY + h + 1 - i * h * .42, left = 2 + i * 3, right = W - 3 - i * 6; Rgba s = i % 2 == 0 ? dark : Plum;
-                c.Poly([new(left, y + 1), new(right, y - 4), new(right - 9, y), new(left + 5, y + 3)], s);
-            }
-            bool M(int x, int y) => x >= 0 && y >= 0 && x < mw && y < h && mask[x, y];
-            var word1 = new PixelCanvas(W, H);
-            for (int y = 0; y < h; y++) for (int x = 0; x < mw; x++) if (M(x, y))
-            {
-                int px = padX + x + lean - y * lean / h, py = padY + y; Rgba k = !M(x, y - 1) ? light : y > h * .55 && y % 3 == 0 ? dark : col; word1.Set(px, py, k);
-            }
-            int drop = n < 2 ? 1 : 2; var ink = word1.Silhouette(n == 4 ? Rgba.Hex("7A1048") : Plum); for (int d = drop; d > 0; d--) { var shade = new PixelCanvas(W, H); shade.Blit(ink, d, d); shade.Outline(Ink, true); c.Blit(shade, 0, 0); }
-            word1.Outline(Ink, true); c.Blit(word1, 0, 0);
-            for (int i = 0; i < n - 1; i++) Star(c, i % 2 == 0 ? W - 6 - i * 3 : 6 + i * 2, i % 2 == 0 ? 6 + i * 2 : H - 9, n - 1, i % 2 == 0 ? Cream : Gold);
-            Add("call_" + word.ToLowerInvariant(), c);
+            var burst = new List<Pt>(); for (int i = 0; i < 44; i++) { double a = i * Math.PI / 22, r = i % 2 == 0 ? (i % 4 == 0 ? 1 : .9) : .74; burst.Add(new(mid.X + Math.Cos(a) * (W / 2.0 - 2) * r, mid.Y + Math.Sin(a) * (H / 2.0 - 2) * r)); }
+            c.Poly(burst, (x, y) => (x + y) % 2 == 0 ? Magenta : Rgba.Hex("C51A66")); c.Outline(Ink);
         }
+        if (n is >= 1 and <= 3) for (int i = 0; i < n; i++) // brush strokes under the word, one more each step
+        {
+            double y = padY + h + 1 - i * h * .42, left = 2 + i * 3, right = W - 3 - i * 6; Rgba s = i % 2 == 0 ? dark : Plum;
+            c.Poly([new(left, y + 1), new(right, y - 4), new(right - 9, y), new(left + 5, y + 3)], s);
+        }
+        bool M(int x, int y) => x >= 0 && y >= 0 && x < mw && y < h && mask[x, y];
+        var word1 = new PixelCanvas(W, H);
+        for (int y = 0; y < h; y++) for (int x = 0; x < mw; x++) if (M(x, y))
+        {
+            int px = padX + x + lean - y * lean / h, py = padY + y; Rgba k = !M(x, y - 1) ? light : y > h * .55 && y % 3 == 0 ? dark : col; word1.Set(px, py, k);
+        }
+        int drop = n < 2 ? 1 : 2; var ink = word1.Silhouette(n == 4 ? Rgba.Hex("7A1048") : Plum); for (int d = drop; d > 0; d--) { var shade = new PixelCanvas(W, H); shade.Blit(ink, d, d); shade.Outline(Ink, true); c.Blit(shade, 0, 0); }
+        word1.Outline(Ink, true); c.Blit(word1, 0, 0);
+        for (int i = 0; i < n - 1; i++) Star(c, i % 2 == 0 ? W - 6 - i * 3 : 6 + i * 2, i % 2 == 0 ? 6 + i * 2 : H - 9, n - 1, i % 2 == 0 ? Cream : Gold);
+        Add(name, c);
+    }
+
+    /// <summary>The Remix Meter, Funky's balance, the running combo, the Move Tech ring and the dice.</summary>
+    static void AddRemix()
+    {
+        AddSlant("remix_frame", 12, (_, _) => Ink, Gold, 1);
+        AddSlant("remix_fill", 8, (x, y) => (x + y) % 8 < 2 ? new Rgba(228, 228, 228) : y < 2 ? White : y < 6 ? new Rgba(240, 240, 240) : new Rgba(180, 180, 180), White, 0);
+        AddSlant("remix_glow", 18, (_, _) => White.WithAlpha(150), White.WithAlpha(80), 2);
+        foreach (bool on in new[] { false, true }) Add(on ? "balance_on" : "balance_off", Slant(9, 8, (_, y) => on ? y < 4 ? White : new Rgba(200, 200, 200) : Off, on ? Ink : OffEdge, 1));
+
+        Rgba aqua = Rgba.Hex("4FE8E0"), violet = Rgba.Hex("A45CFF");
+        // A speaker with two waves, and a metronome: what Volume and Tempo look like everywhere.
+        Add("flow_volume", Art("....kk.....\n...kgk..k..\nkkkggk.kgk.\nkggggkk.kgk\nkggggkgk.gk\nkggggkgk.gk\nkggggkgk.gk\nkggggkk.kgk\nkkkggk.kgk.\n...kgk..k..\n....kk.....", Key));
+        Add("flow_tempo", Art("...kkkkk.kk\n..kaaaakkwk\n..kakkakwk.\n..kakakwkk.\n.kaakkwkak.\n.kaakwkaak.\n.kaakkkaak.\nkaaakwkaaak\nkaaaaaaaaak\nkddddddddk.\nkkkkkkkkkkk", new(Key) { ['a'] = aqua, ['d'] = BrightTeal }));
+        // Discord: two notes that do not fit, with a jagged line torn through them.
+        var clash = new PixelCanvas(18, 18); clash.Ellipse(new(9, 9), 8, 8, (u, v) => u * u + v * v > .74 ? violet : Rgba.Hex("2A1040")); clash.Poly([new(10, 1), new(5, 9), new(8.5, 9), new(6, 17), new(13, 7), new(9.5, 7), new(12.5, 1)], (_, y) => y < 8 ? Cream : Gold); clash.Outline(Ink); Add("discord", clash);
+
+        // The sign to run: a heavy arrow pointing left, striped like a warning tape.
+        var run = new PixelCanvas(96, 64);
+        run.Poly([new(6, 32), new(40, 5), new(40, 19), new(90, 19), new(84, 32), new(90, 45), new(40, 45), new(40, 59)], (x, y) => x > 44 && (x + (y < 32 ? y : 64 - y)) % 16 < 5 ? Rgba.Hex("E08A14") : y < 32 ? Gold : Rgba.Hex("F0A828"));
+        run.Outline(Cream); run.Outline(Ink, true); Add("run_arrow", run);
+
+        // The Move Tech ring in thirteen steps, so every step is whole pixels. Tinted in the color of its owner.
+        for (int i = 0; i <= 12; i++)
+        {
+            var ring = new PixelCanvas(15, 15);
+            ring.Shade(0, 0, 14, 14, (x, y) =>
+            {
+                double dx = x + .5 - 7.5, dy = y + .5 - 7.5, d = Math.Sqrt(dx * dx + dy * dy), turn = Math.Atan2(dx, -dy) / (2 * Math.PI); if (turn < 0) turn += 1;
+                return d > 7.5 || d < 2.4 ? Rgba.Clear : d > 6.4 || d < 3.5 ? Ink : turn * 12 < i ? White : new Rgba(70, 70, 70);
+            });
+            Add("tech_ring_" + i, ring);
+        }
+        var pop = new PixelCanvas(25, 25); for (int i = 0; i < 8; i++) { double a = i * Math.PI / 4; Pt P(double r) => new(12.5 + Math.Cos(a) * r, 12.5 + Math.Sin(a) * r); pop.Line(P(9), P(i % 2 == 0 ? 12 : 10.5), White); } Add("tech_ring_pop", pop);
+
+        // The dice: at rest, and two frames of it tumbling.
+        Pt[][] pips = [[new(-3.6, -3.6), new(3.6, -3.6), new(0, 0), new(-3.6, 3.6), new(3.6, 3.6)], [new(-3.4, -3.4), new(0, 0), new(3.4, 3.4)], [new(-3.4, -3.4), new(3.4, -3.4), new(-3.4, 3.4), new(3.4, 3.4)]];
+        for (int i = 0; i < 3; i++)
+        {
+            var die = new PixelCanvas(20, 20); double turn = i == 0 ? -12 : i == 1 ? 22 : 45, r = 7; Pt mid = new(10, 10); Pt At(double x, double y) => mid + new Pt(x, y).Rotate(turn);
+            die.Poly([At(-r + 1.5, -r), At(r - 1.5, -r), At(r, -r + 1.5), At(r, r - 1.5), At(r - 1.5, r), At(-r + 1.5, r), At(-r, r - 1.5), At(-r, -r + 1.5)], (x, y) => x + y > 25 ? Rgba.Hex("D8C5A0") : Cream);
+            foreach (Pt q in pips[i]) { Pt a = At(q.X, q.Y); die.Rect((int)Math.Round(a.X - 1), (int)Math.Round(a.Y - 1), 2, 2, Magenta); }
+            die.Outline(Ink); if (i == 0) Star(die, 17, 3, 2, Gold); else { die.Set(1, 4 + i * 5, Gold); die.Set(2, 3 + i * 5, Gold); die.Set(18, 14 - i * 4, Gold); }
+            Add("dice_" + i, die);
+        }
+
+        // A stroke of light across the whole screen: stretched sideways, so only its height is drawn.
+        var streak = new PixelCanvas(8, 48); streak.Shade(0, 0, 7, 47, (x, y) => { double d = Math.Abs(y + .5 - 24); return d < 3 ? White : d < 24 && PixelCanvas.Bayer(x, y) < Math.Pow(1 - d / 24, 1.6) ? White.WithAlpha(190) : Rgba.Clear; }); Add("remix_streak", streak);
     }
 
     static void Star(PixelCanvas c, int x, int y, int r, Rgba k) { for (int i = -r; i <= r; i++) { c.Set(x + i, y, k); c.Set(x, y + i, k); } if (r > 1) { c.Rect(x - 1, y - 1, 3, 3, k); } }
@@ -212,6 +276,8 @@ static class Sprites
     static void AddSmall()
     {
         Add("flask_full", Art(Flask, new(Key) { ['1'] = Orange, ['2'] = Gold })); Add("flask_empty", Art(Flask, new() { ['k'] = OffEdge, ['g'] = Off, ['w'] = Off, ['1'] = Ink, ['2'] = Ink }));
+        // A flask in someone else's hands: only its outline in purple, and a rat's two teeth took a corner of it.
+        var stolen = Art(Flask, new() { ['k'] = Rgba.Hex("CF85FF"), ['g'] = Rgba.Hex("A020F0"), ['w'] = Rgba.Hex("4E1380"), ['1'] = Ink, ['2'] = Rgba.Hex("2A1040") }); foreach (var (x, y) in new[] { (11, 8), (10, 8), (9, 8), (11, 9), (10, 9), (9, 9), (8, 9), (11, 10), (10, 10), (9, 10), (11, 11), (10, 11), (9, 11), (8, 11), (11, 12), (10, 12) }) stolen.Erase(x, y); foreach (var (x, y) in new[] { (8, 8), (9, 7), (10, 7), (7, 9), (8, 10), (7, 11), (8, 12), (9, 12) }) stolen.Set(x, y, Rgba.Hex("00FF7A")); Add("flask_stolen", stolen);
         Add("dot_on", Dot(true)); Add("dot_off", Dot(false));
         foreach (bool on in new[] { false, true })
         {
@@ -233,6 +299,8 @@ static class Sprites
         // A blade held across, and the flash where the blow stops on it.
         var parry = new PixelCanvas(16, 16); parry.Poly([new(3, 11), new(5, 13), new(14, 4), new(15, 1), new(12, 2)], (x, y) => x + y < 16 ? Cream : Rgba.Hex("C9D2E6")); parry.Poly([new(2, 9), new(7, 14), new(6, 15), new(1, 10)], Gold); parry.Rect(1, 13, 2, 2, Magenta);
         var flash = new PixelCanvas(16, 16); flash.Poly([new(5, 0), new(6.5, 3.5), new(10, 5), new(6.5, 6.5), new(5, 10), new(3.5, 6.5), new(0, 5), new(3.5, 3.5)], Rgba.Hex("B6E34A")); flash.Rect(4, 4, 2, 2, Cream); parry.Outline(Ink); flash.Outline(Ink); parry.Blit(flash, 0, 0); Add("tech_parry", parry);
+        // A rat flat out: nose first, ears back, the tail and the air torn behind it.
+        var scurry = new PixelCanvas(16, 16); scurry.Blit(Art(".......k..k..k..\n......kmkkmkkmk.\n......kmmkmmkmk.\nkkkk.kmmmmmmmkk.\nttttkkaaaaaakk..\nkkkkppkaaaffkkk.\n.kkkppkffffkkffk\nkppkkkffffffffpk\npkkppfffffffkkk.\nkkkkkffkkkffk...\ntttttkdk.kdk....\nkkkkkkk...k.....", new() { ['k'] = Ink, ['m'] = Rgba.Hex("FF2E7A"), ['f'] = Rgba.Hex("7E7E8F"), ['a'] = Rgba.Hex("C7C7D1"), ['d'] = Rgba.Hex("5C5C6A"), ['p'] = Rgba.Hex("D98AA0"), ['t'] = Rgba.Hex("00FF7A") }), 0, 2); Add("tech_scurry", scurry);
         var ring = new PixelCanvas(16, 16); ring.Ellipse(new(8, 8), 6, 6, (u, v) => u * u + v * v > .45 ? Cream : BrightTeal); ring.Outline(Ink); Add("tech_other", ring);
         var px = new PixelCanvas(4, 4); px.Fill(White); Add("white", px);
         // Scan-line fade used for vignettes: repeats across, clamps down.

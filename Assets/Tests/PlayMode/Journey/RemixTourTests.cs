@@ -60,9 +60,9 @@ namespace FunkyMonkey.Tests
             int swings = 0;
             GameEvents.PlayerAttackStarted += (p, id, slot) => { started = id; swings = 0; };
             GameEvents.AttackActive += (who, id, at, facing) => { if (player != null && who == player.gameObject) swings++; };
-            for (int pass = 0; pass < 8; pass++)
+            for (int pass = 0; pass < 9; pass++)
             {
-                if (pass > 0) Assert.That(player.SetLoadout(new ComboLoadout { moveIds = (string[])(pass == 1 ? MoveIds.MetalGoat : pass == 2 ? MoveIds.SynthHawk : pass == 3 ? MoveIds.KurtCrowbain : pass == 4 ? MoveIds.BassPeacock : MoveIds.McBamboo).Clone() }, out _));
+                if (pass > 0) Assert.That(player.SetLoadout(new ComboLoadout { moveIds = (string[])(pass == 1 ? MoveIds.MetalGoat : pass == 2 ? MoveIds.SynthHawk : pass == 3 ? MoveIds.KurtCrowbain : pass == 4 ? MoveIds.BassPeacock : pass == 8 ? MoveIds.PunkRat : MoveIds.McBamboo).Clone() }, out _));
                 float roll = pass == 7 ? 0.99f : 0f;   // each of the last three passes improvises something else
                 player.RoutineRoll = () => roll;
                 Vector3 spot = goat.transform.position + Vector3.left * 3f;

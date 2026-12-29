@@ -394,6 +394,7 @@ namespace FunkyMonkey
             DamageInfo hit = MakeHit(attack, damage);
             hit.FromStage = true;
             hit.AttackId = attack.id + "_" + kind.ToString().ToLowerInvariant();
+            hit.Floors = BossBlows.Floors(hit.AttackId);
             hit.Heavy = false;
             hit.Knockback = Mathf.Min(hit.Knockback, 6f);
             hazards.Spawn(new BossHazardSpec { Kind = kind, Position = position, Velocity = velocity, Size = size, ArmDelay = warning, Life = life, Bounds = HazardBounds, Hit = hit });

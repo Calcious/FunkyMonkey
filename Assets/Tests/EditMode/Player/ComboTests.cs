@@ -44,6 +44,10 @@ namespace FunkyMonkey.Tests
             foreach (string id in MoveIds.McBamboo) Assert.AreEqual(BossIds.McBamboo, MoveIds.BossOf(id));
             foreach (string id in library.Find(MoveIds.FreestyleRemix).routines) { Assert.IsNotNull(library.Find(id), id); Assert.AreEqual(MoveIds.FreestyleRemix, MoveIds.Shown(id)); CollectionAssert.DoesNotContain(MoveIds.All, id); }
             Assert.AreEqual(BossIds.McBamboo, MoveIds.BossOf(MoveTechIds.Parry));
+            var rat = new ComboLoadout { moveIds = (string[])MoveIds.PunkRat.Clone() };
+            Assert.IsTrue(rat.Validate(library, out error), error);
+            foreach (string id in MoveIds.PunkRat) Assert.AreEqual(BossIds.PunkRat, MoveIds.BossOf(id));
+            Assert.AreEqual(BossIds.PunkRat, MoveIds.BossOf(MoveTechIds.Scurry));
         }
 
         [Test]

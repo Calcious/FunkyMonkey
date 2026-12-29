@@ -17,6 +17,8 @@ namespace FunkyMonkey.UI
         /// <summary>Whether the stagger bar is up. Some bosses use it while they cannot be hurt.</summary>
         public Func<bool> BossShowsStagger { get; set; }
         public Func<bool> BossDazed { get; set; }
+        /// <summary>How much of the time in which he cannot be staggered again is left, 1 to 0.</summary>
+        public Func<float> BossImmunity { get; set; }
         /// <summary>From here on the bar glows: one or two more good hits.</summary>
         public const float NearlyStaggered = .75f;
 
@@ -39,12 +41,24 @@ namespace FunkyMonkey.UI
         private MoveBrand techBrand = MoveBrand.Funky;
         private float healthFraction = 1f, bossFraction = 1f, comboTime, charge, popTime;
         private int flasksLeft, flasksMax, act = 1, combo = -1, popped = -1;
-        private bool healthKnown, bossKnown, flasksKnown, canEarn;
+        private bool healthKnown, bossKnown, flasksKnown, canEarn, flaskStolen;
         private Image staggerTrack, staggerFill;
         private PixelText staggerWord, showtimeText;
         private Image[] lights = new Image[0];
         private bool staggerReady;
         private int showtimeStep, showtimeSteps, showtimePercent;
+        private const float DeniedTime = .3f, MeterSpeed = 1.6f, MarkPop = .15f;
+        private static readonly Color Immune = new Color32(0x8E, 0x96, 0xA8, 255), Waiting = new Color32(0x6E, 0x7E, 0x86, 255);
+        private RectTransform remixGroup;
+        private Image remixIcon, remixFill, remixGlow, discordMark;
+        private UiKeyHint remixHint;
+        private PixelText balanceWord;
+        private readonly Image[] balancePips = new Image[UiLayout.Hud.BalancePips];
+        private float remixShare, remixShown, deniedLeft, balance, offBalance, discordAge;
+        private bool hasRemix, discord;
+
+        /// <summary>The Remix Meter is up only while a Remix Attack is equipped.</summary>
+        public bool ShowsRemixMeter => remixGroup != null && remixGroup.gameObject.activeSelf;
 
         /// <summary>Whose move the tab of a slot shows.</summary>
         public MoveBrand BrandOf(ComboSlot slot) => brands[(int)slot];
@@ -57,6 +71,8 @@ namespace FunkyMonkey.UI
         {
             GameEvents.PlayerHealthChanged += OnHealth;
             GameEvents.FlasksChanged += OnFlasks;
+            GameEvents.FlaskTaken += OnFlaskTaken;
+            GameEvents.FlaskDrunk += OnFlaskDrunk;
             GameEvents.FlaskCharge += OnFlaskCharge;
             GameEvents.PlayerAttackStarted += OnAttack;
             GameEvents.PlayerDied += ClearCombo;
@@ -65,6 +81,11 @@ namespace FunkyMonkey.UI
             GameEvents.BossPhaseChanged += OnBossPhase;
             GameEvents.EncounterStateChanged += OnEncounter;
             GameEvents.ShowtimeChanged += OnShowtime;
+            GameEvents.RemixMeterChanged += OnRemixMeter;
+            GameEvents.RemixAttackDenied += OnRemixDenied;
+            GameEvents.PlayerBalanceChanged += OnBalance;
+            GameEvents.PlayerStaggered += OnLostBalance;
+            GameEvents.DiscordChanged += OnDiscord;
             UiSignals.LoadoutChanged += RefreshBrands;
             UiInput.KindChanged += DrawTechPlate;
         }
@@ -73,6 +94,8 @@ namespace FunkyMonkey.UI
         {
             GameEvents.PlayerHealthChanged -= OnHealth;
             GameEvents.FlasksChanged -= OnFlasks;
+            GameEvents.FlaskTaken -= OnFlaskTaken;
+            GameEvents.FlaskDrunk -= OnFlaskDrunk;
             GameEvents.FlaskCharge -= OnFlaskCharge;
             GameEvents.PlayerAttackStarted -= OnAttack;
             GameEvents.PlayerDied -= ClearCombo;
@@ -81,6 +104,11 @@ namespace FunkyMonkey.UI
             GameEvents.BossPhaseChanged -= OnBossPhase;
             GameEvents.EncounterStateChanged -= OnEncounter;
             GameEvents.ShowtimeChanged -= OnShowtime;
+            GameEvents.RemixMeterChanged -= OnRemixMeter;
+            GameEvents.RemixAttackDenied -= OnRemixDenied;
+            GameEvents.PlayerBalanceChanged -= OnBalance;
+            GameEvents.PlayerStaggered -= OnLostBalance;
+            GameEvents.DiscordChanged -= OnDiscord;
             UiSignals.LoadoutChanged -= RefreshBrands;
             UiInput.KindChanged -= DrawTechPlate;
         }
@@ -106,6 +134,16 @@ namespace FunkyMonkey.UI
             for (int i = 0; i < lights.Length; i++) lights[i] = UiKit.Img(playerGroup, "act_off", UiLayout.Hud.Showtime.Column(i, UiLayout.Hud.ShowtimeStep));
             showtimeText = UiKit.Label(playerGroup, "", UiLayout.Hud.ShowtimeText, Palette.Aqua);
 
+            remixGroup = UiKit.Group(playerGroup, "Remix Meter", UiLayout.Full);
+            UiRect m = UiLayout.Hud.RemixBar;
+            remixGlow = UiKit.Img(remixGroup, "remix_glow", new UiRect(m.X - 3, m.Y - 3, m.W + 6, m.H + 6), Palette.Magenta);
+            UiKit.Img(remixGroup, "remix_frame", m);
+            remixFill = UiKit.Img(remixGroup, "remix_fill", new UiRect(m.X + 2, m.Y + 2, m.W - 4, m.H - 4));
+            remixIcon = UiKit.Icon(remixGroup, "remix_goat", UiLayout.Hud.RemixIcon);
+            remixHint = UiKeyHint.Create(remixGroup, PromptAction.Remix, UiLayout.Hud.RemixKey);
+            balanceWord = UiKit.Label(playerGroup, "", UiLayout.Hud.BalanceWord, Palette.Cream);
+            for (int i = 0; i < balancePips.Length; i++) balancePips[i] = UiKit.Img(playerGroup, "balance_off", UiLayout.Hud.BalancePip.Column(i, UiLayout.Hud.BalanceStep));
+
             bossGroup = UiKit.Frame(Root, Vector2.one);
             UiRect s = UiLayout.Hud.Stagger;
             staggerWord = UiKit.Label(bossGroup, "Stagger", UiLayout.Hud.StaggerWord, Palette.Cream);
@@ -114,6 +152,7 @@ namespace FunkyMonkey.UI
             bossHealth = UiBar.Create(bossGroup, UiLayout.Hud.BossHealth, "bar_frame_boss", Palette.Orange);
             bossLock = UiBarLock.Create(bossGroup, UiLayout.Hud.BossHealth, UiLayout.Hud.Untouchable);
             bossName = UiKit.Label(bossGroup, "", UiLayout.Hud.BossName, Palette.Cream);
+            discordMark = UiKit.Icon(bossGroup, "discord", UiLayout.Hud.Discord);
             acts = new Image[UiLayout.Hud.Acts];
             for (int i = 0; i < acts.Length; i++) acts[i] = UiKit.Img(bossGroup, "act_off", UiLayout.Hud.Act.Column(i, UiLayout.Hud.ActStep));
 
@@ -139,13 +178,15 @@ namespace FunkyMonkey.UI
             for (int i = 0; i < brands.Length; i++) brands[i] = MoveBrand.Of(loadout.MoveIn((ComboSlot)i));
             if (tabs != null) DrawCombo();
             SetTech(loadout.EquippedTech);
+            RemixAttack attack = RemixAttacks.Find(loadout.EquippedRemix);
+            if (remixIcon != null && attack != null) remixIcon.sprite = UiTheme.Get(attack.Icon);
         }
 
         private void SetTech(string techId)
         {
             techBrand = MoveBrand.Of(techId);
             if (techIcon == null) return;
-            techIcon.sprite = TechSprite(techId);
+            techIcon.sprite = UiTheme.Tech(techId);
             techEmblem.sprite = UiTheme.Emblem(techBrand);
             DrawTechPlate();
             UpdateTech();
@@ -168,6 +209,9 @@ namespace FunkyMonkey.UI
             DrawActs();
             DrawCombo();
             UpdateTech();
+            DrawRemix();
+            DrawBalance();
+            DrawDiscord();
         }
 
         // Events can arrive before the HUD is first shown, so each handler stores its value and draws only when built.
@@ -187,6 +231,10 @@ namespace FunkyMonkey.UI
             if (flaskGroup != null) DrawFlasks();
         }
 
+        /// <summary>A stolen flask leaves a bitten outline in the last place until it is back or drunk.</summary>
+        private void OnFlaskTaken(Vector2 thief, bool back) => flaskStolen = !back;
+        private void OnFlaskDrunk(GameObject boss) { flaskStolen = false; if (flaskGroup != null) DrawFlasks(); }
+
         private void OnFlaskCharge(float fraction, bool available)
         {
             charge = fraction; canEarn = available;
@@ -199,8 +247,76 @@ namespace FunkyMonkey.UI
             if (showtimeText != null) DrawShowtime();
         }
 
+        private void OnRemixMeter(float share, bool equipped)
+        {
+            bool appeared = equipped != hasRemix;
+            remixShare = Mathf.Clamp01(share);
+            hasRemix = equipped;
+            if (appeared || remixShare < remixShown) remixShown = remixShare; // spent at once, filled smoothly
+            if (remixGroup == null) return;
+            DrawRemix();
+            if (appeared) DrawShowtime();
+        }
+
+        private void OnRemixDenied(GameObject player) => deniedLeft = DeniedTime;
+
+        private void DrawRemix()
+        {
+            remixGroup.gameObject.SetActive(hasRemix);
+            if (!hasRemix) return;
+            bool full = remixShare >= 1f && remixShown >= 1f, calm = UiServices.Settings.ReducedFlashing;
+            int width = Mathf.RoundToInt((UiLayout.Hud.RemixBar.W - 4) * remixShown);
+            remixFill.enabled = width > 8; // narrower than its slanted ends
+            remixFill.rectTransform.sizeDelta = new Vector2(width, UiLayout.Hud.RemixBar.H - 4);
+            remixFill.color = full ? Palette.Gold : Palette.Magenta;
+            remixGlow.enabled = full;
+            remixGlow.color = Palette.Alpha(Palette.Magenta, calm ? .8f : .65f + .35f * Mathf.Sin(Time.time * 4f));
+            remixIcon.color = full ? Color.white : Waiting;
+            remixHint.gameObject.SetActive(full);
+            float shake = deniedLeft > 0f ? Mathf.Sin(deniedLeft * 60f) * (calm ? 1f : 3f) * deniedLeft / DeniedTime : 0f;
+            remixGroup.anchoredPosition = new Vector2(Mathf.Round(shake), 0f);
+        }
+
+        private void OnBalance(float share) { balance = Mathf.Clamp01(share); if (balanceWord != null) DrawBalance(); }
+        private void OnLostBalance(GameObject player, float seconds) { offBalance = seconds; if (balanceWord != null) DrawBalance(); }
+
+        /// <summary>Pips instead of a bar, so it cannot be taken for the boss's stagger bar.</summary>
+        private void DrawBalance()
+        {
+            bool lost = offBalance > 0f, show = lost || balance > 0f;
+            int lit = lost ? balancePips.Length : Mathf.CeilToInt(balance * balancePips.Length);
+            Color color = lost || lit > balancePips.Length - 3 ? Palette.Danger : Palette.Orange;
+            balanceWord.enabled = show;
+            balanceWord.Text = lost ? "Off balance!" : "Balance";
+            balanceWord.color = lost ? Palette.Danger : Palette.Cream;
+            for (int i = 0; i < balancePips.Length; i++)
+            {
+                balancePips[i].enabled = show;
+                balancePips[i].sprite = UiTheme.Get(i < lit ? "balance_on" : "balance_off");
+                balancePips[i].color = i < lit ? color : Color.white;
+            }
+        }
+
+        private void OnDiscord(bool on) { discord = on; discordAge = 0f; if (discordMark != null) DrawDiscord(); }
+
+        private void DrawDiscord()
+        {
+            discordMark.enabled = discord && UiServices.Settings.ComboCallouts;
+            UiRect r = UiLayout.Hud.Discord;
+            int hop = UiServices.Settings.ReducedFlashing ? 0 : Mathf.RoundToInt(4f * Mathf.Clamp01(1f - discordAge / MarkPop));
+            UiKit.Place(discordMark, new UiRect(r.X, r.Y - hop, r.W, r.H));
+        }
+
         private void DrawShowtime()
         {
+            int drop = hasRemix ? UiLayout.Hud.ShowtimeDrop : 0;
+            UiRect words = UiLayout.Hud.ShowtimeText;
+            UiKit.Place(showtimeText, new UiRect(words.X, words.Y + drop, words.W, words.H));
+            for (int i = 0; i < lights.Length; i++)
+            {
+                UiRect r = UiLayout.Hud.Showtime.Column(i, UiLayout.Hud.ShowtimeStep);
+                UiKit.Place(lights[i], new UiRect(r.X, r.Y + drop, r.W, r.H));
+            }
             bool full = showtimeStep >= showtimeSteps;
             for (int i = 0; i < lights.Length; i++)
             {
@@ -216,7 +332,11 @@ namespace FunkyMonkey.UI
         private void DrawStagger()
         {
             float share = BossStagger != null ? Mathf.Clamp01(BossStagger()) : 0f;
-            bool dazed = BossDazed != null && BossDazed(), near = !dazed && share >= NearlyStaggered, calm = UiServices.Settings.ReducedFlashing;
+            bool dazed = BossDazed != null && BossDazed();
+            float immunity = !dazed && BossImmunity != null ? Mathf.Clamp01(BossImmunity()) : 0f;
+            bool immune = immunity > 0f;
+            if (immune) share = immunity; // the same bar runs down like a clock
+            bool near = !dazed && !immune && share >= NearlyStaggered, calm = UiServices.Settings.ReducedFlashing;
             if (near && !staggerReady) UiSignals.PlaySound("sfx.boss.stagger_ready");
             staggerReady = near;
             int width = Mathf.RoundToInt((UiLayout.Hud.Stagger.W - 2) * share);
@@ -225,9 +345,9 @@ namespace FunkyMonkey.UI
             staggerFill.enabled = width > 0 && staggerTrack.enabled;
             staggerFill.rectTransform.sizeDelta = new Vector2(width, UiLayout.Hud.Stagger.H - 2);
             bool beat = !calm && Mathf.Repeat(Time.time, .3f) < .15f;
-            staggerFill.color = dazed ? Palette.Aqua : near ? beat ? Palette.Cream : Palette.Gold : Palette.Gold;
+            staggerFill.color = immune ? Immune : dazed ? Palette.Aqua : near ? beat ? Palette.Cream : Palette.Gold : Palette.Gold;
             staggerWord.Text = dazed ? "Staggered" : "Stagger";
-            staggerWord.color = dazed ? Palette.Aqua : near ? Palette.Gold : Palette.Cream;
+            staggerWord.color = immune ? UiTheme.Dim : dazed ? Palette.Aqua : near ? Palette.Gold : Palette.Cream;
         }
 
         private void OnBossHealth(string id, float current, float max)
@@ -251,12 +371,10 @@ namespace FunkyMonkey.UI
 
         private void OnTech(GameObject player, string techId) => SetTech(techId);
 
-        private static Sprite TechSprite(string id) => UiTheme.Get(id == MoveTechIds.Dodge ? "tech_dodge" : id == MoveTechIds.IronGuard ? "tech_guard" : id == MoveTechIds.PhaseShift ? "tech_shift" : id == MoveTechIds.ShoulderRush ? "tech_rush" : id == MoveTechIds.BassLeap ? "tech_leap" : id == MoveTechIds.Parry ? "tech_parry" : "tech_other");
-
         private void OnEncounter(string bossId, EncounterState state)
         {
             bool over = state == EncounterState.Victory || state == EncounterState.Defeat || state == EncounterState.Leaving || state == EncounterState.Inactive;
-            if (over) { Close(); return; }
+            if (over) { discord = false; offBalance = balance = 0f; Close(); return; }
             Open();
             BossCard card = BossCatalog.Find(bossId);
             if (card != null) { bossName.Text = card.Name; bossColor = UiTheme.Rgb(card.Color); }
@@ -285,6 +403,14 @@ namespace FunkyMonkey.UI
                 PoseFlasks();
             }
             UpdateTech();
+            if (hasRemix)
+            {
+                remixShown = Mathf.MoveTowards(remixShown, remixShare, MeterSpeed * Time.deltaTime);
+                deniedLeft = Mathf.Max(0f, deniedLeft - Time.deltaTime);
+                DrawRemix();
+            }
+            if (offBalance > 0f && (offBalance -= Time.deltaTime) <= 0f) DrawBalance();
+            if (discordMark.enabled != (discord && UiServices.Settings.ComboCallouts) || discord && discordAge < MarkPop) { discordAge += Time.deltaTime; DrawDiscord(); }
             bool low = healthFraction > 0f && healthFraction <= LowHealth;
             health.Color = low ? Palette.Orange : Palette.BrightTeal;
             bool pulse = low && !UiServices.Settings.ReducedFlashing && Mathf.Repeat(Time.time, .8f) < .25f;
@@ -331,7 +457,7 @@ namespace FunkyMonkey.UI
             }
             healHint.Dimmed = flasksLeft <= 0;
             bool earning = canEarn && flasksLeft < flasks.Length;
-            for (int i = 0; i < flasks.Length; i++) flasks[i].sprite = UiTheme.Get(i < flasksLeft ? "flask_full" : earning && i == flasksLeft ? "flask_earn" : "flask_empty");
+            for (int i = 0; i < flasks.Length; i++) flasks[i].sprite = UiTheme.Get(i < flasksLeft ? "flask_full" : flaskStolen && i == flasksMax - 1 ? "flask_stolen" : earning && i == flasksLeft ? "flask_earn" : "flask_empty");
             if (flaskGold == null) return;
             int rows = earning ? UiLayout.Hud.FlaskRows(charge) : 0;
             flaskGold.enabled = rows > 0;

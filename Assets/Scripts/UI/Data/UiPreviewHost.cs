@@ -6,7 +6,7 @@ namespace FunkyMonkey.UI
     /// <summary>Development only: shows one screen in an empty scene with sample data. Do not put it in a shipped scene.</summary>
     public sealed class UiPreviewHost : MonoBehaviour
     {
-        public enum Screen { Title, BossSelect, Story, Options, Credits, Loadout, LoadoutReadOnly, Battle, Dialogue, Victory, Defeat, Shrine, Controls, Records, PatchNotes, Rematch, Closet }
+        public enum Screen { Title, BossSelect, Story, Options, Credits, Loadout, LoadoutReadOnly, Battle, Dialogue, Victory, Defeat, Shrine, Controls, Records, PatchNotes, Rematch, Closet, SavedCombos, Relics }
         [SerializeField] private Screen screen = Screen.Title;
 
         private void Awake()
@@ -36,6 +36,8 @@ namespace FunkyMonkey.UI
                 case Screen.Records: gameObject.AddComponent<RecordsScreen>().Open(); break;
                 case Screen.Controls: gameObject.AddComponent<ControlsScreen>().Open(); break;
                 case Screen.PatchNotes: gameObject.AddComponent<PatchNotesScreen>().Open(); break;
+                case Screen.SavedCombos: ((UiPreviewData)UiServices.Loadout).SaveTo(0); gameObject.AddComponent<SavedCombosScreen>().Show(false); break;
+                case Screen.Relics: gameObject.AddComponent<RelicScreen>().Show(false); break;
                 case Screen.Closet: gameObject.AddComponent<ClosetScreen>().Open(); break;
                 case Screen.Rematch:
                     var data = (UiPreviewData)UiServices.Progress;
@@ -71,6 +73,9 @@ namespace FunkyMonkey.UI
             for (int i = 0; ; i++)
             {
                 GameEvents.PlayerAttackStarted?.Invoke(gameObject, mix[i % 5], (ComboSlot)(i % 5));
+                GameEvents.ComboFlowChanged?.Invoke(i % 5 * 3, i % 5);
+                GameEvents.RemixMeterChanged?.Invoke(Mathf.Min(1f, i % 25 / 15f), true);
+                if (i % 25 == 24) GameEvents.RemixAttackStarted?.Invoke(gameObject, RemixAttacks.All[i / 25 % RemixAttacks.All.Length].Id, RemixPerformance.CinematicImpact, true);
                 if (i == 20) GameEvents.FlasksChanged?.Invoke(1, 3);
                 GameEvents.FlaskCharge?.Invoke(i < 20 ? i / 20f : 0f, i < 20);
                 boss = boss > 6f ? boss - 6f : 100f;

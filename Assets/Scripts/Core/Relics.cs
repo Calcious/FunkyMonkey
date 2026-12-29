@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace FunkyMonkey
 {
     /// <summary>Things counted over every fight, won or lost, that challenges ask for.</summary>
-    public enum RelicChallenge { PerfectDodges, FlasksRegained, ClosersLanded, FlasksDrunk, Staggers, AirHits, StaggeredHits }
+    public enum RelicChallenge { PerfectDodges, FlasksRegained, ClosersLanded, FlasksDrunk, Staggers, AirHits, StaggeredHits, RemixAttacks, TimesStaggered }
 
     /// <summary>What the equipped relics do together. All values are shares of one: 0.05 is 5%.</summary>
     public struct RelicEffects
@@ -25,6 +25,12 @@ namespace FunkyMonkey
         public float AirDamage, AirDamageTaken;
         /// <summary>Added to all damage dealt, and to all stagger.</summary>
         public float Damage, Stagger;
+        /// <summary>Added to the damage of Remix Attacks, and to what fills their meter.</summary>
+        public float RemixDamage, RemixGain;
+        /// <summary>Flasks refilled when a boss is staggered.</summary>
+        public int FlasksOnStagger;
+        /// <summary>Added to the stagger Funky takes, and to how long he stays staggered.</summary>
+        public float StaggerTaken, StaggeredLonger;
 
         public void Add(in RelicEffects other)
         {
@@ -43,6 +49,11 @@ namespace FunkyMonkey
             AirDamageTaken += other.AirDamageTaken;
             Damage += other.Damage;
             Stagger += other.Stagger;
+            RemixDamage += other.RemixDamage;
+            RemixGain += other.RemixGain;
+            FlasksOnStagger += other.FlasksOnStagger;
+            StaggerTaken += other.StaggerTaken;
+            StaggeredLonger += other.StaggeredLonger;
         }
     }
 
@@ -116,6 +127,27 @@ namespace FunkyMonkey
                 Gain = "Your hits stagger bosses 20% more.", Cost = "You deal 30% less damage.",
                 Condition = "Hit staggered bosses 100 times", Challenge = RelicChallenge.StaggeredHits, Target = 100,
                 Effects = new RelicEffects { Stagger = 0.2f, Damage = -0.3f }
+            },
+            new RelicDefinition
+            {
+                Id = RelicIds.RemixPower, Name = "Remix Special", Icon = "relic_remix",
+                Gain = "Remix Attacks deal 50% more damage.", Cost = "The Remix Meter fills 50% slower.",
+                Condition = "Land 10 Remix Attacks", Challenge = RelicChallenge.RemixAttacks, Target = 10,
+                Effects = new RelicEffects { RemixDamage = 0.5f, RemixGain = -0.5f }
+            },
+            new RelicDefinition
+            {
+                Id = RelicIds.RiskyRecovery, Name = "Risky Recovery", Icon = "relic_risk",
+                Gain = "Staggering a boss refills one flask.", Cost = "You take double damage.",
+                Condition = "Stagger bosses 60 times", Challenge = RelicChallenge.Staggers, Target = 60,
+                Effects = new RelicEffects { FlasksOnStagger = 1, DamageTaken = 1f }
+            },
+            new RelicDefinition
+            {
+                Id = RelicIds.SteadyFeet, Name = "Steady Feet", Icon = "relic_steady",
+                Gain = "Blows stagger you 25% less.", Cost = "When staggered, you stay staggered 25% longer.",
+                Condition = "Get staggered 10 times", Challenge = RelicChallenge.TimesStaggered, Target = 10,
+                Effects = new RelicEffects { StaggerTaken = -0.25f, StaggeredLonger = 0.25f }
             }
         };
 

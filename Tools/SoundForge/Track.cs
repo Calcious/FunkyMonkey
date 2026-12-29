@@ -24,6 +24,8 @@ public sealed class Track
     }
     /// <summary>Optional tempo curve: seconds for a position in sixteenths. Null keeps a steady beat.</summary>
     readonly Func<double, double> warp;
+    /// <summary>1 = players drift as written; 0 = exact, for a chord that has to land on a picture.</summary>
+    public double Human = 1;
     public double Step16 => 15 / Bpm;
     public double T(int bar, double step)
     {
@@ -59,7 +61,7 @@ public sealed class Track
             double len = double.Parse(p[2][..k]); string fl = p[2][k..]; var m = p[1].Split('+').Select(x => (double)(Midi(x) + transpose)).ToArray();
             if (!fl.Contains('~')) foreach (var x in m) { NotesTotal++; if (!sc.Contains((int)x % 12)) NotesOut++; }
             double t = T(bar, step), v = vel * (fl.Contains('!') ? 1.22 : fl.Contains('g') ? 0.5 : 1) * (1 + R.Gauss() * 0.06);
-            play(new Note { T = t + (Clamp(R.Gauss(), -2, 2) * jitterMs + lateMs) / 1000, Dur = Math.Max(0.03, T(bar, step + len) - t - 0.012), Vel = Clamp(v, 0.05, 1), Midi = m, F = fl, Bar = bar, Step = step });
+            play(new Note { T = t + (Clamp(R.Gauss(), -2, 2) * jitterMs + lateMs) * Human / 1000, Dur = Math.Max(0.03, T(bar, step + len) - t - 0.012), Vel = Clamp(v, 0.05, 1), Midi = m, F = fl, Bar = bar, Step = step });
         }
     }
     /// <summary>Drum line, 16 characters a bar: X accent, x normal, o soft, g ghost.</summary>
@@ -69,7 +71,7 @@ public sealed class Track
         for (int i = 0; i < pat.Length; i++)
         {
             double v = pat[i] switch { 'X' => 1, 'x' => 0.8, 'o' => 0.55, 'g' => 0.3, _ => 0 }; if (v == 0) continue;
-            v = Clamp(v * (1 + R.Gauss() * 0.06), 0, 1); Add(bus, hit(v, pat[i] == 'g'), T(bar, i) + (Clamp(R.Gauss(), -2, 2) * jitterMs + lateMs) / 1000, gain, pan);
+            v = Clamp(v * (1 + R.Gauss() * 0.06), 0, 1); Add(bus, hit(v, pat[i] == 'g'), T(bar, i) + (Clamp(R.Gauss(), -2, 2) * jitterMs + lateMs) * Human / 1000, gain, pan);
         }
     }
     public void Fx(string bus, Func<Func<double, double>> make) { var b = Bus(bus); for (int c = 0; c < 2; c++) Run(b[c], Loop, make()); }

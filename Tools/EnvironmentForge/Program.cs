@@ -7,6 +7,7 @@ using ForgeCore;
 var clock = Stopwatch.StartNew();
 var dir = new DirectoryInfo(AppContext.BaseDirectory);
 while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "Assets"))) dir = dir.Parent;
+if (dir == null) for (dir = new DirectoryInfo(Environment.CurrentDirectory); dir != null && !Directory.Exists(Path.Combine(dir.FullName, "Assets")); ) dir = dir.Parent;   // built outside the project
 if (dir == null) throw new Exception("Project root (folder with Assets) not found.");
 string root = dir.FullName, prev = Path.Combine(root, "Tools", "EnvironmentForge", "preview");
 if (args.Contains("hawk")) { NeonRun.All(root, prev, args.Where(a => a.StartsWith("hawk_")).ToArray()); Console.WriteLine($"EnvironmentForge: hawk places in {clock.Elapsed.TotalSeconds:0.0}s"); return; }
@@ -17,7 +18,10 @@ if (args.Contains("crow")) { RustRun.All(root, prev, args.Where(a => a.StartsWit
 if (args.Contains("dub")) { DubRun.All(root, prev, args.Where(a => a.StartsWith("dub_")).ToArray()); Console.WriteLine($"EnvironmentForge: dub places in {clock.Elapsed.TotalSeconds:0.0}s"); return; }
 // Only the MC Bamboo places: add "-- rap" (optionally followed by place ids)
 if (args.Contains("rap")) { RapRun.All(root, prev, args.Where(a => a.StartsWith("rap_")).ToArray()); Console.WriteLine($"EnvironmentForge: rap places in {clock.Elapsed.TotalSeconds:0.0}s"); return; }
-
+// Only the Punk Rat places: add "-- punk" (optionally followed by place ids)
+if (args.Contains("punk")) { PunkRun.All(root, prev, args.Where(a => a.StartsWith("punk_")).ToArray()); Console.WriteLine($"EnvironmentForge: punk places in {clock.Elapsed.TotalSeconds:0.0}s"); return; }
+// Only the passages between places: "-- passage" (optionally followed by passage ids). They are not part of the full run.
+if (args.Contains("passage")) { int n = Passages.All(root, prev, args.SkipWhile(a => a != "passage").Skip(1).ToArray()); Console.WriteLine($"EnvironmentForge: {n} passages in {clock.Elapsed.TotalSeconds:0.0}s"); return; }
 void Mock(string name, Location l, double cx, double cy, int tick, double funky, double goat, bool telegraph = false, int gate = -1, double goatY = 0)
 {
     var m = l.Mock(cx, cy, tick, (s, X, Y) => { if (goat > -50) StandIn.Goat(s, X(goat), Y(goatY)); StandIn.Funky(s, X(funky), Y(0)); if (telegraph) StandIn.Telegraph(s, X(goat - 4.5), Y(0), 110); },
@@ -62,8 +66,8 @@ Sheet.Save(Env("metal_arena"), Path.Combine(prev, "sheet_arena.png"), ("crowd.pn
 Sheet.Save(Env("metal_chase"), Path.Combine(prev, "sheet_chase_loose.png"), ("ob_firegate.png", 6, 6), ("pillar.png", 1, 1), ("ob_firegate_off.png", 1, 1), ("pillar_broken.png", 1, 1), ("ob_stack.png", 1, 1), ("ob_amp.png", 1, 1), ("ob_light.png", 1, 1), ("ob_spikes.png", 1, 1), ("rubble.png", 1, 1), ("debris.png", 6, 6));
 Sheet.Save(Env("metal_chase"), Path.Combine(prev, "sheet_chase_props.png"), ("stage_door.png", 6, 6), ("fan.png", 6, 6), ("beacon.png", 8, 8));
 foreach (string id in new[] { "metal_concert", "metal_inferno" }) Sheet.Save(Env(id), Path.Combine(prev, "sheet_" + id[6..] + ".png"), ("crowd_4.png", 3, 8), ("crowd_3.png", 3, 8), ("crowd_2.png", 3, 8), ("screen.png", 4, 8), ("flag.png", 8, 8), ("banner.png", 6, 6), ("surfer.png", 8, 8));
-NeonRun.All(root, prev); RustRun.All(root, prev); DubRun.All(root, prev); RapRun.All(root, prev);
-Console.WriteLine($"EnvironmentForge: {builds.Length + 23} locations in {clock.Elapsed.TotalSeconds:0.0}s");
+NeonRun.All(root, prev); RustRun.All(root, prev); DubRun.All(root, prev); RapRun.All(root, prev); PunkRun.All(root, prev);
+Console.WriteLine($"EnvironmentForge: {builds.Length + 29} locations in {clock.Elapsed.TotalSeconds:0.0}s");
 
 /// <summary>Scale and value references only; never exported to Assets.</summary>
 static class StandIn

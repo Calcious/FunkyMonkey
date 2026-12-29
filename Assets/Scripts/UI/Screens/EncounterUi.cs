@@ -28,7 +28,11 @@ namespace FunkyMonkey.UI
             hud.BossStagger = () => Boss != null ? Boss.StaggerShare : 0f;
             hud.BossShowsStagger = () => Boss != null && Boss.ShowsStagger;
             hud.BossDazed = () => Boss != null && Boss.IsStaggered;
+            hud.BossImmunity = () => Boss != null ? Boss.ImmunityShare : 0f;
             gameObject.AddComponent<MoveCallout>();
+            gameObject.AddComponent<MoveTechRing>();
+            gameObject.AddComponent<RunSign>();
+            gameObject.AddComponent<RemixCinema>();
             gameObject.AddComponent<StaggerCallout>();
             gameObject.AddComponent<DialogueBox>();
             victory = gameObject.AddComponent<VictoryScreen>();

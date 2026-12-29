@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c9dcbf2409fb814faa77679cf89223e, type: 3}
+  m_Name: punk_blast
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.SpriteAnimSet
+  clips:
+  - name: loop
+    frames:
+    - {fileID: -1366102744, guid: b3b59f12926007849a0da769a69ce992, type: 3}
+    - {fileID: -175318604, guid: b3b59f12926007849a0da769a69ce992, type: 3}
+    - {fileID: 806572329, guid: b3b59f12926007849a0da769a69ce992, type: 3}
+    - {fileID: 652024158, guid: b3b59f12926007849a0da769a69ce992, type: 3}
+    - {fileID: 1042410378, guid: b3b59f12926007849a0da769a69ce992, type: 3}
+    - {fileID: 785854536, guid: b3b59f12926007849a0da769a69ce992, type: 3}
+    - {fileID: 1538606747, guid: b3b59f12926007849a0da769a69ce992, type: 3}
+    - {fileID: 1405305319, guid: b3b59f12926007849a0da769a69ce992, type: 3}
+    fps: 14
+    loop: 1

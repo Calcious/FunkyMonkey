@@ -91,14 +91,13 @@ namespace FunkyMonkey.Tests
             for (float t = 0f; t < 15f && !(kurt.Act == act && kurt.State != BossState.PhaseTransition); t += Time.deltaTime)
             {
                 player.Vitals.RefillForEncounter();
-                Assert.That(stages.curtain.enabled, Is.False, "No fade to black");
-                covered |= stages.shatter.enabled || stages.wreckage.enabled;
-                if (stages.Busy && taken < 4 && t >= next) { next = t + 0.3f; yield return JourneyTests.Capture($"{shot}_{taken++}"); }
+                Assert.That(player.State, Is.Not.EqualTo(PlayerState.Locked), "Funky keeps control on the way");
+                covered |= stages.Under != null;
+                if (stages.Busy && taken < 12 && t >= next) { next = t + 0.45f; yield return JourneyTests.Capture($"{shot}_{taken++:00}"); }
                 yield return null;
             }
             Assert.That(kurt.Act, Is.EqualTo(act));
-            Assert.That(covered, Is.EqualTo(act != KurtCrowbainBoss.EncoreAct), "wreckage covers the way between places");
-            Assert.That(stages.shatter.enabled, Is.False);
+            Assert.That(covered, Is.EqualTo(act != KurtCrowbainBoss.EncoreAct), "a passage joins the places");
             Assert.That(player.State, Is.Not.EqualTo(PlayerState.Locked));
             BossArena arena = kurt.arena;
             Assert.That(player.transform.position.x, Is.InRange(arena.minX - 2f, arena.maxX + 2f), "Funky came along");

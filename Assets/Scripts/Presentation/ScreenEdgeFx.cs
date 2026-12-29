@@ -11,9 +11,9 @@ namespace FunkyMonkey
         [Range(0f, 1f)] public float pulseAlpha = 0.7f;
         public float pulseSeconds = 0.45f;
         [Header("Low health")]
-        [Range(0f, 1f)] public float lowHealth = 0.3f;
-        [Range(0f, 1f)] public float lowAlphaMin = 0.18f;
-        [Range(0f, 1f)] public float lowAlphaMax = 0.34f;
+        [Range(0f, 1f)] public float lowHealth = 0.25f;
+        [Range(0f, 1f)] public float lowAlphaMin = 0.25f;
+        [Range(0f, 1f)] public float lowAlphaMax = 0.55f;
         [Tooltip("Slow pulses per second.")] public float lowPulseRate = 0.6f;
         [Header("Reduced Flashing")]
         [Range(0f, 1f)] public float reducedAlpha = 0.25f;
@@ -45,7 +45,7 @@ namespace FunkyMonkey
             pulseLeft = pulseSeconds;
         }
 
-        public void SetHealth(float current, float max) => low = current > 0f && max > 0f && current / max <= lowHealth;
+        public void SetHealth(float current, float max) => low = current > 0f && max > 0f && current / max < lowHealth;
 
         public void Clear()
         {

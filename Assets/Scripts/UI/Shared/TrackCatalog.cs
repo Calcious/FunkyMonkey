@@ -44,10 +44,16 @@ namespace FunkyMonkey.UI
             new Track("music.rap.express", "The Night Express"), new Track("music.rap.ring", "The Ring"), new Track("music.rap.verse", "Final Verse")
         };
 
+        private static readonly Track[] PunkRat =
+        {
+            new Track("music.punk.lounge", "Junkyard Sanctuary"), new Track("music.punk.duel", "Riot Ruins"), new Track("music.punk.bins", "Dumpster Dive"),
+            new Track("music.punk.sewer", "Underground Pits"), new Track("music.punk.pit", "The Pit"), new Track("music.punk.riot", "Riot")
+        };
+
         /// <summary>Empty while a boss has no music yet.</summary>
         public static Track[] Of(string bossId) =>
             bossId == BossIds.MetalGoat ? MetalGoat : bossId == BossIds.SynthHawk ? SynthHawk : bossId == BossIds.KurtCrowbain ? KurtCrowbain
-            : bossId == BossIds.BassPeacock ? BassPeacock : bossId == BossIds.McBamboo ? McBamboo : None;
+            : bossId == BossIds.BassPeacock ? BassPeacock : bossId == BossIds.McBamboo ? McBamboo : bossId == BossIds.PunkRat ? PunkRat : None;
 
         /// <summary>The name of a song, or null when it is on nobody's record, such as the Shrine's own.</summary>
         public static string NameOf(string trackId)

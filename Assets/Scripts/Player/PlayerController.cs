@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace FunkyMonkey
 {
-    public enum PlayerState { Grounded, Airborne, Attacking, MoveTech, Hurt, Healing, Dead, Locked }
+    public enum PlayerState { Grounded, Airborne, Attacking, MoveTech, Hurt, Healing, Dead, Locked, Staggered }
 
     /// <summary>
     /// Funky's movement and combat state machine. Input is buffered in Update; every state runs in FixedUpdate.
@@ -24,6 +24,7 @@ namespace FunkyMonkey
         public ShoulderRushTech shoulderRush = new ShoulderRushTech();
         public BassLeapTech bassLeap = new BassLeapTech();
         public ParryTech parry = new ParryTech();
+        public ScurryTech scurry = new ScurryTech();
         public MoveLibrary library;
         [SerializeField] private ComboLoadout loadout = new ComboLoadout();
         [Tooltip("The body collider. Its bottom edge is at the feet.")] public Collider2D bodyCollider;
@@ -40,6 +41,22 @@ namespace FunkyMonkey
         }
 
         private readonly ComboSequencer sequencer = new ComboSequencer();
+        /// <summary>What the attributes of the moves have built up.</summary>
+        public readonly ComboFlow Flow = new ComboFlow();
+        private readonly List<string> combo = new List<string>();
+        private BuildConfig config;
+        private string guestMove;
+        private bool guestPlays;
+        private RemixAttack remixAttack;
+        private RemixPerformance performance;
+        private PressBuffer remixPress;
+        private float meter;
+        private float driveLeft;                  // Midnight Convertible: seconds of extra attack speed
+        private float screamIn, screamDamage;     // Unplugged: the echo that is still to come
+        private IDamageable foe;
+        private bool foeWasStaggered;
+        private float staggeredFor;
+        private float blowPower = 1f, blowStagger = 1f;   // what the combo makes of the blow being dealt
         private readonly List<Collider2D> supports = new List<Collider2D>();
         private readonly List<Collider2D> droppedPlatforms = new List<Collider2D>();
         private readonly List<Collider2D> overlaps = new List<Collider2D>();
@@ -50,6 +67,13 @@ namespace FunkyMonkey
         private PlayerVitals vitals;
         private IPlayerInputSource input;
         private IMoveTech moveTech;
+        /// <summary>Option: Remix Attacks play their scene.</summary>
+        public bool RemixCinematics { get; set; } = true;
+        public BuildConfig Config => config;
+        public string RemixAttackId => remixAttack?.Id;
+        /// <summary>0 to 1.</summary>
+        public float RemixMeter => meter / RemixAttacks.MeterMax;
+        public bool IsPerforming => performance != null && performance.Running;
         private PressBuffer jumpPress, attackPress, techPress, healPress;
         private Vector2 moveInput;
         private bool jumpHeld;
@@ -76,7 +100,7 @@ namespace FunkyMonkey
         private float slowTo = 1f, slowLeft;
         private readonly List<AttackEcho> echoes = new List<AttackEcho>();
         private AttackEcho echo;                  // records the attack in progress, or null
-        private int showtimePercent, showtimeStep;
+        private int showtimePercent, showtimeStep, underdogPercent;
         private float unhitSeconds;
         private bool wasFlying;
         private float vaultLength;
@@ -116,6 +140,8 @@ namespace FunkyMonkey
         /// <summary>Seconds without being hit that count for Showtime, and the extra damage they give in percent.</summary>
         public int ShowtimeStep => showtimeStep;
         public int ShowtimeBonus => showtimePercent * showtimeStep;
+        /// <summary>Extra damage in percent that grows as his health falls.</summary>
+        public float UnderdogBonus => underdogPercent <= 0 || vitals.maxHealth <= 0f ? 0f : BuildBonuses.UnderdogAt(underdogPercent, vitals.Health / vitals.maxHealth);
         /// <summary>What his combo and relics make of any stagger. 1 is normal.</summary>
         public float StaggerTimes => staggerBonus * (1f + relics.Stagger);
         /// <summary>0 up to 1. Tests replace them.</summary>
@@ -145,7 +171,7 @@ namespace FunkyMonkey
 
         /// <summary>Equips a Move Tech by id. An unknown id gives the Dodge.</summary>
         public void EquipMoveTech(string id) => MoveTech = id == MoveTechIds.IronGuard ? ironGuard : id == MoveTechIds.PhaseShift ? phaseShift
-            : id == MoveTechIds.ShoulderRush ? shoulderRush : id == MoveTechIds.BassLeap ? bassLeap : id == MoveTechIds.Parry ? parry : (IMoveTech)dodge;
+            : id == MoveTechIds.ShoulderRush ? shoulderRush : id == MoveTechIds.BassLeap ? bassLeap : id == MoveTechIds.Parry ? parry : id == MoveTechIds.Scurry ? scurry : (IMoveTech)dodge;
 
         Vector2 IMoveTechUser.Velocity { get => velocity; set => velocity = value; }
         Vector2 IMoveTechUser.Aim => moveInput;
@@ -165,6 +191,10 @@ namespace FunkyMonkey
                 return (swinging ? relics.DamageTakenAttacking : relics.DamageTakenIdle) + (IsGrounded ? 0f : relics.AirDamageTaken);
             };
             vitals.TryParry = Parry;
+            sequencer.WasReset += Flow.End;
+            Flow.Changed += () => GameEvents.ComboFlowChanged?.Invoke(Flow.Volume, Flow.Tempo);
+            Flow.Fired += id => GameEvents.TraitFired?.Invoke(gameObject, id);
+            Flow.DiscordChanged += on => GameEvents.DiscordChanged?.Invoke(on);
             ConfigureBody(body);
         }
 
@@ -177,8 +207,11 @@ namespace FunkyMonkey
             vitals.GrantSafety(parry.safeSeconds);
             if (hit.Direction.x != 0f) Face(-hit.Direction.x);
             if (first || !hit.FromStage) Play(ParryTech.SuccessClip, parry.successSeconds);
-            if (hit.Source != null && hit.Source.TryGetComponent(out IStaggerable foe))
-                foe.Unbalance((hit.FromStage ? parry.thrownStagger : parry.bossStagger) * StaggerTimes);
+            if (hit.Source != null && hit.Source.TryGetComponent(out IStaggerable striker))
+            {
+                striker.Unbalance((hit.FromStage ? parry.thrownStagger : parry.bossStagger) * StaggerTimes);
+                Watch(striker as IDamageable);
+            }
             return true;
         }
 
@@ -223,6 +256,8 @@ namespace FunkyMonkey
             vitals.Damaged += OnDamaged;
             vitals.Died += OnDied;
             vitals.Refilled += OnRefilled;
+            vitals.Evaded += OnEvaded;
+            vitals.Staggered += OnStaggered;
         }
 
         private void OnDisable()
@@ -231,6 +266,8 @@ namespace FunkyMonkey
             vitals.Damaged -= OnDamaged;
             vitals.Died -= OnDied;
             vitals.Refilled -= OnRefilled;
+            vitals.Evaded -= OnEvaded;
+            vitals.Staggered -= OnStaggered;
         }
 
         private void OnDestroy()
@@ -248,7 +285,10 @@ namespace FunkyMonkey
 
         // ---------- Public requests ----------
 
-        private float RunSpeed => tuning.runSpeed * (1f + relics.Speed) * (slowLeft > 0f ? slowTo : 1f);
+        private float RunSpeed => tuning.runSpeed * (1f + relics.Speed + (config == BuildConfig.Duet ? BuildConfigs.DuetSpeed : 0f)) * (slowLeft > 0f ? slowTo : 1f) * Rush;
+
+        /// <summary>Above 1 he runs for his life, on the way from one place to the next.</summary>
+        public float Rush { get; set; } = 1f;
 
         /// <summary>He only runs slower: jumps, attacks and Move Techs keep their timing.</summary>
         public void Slow(float share, float seconds)
@@ -273,10 +313,12 @@ namespace FunkyMonkey
 
         private void ApplyBonuses()
         {
+            config = BuildConfigs.Of(loadout.moveIds, out guestMove);
             CriticalChance = relics.NoCriticals ? 0 : BuildBonuses.Total(loadout.moveIds, BonusStat.CriticalChance);
-            techRecharge = 1f + BuildBonuses.Total(loadout.moveIds, BonusStat.TechRecharge) * 0.01f;
+            techRecharge = 1f + BuildBonuses.Total(loadout.moveIds, BonusStat.TechRecharge) * 0.01f + (config == BuildConfig.Duet ? BuildConfigs.DuetRecharge : 0f);
             EchoChance = BuildBonuses.Total(loadout.moveIds, BonusStat.Echo);
             showtimePercent = BuildBonuses.Total(loadout.moveIds, BonusStat.Showtime);
+            underdogPercent = BuildBonuses.Total(loadout.moveIds, BonusStat.Underdog);
             staggerBonus = 1f + BuildBonuses.Total(loadout.moveIds, BonusStat.Stagger) * 0.01f;
             RestartShowtime();
             speedPerStep = BuildBonuses.Total(loadout.moveIds, BonusStat.AttackSpeed);
@@ -340,8 +382,15 @@ namespace FunkyMonkey
             techPress.Tick(dt);
             healPress.Tick(dt);
             dropPress.Tick(dt);
+            remixPress.Tick(dt);
 
             PlayerInputFrame frame = input.Read();
+            if (IsPerforming)
+            {
+                if (frame.AttackPressed || frame.JumpPressed || frame.RemixPressed || frame.MoveTechPressed) performance.Skip();
+                holdReady = false;   // the button that skipped must be let go before it holds a combo
+                return;
+            }
             // Mostly down: running on a stick must not drop him by accident.
             bool down = frame.Move.y <= -0.6f && -frame.Move.y >= Mathf.Abs(frame.Move.x) * 0.9f, downPressed = down && !downHeld;
             downHeld = down;
@@ -352,12 +401,13 @@ namespace FunkyMonkey
                 moveInput = frame.Move;
                 jumpHeld = frame.JumpHeld;
                 // The button that closed the last dialogue line is also jump or attack; it must not do both.
-                if (Time.frameCount == controlReturnedFrame) frame.JumpPressed = frame.AttackPressed = frame.MoveTechPressed = frame.HealPressed = frame.DirectionTapped = false;
+                if (Time.frameCount == controlReturnedFrame) frame.JumpPressed = frame.AttackPressed = frame.MoveTechPressed = frame.HealPressed = frame.RemixPressed = frame.DirectionTapped = false;
                 if (downPressed) dropPress.Press(tuning.jumpBuffer);
                 if (frame.JumpPressed) jumpPress.Press(tuning.jumpBuffer);
                 if (frame.AttackPressed) attackPress.Press(tuning.attackBuffer);
                 if (frame.MoveTechPressed || (frame.DirectionTapped && moveTech.Travels)) techPress.Press(tuning.moveTechBuffer);
                 if (frame.HealPressed) healPress.Press(tuning.healBuffer);
+                if (frame.RemixPressed) remixPress.Press(tuning.remixBuffer);
             }
             if (spriteRenderer != null) spriteRenderer.flipX = Facing < 0f;
         }
@@ -369,6 +419,7 @@ namespace FunkyMonkey
             techPress.Clear();
             healPress.Clear();
             dropPress.Clear();
+            remixPress.Clear();
             moveInput = Vector2.zero;
             jumpHeld = false;
         }
@@ -377,6 +428,7 @@ namespace FunkyMonkey
 
         private void FixedUpdate()
         {
+            if (performance != null && performance.Running) return;
             float dt = Time.fixedDeltaTime;
             velocity = body.linearVelocity;
             stateTime += dt;
@@ -385,9 +437,12 @@ namespace FunkyMonkey
             RestoreDroppedPlatforms(dt);
             UpdateGround(dt);
             TickShowtime(dt);
+            Flow.Tick(dt);
+            TickSpecials(dt);
             foreach (AttackEcho e in echoes) e.Tick(dt);
             moveTech.TickCooldown(this, dt * techRecharge);
             if (State != PlayerState.Attacking && State != PlayerState.MoveTech) sequencer.Tick(dt);
+            if (TryRemix()) return;
 
             switch (State)
             {
@@ -400,6 +455,10 @@ namespace FunkyMonkey
                     SlowDown(dt * 0.25f);
                     if (stateTime >= tuning.hurtDuration) EnterNeutral();
                     break;
+                case PlayerState.Staggered:
+                    SlowDown(dt * 0.25f);
+                    if (stateTime >= staggeredFor) EnterNeutral();
+                    break;
                 default:
                     SlowDown(dt);
                     break;
@@ -407,7 +466,7 @@ namespace FunkyMonkey
 
             vitals.IsEvading = State == PlayerState.MoveTech && moveTech.IsEvading
                 || State == PlayerState.Attacking && moveTime >= move.evadeFrom && moveTime < move.evadeTo;
-            vitals.DamageTaken = State == PlayerState.MoveTech ? moveTech.DamageTaken : 1f;
+            vitals.DamageTaken = State == PlayerState.MoveTech ? moveTech.DamageTaken : State == PlayerState.Attacking && Flow.IsWallOfSound ? 0.5f : 1f;
             if (!(State == PlayerState.MoveTech && moveTech.HoldsAltitude) && !Flying) ApplyGravity(dt);
             body.linearVelocity = velocity;
             Animate(dt);
@@ -418,8 +477,9 @@ namespace FunkyMonkey
 
         private void TickShowtime(float dt)
         {
-            if (showtimePercent <= 0 || !controlEnabled || State == PlayerState.Dead || showtimeStep >= BuildBonuses.ShowtimeSteps) return;
+            if (!controlEnabled || State == PlayerState.Dead) return;
             unhitSeconds += dt;
+            if (showtimePercent <= 0 || showtimeStep >= BuildBonuses.ShowtimeSteps) return;
             int step = Mathf.Min(BuildBonuses.ShowtimeSteps, Mathf.FloorToInt(unhitSeconds + 0.001f));
             if (step != showtimeStep) SetShowtime(step);
         }
@@ -449,9 +509,13 @@ namespace FunkyMonkey
             foreach (AttackEcho e in echoes) if (e != null) e.Clear();
         }
 
-        internal void StrikeAsEcho(string moveId, HitWindow window, Vector2 center, float facing, bool isCritical, bool airborne, HashSet<IDamageable> already)
+        internal void StrikeAsEcho(string moveId, HitWindow window, Vector2 center, float facing, bool isCritical, bool airborne, float power, float staggers, HashSet<IDamageable> already)
         {
-            if (vitals.IsAlive) StrikeAt(moveId, window, center, facing, isCritical, airborne, 1f, false, already, true);
+            if (!vitals.IsAlive) return;
+            blowPower = power;
+            blowStagger = staggers;
+            StrikeAt(moveId, window, center, facing, isCritical, airborne, 1f, false, already, true);
+            blowPower = blowStagger = 1f;
         }
 
         public bool IsStanding => IsGrounded && controlEnabled;
@@ -459,7 +523,7 @@ namespace FunkyMonkey
         /// <summary>Thrown upward by the stage. Attacks and Move Techs in progress go on or win.</summary>
         public bool Launch(float speed)
         {
-            if (!controlEnabled || State == PlayerState.Dead || State == PlayerState.MoveTech || State == PlayerState.Hurt) return false;
+            if (!controlEnabled || State == PlayerState.Dead || State == PlayerState.MoveTech || State == PlayerState.Hurt || State == PlayerState.Staggered) return false;
             if (State != PlayerState.Attacking)
             {
                 StopAction();
@@ -623,7 +687,11 @@ namespace FunkyMonkey
             moveSlot = sequencer.Advance();
             move = Improvise(library.Find(loadout[moveSlot]));
             staggerScale = moveTech.ClaimStagger();
-            critical = CriticalRoll() * 100f < CriticalChance; // one roll per move, for all of its hits
+            Flow.Begin(move.id, moveSlot, new FunkyNow
+            {
+                UnhitSeconds = unhitSeconds, HealthShare = vitals.maxHealth > 0f ? vitals.Health / vitals.maxHealth : 1f, FlasksGone = vitals.maxFlasks - vitals.Flasks
+            });
+            critical = !relics.NoCriticals && (Flow.SureCritical | CriticalRoll() * 100f < CriticalChance + Flow.CriticalChance); // one roll per move, for all of its hits
             if (echo != null) echo.StopRecording();
             echo = null;
             if (EchoRoll() * 100f < EchoChance)
@@ -638,7 +706,10 @@ namespace FunkyMonkey
             jumpRising = false;
             SetState(PlayerState.Attacking);
             stateTime = moveTime = 0f;
-            moveSpeed = BuildBonuses.SpeedAt(speedPerStep, moveSlot);
+            moveSpeed = BuildBonuses.SpeedAt(speedPerStep, moveSlot) + Flow.TempoSpeed + (config == BuildConfig.PowerTrio ? BuildConfigs.TrioAttackSpeed : 0f)
+                + (driveLeft > 0f ? RemixAttacks.DriveSpeed : 0f);
+            Flow.SetSpeed(moveSpeed);
+            guestPlays = config == BuildConfig.Featuring && MoveIds.Shown(move.id) == guestMove;
             flightStart = body.position.x;
             vaultLength = move.vaults ? VaultLength() : 0f;
             wasFlying = !IsGrounded;
@@ -715,8 +786,8 @@ namespace FunkyMonkey
             if (Flying)
             {
                 // Lifts off a little, then flat as a record. Coming back he stops where he took off, even after meeting a wall.
-                velocity.y = !wasFlying && moveTime < FlightLiftSeconds ? FlightLift : 0f;
-                float all = move.startup + move.active, half = move.returns ? all * 0.5f : all, speed = move.forwardDistance / half * moveSpeed;
+                velocity.y = !wasFlying && !move.darts && moveTime < FlightLiftSeconds ? FlightLift : 0f;
+                float all = FlightSeconds, half = move.returns ? all * 0.5f : all, speed = move.forwardDistance / half * moveSpeed;
                 if (moveTime < half) velocity.x = Facing * speed;
                 else
                 {
@@ -733,12 +804,13 @@ namespace FunkyMonkey
             }
 
             float window = move.travelSeconds > 0f ? move.travelSeconds : move.startup + move.active;
-            bool driving = moveTime >= move.travelFrom && moveTime < move.travelFrom + window && (move.vaults || move.forwardDistance < 0f || !BossAhead());
+            bool driving = !move.darts && moveTime >= move.travelFrom && moveTime < move.travelFrom + window && (move.vaults || move.forwardDistance < 0f || !BossAhead());
             velocity.x = driving ? Facing * (move.vaults ? vaultLength : move.forwardDistance) / window * moveSpeed : 0f;
         }
 
         private const float FlightLift = 7f, FlightLiftSeconds = 0.09f;
-        private bool Flying => State == PlayerState.Attacking && move.flies && moveTime < move.startup + move.active;
+        private bool Flying => State == PlayerState.Attacking && move.flies && moveTime < FlightSeconds;
+        private float FlightSeconds => move.darts ? move.travelSeconds : move.startup + move.active;
 
         private bool BossAhead()
         {
@@ -789,10 +861,15 @@ namespace FunkyMonkey
                 {
                     hitOpen = true;
                     struck.Clear();
+                    if (hitIndex == 0 && Flow.CostsHealth) vitals.Spend(ComboRules.BurnoutCost);
                     GameEvents.AttackActive?.Invoke(gameObject, move.id, center, Facing);
                 }
-                if (echo != null) echo.RecordBlow(hitIndex, window, center, Facing, !IsGrounded);
+                bool dazed = foe is IStaggerable s && s.IsStaggered;
+                blowPower = Flow.DamageTimes(!IsGrounded, dazed);
+                blowStagger = Flow.StaggerTimes(foe is IFoe f && !dazed ? f.StaggerShare : 0f);
+                if (echo != null) echo.RecordBlow(hitIndex, window, center, Facing, !IsGrounded, blowPower * (1f + Flow.VolumeDamage + GuestBonus), blowStagger);
                 StrikeAt(move.id, window, center, Facing, critical, !IsGrounded, staggerScale, IsCharged, struck, false);
+                blowPower = blowStagger = 1f;
                 if (State != PlayerState.Attacking) return;
                 if (moveTime < window.time + window.duration) return;
                 hitIndex++;
@@ -805,6 +882,7 @@ namespace FunkyMonkey
             HashSet<IDamageable> already, bool repeated)
         {
             PlayerState before = State;
+            bool own = !repeated && State == PlayerState.Attacking;   // not an echo and not the landing of a Move Tech
             Physics2D.OverlapBox(center, window.size, 0f, Filter(tuning.hitMask, true), overlaps);
             foreach (Collider2D target in overlaps)
             {
@@ -815,13 +893,13 @@ namespace FunkyMonkey
                 {
                     AttackId = attackId,
                     Team = Team.Player,
-                    Amount = window.damage * (isCritical ? BuildBonuses.CriticalMultiplier : 1f) * (1f + relics.Damage + ShowtimeBonus * 0.01f + (airborne ? relics.AirDamage : 0f)),
+                    Amount = window.damage * (isCritical ? BuildBonuses.CriticalMultiplier : 1f) * (1f + DamageBonus + (airborne ? relics.AirDamage : 0f) + (own ? Flow.VolumeDamage + GuestBonus : 0f)) * blowPower,
                     Airborne = airborne,
                     Critical = isCritical,
                     Charged = charged,
                     Echo = repeated,
                     OnStaggered = damageable is IStaggerable dazed && dazed.IsStaggered,
-                    Stagger = window.stagger * staggerTimes * StaggerTimes,
+                    Stagger = window.stagger * staggerTimes * StaggerTimes * blowStagger,
                     StaggerTimes = StaggerTimes,
                     Point = target.ClosestPoint(center),
                     Direction = new Vector2(facing, 0f),
@@ -830,7 +908,12 @@ namespace FunkyMonkey
                     Heavy = window.heavy && !repeated,
                     Source = gameObject
                 };
+                bool isFoe = ((Component)damageable).GetComponent<BossHazard>() == null;
+                bool committed = damageable is IFoe reader && reader.IsCommitted;
+                if (own && isFoe) hit.Amount += Flow.ClaimAnswer();
                 HitOutcome outcome = damageable.ReceiveHit(hit);
+                if (isFoe) Watch(damageable);
+                if (own && isFoe && (outcome == HitOutcome.Hit || outcome == HitOutcome.Killed)) Landed(hit.Amount, committed);
                 if (outcome == HitOutcome.Hit)
                 {
                     vitals.EarnFlask(hit.Amount);
@@ -840,6 +923,163 @@ namespace FunkyMonkey
                     GameEvents.HitResolved?.Invoke(hit, outcome, ((Component)damageable).gameObject);
                 if (State != before) return;
             }
+        }
+
+        /// <summary>Everything that makes all his blows stronger, 0.05 is 5%.</summary>
+        private float DamageBonus => relics.Damage + (ShowtimeBonus + UnderdogBonus) * 0.01f
+            + (config == BuildConfig.SoloAct ? BuildConfigs.SoloActDamage : config == BuildConfig.Supergroup ? BuildConfigs.SupergroupDamage : 0f);
+
+        /// <summary>For the blows of the guest move itself, and for an echo of them.</summary>
+        private float GuestBonus => guestPlays ? BuildConfigs.GuestDamage : 0f;
+
+        /// <summary>Moves him along with everything around him, in the middle of whatever he is doing.</summary>
+        public void Carry(Vector2 by)
+        {
+            body.position += by;
+            transform.position += (Vector3)by;
+            flightStart += by.x;
+            foreach (AttackEcho e in echoes) if (e != null) e.Clear();
+            echo = null;
+        }
+
+        private void Landed(float damage, bool committed)
+        {
+            Flow.Land(damage, committed);
+            if (Flow.Refraining && sequencer.Next != ComboSlot.Opener)
+            {
+                sequencer.Repeat(ComboSlot.Opener);
+                GameEvents.ComboRefrained?.Invoke(gameObject);
+            }
+            AddMeter(damage / RemixAttacks.DamagePerPoint * Mathf.Max(0f, 1f + relics.RemixGain + (config == BuildConfig.Supergroup ? BuildConfigs.SupergroupMeter : 0f)));
+        }
+
+        /// <summary>Keeps an eye on the boss he fights, to notice when he is staggered.</summary>
+        private void Watch(IDamageable target)
+        {
+            if (target == null || foe == target) return;
+            foe = target;
+            foeWasStaggered = false;
+        }
+
+        // ---------- Remix Attack ----------
+
+        /// <summary>Null or an unknown id leaves him without one.</summary>
+        public void EquipRemixAttack(string id)
+        {
+            remixAttack = RemixAttacks.Find(id);
+            ShowMeter();
+        }
+
+        private void AddMeter(float points)
+        {
+            if (remixAttack == null || points == 0f) return;
+            float next = Mathf.Clamp(meter + points, 0f, RemixAttacks.MeterMax);
+            if (next == meter) return;
+            meter = next;
+            ShowMeter();
+        }
+
+        /// <summary>For tests and rewards.</summary>
+        public void FillRemixMeter() => AddMeter(RemixAttacks.MeterMax);
+
+        private void ShowMeter() => GameEvents.RemixMeterChanged?.Invoke(RemixMeter, remixAttack != null);
+
+        private void TickSpecials(float dt)
+        {
+            if (driveLeft > 0f) driveLeft -= dt;
+            bool gone = foe == null || foe as UnityEngine.Object == null;
+            bool staggered = !gone && foe is IStaggerable s && s.IsStaggered;
+            if (staggered && !foeWasStaggered)
+                for (int i = 0; i < relics.FlasksOnStagger; i++) vitals.RefillFlask();
+            foeWasStaggered = staggered;
+
+            if (screamIn <= 0f || !gone && foe is IFoe hidden && foe.IsAlive && !hidden.CanBeRemixed) return;   // it waits while he is out of reach
+            screamIn -= dt;
+            if (screamIn <= 0f && !gone && foe.IsAlive && vitals.IsAlive) RemixBlow(foe, screamDamage, 0f, true);
+        }
+
+        private bool TryRemix()
+        {
+            if (!remixPress.Pending) return false;
+            if (remixAttack == null) { remixPress.Clear(); return false; }
+            if (State != PlayerState.Grounded && State != PlayerState.Airborne && State != PlayerState.Attacking) return false;
+            remixPress.Clear();
+            IDamageable target = meter >= RemixAttacks.MeterMax ? RemixTarget() : null;
+            if (target == null)
+            {
+                GameEvents.RemixAttackDenied?.Invoke(gameObject);
+                return false;
+            }
+            StopAction();
+            sequencer.Reset();
+            ClearPresses();
+            EnterNeutral();
+            meter = 0f;
+            ShowMeter();
+            Watch(target);
+            Face(((Component)target).transform.position.x - body.position.x);
+            RemixAttack played = remixAttack;
+            bool cinematic = RemixCinematics;
+            if (performance == null) performance = gameObject.AddComponent<RemixPerformance>();
+            vitals.GrantSafety(0.6f);   // the world may take one more step before it stands still
+            GameEvents.RemixAttackStarted?.Invoke(gameObject, played.Id, cinematic ? RemixPerformance.CinematicImpact : RemixPerformance.ShortImpact, cinematic);
+            performance.Begin(cinematic, () => GameEvents.RemixAttackImpact?.Invoke(gameObject, played.Id), () => LandRemix(played, target));
+            return true;
+        }
+
+        private static readonly Vector2 RemixReach = new Vector2(80f, 60f);
+
+        /// <summary>The boss of this fight if he can be hurt right now. Distance does not matter.</summary>
+        private IDamageable RemixTarget()
+        {
+            Physics2D.OverlapBox(body.position, RemixReach, 0f, Filter(tuning.hitMask, true), overlaps);
+            foreach (Collider2D c in overlaps)
+            {
+                IDamageable found = c.GetComponentInParent<IDamageable>();
+                if (found is IFoe reader && found.IsAlive && reader.CanBeRemixed) return found;
+            }
+            return null;
+        }
+
+        private void LandRemix(RemixAttack played, IDamageable target)
+        {
+            GameEvents.RemixAttackEnded?.Invoke(gameObject, played.Id);
+            vitals.GrantSafety(0.6f);
+            if (target as UnityEngine.Object == null || !target.IsAlive) return;
+            float damage = RemixAttacks.Damage * (1f + relics.RemixDamage), stagger = RemixAttacks.Stagger;
+            switch (played.Id)
+            {
+                case RemixAttacks.GarbageDayId:
+                    damage *= 1f + RemixAttacks.GarbageDay * BuildBonuses.UnderdogAt(1, vitals.maxHealth > 0f ? vitals.Health / vitals.maxHealth : 1f);
+                    break;
+                case RemixAttacks.LastWord: stagger = RemixAttacks.LastWordStagger; break;
+                case RemixAttacks.GuestList: Flow.StoreVolume(RemixAttacks.GuestListVolume); break;
+                case RemixAttacks.MidnightConvertible:
+                    driveLeft = RemixAttacks.DriveSeconds;
+                    for (int i = 0; i < 4; i++) moveTech.TickCooldown(this, 60f);   // every charge is back
+                    break;
+                case RemixAttacks.Unplugged:
+                    Flow.MarkDiscord();
+                    screamIn = RemixAttacks.ScreamDelay;
+                    screamDamage = damage * RemixAttacks.ScreamShare;
+                    break;
+            }
+            HitOutcome outcome = RemixBlow(target, damage, stagger * StaggerTimes, false);
+            if (outcome == HitOutcome.Hit && played.Id == RemixAttacks.HellOfASolo && target is IPoisonable victim) victim.Poison(RemixAttacks.BurnDamage * (1f + relics.RemixDamage), RemixAttacks.BurnSeconds);
+        }
+
+        private HitOutcome RemixBlow(IDamageable target, float damage, float stagger, bool echoed)
+        {
+            Vector2 at = (Vector2)((Component)target).transform.position + new Vector2(0f, 1.2f);
+            var hit = new DamageInfo
+            {
+                AttackId = remixAttack != null ? remixAttack.Id : "special", Team = Team.Player, Amount = damage, Stagger = stagger, StaggerTimes = StaggerTimes, Point = at,
+                Direction = new Vector2(Facing, 0f), Knockback = 4f, Hitstop = 0.1f, Heavy = true, Remix = true, Echo = echoed,
+                OnStaggered = target is IStaggerable dazed && dazed.IsStaggered, Source = gameObject
+            };
+            HitOutcome outcome = target.ReceiveHit(hit);
+            if (outcome != HitOutcome.Ignored) GameEvents.HitResolved?.Invoke(hit, outcome, ((Component)target).gameObject);
+            return outcome;
         }
 
         // ---------- Transitions ----------
@@ -853,7 +1093,11 @@ namespace FunkyMonkey
             if (State == PlayerState.Attacking)
             {
                 // An attack cancelled before its first swing does not count as a combo step.
-                if (hitIndex == 0 && !hitOpen) sequencer.Repeat(moveSlot);
+                if (hitIndex == 0 && !hitOpen)
+                {
+                    sequencer.Repeat(moveSlot);
+                    Flow.TakeBack();
+                }
                 sequencer.OpenWindow(moveSlot == ComboSlot.Closer && sequencer.Next == ComboSlot.Opener ? 0f : WindowAfter(move));
             }
             else if (State == PlayerState.MoveTech)
@@ -889,6 +1133,7 @@ namespace FunkyMonkey
 
         private void OnDamaged(DamageInfo hit)
         {
+            float dazed = State == PlayerState.Staggered ? staggeredFor - stateTime : 0f;
             StopAction();
             sequencer.Reset();
             ClearPresses();
@@ -896,10 +1141,33 @@ namespace FunkyMonkey
             SetState(PlayerState.Hurt);
             stateTime = 0f;
             RestartShowtime();
+            AddMeter(-hit.Amount * RemixAttacks.LostPerDamage);
             float away = hit.Direction.x != 0f ? Mathf.Sign(hit.Direction.x) : -Facing;
             PushBody(new Vector2(away * hit.Knockback * tuning.knockbackSpeed, hit.Knockback > 0f ? tuning.hurtLift : 0f));
             Play("hurt", tuning.hurtDuration);
+            if (dazed <= tuning.hurtDuration) return;
+            // A blow does not help him back on his feet.
+            staggeredFor = dazed;
+            SetState(PlayerState.Staggered);
+            Play(HasClip(DizzyClip) ? DizzyClip : "hurt", dazed);
         }
+
+        private void OnEvaded(DamageInfo hit)
+        {
+            if (State == PlayerState.Attacking) Flow.Evade();
+        }
+
+        /// <summary>He lost his balance. Comes right after OnDamaged.</summary>
+        private void OnStaggered(float seconds)
+        {
+            staggeredFor = seconds;
+            SetState(PlayerState.Staggered);
+            stateTime = 0f;
+            Play(HasClip(DizzyClip) ? DizzyClip : "hurt", seconds);
+            GameEvents.PlayerStaggered?.Invoke(gameObject, seconds);
+        }
+
+        private const string DizzyClip = "dizzy";
 
         private void OnDied()
         {
@@ -916,6 +1184,10 @@ namespace FunkyMonkey
         {
             RestartShowtime();
             ClearEchoes();
+            Flow.Clear();
+            meter = driveLeft = screamIn = 0f;
+            foe = null;
+            ShowMeter();
             if (State == PlayerState.Dead) EnterNeutral();
             vitals.IsProtected = !controlEnabled;
         }

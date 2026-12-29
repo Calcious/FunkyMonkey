@@ -13,6 +13,7 @@ namespace FunkyMonkey.UI
 
         public static Action<string> SoundRequested;     // audio id
         public static Action<string> MusicRequested;     // a boss song at the jukebox; null for the music of the place
+        public static Action QuietMusic, QuietEffects;                 // a stinger is about to play
         public static Action<string> InteractionPrompt;  // text beside the Interact button; "" hides it
         public static Action GameSaved;
         public static Action LoadoutChanged;             // a move or Move Tech was equipped
@@ -22,6 +23,6 @@ namespace FunkyMonkey.UI
         public static void PlaySound(string id) { if (!string.IsNullOrEmpty(id)) SoundRequested?.Invoke(id); }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() { SoundRequested = null; MusicRequested = null; InteractionPrompt = null; GameSaved = null; LoadoutChanged = null; DialogueAdvanced = null; }
+        private static void ResetStatics() { SoundRequested = null; MusicRequested = null; QuietMusic = null; QuietEffects = null; InteractionPrompt = null; GameSaved = null; LoadoutChanged = null; DialogueAdvanced = null; }
     }
 }

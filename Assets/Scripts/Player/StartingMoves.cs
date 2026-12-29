@@ -72,7 +72,7 @@ namespace FunkyMonkey
             m.forwardDistance = forward;
             m.leapVelocity = m.travelSeconds = 0f;
             m.fallGravity = 1f;
-            m.returns = m.flies = false;
+            m.returns = m.flies = m.darts = false;
             m.diveTime = m.diveSpeed = 0f;
             m.travelFrom = m.turnTime = m.evadeFrom = m.evadeTo = 0f;
             m.vaults = false;

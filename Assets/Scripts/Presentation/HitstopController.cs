@@ -81,6 +81,12 @@ namespace FunkyMonkey
             Apply(instance.timer.Request(seconds, Time.timeScale));
         }
 
+        /// <summary>Ends a hitstop at once, for whoever takes over the clock.</summary>
+        public static void Drop()
+        {
+            if (instance != null) Apply(instance.timer.Release(Time.timeScale));
+        }
+
         private void OnEnable()
         {
             if (instance != null && instance != this) { Destroy(gameObject); return; }

@@ -20,7 +20,7 @@ MonoBehaviour:
   outerMusicId: music.grunge.lounge
   duelMusicId: music.grunge.duel
   targetSeconds: 280
-  maxHealth: 1750
+  maxHealth: 2000
   actThresholds:
   - 0.8
   - 0
@@ -31,40 +31,48 @@ MonoBehaviour:
     recoveryScale: 1
     idleScale: 1
     moveScale: 1
-    comboChance: 0
+    comboChance: 0.5
+    chain: 2
   - telegraphScale: 1
     recoveryScale: 1
     idleScale: 1
     moveScale: 1
     comboChance: 0
-  - telegraphScale: 1
+    chain: 0
+  - telegraphScale: 0.95
     recoveryScale: 1
     idleScale: 0.85
-    moveScale: 1.1
-    comboChance: 0.2
-  - telegraphScale: 0.95
-    recoveryScale: 0.95
-    idleScale: 0.75
     moveScale: 1.2
-    comboChance: 0.35
-  - telegraphScale: 0.88
+    comboChance: 0.65
+    chain: 3
+  - telegraphScale: 0.9
+    recoveryScale: 0.95
+    idleScale: 0.7
+    moveScale: 1.35
+    comboChance: 0.75
+    chain: 3
+  - telegraphScale: 0.84
     recoveryScale: 0.9
-    idleScale: 0.6
-    moveScale: 1.4
-    comboChance: 0.45
+    idleScale: 0.5
+    moveScale: 1.6
+    comboChance: 0.8
+    chain: 4
   transitionSeconds: 1.4
   staggerMax: 110
   staggerSeconds: 2.5
-  staggerDecayPerSecond: 3
+  staggerDecayPerSecond: 3.75
   staggerInterruptsAttacks: 0
   bodySize: {x: 1.4, y: 2.5}
   moveSpeed: 2.6
   stopDistance: 2
-  idleSeconds: 0.7
+  idleSeconds: 0.5
   maxApproachSeconds: 2
   minTelegraphSeconds: 0.5
   minRecoverySeconds: 0.5
-  maxComboLength: 2
+  maxComboLength: 3
+  breathPerAttack: 0.2
+  patience: 3
+  answerId: feedback
   contact:
     enabled: 0
     damage: 5
@@ -82,7 +90,7 @@ MonoBehaviour:
       offset: {x: 1.5, y: 1.1}
       size: {x: 3, y: 2}
       damageScale: 1
-    damage: 17
+    damage: 20
     knockback: 7
     hitstop: 0.08
     heavy: 0
@@ -100,7 +108,7 @@ MonoBehaviour:
     recovery: 0.8
     cooldown: 7
     windows: []
-    damage: 9
+    damage: 10
     knockback: 9
     hitstop: 0.08
     heavy: 0
@@ -110,6 +118,7 @@ MonoBehaviour:
     acts: 01000000030000000400000005000000
     followUps:
     - rust_cut
+    - carrion_drop
     moveSpeed: 0
   - id: broken_chord
     telegraph: 0.7
@@ -117,7 +126,7 @@ MonoBehaviour:
     recovery: 0.9
     cooldown: 6
     windows: []
-    damage: 9
+    damage: 10
     knockback: 5
     hitstop: 0.05
     heavy: 0
@@ -127,6 +136,7 @@ MonoBehaviour:
     acts: 010000000400000005000000
     followUps:
     - carrion_drop
+    - rust_cut
     moveSpeed: 0
   - id: carrion_drop
     telegraph: 0.6
@@ -139,7 +149,7 @@ MonoBehaviour:
       offset: {x: 0, y: 0.8}
       size: {x: 3.2, y: 1.6}
       damageScale: 1
-    damage: 19
+    damage: 22
     knockback: 8
     hitstop: 0.1
     heavy: 1
@@ -147,7 +157,9 @@ MonoBehaviour:
     maxRange: 30
     weight: 1.2
     acts: 01000000030000000400000005000000
-    followUps: []
+    followUps:
+    - rust_cut
+    - broken_chord
     moveSpeed: 0
   - id: bleeding_chorus
     telegraph: 1.1
@@ -155,7 +167,7 @@ MonoBehaviour:
     recovery: 1
     cooldown: 18
     windows: []
-    damage: 8
+    damage: 9
     knockback: 5
     hitstop: 0.05
     heavy: 0
@@ -171,7 +183,7 @@ MonoBehaviour:
     recovery: 0.9
     cooldown: 8
     windows: []
-    damage: 14
+    damage: 16
     knockback: 7
     hitstop: 0.06
     heavy: 0
@@ -187,7 +199,7 @@ MonoBehaviour:
     recovery: 0.9
     cooldown: 8
     windows: []
-    damage: 12
+    damage: 14
     knockback: 5
     hitstop: 0.06
     heavy: 0
@@ -203,7 +215,7 @@ MonoBehaviour:
     recovery: 0.9
     cooldown: 9
     windows: []
-    damage: 7
+    damage: 8
     knockback: 4
     hitstop: 0.04
     heavy: 0
@@ -211,7 +223,9 @@ MonoBehaviour:
     maxRange: 30
     weight: 0.9
     acts: 0400000005000000
-    followUps: []
+    followUps:
+    - carrion_drop
+    - rust_cut
     moveSpeed: 0
   - id: meltdown
     telegraph: 0.9
@@ -244,7 +258,7 @@ MonoBehaviour:
       offset: {x: 1.4, y: 1.2}
       size: {x: 3.2, y: 2.3}
       damageScale: 1
-    damage: 11
+    damage: 13
     knockback: 6
     hitstop: 0.05
     heavy: 0
@@ -265,7 +279,7 @@ MonoBehaviour:
       offset: {x: 0, y: 0.9}
       size: {x: 4, y: 1.8}
       damageScale: 1
-    damage: 25
+    damage: 29
     knockback: 9
     hitstop: 0.14
     heavy: 1

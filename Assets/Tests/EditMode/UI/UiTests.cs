@@ -63,7 +63,7 @@ namespace FunkyMonkey.Tests
         public void ArtExistsForEveryIconAndGlyph()
         {
             for (int i = 0; i < 9; i++)
-                foreach (int size in new[] { 20, 48, 96 }) Assert.IsTrue(UiTheme.Has(BossCatalog.Cell(i).Icon + "_" + size), BossCatalog.Cell(i).Icon);
+                foreach (int size in new[] { 15, 48, 96 }) Assert.IsTrue(UiTheme.Has(BossCatalog.Cell(i).Icon + "_" + size), BossCatalog.Cell(i).Icon);
             foreach (InputKind kind in new[] { InputKind.Xbox, InputKind.PlayStation })
                 foreach (PromptAction action in Enum.GetValues(typeof(PromptAction))) Assert.IsTrue(UiTheme.Has(ControlsGuide.Hint(action, kind).Sprite(kind)), action + " " + kind);
         }
@@ -112,6 +112,8 @@ namespace FunkyMonkey.Tests
         [TestCase(typeof(RematchScreen))]
         [TestCase(typeof(ClosetScreen))]
         [TestCase(typeof(RelicScreen))]
+        [TestCase(typeof(SavedCombosScreen))]
+        [TestCase(typeof(RemixCinema))]
         [TestCase(typeof(MoveCallout))]
         public void ScreenBuildsOpensAndCloses(Type type)
         {

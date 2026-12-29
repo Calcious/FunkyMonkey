@@ -20,7 +20,9 @@ static partial class Mocks
         bodyPx = PngReader.Load(Path.Combine(dir, "font_body.png")); displayPx = PngReader.Load(Path.Combine(dir, "font_display.png")); burst = PngReader.Load(Path.Combine(dir, "bg_sunburst.png"));
         art = PngReader.Load(Path.Combine(root, "Assets/Sprites/UI/MainMenuBackground.png"));
         pictures = Path.Combine(root, "Assets/Art");
-        Check(); RelicChecks(); RelicRoom(0, [100, 4, 63, 30, 25, 80, 41], [0, 3, 4], "relics"); RelicRoom(3, [100, 10, 63, 30, 9, 150, 41], [0, 1], "relics_refill"); RelicRoom(4, [100, 10, 63, 30, 9, 150, 41], [0, 1], "relics_locked"); RelicRoom(5, [100, 10, 63, 30, 9, 150, 41], [0, 1], "relics_air"); Title(); Story(); Select(0); Select(1); Hud(); Dialogue(); Result(true); Result(false); Pause(); Options(); Loadout(); Credits(); Area(); Emblems(); LoadoutLocked(); Controls(false); Controls(true); Notes(File.ReadAllText(Path.Combine(root, "Assets/Resources/PatchNotes.txt")), 0, 0, "patch_notes"); Notes(File.ReadAllText(Path.Combine(root, "Assets/Resources/PatchNotes.txt")), 0, 9999, "patch_notes_end"); Notes(ManyVersions(), 3, 40, "patch_notes_many"); Notes("", -1, 0, "patch_notes_missing"); Callouts(); Untouchable();
+        // The real descriptions, read from the source because the move library needs Unity.
+        moveTexts = [.. new[] { "RemixMoves", "StartingMoves" }.SelectMany(f => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(root, "Assets/Scripts/Player", f + ".cs")), @"Describe\(m, ""[^""]+"", ""([^""]+)""").Select(m => m.Groups[1].Value))];
+        Check(); RelicChecks(); RelicRoom(0, [100, 4, 63, 30, 25, 80, 41, 3, 25, 2], [0, 3, 4], "relics"); int[] far = [100, 10, 63, 30, 9, 150, 41, 10, 60, 10]; RelicRoom(3, far, [0, 1], "relics_refill"); RelicRoom(4, far, [0, 1], "relics_locked"); RelicRoom(5, far, [0, 1], "relics_air"); RelicRoom(7, far, [7, 1], "relics_remix"); RelicRoom(8, far, [7, 8, 9], "relics_risk"); RelicRoom(9, far, [7, 1], "relics_steady"); Title(); Story(); Select(0); Select(1); Hud(); Dialogue(); Result(true); Result(false); Pause(); Options(); Loadout(); SavedCombos(); Cinema(); RemixHud(); NewIcons(); Credits(); Area(); Emblems(); LoadoutLocked(); Controls(false); Controls(true); Notes(File.ReadAllText(Path.Combine(root, "Assets/Resources/PatchNotes.txt")), 0, 0, "patch_notes"); Notes(File.ReadAllText(Path.Combine(root, "Assets/Resources/PatchNotes.txt")), 0, 9999, "patch_notes_end"); Notes(ManyVersions(), 3, 40, "patch_notes_many"); Notes("", -1, 0, "patch_notes_missing"); Callouts(); Untouchable();
         Rematch(1, 0, "rematch_one"); Rematch(4, 1, "rematch_four"); Rematch(8, 6, "rematch_eight"); RematchEmpty(); ClosetRoom(2, 1, "closet"); ClosetRoom(4, 0, "closet_four"); HudFlask(); HudEight();
         PngReader.Load(Path.Combine(dir, "ui_atlas.png")).Upscale(2).SavePng(Path.Combine(outDir, "atlas.png"));
     }
@@ -31,7 +33,7 @@ static partial class Mocks
         void Fits(PixelFont f, string s, UiRect r, bool wrap)
         {
             int widest = (wrap ? s.Split(' ') : [s]).Max(f.Measure);
-            if (widest > r.W || f.MeasureHeight(s, wrap ? r.W : 0) > r.H) throw new InvalidOperationException($"Text does not fit {r.W}x{r.H}: {s}");
+            if (widest > r.W || f.MeasureHeight(s, wrap ? r.W : 0) > r.H) throw new InvalidOperationException($"[{f.Measure(s)}] Text does not fit {r.W}x{r.H}: {s}");
         }
         for (int i = 0; i < 9; i++)
         {
@@ -53,12 +55,17 @@ static partial class Mocks
         foreach (string s in new[] { "Teal, maroon and a straw hat. The look that started it all.", "Wide lapels, wider flares. Ivory and gold, ready for the dance floor." }) Fits(body, s, L.Closet.Blurb, true);
         foreach (string s in new[] { "Perfect dodges", "Flasks regained", "Phase reached" }) Fits(body, s, L.Result.Stat, false);
         foreach (string s in new[] { "Horn Rush Remix", "Iron Cleave Remix", "Forge Hammer Remix", "Steel Tempest Remix", "Apocalypse Remix", "Iron Guard", "Funky Cyclone", "Unknown remix", "Spotlight Step" }) Fits(display, MoveBrand.Headline(s), L.Loadout.InfoName, false);
-        foreach (var line in BonusText.Lines([.. MoveIds.Starting, .. MoveIds.MetalGoat, .. MoveIds.SynthHawk, .. MoveIds.KurtCrowbain, .. MoveIds.BassPeacock, .. MoveIds.McBamboo])) { Fits(body, line.First, L.Loadout.BonusFirst, false); Fits(body, line.Second, L.Loadout.BonusSecond, false); }
+        foreach (var t in MoveTraits.All) { Fits(body, t.Name, L.Loadout.TraitName, false); Fits(body, t.Text, L.Loadout.TraitText, true); }
+        foreach (var a in RemixAttacks.All) { Fits(body, a.Name, L.Loadout.RemixName, false); Fits(body, a.Name, new(0, 0, 155, 16), false); Fits(body, a.Extra, L.Loadout.TraitText, true); Fits(body, BonusText.Fit(a.Text, body, L.Loadout.InfoText.W, L.Loadout.TextLines), L.Loadout.InfoText, true); }
+        foreach (string s in moveTexts) { string cut = BonusText.Fit(s, body, L.Loadout.InfoText.W, L.Loadout.TextLines); Fits(body, cut, L.Loadout.InfoText, true); if (cut != s) Console.WriteLine("Shortened in the loadout: " + s + " -> " + cut); }
+        foreach (var set in Enum.GetValues<BuildConfig>()) { Fits(body, BonusText.Config(set), L.Loadout.ConfigText, false); Fits(body, BonusText.Config(set), L.Saves.SetText, false); Fits(body, BuildConfigs.Name(set), L.Saves.Set, false); if (body.Measure("If you equip this move  " + BuildConfigs.Name(set)) > L.Loadout.BonusTitle.W) throw new InvalidOperationException("No room for " + set); }
+        Fits(body, "View only. Change moves at the Shrine.", L.Loadout.ReadOnly, true); Fits(body, "Loading keeps your current move for that step.", L.Saves.Note, true); Fits(body, "Move Tech", L.Saves.Step, false); foreach (string s in OptionNotes) Fits(body, s, L.Options.Note, false); Fits(body, "Off balance!", L.Hud.BalanceWord, false);
+        foreach (var line in BonusText.Lines([.. MoveIds.Starting, .. MoveIds.MetalGoat, .. MoveIds.SynthHawk, .. MoveIds.KurtCrowbain, .. MoveIds.BassPeacock, .. MoveIds.McBamboo, .. MoveIds.PunkRat])) { Fits(body, line.First, L.Loadout.BonusFirst, false); Fits(body, line.Second, L.Loadout.BonusSecond, false); }
         // One line each is only used from four owners up, so nobody has more than two moves then.
-        foreach (var line in BonusText.Lines([MoveIds.QuickDraw, .. MoveIds.MetalGoat[..1], .. MoveIds.SynthHawk[..1], .. MoveIds.KurtCrowbain[..1], .. MoveIds.BassPeacock[..1], .. MoveIds.McBamboo[..1]])) Fits(body, line.Short, L.Loadout.TightText, false);
+        foreach (var line in BonusText.Lines([MoveIds.QuickDraw, .. MoveIds.MetalGoat[..1], .. MoveIds.SynthHawk[..1], .. MoveIds.KurtCrowbain[..1], .. MoveIds.BassPeacock[..1], .. MoveIds.McBamboo[..1], .. MoveIds.PunkRat[..1]])) Fits(body, line.Short, L.Loadout.TightText, false);
         foreach (var b in BossCatalog.Bosses) { Fits(body, BonusText.PerMove(b.Id), L.Loadout.InfoBonus, false); }
         Fits(body, RewardLine, L.Result.Line, true); Fits(body, "12:34   15 hits   3 flasks   1 regained   22 perfect dodges", L.Records.Best, false);
-        Fits(body, "Hold the button to run your whole combo", L.Options.Note, false); Fits(body, "Staggered", L.Hud.StaggerWord, false); Fits(body, "+25% damage", L.Hud.ShowtimeText, false); Fits(display, "Staggered!", new(0, 0, 220, 28), false); Fits(body, "UNTOUCHABLE", new(0, 0, L.Hud.Untouchable.W - 40, 16), false);
+        Fits(body, "Staggered", L.Hud.StaggerWord, false); Fits(body, "+25% damage", L.Hud.ShowtimeText, false); Fits(display, "Staggered!", new(0, 0, 220, 28), false); Fits(body, "UNTOUCHABLE", new(0, 0, L.Hud.Untouchable.W - 40, 16), false);
         foreach (var row in ControlsGuide.Rows)
         {
             Fits(body, row.Name, L.Controls.Name, false);
@@ -106,9 +113,9 @@ static partial class Mocks
     {
         Begin(false); Picture(0, 0, 1024, L.Full);
         for (int x = 0; x < 640; x += 8) Img("shade_down", new(x, 200, 8, 160));
-        string[] items = ["New Game", "Continue", "Options", "Controls", "Patch Notes", "Credits", "Quit"];
-        for (int i = 0; i < 7; i++) Button(items[i], new(L.Title.Items.X, L.Title.ItemsBottom - (7 - i) * L.Title.Step + 4, L.Title.Items.W, 22), i == 1 ? 1 : 0);
-        Text("New", new(L.Title.Items.X + L.Title.Items.W - 62, L.Title.ItemsBottom - 3 * L.Title.Step + 4, 50, 22), Gold, A.End);
+        string[] items = ["New Game", "Continue", "Records", "Options", "Controls", "Patch Notes", "Credits", "Quit"];
+        c.Rect(0, 332, 640, 28, Ink.WithAlpha(219)); c.Rect(0, 331, 640, 1, Gold); int words = items.Sum(t => body.Measure(t) + L.Title.TabPadding), at = 320 - (words + 8 * (items.Length - 1)) / 2;
+        for (int i = 0; i < items.Length; i++) { int w = body.Measure(items[i]) + L.Title.TabPadding; if (i == 1) Img("btn_focus", new(at, 334, w, 24)); Text(items[i], new(at, 332, w, 28), Cream, A.Center); if (i == 5) Text("New", new(at, 320, w, 12), Gold, A.Center); at += w + 8; }
         Img("banner_sub", L.Title.Subtitle); Text("Stylish Samurai", L.Title.Subtitle, Gold, A.Center, big: true); Prompts(("Enter", "Select")); Save("title");
     }
     static void Story()
@@ -142,7 +149,7 @@ static partial class Mocks
         Piece(ControlsGuide.Hint(PromptAction.Heal, hudKind), hudKind, L.Hud.FlaskKey.X, L.Hud.FlaskKey.Y); Tech(MoveBrand.Of(MoveTechIds.IronGuard), "tech_guard");
         Combo(Mixed, 1);
         Bar(L.Hud.BossHealth, .9, .8, Rgba.Hex("FF7A1A"), "bar_frame_boss"); Text("Stagger", L.Hud.StaggerWord, Cream); var st = L.Hud.Stagger; Img("track", new(st.X - 1, st.Y - 1, st.W + 2, st.H + 2)); Img("track_fill", new(st.X + 1, st.Y + 1, 118, st.H - 2), Gold);
-        for (int i = 0; i < 5; i++) Icon(i < 3 ? "act_on" : "act_off", L.Hud.Showtime.Column(i, L.Hud.ShowtimeStep), i < 3 ? Rgba.Hex("4FE8E0") : null); Text("+15% damage", L.Hud.ShowtimeText, Rgba.Hex("4FE8E0"));
+        Meter(.55, false); for (int i = 0; i < 5; i++) Icon(i < 3 ? "act_on" : "act_off", Off(L.Hud.Showtime.Column(i, L.Hud.ShowtimeStep), new(0, L.Hud.ShowtimeDrop, 0, 0)), i < 3 ? Rgba.Hex("4FE8E0") : null); Text("+15% damage", Off(L.Hud.ShowtimeText, new(0, L.Hud.ShowtimeDrop, 0, 0)), Rgba.Hex("4FE8E0"));
         Text("Metal Goat", L.Hud.BossName, Cream); for (int i = 0; i < 3; i++) Icon(i < 1 ? "act_on" : "act_off", L.Hud.Act.Column(i, L.Hud.ActStep), i < 1 ? Gold : null);
     }
     static void Field() { Begin(true); c.Rect(0, 280, 640, 80, Rgba.Hex("241C22")); c.Rect(0, 280, 640, 2, Ember); }
@@ -167,21 +174,21 @@ static partial class Mocks
     }
     static void Options()
     {
-        Begin(true); Heading("Options"); var p = L.Options.Panel; Img("panel_gold", new(p.X, p.Y, p.W + 3, p.H + 3)); string[] s = ["Master volume", "Music volume", "Effects volume", "Screen shake", "Reduced flashing", "Fullscreen", "Hold to attack"]; double[] v = [.8, .7, 1, .5];
-        for (int i = 0; i < 7; i++)
+        Begin(true); Heading("Options"); var p = L.Options.Panel; Img("panel_gold", new(p.X, p.Y, p.W + 3, p.H + 3)); string[] s = ["Master volume", "Music volume", "Effects volume", "Screen shake", "Reduced flashing", "Fullscreen", "Combo pop-ups", "Remix cinematics", "Hold to attack"]; double[] v = [.8, .7, 1, .5];
+        for (int i = 0; i < 9; i++)
         {
-            var r = L.Options.Rows.Row(i, L.Options.Step); if (i == 1) Img("strip_ink", new(r.X, r.Y + 1, r.W, 22), White); if (i == 1) Img("arrow_right", new(r.X + 10, r.Y + 6, 7, 11)); Text(s[i], new(r.X + 24, r.Y, 150, 24), i == 1 ? Gold : Cream);
-            if (i < 4) { Img("track", new(r.X + 170, r.Y + 8, 140, 8)); Img("track_fill", new(r.X + 172, r.Y + 10, (int)(136 * v[i]), 4), i == 1 ? Magenta : BrightTeal); Img("knob", new(r.X + 164 + (int)(136 * v[i]), r.Y + 4, 12, 16)); Text((int)(v[i] * 100) + "%", new(r.X + 318, r.Y, 44, 24), Cream, A.End); }
+            var r = L.Options.Rows.Row(i, L.Options.Step); if (i == 7) Img("strip_ink", new(r.X, r.Y + 1, r.W, 22), White); if (i == 7) Img("arrow_right", new(r.X + 10, r.Y + 6, 7, 11)); Text(s[i], new(r.X + 24, r.Y, 150, 24), i == 7 ? Gold : Cream);
+            if (i < 4) { Img("track", new(r.X + 170, r.Y + 8, 140, 8)); Img("track_fill", new(r.X + 172, r.Y + 10, (int)(136 * v[i]), 4), BrightTeal); Img("knob", new(r.X + 164 + (int)(136 * v[i]), r.Y + 4, 12, 16)); Text((int)(v[i] * 100) + "%", new(r.X + 318, r.Y, 44, 24), Cream, A.End); }
             else { Img(i == 4 ? "toggle_off" : "toggle_on", new(r.X + 170, r.Y + 4, 36, 16)); Text(i == 4 ? "Off" : "On", new(r.X + 214, r.Y, 40, 24), Cream); }
         }
-        Text("Hold the button to run your whole combo", L.Options.Note, Dim); Button("Controls", L.Options.Controls, 0, true); Button("Back", L.Options.Back, 0, true); Prompts(("WASD", "Adjust"), ("Esc", "Back")); Save("options");
+        Text(OptionNotes[2], L.Options.Note, Dim); Button("Controls", L.Options.Controls, 0, true); Button("Back", L.Options.Back, 0, true); Prompts(("WASD", "Adjust"), ("Esc", "Back")); Save("options");
     }
     static void Loadout()
     {
-        Begin(true); Heading("Stylish slashing"); LoadoutSlots(-1);
-        var l = L.Loadout.ListPanel; Img("panel_teal", l); Text("Moves for Chorus", new(l.X + 14, l.Y + 8, 280, 14), Gold);
-        LoadoutRow(0, MoveIds.BananaBoogie, "Banana Boogie", false, false); LoadoutRow(1, MoveIds.ForgeHammerRemix, "Forge Hammer Remix", true, false); LoadoutRow(2, MoveIds.HornRushRemix, "Horn Rush Remix", false, true); LoadoutRow(3, MoveIds.ApocalypseRemix, "Apocalypse Remix", false, false);
-        var f = L.Loadout.Info; Img("panel_gold", new(f.X, f.Y, f.W + 3, f.H + 3)); Text("Forge Hammer", Off(L.Loadout.InfoName, f), Hex(MoveBrand.Of(MoveIds.ForgeHammerRemix).TextColor), big: true); Text(MoveBrand.Of(MoveIds.ForgeHammerRemix).Origin, Off(L.Loadout.InfoOwner, f), Hex(MoveBrand.Of(MoveIds.ForgeHammerRemix).TextColor)); Text("Leaps with the sword held like a hammer and slams the floor.", Off(L.Loadout.InfoText, f), Cream, A.Start, A.Start, wrap: true); Text(BonusText.PerMove(BossIds.MetalGoat), Off(L.Loadout.InfoBonus, f), Gold); string[] then = [.. Mixed]; then[2] = MoveIds.ForgeHammerRemix; Bonuses(Mixed, then); Prompts(("Enter", "Equip"), ("Esc", "Back")); Save("loadout");
+        string Told(string start) => moveTexts.First(t => t.StartsWith(start));
+        LoadoutOf("loadout", "Moves for Chorus", [MoveIds.BananaBoogie, MoveIds.ForgeHammerRemix, MoveIds.BrokenChordRemix, MoveIds.WubWubWaltzRemix, MoveIds.DumpsterDiveRemix], ["Banana Boogie", "Forge Hammer Remix", "Broken Chord Remix", "Wub Wub Waltz Remix", "Dumpster Dive Remix"], ["", Told("Leap up and slam"), Told("Windmill your arm"), "", ""], 2, 2);
+        LoadoutOf("loadout_remix", "Remix Attacks", [.. RemixAttacks.All.Select(a => a.Id)], [.. RemixAttacks.All.Select(a => a.Name)], [.. RemixAttacks.All.Select(a => a.Text)], 6, 1);
+        LoadoutOf("loadout_long", "Moves for Closer", [MoveIds.Execution, MoveIds.AnarchyRemix, MoveIds.LastEncoreRemix, MoveIds.FinalTransmissionRemix], ["Execution", "Anarchy Remix", "Last Encore Remix", "Final Transmission Remix"], ["", Told("Stick a lit"), Told("Leap up and smash"), Told("Spring back")], 4, 3);
     }
     static InputKind hudKind = InputKind.KeyboardMouse;
     static int PieceWidth(ControlPiece p, InputKind k) => p.Word != null ? body.Measure(p.Word) : p.Key != null ? Math.Max(16, body.Measure(p.Key) + 10) : Sprites.All[p.Sprite(k)].Px.Width;
@@ -193,15 +200,15 @@ static partial class Mocks
 
     static void LoadoutLocked()
     {
-        Begin(true); Heading("Stylish slashing"); string[] n = [.. Enum.GetNames<ComboSlot>(), "Move Tech"], mv = ["Quick Draw", "Rake", "Banana Boogie", "Funky Cyclone", "Execution", "Dodge"];
+        Begin(true); Heading("Stylish Slashing"); LoadoutButtons(true); string[] mv = ["Quick Draw", "Rake", "Banana Boogie", "Funky Cyclone", "Execution", "Dodge"];
         LoadoutSlots(0);
-        var l = L.Loadout.ListPanel; Img("panel_teal", l); Text("Moves for Opener", new(l.X + 14, l.Y + 8, 280, 14), Gold); var window = new ListWindow(L.Loadout.ListRows); window.Reset(13); window.Scroll(3); int focus = 3;
+        var l = L.Loadout.ListPanel; Img("panel_teal", l); Text("Moves for Opener", new(l.X + 14, l.Y + 7, 280, 14), Gold); var window = new ListWindow(L.Loadout.ListRows); window.Reset(13); window.Scroll(3); int focus = 3;
         for (int i = 0; i < window.Rows; i++)
         {
             var r = L.Loadout.List.Row(i, L.Loadout.ListStep); int e = window.At(i); if (e < 5) { Button(mv[e], r); if (e == 0) Text("Equipped", new(r.X, r.Y, r.W - 14, r.H), Gold, A.End); continue; }
-            var b = BossCatalog.Bosses[e - 5]; Img(i == focus ? "btn_press" : "btn_off", i == focus ? new(r.X, r.Y, r.W + 10, r.H) : r); Icon("lock_steel", new(r.X + 14, r.Y, 14, r.H)); Icon(b.Icon + "_20", new(r.X + 32, r.Y, 20, r.H), Rgba.Hex("8C9EA3")); Text(b.ShortName, new(r.X + 58, r.Y, 150, r.H), Dim); Text("Unknown remix", new(r.X, r.Y, r.W - 14, r.H), Dim, A.End);
+            var b = BossCatalog.Bosses[e - 5]; Img(i == focus ? "btn_press" : "btn_off", i == focus ? new(r.X, r.Y, r.W + 10, r.H) : r); Icon("lock_steel", new(r.X + 14, r.Y, 14, r.H)); Icon(b.Icon + "_15", new(r.X + 33, r.Y, 15, r.H), Rgba.Hex("8C9EA3")); Text(b.ShortName, new(r.X + 53, r.Y, 150, r.H), Dim); Text("Unknown remix", new(r.X, r.Y, r.W - 14, r.H), Dim, A.End);
         }
-        ScrollMark(L.Loadout.Bar, window.Offset, window.Rows, window.Count); var f = L.Loadout.Info; Img("panel_gold", new(f.X, f.Y, f.W + 3, f.H + 3)); Text("Unknown remix", Off(L.Loadout.InfoName, f), Dim, big: true); Text("Not learned yet", Off(L.Loadout.InfoOwner, f), Dim); Text("Beat " + BossCatalog.Bosses[1].Name + " to learn it.", Off(L.Loadout.InfoText, f), Cream, A.Start, A.Start, wrap: true); Bonuses(Mixed, null); Prompts(("Esc", "Back")); Save("loadout_locked");
+        ScrollMark(L.Loadout.Bar, window.Offset, window.Rows, window.Count); InfoBox(null, "Unknown remix", "", BossCatalog.Bosses[2]); Bonuses(Mixed, null); Prompts(("F", "Saved combos"), ("Esc", "Back")); Save("loadout_locked");
     }
 
     static void Controls(bool ps)
@@ -250,6 +257,7 @@ static partial class Mocks
             var s = Sprites.All["call_" + words[i]].Px; Img("call_" + words[i], new(cx[i] - s.Width / 2, top[i], s.Width, s.Height)); var b = MoveBrand.Of(Mixed[i]);
             int row = L.Callout.NameHeight, w = body.Measure(names[i]) + 2, x = cx[i] - (row + L.Callout.EmblemGap + w) / 2; Icon(b.Emblem, new(x, top[i] + s.Height, row, row)); Text(names[i], new(x + row + L.Callout.EmblemGap, top[i] + s.Height, w, row), Hex(b.TextColor));
         }
+        var rs = Sprites.All["call_refrain"].Px; Img("call_refrain", new(150 - rs.Width / 2, 110, rs.Width, rs.Height)); Flow(320, 236, 12, 4); Text("Encore", new(386, 128, 90, 16), Gold); Icon("discord", L.Hud.Discord); Icon("tech_ring_8", new(420, 230, 15, 15), Hex(0xFF7A1A));
         Save("callouts");
     }
 
@@ -258,9 +266,44 @@ static partial class Mocks
         Field(); HudParts(); var b = L.Hud.BossHealth; Bar(b, .8, .8, Rgba.Hex("8E96A8"), "bar_frame_boss"); Img("chain_left", new(b.X, b.Y, b.W / 2, b.H)); Img("chain_right", new(b.X + b.W / 2, b.Y, b.W / 2, b.H)); Icon("lock_steel", new(b.X, b.Y + 1, b.W, b.H)); var u = L.Hud.Untouchable; Img("tab_steel", u); Icon("lock_steel", new(u.X + 12, u.Y, 14, u.H)); Text("UNTOUCHABLE", new(u.X + 30, u.Y, u.W - 40, u.H), Ink, shadow: false); Save("untouchable");
     }
 
+    static string[] moveTexts;
+    static readonly string[] OptionNotes = ["Fewer bright flashes and less shaking", "The words that pop up around the fight", "Off: Remix Attacks strike at once, just as hard", "Hold the button to run your whole combo"];
+
+    static void Meter(double share, bool full, string icon = "remix_goat")
+    {
+        var r = L.Hud.RemixBar; if (full) Img("remix_glow", new(r.X - 3, r.Y - 3, r.W + 6, r.H + 6), Magenta); Icon(icon, L.Hud.RemixIcon, full ? null : Rgba.Hex("6E7E86")); Img("remix_frame", r); int w = (int)((r.W - 4) * share); if (w > 8) Img("remix_fill", new(r.X + 2, r.Y + 2, w, 8), full ? Gold : Magenta);
+        if (full) Piece(ControlsGuide.Hint(PromptAction.Remix, hudKind), hudKind, L.Hud.RemixKey.X, L.Hud.RemixKey.Y);
+    }
+    static void Balance(int lit) { Text("Balance", L.Hud.BalanceWord, Cream); for (int i = 0; i < L.Hud.BalancePips; i++) Icon(i < lit ? "balance_on" : "balance_off", L.Hud.BalancePip.Column(i, L.Hud.BalanceStep), i < lit ? lit > 5 ? Danger : Orange : null); }
+    /// <param name="x">Middle.</param>
+    static void Flow(int x, int y, int volume, int tempo)
+    {
+        int a = body.Measure(volume.ToString()), b = body.Measure(tempo.ToString()), icon = L.Callout.FlowIcon + L.Callout.FlowGap, w = icon * 2 + a + b + L.Callout.FlowBetween; x -= w / 2;
+        Img("flow_volume", new(x, y + 1, 11, 11)); Text(volume.ToString(), new(x + icon, y, a, 13), Gold); x += icon + a + L.Callout.FlowBetween; Img("flow_tempo", new(x, y + 1, 11, 11)); Text(tempo.ToString(), new(x + icon, y, b, 13), Rgba.Hex("4FE8E0"));
+    }
+
+    /// <summary>The meter filling and full, his balance going, and a boss who cannot be staggered yet.</summary>
+    static void RemixHud()
+    {
+        foreach (bool full in new[] { false, true })
+        {
+            Field(); hudKind = full ? InputKind.PlayStation : InputKind.KeyboardMouse; HudParts(); if (full) { c.Rect(0, 43, 200, 34, Rgba.Hex("12302F")); Meter(1, true, "remix_hawk"); } Balance(full ? 7 : 3); hudKind = InputKind.KeyboardMouse;
+            var st = L.Hud.Stagger; Img("track", new(st.X - 1, st.Y - 1, st.W + 2, st.H + 2)); Img("track_fill", new(st.X + 1, st.Y + 1, 100, st.H - 2), Hex(0x8E96A8)); Icon("discord", L.Hud.Discord); Flow(320, 200, 7, 3); Save(full ? "hud_remix_full" : "hud_remix");
+        }
+    }
+
+    /// <summary>Everything new in the atlas, large enough to judge.</summary>
+    static void NewIcons()
+    {
+        c = new PixelCanvas(300, 176); c.Fill(Midnight); int x = 4; foreach (string n in Icons.RemixArt.Keys) { Img(n, new(x, 4, 32, 32)); Img(n + "_16", new(x + 8, 40, 16, 16)); x += 38; } x = 4; foreach (string n in Icons.RelicArt.Keys.Skip(7)) { Img(n + "_48", new(x, 60, 48, 48)); Img(n + "_15", new(x + 50, 60, 15, 15)); x += 70; }
+        x = 214; for (int i = 0; i < 3; i++) Img("dice_" + i, new(x + i * 24, 60, 20, 20)); foreach (var (n, w, i) in new[] { ("pad_lt", 22, 0), ("ps_l2", 22, 1), ("pad_lb", 22, 2) }) Img(n, new(x + i * 26, 84, w, 16));
+        x = 4; for (int i = 0; i <= 12; i++) { Img("tech_ring_" + i, new(x, 114, 15, 15)); x += 17; } Img("tech_ring_pop", new(x, 110, 25, 25), Gold); x = 4; foreach (string n in Icons.All.Keys.Append("brand_funky")) { Img(n + "_15", new(x, 136, 15, 15)); x += 18; } x = 4; foreach (string n in Icons.RelicArt.Keys) { Img(n + "_15", new(x, 156, 15, 15)); x += 18; } Img("flow_volume", new(x, 156, 11, 11)); Img("flow_tempo", new(x + 16, 156, 11, 11)); Img("discord", new(x + 34, 154, 18, 18)); Img("balance_on", new(x + 56, 156, 9, 8), Orange);
+        c.Upscale(5).SavePng(Path.Combine(outDir, "remix_icons.png"));
+    }
+
     static void Emblems()
     {
-        c = new PixelCanvas(240, 104); c.Fill(Midnight); int x = 4; foreach (int s in new[] { 96, 48, 32, 20 }) { Img("icon_funky_" + s, new(x, 4, s, s)); x += s + 6; } c.Upscale(5).SavePng(Path.Combine(outDir, "emblem.png"));
+        c = new PixelCanvas(240, 104); c.Fill(Midnight); int x = 4; foreach (int s in new[] { 96, 48, 32, 15 }) { Img("icon_funky_" + s, new(x, 4, s, s)); x += s + 6; } c.Upscale(5).SavePng(Path.Combine(outDir, "emblem.png"));
     }
     static void Credits() { Begin(true); Text("Funky Monkey", new(0, 60, 640, 24), Magenta, A.Center, big: true); Text("Stylish Samurai", new(0, 88, 640, 24), Gold, A.Center, big: true); Text("Created and developed by", new(0, 140, 640, 12), Dim, A.Center); Text("Ausgrave Royalty", new(0, 158, 640, 24), Cream, A.Center, big: true); Prompts(("Esc", "Skip")); Save("credits"); }
     static void Area() { Field(); Img("banner_area", new(-20, L.Overlay.AreaBand.Y, display.Measure("Infernal Green Room") + 74, 48)); Text("Infernal Green Room", new(24, 100, 300, 24), Gold, big: true); Text("Home of Metal Goat", new(24, 126, 300, 12), Cream); Save("area"); }

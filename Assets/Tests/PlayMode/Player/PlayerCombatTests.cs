@@ -384,17 +384,17 @@ namespace FunkyMonkey.Tests
         {
             Assert.IsTrue(player.SetLoadout(new ComboLoadout { moveIds = (string[])MoveIds.MetalGoat.Clone() }, out string error), error);
             Hurt(20f);
-            Assert.AreEqual(85f, player.Vitals.Health, 0.01f, "25% less from the boss");
+            Assert.AreEqual(86f, player.Vitals.Health, 0.01f, "five goat moves: 30% less from the boss");
             yield return new WaitForSeconds(1f);
             player.Vitals.ReceiveHit(new DamageInfo { Amount = 20f, Team = Team.Boss, FromStage = true });
-            Assert.AreEqual(75f, player.Vitals.Health, 0.01f, "Half from fire and traps");
+            Assert.AreEqual(78f, player.Vitals.Health, 0.01f, "60% less from fire and traps");
         }
 
         [UnityTest]
         public IEnumerator LuckyMovesDealDoubleDamageOnAnyMove()
         {
             TargetDummy dummy = Dummy(1.4f);
-            Assert.AreEqual(5, player.CriticalChance);
+            Assert.AreEqual(6, player.CriticalChance);
             input.PressAttack();
             yield return Until(() => dummy.Hits.Count > 0, 1f);
             float normal = dummy.Hits[0].Amount;
@@ -410,7 +410,7 @@ namespace FunkyMonkey.Tests
             input.PressAttack();
             yield return Until(() => dummy.Hits.Count > 0, 1f);
             Assert.IsTrue(dummy.Hits[0].Critical, "The chance also covers a goat move");
-            Assert.AreEqual(player.library.Find(MoveIds.HornRushRemix).hits[0].damage * 2f, dummy.Hits[0].Amount, 0.01f);
+            Assert.AreEqual(player.library.Find(MoveIds.HornRushRemix).hits[0].damage * 2f * (1f + BuildConfigs.GuestDamage), dummy.Hits[0].Amount, 0.01f, "lucky, and the guest of the combo");
             Assert.Greater(normal, 0f);
         }
 
@@ -530,10 +530,10 @@ namespace FunkyMonkey.Tests
             Assert.IsTrue(player.SetLoadout(new ComboLoadout { moveIds = (string[])MoveIds.SynthHawk.Clone() }, out string error), error);
             var speeds = new List<float>();
             var starts = new List<float>();
-            GameEvents.PlayerAttackStarted += (p, id, slot) => { speeds.Add(BuildBonuses.SpeedAt(10, slot)); starts.Add(Time.fixedTime); };
+            GameEvents.PlayerAttackStarted += (p, id, slot) => { speeds.Add(BuildBonuses.SpeedAt(12, slot) + 2 * ComboRules.PerTempo); starts.Add(Time.fixedTime); };
             for (float t = 0f; t < 6f && starts.Count < 5; t += Time.deltaTime) { input.PressAttack(); yield return null; }
             Assert.AreEqual(5, starts.Count);
-            Assert.AreEqual(1.5f, player.AttackSpeed, 1e-3f);
+            Assert.AreEqual(1.66f, player.AttackSpeed, 1e-3f);   // 60% from five hawk moves, 6% from two points of Tempo
             for (int i = 0; i < 4; i++)
             {
                 MoveDefinition move = player.library.Find(MoveIds.SynthHawk[i]);
@@ -546,7 +546,7 @@ namespace FunkyMonkey.Tests
         {
             player.EchoRoll = () => 0f;
             Assert.IsTrue(player.SetLoadout(new ComboLoadout { moveIds = (string[])MoveIds.KurtCrowbain.Clone() }, out _));
-            Assert.AreEqual(10, player.EchoChance);
+            Assert.AreEqual(12, player.EchoChance);
             TargetDummy dummy = Dummy(1.5f);
             input.PressAttack();
             int hits = player.library.Find(MoveIds.RustCutRemix).hits.Count;
@@ -573,13 +573,13 @@ namespace FunkyMonkey.Tests
             Assert.AreEqual(0, player.ShowtimeStep);
             yield return new WaitForSeconds(2.2f);
             Assert.AreEqual(2, player.ShowtimeStep);
-            Assert.AreEqual(10, player.ShowtimeBonus);
+            Assert.AreEqual(12, player.ShowtimeBonus);
             yield return new WaitForSeconds(4f);
             Assert.AreEqual(5, player.ShowtimeStep, "five seconds at most");
             TargetDummy dummy = Dummy(1.5f);
             input.PressAttack();
             yield return Until(() => dummy.Hits.Count > 0, 1f);
-            Assert.AreEqual(player.library.Find(MoveIds.BassDropRemix).hits[0].damage * 1.25f, dummy.Hits[0].Amount, 0.01f);
+            Assert.AreEqual(player.library.Find(MoveIds.BassDropRemix).hits[0].damage * 1.35f, dummy.Hits[0].Amount, 0.01f);
             Hurt(5f);
             Assert.AreEqual(0, player.ShowtimeStep);
         }
@@ -652,12 +652,12 @@ namespace FunkyMonkey.Tests
             yield return Until(() => player.State == PlayerState.MoveTech, 0.5f);
             Assert.AreEqual(HitOutcome.Parried, Blow(foe.gameObject));
             Assert.AreEqual(health, player.Vitals.Health);
-            Assert.AreEqual(player.parry.bossStagger * 1.4f, foe.Got, 0.01f, "his bonus counts here too");
+            Assert.AreEqual(player.parry.bossStagger * 1.48f, foe.Got, 0.01f, "his bonus counts here too");
             input.PressAttack();
             TargetDummy dummy = foe.GetComponent<TargetDummy>();
             yield return Until(() => dummy.Hits.Count > 0, 1f);
             HitWindow first = player.library.Find(MoveIds.MicCheckRemix).hits[0];
-            Assert.AreEqual(first.stagger * 1.4f * player.parry.staggerMultiplier, dummy.Hits[0].Stagger, 0.01f);
+            Assert.AreEqual(first.stagger * 1.48f * player.parry.staggerMultiplier, dummy.Hits[0].Stagger, 0.01f);
         }
 
         [UnityTest]
@@ -736,7 +736,7 @@ namespace FunkyMonkey.Tests
             input.PressAttack();
             yield return Until(() => dummy.Hits.Count > 0, 1f);
             HitWindow plain = player.library.Find(MoveIds.QuickDraw).hits[0];
-            Assert.AreEqual(plain.damage * 0.7f, dummy.Hits[0].Amount, 0.01f);
+            Assert.AreEqual(plain.damage * 0.75f, dummy.Hits[0].Amount, 0.01f);
             Assert.AreEqual(plain.stagger * 1.2f, dummy.Hits[0].Stagger, 0.01f);
         }
 
@@ -782,7 +782,7 @@ namespace FunkyMonkey.Tests
             input.PressAttack();
             yield return Until(() => boss.Hits.Count > 0, 1f);
             Assert.IsTrue(boss.Hits[0].Airborne);
-            Assert.AreEqual(grounded * 1.25f, boss.Hits[0].Amount, 0.01f);
+            Assert.AreEqual(grounded / 1.05f * 1.3f, boss.Hits[0].Amount, 0.01f);
             Assert.AreEqual(25f, Loss(), 0.01f, "in the air");
         }
     }

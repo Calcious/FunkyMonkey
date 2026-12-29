@@ -232,6 +232,9 @@ public static partial class Sfx
         Crow(); // Sfx.Crow.cs, likewise
         Peacock(); // Sfx.Dub.cs, likewise, with the stagger sounds of all bosses
         Bamboo(); // Sfx.Rap.cs, likewise, with the parry and the answered word
+        Rats(); // Sfx.Punk.cs, likewise, with the returned flask and the sewer
+        Remixes(); // Sfx.Remix.cs, likewise: Remix Attacks, the meter, stagger, combo effects, dice
+        Travel(); // Sfx.Travel.cs, likewise: boss showcase stingers and the passages between two places
     }
     /// <summary>A crowd roaring: a swell of breathy noise with separate voices inside it. peak = loudest point, 0..1.</summary>
     static void Cheer(S s, double t, double dur, int voices, double g, double peak)

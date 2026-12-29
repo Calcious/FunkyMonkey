@@ -298,7 +298,8 @@ namespace FunkyMonkey.UI
             Pose();
             armUp.enabled = false;
             armDown.enabled = true;
-            UiServices.Navigation.StartBoss(Shown.Id);
+            string id = Shown.Id;
+            UiKit.Ensure<BossShowcase>(gameObject).Play(BossCatalog.Find(id), () => UiServices.Navigation.StartBoss(id));
         }
 
         protected override void Update()

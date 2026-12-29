@@ -43,6 +43,24 @@ namespace FunkyMonkey.UI
         bool CanAssign(ComboSlot slot, string moveId);
         void Assign(ComboSlot slot, string moveId);
         void EquipTech(string techId);
+
+        /// <summary>One Remix Attack per beaten boss. Empty before the first win.</summary>
+        IReadOnlyList<MoveView> OwnedRemixes { get; }
+        IReadOnlyList<LockedView> LockedRemixes { get; }
+        /// <summary>Null when there is none.</summary>
+        string EquippedRemix { get; }
+        void EquipRemix(string remixId);
+
+        /// <summary>Five random moves he knows, a random Move Tech and a random Remix Attack, never the combo he already has if there is another.</summary>
+        void Randomize();
+
+        int SavedSlots { get; }
+        /// <summary>Null for an empty slot.</summary>
+        SavedLoadout Saved(int slot);
+        void SaveTo(int slot);
+        /// <returns>False for an empty slot.</returns>
+        bool LoadFrom(int slot);
+        void Delete(int slot);
     }
 
     /// <summary>One relic with the player's progress towards it.</summary>
@@ -110,6 +128,8 @@ namespace FunkyMonkey.UI
         bool HoldToAttack { get; set; }
         /// <summary>The words that pop up over Funky for each combo step.</summary>
         bool ComboCallouts { get; set; }
+        /// <summary>Remix Attacks play their scene. Without it they strike at once, just as hard.</summary>
+        bool RemixCinematics { get; set; }
         void Save();
     }
 

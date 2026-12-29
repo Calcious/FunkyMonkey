@@ -16,31 +16,34 @@ namespace FunkyMonkey
             d.outerMusicId = "music.grunge.lounge";
             d.duelMusicId = "music.grunge.duel";
 
-            // Act 1: 350, act 3: 350, act 4: 385, act 5: 665, the most of all. Act 2 ends by script.
-            d.maxHealth = 1750f;
+            // Act 1: 400, act 3: 400, act 4: 440, act 5: 760, the most of all. Act 2 ends by script.
+            d.maxHealth = 2000f;
             d.targetSeconds = 280f;
             d.actThresholds = new List<float> { 0.8f, 0f, 0.6f, 0.38f };
             d.actTuning = new List<BossActTuning>
             {
+                new BossActTuning { comboChance = 0.5f, chain = 2 },
                 new BossActTuning(),
-                new BossActTuning(),
-                new BossActTuning { idleScale = 0.85f, moveScale = 1.1f, comboChance = 0.2f },
-                new BossActTuning { telegraphScale = 0.95f, recoveryScale = 0.95f, idleScale = 0.75f, moveScale = 1.2f, comboChance = 0.35f },
-                new BossActTuning { telegraphScale = 0.88f, recoveryScale = 0.9f, idleScale = 0.6f, moveScale = 1.4f, comboChance = 0.45f }
+                new BossActTuning { telegraphScale = 0.95f, idleScale = 0.85f, moveScale = 1.2f, comboChance = 0.65f, chain = 3 },
+                new BossActTuning { telegraphScale = 0.9f, recoveryScale = 0.95f, idleScale = 0.7f, moveScale = 1.35f, comboChance = 0.75f, chain = 3 },
+                new BossActTuning { telegraphScale = 0.84f, recoveryScale = 0.9f, idleScale = 0.5f, moveScale = 1.6f, comboChance = 0.8f, chain = 4 }
             };
             d.transitionSeconds = 1.4f;
             d.staggerMax = 110f;
             d.staggerSeconds = 2.5f;
-            d.staggerDecayPerSecond = 3f;
+            d.staggerDecayPerSecond = 3.75f;
             d.staggerInterruptsAttacks = false;
             d.bodySize = new Vector2(1.4f, 2.5f);
             d.moveSpeed = 2.6f;
             d.stopDistance = 2f;
-            d.idleSeconds = 0.7f;
+            d.idleSeconds = 0.5f;
             d.maxApproachSeconds = 2f;
             d.minTelegraphSeconds = 0.5f;
             d.minRecoverySeconds = 0.5f;
-            d.maxComboLength = 2;
+            d.maxComboLength = 3;
+            d.breathPerAttack = 0.2f;
+            d.patience = 3;
+            d.answerId = KurtCrowbainBoss.Feedback;
             d.contact = new BossContactRules();
 
             var meltdown = new BossAttackDefinition
@@ -107,6 +110,12 @@ namespace FunkyMonkey
                     windows = new List<BossHitWindow> { Window(0.72f, 0.84f, 0f, 0.9f, 4f, 1.8f) }
                 }
             };
+
+            d.FindAttack(KurtCrowbainBoss.Feedback).followUps = new List<string> { KurtCrowbainBoss.RustCut, KurtCrowbainBoss.CarrionDrop };
+            d.FindAttack(KurtCrowbainBoss.BrokenChord).followUps = new List<string> { KurtCrowbainBoss.CarrionDrop, KurtCrowbainBoss.RustCut };
+            d.FindAttack(KurtCrowbainBoss.CarrionDrop).followUps = new List<string> { KurtCrowbainBoss.RustCut, KurtCrowbainBoss.BrokenChord };
+            d.FindAttack(KurtCrowbainBoss.Murder).followUps = new List<string> { KurtCrowbainBoss.CarrionDrop, KurtCrowbainBoss.RustCut };
+            foreach (BossAttackDefinition a in d.attacks) a.damage = Mathf.Round(a.damage * 1.15f);
 
             const string crow = "Kurt Crowbain", funky = "Funky";
             d.introLines = new List<BossDialogueLine>

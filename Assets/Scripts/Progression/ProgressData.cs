@@ -3,6 +3,15 @@ using System.Collections.Generic;
 
 namespace FunkyMonkey
 {
+    /// <summary>A combo the player wants to come back to. Relics are not part of it.</summary>
+    [Serializable]
+    public class SavedLoadout
+    {
+        public int slot;
+        public string[] moves;
+        public string moveTech, remixAttack;
+    }
+
     /// <summary>
     /// Everything that survives a restart. Encounter state is deliberately absent.
     /// "completedLevels" keeps its prototype name so older files load.
@@ -10,7 +19,7 @@ namespace FunkyMonkey
     [Serializable]
     public class ProgressData
     {
-        public const int CurrentVersion = 4;
+        public const int CurrentVersion = 5;
 
         public int version;                                   // 0 when read from a prototype save
         public List<string> completedLevels = new List<string>();
@@ -24,11 +33,24 @@ namespace FunkyMonkey
         public ChallengeCounts challenges = new ChallengeCounts();
         public List<string> unlockedRelics = new List<string>(), equippedRelics = new List<string>();
 
-        /// <summary>Funky knows his own moves, and those of every boss he has beaten.</summary>
+        // Since version 5.
+        public string remixAttack = "";                       // empty until a boss is beaten
+        public List<SavedLoadout> savedLoadouts = new List<SavedLoadout>();   // at most MaxSaved, each in a slot of its own
+        public const int MaxSaved = 10;
+
+        /// <summary>A Remix Attack belongs to a beaten boss.</summary>
+        public bool OwnsRemix(string remixId)
+        {
+            RemixAttack attack = RemixAttacks.Find(remixId);
+            return attack != null && completedLevels.Contains(attack.Boss);
+        }
+
+        /// <summary>Funky knows his own moves, and those of every boss he has beaten. Nobody knows an id that does not exist.</summary>
         public bool Knows(string moveOrTechId)
         {
             string boss = MoveIds.BossOf(moveOrTechId);
-            return boss == null || completedLevels.Contains(boss);
+            if (boss != null) return completedLevels.Contains(boss);
+            return moveOrTechId == MoveTechIds.Dodge || Array.IndexOf(MoveIds.All, moveOrTechId) >= 0;
         }
 
         /// <summary>Clothes earned from a boss need that boss beaten.</summary>
@@ -63,6 +85,19 @@ namespace FunkyMonkey
                 if (string.IsNullOrEmpty(comboLoadout[i]) || !Knows(comboLoadout[i])) comboLoadout[i] = MoveIds.Starting[i];
 
             if (string.IsNullOrEmpty(equippedMoveTech) || !Knows(equippedMoveTech)) equippedMoveTech = MoveTechIds.Dodge;
+
+            if (!OwnsRemix(remixAttack))
+            {
+                remixAttack = "";
+                foreach (RemixAttack attack in RemixAttacks.All) if (remixAttack == "" && OwnsRemix(attack.Id)) remixAttack = attack.Id;
+            }
+
+            var saved = new List<SavedLoadout>();
+            if (savedLoadouts != null)
+                foreach (SavedLoadout s in savedLoadouts)
+                    if (s != null && s.slot >= 0 && s.slot < MaxSaved && s.moves != null && s.moves.Length == MoveIds.Starting.Length && !saved.Exists(k => k.slot == s.slot)
+                        && Array.TrueForAll(s.moves, m => Array.IndexOf(MoveIds.All, m) >= 0)) saved.Add(s);
+            savedLoadouts = saved;
 
             if (!Owns(outfit)) outfit = OutfitIds.Classic;
 

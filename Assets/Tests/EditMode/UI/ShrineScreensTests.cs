@@ -31,7 +31,7 @@ namespace FunkyMonkey.Tests
                 MoveBrand brand = MoveBrand.Of(id);
                 Assert.AreEqual(BossIds.MetalGoat, brand.BossId, id);
                 Assert.AreEqual(goat.Color, brand.Color);
-                Assert.AreEqual(goat.Icon + "_20", brand.Emblem);
+                Assert.AreEqual(goat.Icon + "_15", brand.Emblem);
             }
         }
 
@@ -115,6 +115,7 @@ namespace FunkyMonkey.Tests
             Assert.AreEqual(BossIds.MetalGoat, screen.Shown.Id);
             screen.Browse(-1);
             screen.Play();
+            screen.GetComponent<BossShowcase>()?.Finish();   // he is introduced first
             Assert.AreEqual("Boss " + BossIds.McBamboo, data.LastRequest);
             screen.Browse(1);
             Assert.AreEqual(BossIds.McBamboo, screen.Shown.Id, "nothing moves once the needle is down");
@@ -255,7 +256,7 @@ namespace FunkyMonkey.Tests
             list.Fill(LoadoutList.TechSlot);
             Assert.IsTrue(list.TryEquip(Enumerable.Range(0, list.Count).First(i => list[i].Move?.Id == MoveTechIds.IronGuard)));
             Assert.AreEqual(BossIds.MetalGoat, hud.TechBrand.BossId);
-            Assert.IsTrue(Draws("icon_metal_20"));
+            Assert.IsTrue(Draws("icon_metal_15"));
         }
 
         [Test]

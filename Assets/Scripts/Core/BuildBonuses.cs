@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace FunkyMonkey
 {
-    public enum BonusStat { CriticalChance, BossDamage, StageDamage, TechRecharge, AttackSpeed, Echo, Showtime, Stagger }
+    public enum BonusStat { CriticalChance, BossDamage, StageDamage, TechRecharge, AttackSpeed, Echo, Showtime, Stagger, Underdog }
 
     /// <summary>What one owner's moves are worth. Boss is null for Funky's own. Percent is per equipped combo move.</summary>
     public sealed class BuildBonusRule
@@ -36,8 +36,15 @@ namespace FunkyMonkey
             new BuildBonusRule(BossIds.SynthHawk, (BonusStat.AttackSpeed, 2)),
             new BuildBonusRule(BossIds.KurtCrowbain, (BonusStat.Echo, 2)),
             new BuildBonusRule(BossIds.BassPeacock, (BonusStat.Showtime, 1)),
-            new BuildBonusRule(BossIds.McBamboo, (BonusStat.Stagger, 8))
+            new BuildBonusRule(BossIds.McBamboo, (BonusStat.Stagger, 8)),
+            new BuildBonusRule(BossIds.PunkRat, (BonusStat.Underdog, 5))
         };
+
+        /// <summary>Underdog gives nothing at full health and everything at this share of it or less.</summary>
+        public const float UnderdogFloor = 0.25f;
+        /// <param name="percent">The total for Underdog.</param>
+        /// <param name="health">Share of full health, 0 to 1.</param>
+        public static float UnderdogAt(int percent, float health) => percent * Math.Min(1f, Math.Max(0f, (1f - health) / (1f - UnderdogFloor)));
 
         /// <summary>Attack speed builds up along the combo: each step adds the total once more, so the Closer is the fastest.</summary>
         /// <param name="percent">The total for AttackSpeed.</param>
@@ -52,11 +59,12 @@ namespace FunkyMonkey
             return n;
         }
 
-        /// <summary>Total percent for one stat: chance to double damage, how much less Funky takes, or attack speed gained per combo step.</summary>
+        /// <summary>Total percent for one stat: chance to double damage, how much less Funky takes, or attack speed gained per combo step. A Solo Act makes its own style stronger.</summary>
         public static int Total(IEnumerable<string> moveIds, BonusStat stat)
         {
             int total = 0;
             foreach (BuildBonusRule rule in Rules) total += rule.Percent(stat) * Count(moveIds, rule.Boss);
+            if (total > 0 && BuildConfigs.Of(new List<string>(moveIds)) == BuildConfig.SoloAct) total = (int)Math.Round(total * BuildConfigs.SoloActOwnBonus);
             return Math.Min(100, total);
         }
     }

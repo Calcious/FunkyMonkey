@@ -17,7 +17,7 @@ namespace FunkyMonkey.UI
             public PixelText Count, First, Second;
         }
 
-        private readonly PixelText title;
+        private readonly PixelText title, config, configText;
         private readonly UiPie pie;
         private readonly List<Row> rows = new List<Row>();
 
@@ -26,6 +26,8 @@ namespace FunkyMonkey.UI
             UiKit.Img(parent, "panel_teal", UiLayout.Loadout.Bonus);
             RectTransform root = UiKit.Group(parent, "Bonuses", UiLayout.Loadout.Bonus);
             title = UiKit.Label(root, "", UiLayout.Loadout.BonusTitle, Palette.Gold);
+            config = UiKit.Label(root, "", UiLayout.Loadout.BonusTitle, Palette.Gold, TextAlign.End);
+            configText = UiKit.Label(root, "", UiLayout.Loadout.ConfigText, Palette.Cream);
             pie = UiPie.Create(root, UiLayout.Loadout.BonusPie);
             for (int i = 0; i < UiLayout.Loadout.BonusRows; i++)
             {
@@ -45,6 +47,12 @@ namespace FunkyMonkey.UI
             pie.Show(slices.ConvertAll(s => s.Brand.Color).ToArray(), lit);
             title.Text = preview != null ? "If you equip this move" : "Build bonuses";
             title.color = preview != null ? Palette.Cream : Palette.Gold;
+            BuildConfig set = BuildConfigs.Of(preview ?? equipped);
+            bool turned = preview != null && set != BuildConfigs.Of(equipped), none = set == BuildConfig.None;
+            config.Text = BuildConfigs.Name(set);
+            config.color = turned ? Palette.Magenta : none ? UiTheme.Dim : Palette.Gold;
+            configText.Text = BonusText.Config(set);
+            configText.color = none ? UiTheme.Dim : turned ? Palette.Gold : Palette.Cream;
             List<BonusLine> lines = BonusText.Lines(equipped, preview, criticalsOff);
             bool roomy = lines.Count <= UiLayout.Loadout.RoomyRows;
             for (int i = 0; i < rows.Count; i++)

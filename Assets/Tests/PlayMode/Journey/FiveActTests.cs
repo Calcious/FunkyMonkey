@@ -61,20 +61,34 @@ namespace FunkyMonkey.Tests
             Hit(5000f);
             var stages = Object.FindFirstObjectByType<BossStages>();
             bool covered = false;
-            for (float t = 0f; t < 12f && !(goat.Act == 3 && goat.State != BossState.PhaseTransition); t += Time.deltaTime)
+            int shots = 0;
+            float next = 0f;
+            for (float t = 0f; t < 25f && !(goat.Act == 3 && goat.State != BossState.PhaseTransition); t += Time.deltaTime)
             {
-                Assert.That(stages.curtain.enabled, Is.False, "No fade to black");
-                if (!covered && stages.wreckage.enabled && Mathf.Abs(stages.wreckage.transform.localPosition.x) < 14f)
-                {
-                    covered = true;
-                    yield return JourneyTests.Capture("29_wreckage");
-                }
+                input.Move = new Vector2(stages.Under != null ? stages.Under.direction : 0f, 0f);
+                covered |= stages.Under != null;
+                if (stages.Under != null && shots < 10 && t >= next) { next = t + 0.8f; yield return JourneyTests.Capture("29_break_" + shots++); }
                 yield return null;
             }
-            Assert.That(covered, "The wall of wreckage swept past");
+            Assert.That(covered, "Funky runs through the broken wall himself");
+            input.Move = Vector2.zero;
             Assert.That(goat.Act, Is.EqualTo(3), "the chase");
-            Assert.That(stages.wreckage.enabled, Is.False);
             player.Vitals.RefillForEncounter();
+        }
+
+        /// <summary>Keeps running while the way leads somewhere.</summary>
+        private IEnumerator RunOn(string shot)
+        {
+            var stages = Object.FindFirstObjectByType<BossStages>();
+            yield return Until(() => stages.Under != null, 5f, "the way out");
+            float next = Time.time;
+            for (int i = 0; stages.Under != null; )
+            {
+                input.Move = new Vector2(stages.Under.direction, 0f);
+                if (i < 10 && Time.time >= next) { next = Time.time + 0.8f; yield return JourneyTests.Capture(shot + "_" + i++); }
+                yield return null;
+            }
+            input.Move = Vector2.zero;
         }
 
         private void Hit(float amount) => goat.ReceiveHit(new DamageInfo { Amount = amount, Source = player.gameObject, Team = Team.Player, AttackId = "test" });
@@ -100,8 +114,8 @@ namespace FunkyMonkey.Tests
             }
             GameEvents.HitResolved -= note;
             float seconds = Time.time - start;
-            input.Move = Vector2.zero;
             Assert.That(goat.Act, Is.EqualTo(4), "Reaching the exit should end the chase");
+            yield return RunOn("31_tunnel");
             Assert.That(seconds, Is.InRange(20f, 45f));
             Directory.CreateDirectory("Logs");
             File.WriteAllText("Logs/chase.txt", $"chase: {seconds:0.0}s, Funky {player.Vitals.Health:0}, smashed {goat.chase.obstacles.Count(o => o.Broken)}/{goat.chase.obstacles.Count}, hurt by: {string.Join(", ", hurt)}\n");
@@ -121,7 +135,6 @@ namespace FunkyMonkey.Tests
             float lit = Time.time;
             for (int i = 0; stages.Busy;)
             {
-                Assert.That(stages.curtain.enabled, Is.False, "No fade to black");
                 Assert.That(player.State, Is.Not.EqualTo(PlayerState.Locked), "Funky keeps control");
                 if (i < 3 && Time.time - lit > 0.2f + i * 0.35f) yield return JourneyTests.Capture("33_ignite_" + i++);
                 yield return null;

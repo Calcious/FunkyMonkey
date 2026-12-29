@@ -97,6 +97,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "Remix",
+                    "type": "Button",
+                    "id": "5b0e6d1c-2f7a-4c39-9e41-7d8c3a1b6f20",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "Dash",
                     "type": "Button",
                     "id": "ed7648f9-dbe8-4512-aa4e-b9e9c8f75e62",
@@ -558,12 +567,34 @@
                 },
                 {
                     "name": "",
+                    "id": "c1f4a7d2-6b83-4e0a-8d57-2a9e5c7b1f34",
+                    "path": "<Keyboard>/r",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Remix",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "3c26a572-bf96-4d04-ab1d-3cf57d109858",
                     "path": "<Gamepad>/leftShoulder",
                     "interactions": "",
                     "processors": "",
                     "groups": "Gamepad",
                     "action": "Heal",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "e83b9c05-17d6-4fa2-b6c4-90d1f2a35e78",
+                    "path": "<Gamepad>/leftTrigger",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "Remix",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

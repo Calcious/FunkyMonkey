@@ -12,7 +12,7 @@ namespace FunkyMonkey
         public const float Delay = 0.32f, FadeSeconds = 0.18f;
 
         private struct Pose { public float time; public Vector2 position; public Sprite sprite; public bool flip; }
-        private struct Blow { public float time; public int index; public HitWindow window; public Vector2 center; public float facing; public bool airborne; }
+        private struct Blow { public float time; public int index; public HitWindow window; public Vector2 center; public float facing, power, stagger; public bool airborne; }
 
         private readonly List<Pose> poses = new List<Pose>();
         private readonly List<Blow> blows = new List<Blow>();
@@ -60,8 +60,8 @@ namespace FunkyMonkey
             if (real != null) poses.Add(new Pose { time = age, position = real.transform.position, sprite = real.sprite, flip = real.flipX });
         }
 
-        internal void RecordBlow(int index, HitWindow window, Vector2 center, float facing, bool airborne) =>
-            blows.Add(new Blow { time = age, index = index, window = window, center = center, facing = facing, airborne = airborne });
+        internal void RecordBlow(int index, HitWindow window, Vector2 center, float facing, bool airborne, float power, float stagger) =>
+            blows.Add(new Blow { time = age, index = index, window = window, center = center, facing = facing, airborne = airborne, power = power, stagger = stagger });
 
         internal void StopRecording()
         {
@@ -92,7 +92,7 @@ namespace FunkyMonkey
                     struck.Clear();
                     GameEvents.AttackEchoed?.Invoke(owner.gameObject, MoveId, blow.center, blow.facing);
                 }
-                owner.StrikeAsEcho(MoveId, blow.window, blow.center, blow.facing, critical, blow.airborne, struck);
+                owner.StrikeAsEcho(MoveId, blow.window, blow.center, blow.facing, critical, blow.airborne, blow.power, blow.stagger, struck);
             }
             if (!InUse || recording) return;
             float over = now - ended;

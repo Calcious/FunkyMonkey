@@ -6,6 +6,8 @@ namespace FunkyMonkey
         private float timeLeft;
 
         public ComboSlot Next { get; private set; }
+        /// <summary>The combo is over or was dropped.</summary>
+        public event System.Action WasReset;
 
         /// <summary>Returns the slot to perform now and moves on; the Closer wraps to the Opener.</summary>
         public ComboSlot Advance()
@@ -37,6 +39,7 @@ namespace FunkyMonkey
         {
             Next = ComboSlot.Opener;
             timeLeft = 0f;
+            WasReset?.Invoke();
         }
     }
 }

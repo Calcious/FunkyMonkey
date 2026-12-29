@@ -1,9 +1,20 @@
-# Status: five bosses (Metal Goat, Synth Hawk, Kurt Crowbain, Bass Peacock, MC Bamboo)
+# Status: six bosses (Metal Goat, Synth Hawk, Kurt Crowbain, Bass Peacock, MC Bamboo, Punk Rat)
 
 ## Play it
 - Built game: `Builds/Windows/FunkyMonkey.exe` (not in git; rebuild with menu Funky Monkey > Build Windows Player).
 - In Unity: open `Assets/Scenes/MainMenu.unity` and press Play.
 - The button list lives in `Assets/Scripts/UI/Shared/ControlsGuide.cs` and feeds the Controls screen and every on-screen hint. A test checks it against the real bindings.
+
+## Added in 0.10 (owner requests, 2026-12-29)
+- Punk Rat, five acts. Spec: `12-punk-rat.md`. Rules: `PunkRatBoss`, numbers: `PunkRatContent`. Scene `Punk`. Move Tech `ScurryTech`. Outfit: Riot Gear.
+  - **His bonus, Underdog, is a proposal the owner has not confirmed** (each rat move up to 5% damage as health falls).
+- Remix systems: request in `13-remix-systems-request.md`, design in `14-remix-systems.md`. `ComboFlow` (Volume, Tempo, Discord, 35 attributes), `BuildConfigs`, `RemixPerformance` with `RemixCinema`, Funky's balance (player stagger), relics Remix Special, Risky Recovery and Steady Feet, dice and ten saved combos. Every new boss needs a Remix Attack, five attributes and blows that stagger.
+- Travel and showcases: `16-travel-and-intros.md`. `BossStages` and `Passage` move everybody through a passage; no phase change covers the screen any more. `BossShowcase` plays before a boss scene loads, from Venture and from the jukebox. `RunSign` is the arrow.
+- Title menu: a strip of `UiTab` along the bottom.
+- Greed is answered (hawk, crow, panda): three different moves in one opening and the boss replies at once with `BossDefinition.answerId`, if it is ready. `patience` 0 turns it off. A move with many hits counts once, echoes never.
+  - Hawk: blinks behind Funky and cuts; a line of light on Funky every few seconds in acts 4 and 5. Crow: Feedback; echoes repeat once more from act 4. Panda: Flow State; speakers send low booms from act 4.
+- Open, waiting for the owner's choice: bosses that grow with the number of beaten rivals, the right mouse button, wall moves.
+- Tests: `PunkRatRulesTests`, `PunkRatTests`, `BossGreedTests`, `SceneTourTests` (pictures of all showcases, Remix scenes and loadout screens), `BotDuel.Punk*`.
 
 ## Added in 0.9 (owner requests, 2026-12-29)
 - MC Bamboo, five acts. Spec: `11-mc-bamboo.md`. Rules: `McBambooBoss`, numbers: `McBambooContent`. Scene `Rap`, built by `SceneAssembler.BuildRap`.

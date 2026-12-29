@@ -95,13 +95,13 @@ namespace FunkyMonkey.Tests
             for (float t = 0f; t < 15f && !(panda.Act == act && panda.State != BossState.PhaseTransition); t += Time.deltaTime)
             {
                 player.Vitals.RefillForEncounter();
-                Assert.That(stages.curtain.enabled, Is.False, "No fade to black");
-                covered |= stages.wreckage.enabled;
-                if (stages.Busy && taken < 4 && t >= next) { next = t + 0.3f; yield return JourneyTests.Capture($"{shot}_{taken++}"); }
+                Assert.That(player.State, Is.Not.EqualTo(PlayerState.Locked), "Funky keeps control on the way");
+                covered |= stages.Under != null;
+                if (stages.Busy && taken < 12 && t >= next) { next = t + 0.45f; yield return JourneyTests.Capture($"{shot}_{taken++:00}"); }
                 yield return null;
             }
             Assert.That(panda.Act, Is.EqualTo(act));
-            Assert.That(covered, Is.EqualTo(act != McBambooBoss.VerseAct), "the train covers the way between places");
+            Assert.That(covered, Is.EqualTo(act != McBambooBoss.VerseAct), "a passage joins the places");
             Assert.That(player.State, Is.Not.EqualTo(PlayerState.Locked));
             Assert.That(player.transform.position.x, Is.InRange(panda.arena.minX - 2f, panda.arena.maxX + 2f), "Funky came along");
         }

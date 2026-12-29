@@ -10,7 +10,11 @@ namespace FunkyMonkey.UI
         private readonly string[] slots = (string[])MoveIds.Starting.Clone();
         private float techUsedAt = -10f;
 
-        public UiPreviewData(bool withSamples) => samples = withSamples;
+        public UiPreviewData(bool withSamples)
+        {
+            samples = withSamples;
+            if (samples) EquippedRemix = RemixAttacks.HellOfASolo;
+        }
 
         public bool HasSave => samples;
         /// <summary>Sample bosses that count as beaten, and those that can be fought.</summary>
@@ -62,6 +66,31 @@ namespace FunkyMonkey.UI
         public void Assign(ComboSlot slot, string moveId) => slots[(int)slot] = moveId;
         public void EquipTech(string techId) => EquippedTech = techId;
 
+        public IReadOnlyList<MoveView> OwnedRemixes => samples ? new[] { new MoveView(RemixAttacks.HellOfASolo, "Hell of a Solo", RemixAttacks.Find(RemixAttacks.HellOfASolo).Text) } : new MoveView[0];
+        public IReadOnlyList<LockedView> LockedRemixes { get; } = System.Array.ConvertAll(BossCatalog.Bosses, b => new LockedView(b.Id, RemixAttacks.OfBoss(b.Id)?.Name ?? "A Remix Attack", "Beat " + b.Name + " to learn it."));
+        public string EquippedRemix { get; private set; }
+        public void EquipRemix(string remixId) => EquippedRemix = remixId;
+        public void Randomize()
+        {
+            string first = slots[0];
+            for (int i = 0; i < slots.Length; i++) slots[i] = OwnedMoves[Random.Range(0, OwnedMoves.Count)].Id;
+            if (slots[0] == first) slots[0] = first == MoveIds.Rake ? MoveIds.QuickDraw : MoveIds.Rake; // always a change, like the game
+            EquippedTech = OwnedTechs[Random.Range(0, OwnedTechs.Count)].Id;
+        }
+        private readonly SavedLoadout[] saved = new SavedLoadout[ProgressData.MaxSaved];
+        public int SavedSlots => saved.Length;
+        public SavedLoadout Saved(int slot) => saved[slot];
+        public void SaveTo(int slot) => saved[slot] = new SavedLoadout { slot = slot, moves = (string[])slots.Clone(), moveTech = EquippedTech, remixAttack = EquippedRemix };
+        public void Delete(int slot) => saved[slot] = null;
+        public bool LoadFrom(int slot)
+        {
+            if (saved[slot] == null) return false;
+            saved[slot].moves.CopyTo(slots, 0);
+            EquippedTech = saved[slot].moveTech;
+            EquippedRemix = saved[slot].remixAttack;
+            return true;
+        }
+
         public IReadOnlyList<OutfitView> Outfits { get; set; } = new[]
         {
             new OutfitView(OutfitIds.Classic, "Classic Funk", "Teal, maroon and a straw hat."),
@@ -71,7 +100,7 @@ namespace FunkyMonkey.UI
 
         private readonly List<string> relicsWorn = new List<string>();
         /// <summary>Sample progress in the order of Relics.All; at or above the target counts as unlocked.</summary>
-        public int[] RelicProgress { get; set; } = { 100, 4, 63, 30, 9, 80 };
+        public int[] RelicProgress { get; set; } = { 100, 4, 63, 30, 9, 80, 41, 3, 25, 2 };
         IReadOnlyList<RelicView> IRelicsView.Relics
         {
             get
@@ -121,6 +150,7 @@ namespace FunkyMonkey.UI
         public bool Fullscreen { get; set; } = true;
         public bool HoldToAttack { get; set; }
         public bool ComboCallouts { get; set; } = true;
+        public bool RemixCinematics { get; set; } = true;
         public void Save() { }
 
         public void UseTech() => techUsedAt = Time.time;

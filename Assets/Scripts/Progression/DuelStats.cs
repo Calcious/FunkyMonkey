@@ -18,6 +18,8 @@ namespace FunkyMonkey
         [Tooltip("Times the boss was staggered.")] public int staggers;
         [Tooltip("Hits on the boss while off the ground.")] public int airHits;
         [Tooltip("Hits on the boss while he was staggered.")] public int staggeredHits;
+        [Tooltip("Remix Attacks that hit the boss.")] public int remixes;
+        [Tooltip("Times Funky lost his balance.")] public int timesStaggered;
         [Tooltip("The act the fight ended in.")] public int act;
     }
 
@@ -25,7 +27,7 @@ namespace FunkyMonkey
     [Serializable]
     public class ChallengeCounts
     {
-        public int perfectDodges, flasksRegained, closers, flasksDrunk, staggers, airHits, staggeredHits;
+        public int perfectDodges, flasksRegained, closers, flasksDrunk, staggers, airHits, staggeredHits, remixes, timesStaggered;
 
         public void Add(in DuelStats fight)
         {
@@ -36,6 +38,8 @@ namespace FunkyMonkey
             staggers += fight.staggers;
             airHits += fight.airHits;
             staggeredHits += fight.staggeredHits;
+            remixes += fight.remixes;
+            timesStaggered += fight.timesStaggered;
         }
 
         public int Of(RelicChallenge challenge)
@@ -48,6 +52,8 @@ namespace FunkyMonkey
                 case RelicChallenge.Staggers: return staggers;
                 case RelicChallenge.AirHits: return airHits;
                 case RelicChallenge.StaggeredHits: return staggeredHits;
+                case RelicChallenge.RemixAttacks: return remixes;
+                case RelicChallenge.TimesStaggered: return timesStaggered;
                 default: return closers;
             }
         }
@@ -61,6 +67,8 @@ namespace FunkyMonkey
             staggers = Mathf.Max(0, staggers);
             airHits = Mathf.Max(0, airHits);
             staggeredHits = Mathf.Max(0, staggeredHits);
+            remixes = Mathf.Max(0, remixes);
+            timesStaggered = Mathf.Max(0, timesStaggered);
         }
     }
 

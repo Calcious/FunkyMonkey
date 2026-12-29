@@ -33,7 +33,7 @@ namespace FunkyMonkey
             d.transitionSeconds = 1.4f;
             d.staggerMax = 120f;
             d.staggerSeconds = 2.2f;
-            d.staggerDecayPerSecond = 3f;
+            d.staggerDecayPerSecond = 3.75f;
             d.staggerInterruptsAttacks = false;
             d.bodySize = new Vector2(1.6f, 2.6f);
             d.moveSpeed = 2.4f;

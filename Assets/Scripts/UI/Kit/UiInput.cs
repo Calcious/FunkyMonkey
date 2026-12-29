@@ -9,7 +9,7 @@ namespace FunkyMonkey.UI
     public static class UiInput
     {
         private static int polledFrame, consumedFrame;
-        private static bool back, advance, pause;
+        private static bool back, advance, pause, dice, saves;
 
         public static InputKind Kind { get; private set; }
         public static bool PointerLast { get; private set; } = true;
@@ -18,7 +18,7 @@ namespace FunkyMonkey.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
-            polledFrame = consumedFrame = -1; back = advance = pause = false;
+            polledFrame = consumedFrame = -1; back = advance = pause = dice = saves = false;
             Kind = InputKind.KeyboardMouse; PointerLast = true; KindChanged = null;
         }
 
@@ -26,6 +26,9 @@ namespace FunkyMonkey.UI
         public static bool TakeBack() { Poll(); return Take(back); }
         public static bool TakeAdvance() { Poll(); return Take(advance); }
         public static bool TakePause() { Poll(); return Take(pause); }
+        /// <summary>Loadout only: shuffle the combo, open the saved combos.</summary>
+        public static bool TakeDice() { Poll(); return Take(dice); }
+        public static bool TakeSaves() { Poll(); return Take(saves); }
 
         private static bool Take(bool pressed)
         {
@@ -38,13 +41,15 @@ namespace FunkyMonkey.UI
         {
             if (polledFrame == Time.frameCount) return;
             polledFrame = Time.frameCount;
-            back = advance = pause = false;
+            back = advance = pause = dice = saves = false;
 
             Keyboard keys = Keyboard.current;
             if (keys != null)
             {
                 back = keys.escapeKey.wasPressedThisFrame || keys.backspaceKey.wasPressedThisFrame;
                 pause = keys.escapeKey.wasPressedThisFrame;
+                dice = keys.rKey.wasPressedThisFrame;
+                saves = keys.fKey.wasPressedThisFrame;
                 advance = keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame || keys.spaceKey.wasPressedThisFrame;
                 if (keys.anyKey.wasPressedThisFrame) { PointerLast = false; SetKind(InputKind.KeyboardMouse); }
             }
@@ -61,6 +66,8 @@ namespace FunkyMonkey.UI
                 back |= pad.buttonEast.wasPressedThisFrame;
                 advance |= pad.buttonSouth.wasPressedThisFrame;
                 pause |= pad.startButton.wasPressedThisFrame;
+                dice |= pad.buttonWest.wasPressedThisFrame;
+                saves |= pad.buttonNorth.wasPressedThisFrame;
                 if (AnyInput(pad)) { PointerLast = false; SetKind(pad is DualShockGamepad ? InputKind.PlayStation : InputKind.Xbox); }
             }
         }

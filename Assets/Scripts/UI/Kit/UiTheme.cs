@@ -71,8 +71,11 @@ namespace FunkyMonkey.UI
         /// <summary>A full-screen picture beside the atlas, such as the jukebox.</summary>
         public static Texture2D Picture(string name) => LoadTexture(name);
 
-        /// <summary>The 20 px emblem of whoever a move belongs to.</summary>
+        /// <summary>The 15 px emblem of whoever a move belongs to.</summary>
         public static Sprite Emblem(MoveBrand brand) => Get(brand.Emblem);
+
+        /// <summary>The 16 px sign of a Move Tech.</summary>
+        public static Sprite Tech(string id) => Get(id == MoveTechIds.Dodge ? "tech_dodge" : id == MoveTechIds.IronGuard ? "tech_guard" : id == MoveTechIds.PhaseShift ? "tech_shift" : id == MoveTechIds.ShoulderRush ? "tech_rush" : id == MoveTechIds.BassLeap ? "tech_leap" : id == MoveTechIds.Parry ? "tech_parry" : id == MoveTechIds.Scurry ? "tech_scurry" : "tech_other");
 
         public static bool Has(string name) { EnsureLoaded(); return entries.ContainsKey(name); }
 

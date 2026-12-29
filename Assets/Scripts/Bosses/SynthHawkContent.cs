@@ -16,31 +16,34 @@ namespace FunkyMonkey
             d.outerMusicId = "music.synth.lounge";
             d.duelMusicId = "music.synth.duel";
 
-            // Act 1: 340, act 3: 323, act 4: 391, act 5: 646, the most of all. Act 2 ends by script.
-            d.maxHealth = 1700f;
+            // Act 1: 390, act 3: 371, act 4: 449, act 5: 741, the most of all. Act 2 ends by script.
+            d.maxHealth = 1800f;
             d.targetSeconds = 270f;
             d.actThresholds = new List<float> { 0.8f, 0f, 0.61f, 0.38f };
             d.actTuning = new List<BossActTuning>
             {
+                new BossActTuning { comboChance = 0.5f, chain = 2 },
                 new BossActTuning(),
-                new BossActTuning(),
-                new BossActTuning { idleScale = 0.85f, moveScale = 1.1f, comboChance = 0.2f },
-                new BossActTuning { telegraphScale = 0.95f, recoveryScale = 0.95f, idleScale = 0.75f, moveScale = 1.15f, comboChance = 0.35f },
-                new BossActTuning { telegraphScale = 0.87f, recoveryScale = 0.9f, idleScale = 0.6f, moveScale = 1.3f, comboChance = 0.45f }
+                new BossActTuning { telegraphScale = 0.95f, idleScale = 0.85f, moveScale = 1.15f, comboChance = 0.65f, chain = 3 },
+                new BossActTuning { telegraphScale = 0.9f, recoveryScale = 0.95f, idleScale = 0.7f, moveScale = 1.25f, comboChance = 0.75f, chain = 3 },
+                new BossActTuning { telegraphScale = 0.84f, recoveryScale = 0.9f, idleScale = 0.5f, moveScale = 1.4f, comboChance = 0.8f, chain = 4 }
             };
             d.transitionSeconds = 1.3f;
             d.staggerMax = 100f;
             d.staggerSeconds = 2.4f;
-            d.staggerDecayPerSecond = 3f;
+            d.staggerDecayPerSecond = 3.75f;
             d.staggerInterruptsAttacks = false;
             d.bodySize = new Vector2(1.3f, 2.4f);
             d.moveSpeed = 4f;
             d.stopDistance = 2f;
-            d.idleSeconds = 0.55f;
+            d.idleSeconds = 0.42f;
             d.maxApproachSeconds = 1.8f;
             d.minTelegraphSeconds = 0.45f;
             d.minRecoverySeconds = 0.5f;
-            d.maxComboLength = 2;
+            d.maxComboLength = 3;
+            d.breathPerAttack = 0.2f;
+            d.patience = 3;
+            d.answerId = SynthHawkBoss.NeonCross;
             d.contact = new BossContactRules();
 
             var array = new BossAttackDefinition
@@ -63,14 +66,14 @@ namespace FunkyMonkey
                 {
                     id = SynthHawkBoss.LaserDraw, telegraph = 0.7f, active = 0.35f, recovery = 0.85f, cooldown = 2.5f,
                     damage = 18f, knockback = 7f, hitstop = 0.08f, minRange = 2.5f, maxRange = 30f, weight = 1.3f,
-                    acts = new List<int> { 1, 3, 4, 5 }, followUps = new List<string> { SynthHawkBoss.NeonCross, SynthHawkBoss.NeonDivebomb }, moveSpeed = 32f,
+                    acts = new List<int> { 1, 3, 4, 5 }, followUps = new List<string> { SynthHawkBoss.NeonCross, SynthHawkBoss.NeonDivebomb, SynthHawkBoss.AfterimageArray }, moveSpeed = 32f,
                     windows = new List<BossHitWindow> { Window(0f, 0.28f, 0f, 0.9f, 1.8f, 1.2f) }
                 },
                 new BossAttackDefinition
                 {
                     id = SynthHawkBoss.NeonCross, telegraph = 0.65f, active = 0.5f, recovery = 0.8f, cooldown = 1f,
                     damage = 12f, knockback = 5f, hitstop = 0.06f, minRange = 0f, maxRange = 4f, weight = 1.5f,
-                    acts = new List<int> { 1, 3, 4, 5 }, followUps = new List<string> { SynthHawkBoss.LaserDraw, SynthHawkBoss.PrismSpiral },
+                    acts = new List<int> { 1, 3, 4, 5 }, followUps = new List<string> { SynthHawkBoss.LaserDraw, SynthHawkBoss.PrismSpiral, SynthHawkBoss.NeonDivebomb },
                     windows = new List<BossHitWindow> { Window(0f, 0.1f, 1.6f, 1.1f, 2.8f, 2f), Window(0.11f, 0.22f, 1.6f, 1.1f, 2.8f, 2f) }
                 },
                 array,
@@ -109,6 +112,11 @@ namespace FunkyMonkey
                     windows = new List<BossHitWindow> { Window(0.15f, 1.1f, 1.9f, 1.15f, 2f, 1.5f) }   // the mouth of the beam; the rest is a hazard
                 }
             };
+
+            d.FindAttack(SynthHawkBoss.NeonDivebomb).followUps = new List<string> { SynthHawkBoss.LaserDraw, SynthHawkBoss.NeonCross };
+            d.FindAttack(SynthHawkBoss.AfterimageArray).followUps = new List<string> { SynthHawkBoss.NeonCross, SynthHawkBoss.PrismSpiral };
+            d.FindAttack(SynthHawkBoss.PrismSpiral).followUps = new List<string> { SynthHawkBoss.LaserDraw };
+            foreach (BossAttackDefinition a in d.attacks) a.damage = Mathf.Round(a.damage * 1.15f);
 
             const string hawk = "Synth Hawk", funky = "Funky";
             d.introLines = new List<BossDialogueLine>

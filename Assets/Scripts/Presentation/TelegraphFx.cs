@@ -116,7 +116,21 @@ namespace FunkyMonkey
             new TelegraphEntry("tag_wall", TelegraphShape.Glint, 0f, 0f),
             new TelegraphEntry("last_train", TelegraphShape.Glint, 0f, 0f),
             new TelegraphEntry("mural_fist", TelegraphShape.Glint, 0f, 0f),
-            new TelegraphEntry("final_verse", TelegraphShape.Glint, 0f, 0f)
+            new TelegraphEntry("final_verse", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("cheap_shot", TelegraphShape.Lane, 1.1f, 2.6f, 4.8f),
+            new TelegraphEntry("gnaw", TelegraphShape.Lane, 0.5f, 2f, 8f),
+            new TelegraphEntry("lid_toss", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("cherry_bomb", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("dumpster_dive", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("dumpster_dive_land", TelegraphShape.Landing, 0f, 3.2f),
+            new TelegraphEntry("street_riot", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("hide_and_seek", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("pipe_run", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("bottle_storm", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("anarchy_crash", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("billboard", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("anarchy", TelegraphShape.Arc, 1f, 2.8f),
+            new TelegraphEntry("anarchy_land", TelegraphShape.Landing, 0f, 7f)
         };
         [Min(1)] public int prewarm = 18;
         [Tooltip("Longest a landing marker waits for the boss to come down.")] public float maxLandingHold = 1.5f;
@@ -214,7 +228,7 @@ namespace FunkyMonkey
         {
             Prepare();
             BossHazardSpec spec = hazard.Spec;
-            if (library == null || spec.ArmDelay <= 0f) return;
+            if (library == null || spec.ArmDelay <= 0f || spec.Harmless) return;
             // Hovering birds are their own warning.
             if (spec.Kind == BossHazardKind.Bird)
             {
@@ -250,13 +264,13 @@ namespace FunkyMonkey
         }
 
         /// <summary>A dash that comes later: a lane that fills towards where it ends.</summary>
-        public void Dash(BossController boss, float fromX, float toX, float seconds)
+        public void Dash(BossController boss, float fromX, float toX, float seconds, float height = 0f)
         {
             Prepare();
             if (library == null || seconds <= 0f) return;
             Marker m = Rent();
             m.boss = boss;
-            Place(m, fromX, toX, boss.FloorY, seconds, LingerSeconds, Fill.Forward, laneSprite);
+            Place(m, fromX, toX, boss.FloorY + height, seconds, LingerSeconds, Fill.Forward, laneSprite);
         }
 
         public void CancelAll()

@@ -109,5 +109,11 @@ namespace FunkyMonkey
             DropBoom1 = "drop_boom_1", DropBoom2 = "drop_boom_2", DropBoom3 = "drop_boom_3", ParryReady = "parry_ready", ParryBurst = "parry_burst", WordReturn = "word_return", WordBreak = "word_break",
             FlowGuard = "flow_guard", FlowCaught = "flow_caught", StaffSweep = "staff_sweep", StaffSlam = "staff_slam", PaintBurst = "paint_burst", VinylScratch = "vinyl_scratch", SpinWake = "spin_wake",
             WreckTrain = "wreck_train";
+
+        /// <summary>Punk Rat, the moves Funky remixed from him, and stolen flasks (Tools/VfxForge/Punk.cs).</summary>
+        public const string MarkPunkRat = "mark_punk_rat", HitPunk = "hit_punk", DirtKick = "dirt_kick", SneakStab = "sneak_stab", GnawFlurry = "gnaw_flurry", DiveWhirl = "dive_whirl", DiveCrash = "dive_crash",
+            RiotDashA = "riot_dash_a", RiotDashB = "riot_dash_b", RiotSpin = "riot_spin", RiotButt = "riot_butt", HatFuse = "hat_fuse", HatBlast = "hat_blast", ScurryBlur = "scurry_blur", ScurryReady = "scurry_ready",
+            FlaskStolen = "flask_stolen", FlaskBack = "flask_back", LidClang = "lid_clang", BinBurst = "bin_burst", CaughtBurst = "caught_burst", RatSlash = "rat_slash", RatFlurry = "rat_flurry", RatSlam = "rat_slam",
+            GumPop = "gum_pop", SludgeSplash = "sludge_splash", UnderdogAura = "underdog_aura", WreckStreet = "wreck_street";
     }
 }

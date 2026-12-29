@@ -117,12 +117,34 @@ namespace FunkyMonkey.Tests
             UnityEngine.Object.DestroyImmediate(panda);
         }
 
+        [Test]
+        public void EveryRatAttackActAndHazardHasASound()
+        {
+            HashSet<string> ids = RenderedIds();
+            string voice = AudioRoutes.BossVoice(BossIds.PunkRat);
+            var rat = UnityEngine.ScriptableObject.CreateInstance<BossDefinition>();
+            PunkRatContent.Fill(rat);
+            foreach (BossAttackDefinition a in rat.attacks)
+            {
+                Assert.That(ids, Does.Contain(AudioRoutes.BossAttack(voice, a.id, true)));
+                Assert.That(ids, Does.Contain(AudioRoutes.BossAttack(voice, a.id, false)));
+            }
+            for (int act = 1; act <= 5; act++) Assert.That(ids, Does.Contain(AudioRoutes.ActMusic(BossIds.PunkRat, act)));
+            for (BossHazardKind kind = BossHazardKind.Lid; kind <= BossHazardKind.Billboard; kind++)
+                foreach (string id in new[] { AudioRoutes.Hazard(voice, kind), AudioRoutes.HazardWarning(voice, kind) })
+                    if (id != null) Assert.That(ids, Does.Contain(id));
+            foreach (string name in new[] { "act_change", "defeat", "clang", "caught", "pipe_warn_low", "pipe_warn_high", "pant", "drink", "steal", "laugh", "crash" }) Assert.That(ids, Does.Contain(AudioRoutes.BossSound(voice, name)));
+            foreach (string id in new[] { AudioRoutes.Dialogue(voice), rat.outerMusicId, rat.duelMusicId, AudioRoutes.SewerAmbience, AudioRoutes.FlaskBack }) Assert.That(ids, Does.Contain(id));
+            foreach (string id in MoveIds.PunkRat.Append(MoveTechIds.Scurry)) Assert.That(ids, Does.Contain(AudioRoutes.Remix(id)), id);
+            UnityEngine.Object.DestroyImmediate(rat);
+        }
+
         /// <summary>The jukebox lists every song a fight plays, and nothing that does not exist.</summary>
         [Test]
         public void EveryBossRecordIsComplete()
         {
             HashSet<string> ids = RenderedIds();
-            foreach (string boss in new[] { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain, BossIds.BassPeacock, BossIds.McBamboo })
+            foreach (string boss in new[] { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain, BossIds.BassPeacock, BossIds.McBamboo, BossIds.PunkRat })
             {
                 string[] songs = UI.TrackCatalog.Of(boss).Select(t => t.Id).ToArray();
                 foreach (string song in songs) Assert.That(ids, Does.Contain(song));

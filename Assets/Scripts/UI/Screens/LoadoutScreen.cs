@@ -6,19 +6,25 @@ using UnityEngine.UI;
 namespace FunkyMonkey.UI
 {
     /// <summary>
-    /// Combo and Move Tech editing by selection: pick a slot, then pick a move. Outside the Shrine it only shows them.
+    /// Combo, Move Tech and Remix Attack editing by selection: pick a slot, then pick a move. Outside the Shrine it only shows them.
     /// A picked slot stays picked until a move is equipped, Back is pressed or another slot is clicked, so moving the
     /// pointer across the other slots on the way to the list cannot change it.
     /// Moves a boss has yet to teach follow the owned ones, greyed out: they can be read but never equipped.
     /// </summary>
     public sealed class LoadoutScreen : UiScreen
     {
-        private const int TechRow = LoadoutList.TechSlot;
+        private const int TechRow = LoadoutList.TechSlot, RemixRow = LoadoutList.RemixSlot;
+        private const float ShuffleStep = .05f, ShuffleFirst = .15f, ShuffleNext = .05f; // seconds: one change, until the first slot settles, then from slot to slot
         private readonly List<UiControl> slots = new List<UiControl>();
         private readonly List<MoveRow> rows = new List<MoveRow>();
         private readonly ListWindow window = new ListWindow(UiLayout.Loadout.ListRows);
         private LoadoutList list;
-        private PixelText listTitle, infoName, infoOwner, infoText, infoBonus, readOnlyText;
+        private PixelText listTitle, infoName, infoSmallName, infoOwner, infoText, traitName, traitText, infoBonus, readOnlyText;
+        private Image infoIcon;
+        private UiButton dice, saves;
+        private SavedCombosScreen savedCombos;
+        private float shuffleTime = -1f;
+        private int shuffleTick;
         private BonusPanel bonuses;
         private UiScrollbar scrollbar;
         private UiPrompts prompts;
@@ -42,31 +48,45 @@ namespace FunkyMonkey.UI
             UiKit.Backdrop(Root);
             Frame.SetAsLastSibling();
             UiKit.Heading(Frame, "Stylish Slashing");
-            readOnlyText = UiKit.Label(Frame, "View only. Change moves at the Shrine.", new UiRect(360, 18, 264, 16), Palette.Gold, TextAlign.End);
-            for (int i = 0; i <= TechRow; i++) slots.Add(BuildSlot(i));
+            readOnlyText = UiKit.Label(Frame, "View only. Change moves at the Shrine.", UiLayout.Loadout.ReadOnly, Palette.Gold, TextAlign.End, TextAlign.Center, wrap: true);
+            for (int i = 0; i <= RemixRow; i++) slots.Add(BuildSlot(i));
             UiKit.LinkColumn(slots);
+            dice = TopButton("Shuffle", UiLayout.Loadout.Dice, Shuffle);
+            dice.Icon = "dice_0";
+            dice.ConfirmSound = null; // it has its own
+            saves = TopButton("Saved combos", UiLayout.Loadout.Saves, OpenSaves);
 
             UiRect panel = UiLayout.Loadout.ListPanel, info = UiLayout.Loadout.Info;
             UiKit.Img(Frame, "panel_teal", panel);
-            listTitle = UiKit.Label(Frame, "", new UiRect(panel.X + 14, panel.Y + 8, 280, 14), Palette.Gold);
+            listTitle = UiKit.Label(Frame, "", new UiRect(panel.X + 14, panel.Y + 7, 280, 14), Palette.Gold);
             for (int i = 0; i < UiLayout.Loadout.ListRows; i++) rows.Add(BuildRow(i));
             scrollbar = UiScrollbar.Create(Frame, UiLayout.Loadout.Bar);
             UiKit.Panel(Frame, info);
             RectTransform about = UiKit.Group(Frame, "Info", info);
             infoName = UiKit.Label(about, "", UiLayout.Loadout.InfoName, Palette.Gold, big: true);
+            infoSmallName = UiKit.Label(about, "", UiLayout.Loadout.InfoName, Palette.Gold);
+            infoIcon = UiKit.Icon(about, "remix_goat", UiLayout.Loadout.RemixIcon);
             infoOwner = UiKit.Label(about, "", UiLayout.Loadout.InfoOwner, Palette.Cream);
             infoText = UiKit.Label(about, "", UiLayout.Loadout.InfoText, Palette.Cream, TextAlign.Start, TextAlign.Start, wrap: true);
+            traitName = UiKit.Label(about, "", UiLayout.Loadout.TraitName, Palette.Gold);
+            traitText = UiKit.Label(about, "", UiLayout.Loadout.TraitText, Palette.Cream, TextAlign.Start, TextAlign.Start, wrap: true);
             infoBonus = UiKit.Label(about, "", UiLayout.Loadout.InfoBonus, Palette.Gold);
             bonuses = new BonusPanel(Frame);
             prompts = UiKit.Prompts(Frame);
         }
 
+        private UiButton TopButton(string text, UiRect r, System.Action onSubmit)
+        {
+            UiButton button = UiKit.Button(Frame, text, r, onSubmit);
+            button.FocusGained += () => { Pick(false); ShowInfo(list.EquippedIndex); SetPrompts(-1, "Choose"); };
+            return button;
+        }
+
         private UiControl BuildSlot(int index)
         {
-            UiRect r = UiLayout.Loadout.Slots.Row(index, UiLayout.Loadout.SlotStep);
-            if (index == TechRow) r = new UiRect(r.X, r.Y + UiLayout.Loadout.TechGap, r.W, r.H);
+            UiRect r = UiLayout.Loadout.Slot(index);
             var slot = UiKit.Group(Frame, "Slot " + index, r).gameObject.AddComponent<SlotRow>();
-            slot.Build(index == TechRow ? "Move Tech" : ((ComboSlot)index).ToString(), r, index == TechRow);
+            slot.Build(LoadoutList.SlotName(index), r, index == TechRow ? Palette.BrightTeal : index == RemixRow ? RemixTab : Palette.DeepTeal);
             slot.FocusGained += () => { Pick(false); SelectSlot(index); SetPrompts(-1); };
             slot.Submitted += EnterList;
             return slot;
@@ -87,6 +107,14 @@ namespace FunkyMonkey.UI
         {
             list = new LoadoutList(UiServices.Loadout);
             readOnlyText.enabled = readOnly;
+            dice.gameObject.SetActive(!readOnly);
+            shuffleTime = -1f;
+            dice.Icon = "dice_0";
+            UiControl top = readOnly ? saves : dice, last = slots[RemixRow];
+            slots[0].Link(top, slots[1], null, null);
+            last.Link(slots[TechRow], top, null, null);
+            dice.Link(last, slots[0], slots[0], saves);
+            saves.Link(last, slots[0], readOnly ? slots[0] : dice, null);
             RefreshSlots();
             SelectSlot(0);
             SetPrompts(-1);
@@ -102,7 +130,7 @@ namespace FunkyMonkey.UI
         {
             for (int i = 0; i < slots.Count; i++)
             {
-                MoveView m = Find(i == TechRow ? UiServices.Loadout.OwnedTechs : UiServices.Loadout.OwnedMoves, list.EquippedId(i));
+                MoveView m = Find(LoadoutList.Owned(UiServices.Loadout, i), list.EquippedId(i));
                 ((SlotRow)slots[i]).SetMove(m);
             }
         }
@@ -110,7 +138,7 @@ namespace FunkyMonkey.UI
         private void SelectSlot(int index)
         {
             current = index;
-            listTitle.Text = index == TechRow ? "Move Techs" : "Moves for " + (ComboSlot)index;
+            listTitle.Text = index == TechRow ? "Move Techs" : index == RemixRow ? "Remix Attacks" : "Moves for " + (ComboSlot)index;
             list.Fill(index);
             window.Reset(list.Count);
             RefreshList();
@@ -168,6 +196,50 @@ namespace FunkyMonkey.UI
             Focus(slots[current]); // focusing the slot redraws the list
         }
 
+        /// <summary>Rolls a new combo. The slots spin and settle one after the other.</summary>
+        private void Shuffle()
+        {
+            if (readOnly) return;
+            UiServices.Loadout.Randomize();
+            UiSignals.LoadoutChanged?.Invoke();
+            UiSignals.PlaySound(AudioRoutes.Dice);
+            if (choosing) Focus(slots[current]);
+            Pick(false);
+            SelectSlot(current);
+            shuffleTime = 0f;
+            shuffleTick = -1;
+            if (UiServices.Settings.ReducedFlashing) shuffleTime = ShuffleEnd;
+            Spin();
+        }
+
+        private static float ShuffleEnd => ShuffleFirst + RemixRow * ShuffleNext;
+
+        private void Spin()
+        {
+            int tick = Mathf.FloorToInt(shuffleTime / ShuffleStep);
+            if (tick == shuffleTick) return;
+            shuffleTick = tick;
+            bool done = shuffleTime >= ShuffleEnd;
+            dice.Icon = done ? "dice_0" : "dice_" + (1 + tick % 2);
+            RefreshSlots();
+            if (done) { shuffleTime = -1f; return; }
+            for (int i = 0; i < slots.Count; i++)
+            {
+                IReadOnlyList<MoveView> owned = LoadoutList.Owned(UiServices.Loadout, i);
+                if (owned.Count > 0 && shuffleTime < ShuffleFirst + i * ShuffleNext) ((SlotRow)slots[i]).SetMove(owned[(tick * 3 + i * 2) % owned.Count]);
+            }
+        }
+
+        private void OpenSaves()
+        {
+            if (savedCombos == null)
+            {
+                savedCombos = UiKit.Ensure<SavedCombosScreen>(gameObject);
+                savedCombos.Closed += () => { if (!IsOpen) return; Pick(false); RefreshSlots(); SelectSlot(current); };
+            }
+            savedCombos.Show(readOnly);
+        }
+
         /// <summary>At the first or last row the list moves under the focus instead.</summary>
         private bool PushList(int row, MoveDirection direction)
         {
@@ -188,7 +260,10 @@ namespace FunkyMonkey.UI
         protected override void Update()
         {
             base.Update();
+            if (IsOpen && shuffleTime >= 0f) { shuffleTime += Time.unscaledDeltaTime; Spin(); }
             if (!IsTop || !Ready) return;
+            if (!readOnly && UiInput.TakeDice()) Shuffle();
+            else if (UiInput.TakeSaves()) { UiSignals.PlaySound(UiSignals.SoundConfirm); OpenSaves(); return; }
             float wheel = UnityEngine.InputSystem.Mouse.current != null ? UnityEngine.InputSystem.Mouse.current.scroll.ReadValue().y : 0f;
             if (wheel != 0f) ScrollList(wheel > 0f ? -1 : 1);
         }
@@ -201,11 +276,25 @@ namespace FunkyMonkey.UI
             LockedView locked = any ? list[entry].Locked : null;
             MoveView move = any ? list[entry].Move : null;
             MoveBrand brand = move != null ? MoveBrand.Of(move.Id) : null;
-            infoName.Text = MoveBrand.Headline(locked != null ? locked.Name : move != null ? move.Name : "Empty");
+            RemixAttack remix = move != null ? RemixAttacks.Find(move.Id) : null;
+            MoveTrait trait = move != null ? MoveTraits.Of(move.Id) : null;
+            string title = MoveBrand.Headline(locked != null ? locked.Name : move != null ? move.Name : "Empty");
+            bool large = remix == null && UiTheme.Display.Measure(title) <= UiLayout.Loadout.InfoName.W;
+            infoName.Text = large ? title : "";
+            infoSmallName.Text = large ? "" : title;
+            infoIcon.enabled = remix != null;
+            if (remix != null) infoIcon.sprite = UiTheme.Get(remix.Icon);
+            UiKit.Place(infoSmallName, remix != null ? UiLayout.Loadout.RemixName : UiLayout.Loadout.InfoName);
+            UiKit.Place(infoOwner, remix != null ? UiLayout.Loadout.RemixOwner : UiLayout.Loadout.InfoOwner);
             infoName.color = infoOwner.color = brand == null ? UiTheme.Dim : UiTheme.Rgb(brand.TextColor);
+            infoSmallName.color = remix != null ? Palette.Cream : infoName.color;
             infoOwner.Text = brand != null ? brand.Origin : locked != null ? "Not learned yet" : "";
-            infoText.Text = locked != null ? locked.Hint : move != null ? move.Description : "";
-            infoBonus.Text = current == TechRow || !any ? "" : BonusText.PerMove(locked != null ? locked.BossId : brand.BossId);
+            infoText.Text = locked != null ? locked.Hint : trait == null && remix == null ? move != null ? move.Description : "" : BonusText.Fit(move.Description, UiTheme.Body, UiLayout.Loadout.InfoText.W, UiLayout.Loadout.TextLines);
+            infoText.color = locked != null ? Palette.Cream : UiTheme.Dim;
+            traitName.Text = remix != null ? "Extra" : trait != null ? trait.Name : "";
+            traitText.Text = remix != null ? remix.Extra : trait != null ? trait.Text : "";
+            infoBonus.color = brand != null && remix == null ? UiTheme.Rgb(brand.TextColor) : UiTheme.Dim;
+            infoBonus.Text = remix != null ? "Ready when the Remix Meter is full" : current >= TechRow || !any ? "" : BonusText.PerMove(locked != null ? locked.BossId : brand.BossId);
             ShowBonuses(move);
         }
 
@@ -215,7 +304,7 @@ namespace FunkyMonkey.UI
             var now = new string[TechRow];
             for (int i = 0; i < TechRow; i++) now[i] = list.EquippedId(i);
             string[] then = null;
-            if (choosing && !readOnly && current != TechRow && candidate != null && candidate.Id != now[current])
+            if (choosing && !readOnly && current < TechRow && candidate != null && candidate.Id != now[current])
             {
                 then = (string[])now.Clone();
                 then[current] = candidate.Id;
@@ -224,11 +313,13 @@ namespace FunkyMonkey.UI
         }
 
         /// <param name="entry">Focused list entry, or -1 while a slot has the focus.</param>
-        private void SetPrompts(int entry)
+        private void SetPrompts(int entry, string confirm = null)
         {
             prompts.Clear();
-            if (entry < 0) prompts.Add(PromptAction.Confirm, readOnly ? "Look" : "Change");
+            if (entry < 0) prompts.Add(PromptAction.Confirm, confirm ?? (readOnly ? "Look" : "Change"));
             else if (!readOnly && list.CanEquip(entry)) prompts.Add(PromptAction.Confirm, "Equip");
+            if (!readOnly) prompts.Add(PromptAction.Dice, "Shuffle", Shuffle);
+            prompts.Add(PromptAction.Saves, "Saved combos", OpenSaves);
             prompts.Add(PromptAction.Back, "Back", OnBack);
         }
 
@@ -237,6 +328,8 @@ namespace FunkyMonkey.UI
             UiSignals.PlaySound(UiSignals.SoundBack);
             if (choosing) Focus(slots[current]); else Close();
         }
+
+        private static readonly Color RemixTab = new Color32(0x9A, 0x2C, 0x6E, 255);
 
         /// <summary>One entry with its owner's emblem, color and name. Unlearned ones are greyed out behind a padlock.</summary>
         private sealed class MoveRow : UiControl
@@ -256,7 +349,7 @@ namespace FunkyMonkey.UI
                 body = UiKit.Img(transform, "btn_idle", new UiRect(0, 0, r.W, r.H));
                 edge = UiKit.Img(transform, "edge_brand", new UiRect(0, 0, 11, r.H));
                 padlock = UiKit.Icon(transform, "lock_steel", new UiRect(14, 0, 14, r.H));
-                emblem = UiKit.Icon(transform, "icon_shrine_20", new UiRect(32, 0, 20, r.H), LockedArt);
+                emblem = UiKit.Icon(transform, "icon_shrine_15", new UiRect(33, 0, 15, r.H), LockedArt);
                 label = UiKit.Label(transform, "", new UiRect(18, 0, r.W - 30, r.H), Palette.Cream);
                 side = UiKit.Label(transform, "", new UiRect(0, 0, r.W - 14, r.H), UiTheme.Dim, TextAlign.End);
                 Refresh();
@@ -269,7 +362,7 @@ namespace FunkyMonkey.UI
                 edge.enabled = !unlearned;
                 BossCard card = unlearned ? BossCatalog.Find(entry.Locked.BossId) : null;
                 MoveBrand brand = unlearned ? null : MoveBrand.Of(entry.Move.Id);
-                emblem.sprite = unlearned ? UiTheme.Get((card ?? BossCatalog.Shrine).Icon + "_20") : UiTheme.Emblem(brand);
+                emblem.sprite = unlearned ? UiTheme.Get((card ?? BossCatalog.Shrine).Icon + "_15") : UiTheme.Emblem(brand);
                 emblem.color = unlearned ? LockedArt : Color.white;
                 if (brand != null) edge.color = UiTheme.Rgb(brand.Color);
                 label.Text = !unlearned ? entry.Move.Name : card != null ? card.ShortName : "Boss";
@@ -284,9 +377,9 @@ namespace FunkyMonkey.UI
                 bool off = unlearned || Locked;
                 UiKit.SetSprite(body, UiTheme.Get(Focused ? off ? "btn_press" : "btn_focus" : unlearned ? "btn_off" : "btn_idle"));
                 UiKit.Place(body, new UiRect(0, 0, size.W + (Focused ? Grow : 0), size.H));
-                int x = unlearned ? 32 : Focused ? 22 : 14;
-                UiKit.Place(emblem, new UiRect(x, (size.H - 20) / 2, 20, 20));
-                UiKit.Place(label, new UiRect(x + 26, 0, size.W - 30, size.H));
+                int x = unlearned ? 33 : Focused ? 23 : 15;
+                UiKit.SetIcon(emblem, emblem.sprite, new UiRect(x, 0, 15, size.H));
+                UiKit.Place(label, new UiRect(x + 20, 0, size.W - 30, size.H));
                 label.color = off ? UiTheme.Dim : Palette.Cream;
                 side.color = Focused && !off ? Palette.Cream : sideColor; // colored words would drown in the highlight
             }
@@ -298,22 +391,23 @@ namespace FunkyMonkey.UI
             private PixelText move;
             private UiRect size;
             private Color moveColor = UiTheme.Dim;
-            private bool tech, picked;
+            private Color idleTab;
+            private bool picked;
 
             /// <summary>Its move is being chosen in the list, so it stays lit without the focus.</summary>
             public bool Picked { set { picked = value; Refresh(); } }
 
-            public void Build(string slotName, UiRect r, bool isTech)
+            public void Build(string slotName, UiRect r, Color tabColor)
             {
                 size = r;
-                tech = isTech;
+                idleTab = tabColor;
                 AddHitArea();
-                body = UiKit.Img(transform, "cell_idle", new UiRect(0, 0, r.W, r.H));
-                tab = UiKit.Img(transform, "tab_white", new UiRect(10, 5, 78, 16));
-                UiKit.Label(transform, slotName, new UiRect(10, 5, 78, 16), Palette.Cream, TextAlign.Center);
-                emblem = UiKit.Icon(transform, MoveBrand.Funky.Emblem, new UiRect(96, 0, 20, r.H));
-                edge = UiKit.Img(transform, "white", new UiRect(123, r.H - 7, 0, 2));
-                move = UiKit.Label(transform, "", new UiRect(123, -1, 150, r.H), Palette.Cream);
+                body = UiKit.Img(transform, "row_idle", new UiRect(0, 0, r.W, r.H));
+                tab = UiKit.Img(transform, "tab_white", new UiRect(10, 3, 78, 15));
+                UiKit.Label(transform, slotName, new UiRect(10, 2, 78, 16), Palette.Cream, TextAlign.Center);
+                emblem = UiKit.Icon(transform, MoveBrand.Funky.Emblem, new UiRect(97, 0, 15, r.H));
+                edge = UiKit.Img(transform, "white", new UiRect(119, r.H - 6, 0, 1));
+                move = UiKit.Label(transform, "", new UiRect(119, -1, 150, r.H), Palette.Cream);
                 Refresh();
             }
 
@@ -327,7 +421,7 @@ namespace FunkyMonkey.UI
                 {
                     emblem.sprite = UiTheme.Emblem(brand);
                     edge.color = UiTheme.Rgb(brand.Color);
-                    edge.rectTransform.sizeDelta = new Vector2(UiTheme.Body.Measure(view.Name), 2f);
+                    edge.rectTransform.sizeDelta = new Vector2(UiTheme.Body.Measure(view.Name), 1f);
                 }
                 Refresh();
             }
@@ -336,9 +430,9 @@ namespace FunkyMonkey.UI
             {
                 if (body == null) return;
                 bool lit = Focused || picked;
-                UiKit.SetSprite(body, UiTheme.Get(lit ? "cell_focus" : "cell_idle"));
+                UiKit.SetSprite(body, UiTheme.Get(lit ? "row_focus" : "row_idle"));
                 UiKit.Place(body, new UiRect(0, 0, size.W + (lit ? 11 : 0), size.H + (lit ? 3 : 0)));
-                tab.color = lit ? Palette.Magenta : tech ? Palette.BrightTeal : Palette.DeepTeal;
+                tab.color = lit ? Palette.Magenta : idleTab;
                 move.color = lit ? Palette.Cream : moveColor;
             }
         }

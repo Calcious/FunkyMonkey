@@ -11,7 +11,7 @@ namespace FunkyMonkey.EditorTools
     public static class BossContentBuilder
     {
         public const string Folder = "Assets/Data/Bosses";
-        public const string MetalGoatPath = Folder + "/MetalGoat.asset", SynthHawkPath = Folder + "/SynthHawk.asset", KurtCrowbainPath = Folder + "/KurtCrowbain.asset", BassPeacockPath = Folder + "/BassPeacock.asset", McBambooPath = Folder + "/McBamboo.asset";
+        public const string MetalGoatPath = Folder + "/MetalGoat.asset", SynthHawkPath = Folder + "/SynthHawk.asset", KurtCrowbainPath = Folder + "/KurtCrowbain.asset", BassPeacockPath = Folder + "/BassPeacock.asset", McBambooPath = Folder + "/McBamboo.asset", PunkRatPath = Folder + "/PunkRat.asset";
 
         [MenuItem("Funky Monkey/Content/Build Boss Data")]
         public static void Build()
@@ -27,6 +27,7 @@ namespace FunkyMonkey.EditorTools
             Refresh(KurtCrowbainPath, KurtCrowbainContent.Fill);
             Refresh(BassPeacockPath, BassPeacockContent.Fill);
             Refresh(McBambooPath, McBambooContent.Fill);
+            Refresh(PunkRatPath, PunkRatContent.Fill);
             AssetDatabase.SaveAssets();
         }
 

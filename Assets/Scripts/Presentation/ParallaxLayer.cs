@@ -13,7 +13,13 @@ namespace FunkyMonkey
         private Transform view;
         private Vector3 home;
 
-        private void Awake() => home = transform.position;
+        private Vector3 rootHome;
+
+        private void Awake()
+        {
+            home = transform.position;
+            rootHome = transform.root.position;
+        }
 
         private void LateUpdate()
         {
@@ -23,8 +29,9 @@ namespace FunkyMonkey
                 if (main == null) return;
                 view = main.transform;
             }
-            Vector3 camera = view.position;
-            transform.position = PixelMath.Snap(new Vector3(home.x + (camera.x - anchor.x) * factorX, home.y + (camera.y - anchor.y) * factorY, transform.position.z));
+            // A whole place may be on the move, when the fight travels; the layer goes along.
+            Vector3 drift = transform.root.position - rootHome, camera = view.position - drift;
+            transform.position = PixelMath.Snap(new Vector3(home.x + drift.x + (camera.x - anchor.x) * factorX, home.y + drift.y + (camera.y - anchor.y) * factorY, transform.position.z));
         }
     }
 }

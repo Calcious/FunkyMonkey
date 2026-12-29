@@ -61,6 +61,19 @@ static class Jukebox
         double g = Math.Clamp(y / 330, 0, 1); Rgba warm = Rgba.Lerp(Rgba.Hex("FFB43A"), Rgba.Hex("FF6A2A"), g), pink = Rgba.Lerp(Rgba.Hex("FF3D8E"), Rgba.Hex("C71E8C"), g), body = outer ? pink : warm;
         double off = Math.Abs(t - .42); return off < .1 ? Rgba.Lerp(body, White, .75) : off < .28 ? Rgba.Lerp(body, White, .3) : off < .42 ? body : Rgba.Lerp(body, Wood.Shadow, .45);
     }
+    /// <summary>Riot Gear has a cut of its own: a sleeveless studded leather haori with its purple lining torn out at the arms, a chain with a padlock for the beads, and tartan hakama held together with straps and a zip.</summary>
+    static PixelCanvas RiotGear(int w, int h)
+    {
+        var c = new PixelCanvas(w, h); double m = w / 2.0; Rgba leather = Rgba.Hex("2B2B34"), dark = Rgba.Hex("17171C"), shine = Rgba.Hex("5C5C6A"), stud = Rgba.Hex("C7C7D1"), lining = Rgba.Hex("A020F0"), red = Rgba.Hex("A81E3C"), wine = Rgba.Hex("5E1226"), thread = Rgba.Hex("E8B4A0");
+        foreach (int s in new[] { -1, 1 }) c.Poly([new(m + s * 10, 17), new(m + s * 21, 21), new(m + s * 17, 26), new(m + s * 22, 30), new(m + s * 16, 33), new(m + s * 19, 39), new(m + s * 12, 40)], (x, y) => (x + y) % 5 == 0 ? Rgba.Hex("6A14A2") : lining); // torn lining
+        c.Poly([new(m - 13, 50), new(m + 13, 50), new(m + 18, h - 3), new(m + 2, h - 3), new(m, 66), new(m - 2, h - 3), new(m - 18, h - 3)], (x, y) => { int u = ((x - (int)m) % 9 + 9) % 9, v = y % 9; return u == 1 || v == 1 ? thread : u > 4 && v > 4 ? dark : u > 4 || v > 4 ? wine : red; });
+        c.Rect((int)m - 14, 63, 11, 2, dark); c.Rect((int)m - 9, 62, 3, 4, stud); c.Rect((int)m + 4, 71, 12, 2, dark); c.Rect((int)m + 8, 70, 3, 4, stud); for (int y = 58; y < h - 8; y += 2) c.Rect((int)m + 4 + (y - 58) / 9, y, 2, 1, stud); // straps, zip
+        c.Poly([new(m - 6, 15), new(m + 6, 15), new(m + 16, 19), new(m + 13, 30), new(m + 14, 56), new(m + 9, 53), new(m + 5, 57), new(m, 53), new(m - 5, 57), new(m - 9, 53), new(m - 14, 56), new(m - 13, 30), new(m - 16, 19)], (x, y) => x < m - 9 ? shine : x > m + 8 ? dark : leather);
+        c.Poly([new(m - 7, 15), new(m + 7, 15), new(m, 47)], Rgba.Hex("6A14A2")); foreach (int s in new[] { -1, 1 }) { c.Poly([new(m + s * 5, 14), new(m + s * 13, 20), new(m + s * 10, 28), new(m, 49), new(m + s, 40)], s < 0 ? shine : leather); c.Line(new(m + s * 13 - (s > 0 ? 1 : 0), 21), new(m, 49), stud); for (int k = 0; k < 4; k++) c.Rect((int)(m + s * (12.5 - k * 1.8)) - 1, 32 + k * 5, 2, 2, stud); c.Poly([new(m + s * 13, 19), new(m + s * 19, 13), new(m + s * 16.5, 22)], stud); }
+        for (int k = 0; k < 7; k++) { double q = (k - 3) / 3.0; c.Rect((int)(m + q * 6) - 1, (int)(25 - q * q * 8), 2, 2, k % 2 == 0 ? stud : shine); } c.Rect((int)m - 3, 28, 6, 6, Gold); c.Rect((int)m - 1, 30, 2, 2, Ink); // chain and padlock
+        c.Rect((int)m - 14, 47, 28, 6, dark); for (int x = -12; x < 13; x += 4) c.Rect((int)m + x, 49, 2, 2, stud); c.Outline(Ink);
+        var hook = new PixelCanvas(w, h); hook.Line(new(m, 5), new(m, 13), Gold); hook.Line(new(m - 4, 2), new(m, 5), Gold); hook.Rect((int)m - 4, 1, 1, 3, Gold); hook.Line(new(m, 12), new(m - 15, 18), Rgba.Hex("A0643A")); hook.Line(new(m, 12), new(m + 15, 18), Rgba.Hex("A0643A")); hook.Outline(Ink); hook.Blit(c, 0, 0); return hook;
+    }
     static readonly Rgba White = Wood.White;
 
     public static PixelCanvas Backdrop()
@@ -224,6 +237,7 @@ static class Closet
         Sprites.Add("robe_main_stage", Robe(r.W, r.H, Rgba.Hex("3A2468"), Rgba.Hex("211341"), Rgba.Hex("6B35C9"), Rgba.Hex("4FE8E0"), Rgba.Hex("F2B63C"), Rgba.Hex("0E7C86"), true));
         Sprites.Add("robe_neon_rider", Robe(r.W, r.H, Rgba.Hex("1E2147"), Rgba.Hex("12142E"), Rgba.Hex("3B3F7C"), Rgba.Hex("FF4FA3"), Rgba.Hex("3FE6F2"), Rgba.Hex("E8F4FF"), true));
         Sprites.Add("robe_golden_era", Robe(r.W, r.H, Rgba.Hex("24212B"), Rgba.Hex("14110F"), Rgba.Hex("453F50"), Rgba.Hex("F2B63C"), Rgba.Hex("FFF3D6"), Rgba.Hex("7FB03A"), true));
+        Sprites.Add("robe_riot_gear", RiotGear(r.W, r.H));
         var glow = new PixelCanvas(68, 90); glow.Ellipse(new(34, 45), 33, 44, (u, v) => u * u + v * v < 1 - PixelCanvas.Bayer((int)((u + 1) * 33), (int)((v + 1) * 44)) * .75 ? Gold.WithAlpha(70) : Rgba.Clear); Sprites.Add("hanger_glow", glow);
     }
 
@@ -242,6 +256,19 @@ static class Closet
         if (!wide) for (int i = 0; i < 5; i++) c.Rect((int)m - 5 + i * 2 + (i > 2 ? 0 : 0), 17 + (2 - Math.Abs(i - 2)) * 2, 2, 2, Rgba.Hex("8A4A22")); // prayer beads
         c.Rect((int)m - 13, 47, 26, 8, sash); c.Rect((int)m - 13, 54, 26, 1, Rgba.Lerp(sash, Ink, .4)); c.Rect((int)m - 13, 47, 26, 1, Rgba.Lerp(sash, White, .3)); c.Rect((int)m + 3, 53, 5, 17, sash); c.Rect((int)m + 3, 68, 5, 2, trim);
         c.Outline(Ink);
+        var hook = new PixelCanvas(w, h); hook.Line(new(m, 5), new(m, 13), Gold); hook.Line(new(m - 4, 2), new(m, 5), Gold); hook.Rect((int)m - 4, 1, 1, 3, Gold); hook.Line(new(m, 12), new(m - 15, 18), Rgba.Hex("A0643A")); hook.Line(new(m, 12), new(m + 15, 18), Rgba.Hex("A0643A")); hook.Outline(Ink); hook.Blit(c, 0, 0); return hook;
+    }
+    /// <summary>Riot Gear has a cut of its own: a sleeveless studded leather haori with its purple lining torn out at the arms, a chain with a padlock for the beads, and tartan hakama held together with straps and a zip.</summary>
+    static PixelCanvas RiotGear(int w, int h)
+    {
+        var c = new PixelCanvas(w, h); double m = w / 2.0; Rgba leather = Rgba.Hex("2B2B34"), dark = Rgba.Hex("17171C"), shine = Rgba.Hex("5C5C6A"), stud = Rgba.Hex("C7C7D1"), lining = Rgba.Hex("A020F0"), red = Rgba.Hex("A81E3C"), wine = Rgba.Hex("5E1226"), thread = Rgba.Hex("E8B4A0");
+        foreach (int s in new[] { -1, 1 }) c.Poly([new(m + s * 10, 17), new(m + s * 21, 21), new(m + s * 17, 26), new(m + s * 22, 30), new(m + s * 16, 33), new(m + s * 19, 39), new(m + s * 12, 40)], (x, y) => (x + y) % 5 == 0 ? Rgba.Hex("6A14A2") : lining); // torn lining
+        c.Poly([new(m - 13, 50), new(m + 13, 50), new(m + 18, h - 3), new(m + 2, h - 3), new(m, 66), new(m - 2, h - 3), new(m - 18, h - 3)], (x, y) => { int u = ((x - (int)m) % 9 + 9) % 9, v = y % 9; return u == 1 || v == 1 ? thread : u > 4 && v > 4 ? dark : u > 4 || v > 4 ? wine : red; });
+        c.Rect((int)m - 14, 63, 11, 2, dark); c.Rect((int)m - 9, 62, 3, 4, stud); c.Rect((int)m + 4, 71, 12, 2, dark); c.Rect((int)m + 8, 70, 3, 4, stud); for (int y = 58; y < h - 8; y += 2) c.Rect((int)m + 4 + (y - 58) / 9, y, 2, 1, stud); // straps, zip
+        c.Poly([new(m - 6, 15), new(m + 6, 15), new(m + 16, 19), new(m + 13, 30), new(m + 14, 56), new(m + 9, 53), new(m + 5, 57), new(m, 53), new(m - 5, 57), new(m - 9, 53), new(m - 14, 56), new(m - 13, 30), new(m - 16, 19)], (x, y) => x < m - 9 ? shine : x > m + 8 ? dark : leather);
+        c.Poly([new(m - 7, 15), new(m + 7, 15), new(m, 47)], Rgba.Hex("6A14A2")); foreach (int s in new[] { -1, 1 }) { c.Poly([new(m + s * 5, 14), new(m + s * 13, 20), new(m + s * 10, 28), new(m, 49), new(m + s, 40)], s < 0 ? shine : leather); c.Line(new(m + s * 13 - (s > 0 ? 1 : 0), 21), new(m, 49), stud); for (int k = 0; k < 4; k++) c.Rect((int)(m + s * (12.5 - k * 1.8)) - 1, 32 + k * 5, 2, 2, stud); c.Poly([new(m + s * 13, 19), new(m + s * 19, 13), new(m + s * 16.5, 22)], stud); }
+        for (int k = 0; k < 7; k++) { double q = (k - 3) / 3.0; c.Rect((int)(m + q * 6) - 1, (int)(25 - q * q * 8), 2, 2, k % 2 == 0 ? stud : shine); } c.Rect((int)m - 3, 28, 6, 6, Gold); c.Rect((int)m - 1, 30, 2, 2, Ink); // chain and padlock
+        c.Rect((int)m - 14, 47, 28, 6, dark); for (int x = -12; x < 13; x += 4) c.Rect((int)m + x, 49, 2, 2, stud); c.Outline(Ink);
         var hook = new PixelCanvas(w, h); hook.Line(new(m, 5), new(m, 13), Gold); hook.Line(new(m - 4, 2), new(m, 5), Gold); hook.Rect((int)m - 4, 1, 1, 3, Gold); hook.Line(new(m, 12), new(m - 15, 18), Rgba.Hex("A0643A")); hook.Line(new(m, 12), new(m + 15, 18), Rgba.Hex("A0643A")); hook.Outline(Ink); hook.Blit(c, 0, 0); return hook;
     }
     static readonly Rgba White = Wood.White;

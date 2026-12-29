@@ -23,6 +23,17 @@ namespace FunkyMonkey
         [Header("Guard (provisional)")]
         [Tooltip("Seconds without further damage after a guarded hit.")] public float guardInvulnerability = 0.25f;
 
+        [Header("Balance (provisional)")]
+        [Tooltip("Blows add to it. When it is full he is staggered.")] public float balanceMax = 100f;
+        public float balanceRecovery = 12f;
+        [Tooltip("Seconds after a blow before it starts to recover.")] public float balanceRest = 1.5f;
+        public float staggerSeconds = 1.4f;
+        [Tooltip("Seconds without damage from the blow that staggered him. Shorter than the stagger itself.")] public float staggerSafety = 0.9f;
+        [Tooltip("Seconds after a stagger during which nothing builds up. The same rule holds for bosses.")] public float staggerImmunity = 5f;
+        [Tooltip("What fire, traps and thrown things count, compared with a blow.")] public float stageStagger = 0.5f;
+
+        private float balance, sinceBlow, immuneLeft, balanceShown;
+
         private const float RegenerationStep = 1f; // seconds; small enough to feel steady, large enough to see
 
         private float baseMaxHealth;
@@ -33,6 +44,10 @@ namespace FunkyMonkey
         private int flasksEarned;
 
         public event Action<DamageInfo> Damaged;
+        /// <summary>He leaned or dodged and a blow went past.</summary>
+        public event Action<DamageInfo> Evaded;
+        /// <summary>The last blow took his balance: how long he is staggered. Raised after Damaged.</summary>
+        public event Action<float> Staggered;
         public event Action Died;
         public event Action Refilled;
 
@@ -59,6 +74,8 @@ namespace FunkyMonkey
         public void GrantSafety(float seconds) => invulnerableLeft = Mathf.Max(invulnerableLeft, seconds);
         /// <summary>Set by the controller while the encounter has taken control away, so an unavoidable hit cannot land.</summary>
         public bool IsProtected { get; set; }
+        /// <summary>0 is steady, 1 is staggered.</summary>
+        public float BalanceLost => balanceMax <= 0f ? 0f : Mathf.Clamp01(balance / balanceMax);
         public bool CanDrink => IsAlive && Flasks > 0 && Health < maxHealth;
 
         private void Awake()
@@ -73,6 +90,47 @@ namespace FunkyMonkey
         {
             if (invulnerableLeft > 0f) invulnerableLeft -= Time.fixedDeltaTime;
             Regenerate(Time.fixedDeltaTime);
+            if (immuneLeft > 0f) immuneLeft -= Time.fixedDeltaTime;
+            sinceBlow += Time.fixedDeltaTime;
+            if (balance > 0f && sinceBlow >= balanceRest) balance = Mathf.Max(0f, balance - balanceRecovery * Time.fixedDeltaTime);
+            ShowBalance();
+        }
+
+        private void ShowBalance()
+        {
+            if (Mathf.Abs(BalanceLost - balanceShown) < 0.005f && (BalanceLost > 0f || balanceShown <= 0f)) return;
+            balanceShown = BalanceLost;
+            GameEvents.PlayerBalanceChanged?.Invoke(balanceShown);
+        }
+
+        /// <returns>True when he loses his balance.</returns>
+        private bool Shake(in DamageInfo hit)
+        {
+            sinceBlow = 0f;
+            if (immuneLeft > 0f || balanceMax <= 0f) return false;
+            balance = hit.Floors ? balanceMax : balance + Mathf.Max(0f, hit.Stagger * (hit.FromStage ? stageStagger : 1f) * (1f + relics.StaggerTaken));
+            if (balance < balanceMax) { ShowBalance(); return false; }
+            balance = 0f;
+            ShowBalance();
+            return true;
+        }
+
+        /// <summary>Pays with health for something he does himself. It never takes the last of it.</summary>
+        public void Spend(float amount)
+        {
+            if (!IsAlive || amount <= 0f || Health <= 1f) return;
+            Health = Mathf.Max(1f, Health - amount);
+            GameEvents.PlayerHealthChanged?.Invoke(Health, maxHealth);
+        }
+
+        /// <summary>One flask is full again. Not counted as earned by attacking.</summary>
+        public bool RefillFlask()
+        {
+            if (!IsAlive || Flasks >= maxFlasks) return false;
+            Flasks++;
+            GameEvents.FlaskRefilled?.Invoke();
+            Notify();
+            return true;
         }
 
         /// <summary>Global effects of the equipped relics. Full health may shrink; a wound never heals by swapping.</summary>
@@ -100,7 +158,11 @@ namespace FunkyMonkey
         {
             if (!IsAlive || IsProtected || hit.Team == Team.Player) return HitOutcome.Ignored;
             if (TryParry != null && TryParry(hit)) return HitOutcome.Parried;
-            if (IsEvading) return HitOutcome.Evaded;
+            if (IsEvading)
+            {
+                Evaded?.Invoke(hit);
+                return HitOutcome.Evaded;
+            }
             if (IsInvulnerable) return HitOutcome.Ignored;
 
             bool guarded = DamageTaken < 1f;
@@ -122,7 +184,13 @@ namespace FunkyMonkey
             }
 
             invulnerableLeft = hitInvulnerability;
+            bool floored = Shake(hit);
             Damaged?.Invoke(hit);
+            if (!floored) return HitOutcome.Hit;
+            float seconds = staggerSeconds * (1f + relics.StaggeredLonger);
+            immuneLeft = seconds + staggerImmunity;
+            invulnerableLeft = Mathf.Max(invulnerableLeft, staggerSafety);
+            Staggered?.Invoke(seconds);
             return HitOutcome.Hit;
         }
 
@@ -134,6 +202,25 @@ namespace FunkyMonkey
             Health = Mathf.Min(maxHealth, Health + maxHealth * FlaskHeal);
             Notify();
             return true;
+        }
+
+        /// <summary>Somebody snatches a full flask. It is not drunk, so nothing heals.</summary>
+        public bool LoseFlask(Vector2 thief)
+        {
+            if (!IsAlive || Flasks <= 0) return false;
+            GameEvents.FlaskTaken?.Invoke(thief, false);
+            Flasks--;
+            Notify();
+            return true;
+        }
+
+        /// <summary>The stolen flask comes back.</summary>
+        public void ReturnFlask(Vector2 thief)
+        {
+            if (!IsAlive) return;
+            GameEvents.FlaskTaken?.Invoke(thief, true);
+            Flasks = Mathf.Min(maxFlasks, Flasks + 1);   // a relic may have filled the gap meanwhile
+            Notify();
         }
 
         /// <summary>Called for each hit on the boss. Only counts while the flasks are gone and one can still be earned.</summary>
@@ -164,6 +251,7 @@ namespace FunkyMonkey
             Flasks = maxFlasks;
             IsAlive = true;
             invulnerableLeft = 0f;
+            balance = immuneLeft = 0f;
             earned = 0f;
             flasksEarned = 0;
             DamageTaken = 1f;
@@ -173,6 +261,7 @@ namespace FunkyMonkey
         {
             GameEvents.PlayerHealthChanged?.Invoke(Health, maxHealth);
             GameEvents.FlasksChanged?.Invoke(Flasks, maxFlasks);
+            ShowBalance();
             GameEvents.FlaskCharge?.Invoke(CanEarnFlask ? earned / flaskEarnDamage : 0f, CanEarnFlask);
         }
     }

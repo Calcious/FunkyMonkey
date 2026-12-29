@@ -14,7 +14,10 @@ if (args.Length > 0 && args[0] == "dub") { Mock.Dub(root, args[1], [.. Dub.All()
 // The same for the rap set.
 if (args.Length > 0 && args[0] == "rap") { Mock.Rap(root, args[1], [.. Rap.All()]); return; }
 
-List<Effect> all = [.. Slashes.All(), .. Impacts.All(), .. Dust.All(), .. Telegraphs.All(), .. Axe.All(), .. Shield.All(), .. Hurt.All(), .. Metal.All(), .. Funk.All(), .. Neon.All(), .. Metal.Charged(), .. Relics.All(), .. Grunge.All(), .. Grunge.Wrecks(), .. Dub.All(), .. Grunge.Echo(), .. Rap.All()];
+// And for the punk set: punk <folder> [scenes, or part of an effect name].
+if (args.Length > 0 && args[0] == "punk") { Mock.Punk(root, args[1], [.. Punk.All()], args.Length > 2 ? args[2] : ""); return; }
+
+List<Effect> all = [.. Slashes.All(), .. Impacts.All(), .. Dust.All(), .. Telegraphs.All(), .. Axe.All(), .. Shield.All(), .. Hurt.All(), .. Metal.All(), .. Funk.All(), .. Neon.All(), .. Metal.Charged(), .. Relics.All(), .. Grunge.All(), .. Grunge.Wrecks(), .. Dub.All(), .. Grunge.Echo(), .. Rap.All(), .. Punk.All()];
 foreach (Effect e in all) PixelCanvas.Strip(e.Frames).SavePng(Path.Combine(outDir, e.Name + ".png"));
 
 File.WriteAllText(Path.Combine(outDir, "vfx.json"), JsonSerializer.Serialize(new

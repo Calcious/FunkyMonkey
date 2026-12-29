@@ -41,6 +41,7 @@ namespace FunkyMonkey.EditorTools
             BuildGrunge();
             BuildDub();
             BuildRap();
+            BuildPunk();
             UpdateBuildList();
             AssetDatabase.SaveAssets();
         }
@@ -109,10 +110,8 @@ namespace FunkyMonkey.EditorTools
             var stages = duel.Encounter.AddComponent<BossStages>();
             stages.firstRoot = duel.Arena.Root;
             stages.view = duel.View;
-            stages.curtain = duel.Curtain;
-            stages.shatter = Wreckage(duel.View.transform, Vfx.WreckGlass);
-            stages.stages.Add(Stage(SynthHawkBoss.LiftAct, "Express Elevator", lift, Limits(lift), StageEntrance.Fall));
-            stages.stages.Add(Stage(SynthHawkBoss.SpireAct, "The Spire Show", spire, show, StageEntrance.Launch));
+            stages.stages.Add(Stage(SynthHawkBoss.LiftAct, "Express Elevator", lift, Limits(lift), Way("hawk_drop", PassageKind.Fall)));
+            stages.stages.Add(Stage(SynthHawkBoss.SpireAct, "The Spire Show", spire, show, Way("hawk_rise", PassageKind.Launch)));
             stages.stages.Add(Stage(SynthHawkBoss.OverloadAct, "Signal Overload", overload, show, StageEntrance.Ignite));
             duel.Boss.stages = stages;
             Save("Synth");
@@ -135,12 +134,9 @@ namespace FunkyMonkey.EditorTools
             var stages = duel.Encounter.AddComponent<BossStages>();
             stages.firstRoot = duel.Arena.Root;
             stages.view = duel.View;
-            stages.curtain = duel.Curtain;
-            stages.wreckage = Wreckage(duel.View.transform, Vfx.WreckRust);
-            stages.shatter = Wreckage(duel.View.transform, Vfx.WreckPlanks);
             stages.stages.Add(Stage(KurtCrowbainBoss.ChorusAct, "", drained, Limits(drained), StageEntrance.Drain));
-            stages.stages.Add(Stage(KurtCrowbainBoss.UndertowAct, "The Undertow", hall, Limits(hall), StageEntrance.Fall));
-            stages.stages.Add(Stage(KurtCrowbainBoss.DockAct, "The Quiet Crowd", dock, show, StageEntrance.Wreckage));
+            stages.stages.Add(Stage(KurtCrowbainBoss.UndertowAct, "The Undertow", hall, Limits(hall), Way("crow_sink", PassageKind.Fall)));
+            stages.stages.Add(Stage(KurtCrowbainBoss.DockAct, "The Quiet Crowd", dock, show, Way("crow_flood", PassageKind.Ride, 1)));
             stages.stages.Add(Stage(KurtCrowbainBoss.EncoreAct, "Last Encore", encore, show, StageEntrance.Ignite));
             duel.Boss.stages = stages;
             Save("Grunge");
@@ -172,14 +168,40 @@ namespace FunkyMonkey.EditorTools
             var stages = duel.Encounter.AddComponent<BossStages>();
             stages.firstRoot = duel.Arena.Root;
             stages.view = duel.View;
-            stages.curtain = duel.Curtain;
-            stages.wreckage = Wreckage(duel.View.transform, Vfx.WreckTrain);
             stages.stages.Add(Stage(McBambooBoss.CypherAct, "", cypher, Limits(cypher), StageEntrance.Drain));
-            stages.stages.Add(Stage(McBambooBoss.TrainAct, "The Night Express", train, Limits(train), StageEntrance.Wreckage));
-            stages.stages.Add(Stage(McBambooBoss.RingAct, "The Ring", ring, show, StageEntrance.Wreckage));
+            stages.stages.Add(Stage(McBambooBoss.TrainAct, "The Night Express", train, Limits(train), Way("rap_board", PassageKind.Ride, 1)));
+            stages.stages.Add(Stage(McBambooBoss.RingAct, "The Ring", ring, show, Way("rap_crash", PassageKind.Ride, 1)));
             stages.stages.Add(Stage(McBambooBoss.VerseAct, "Final Verse", verse, show, StageEntrance.Ignite));
             duel.Boss.stages = stages;
             Save("Rap");
+        }
+
+        private static void BuildPunk()
+        {
+            Duel duel = BuildDuel("punk_yard", "punk_ruins", BossContentBuilder.PunkRatPath, "punk",
+                Hazard(BossHazardKind.Lid, "punk_lid", 4, 48, 48, 0), Hazard(BossHazardKind.Cracker, "punk_cracker", 8, 32, 32, 4),
+                Hazard(BossHazardKind.Blast, "punk_blast", 8, 96, 96, 4), Hazard(BossHazardKind.Scrap, "punk_scrap", 4, 32, 32, 0),
+                Hazard(BossHazardKind.BinRat, "punk_bin_rat", 8, 64, 80, 4), Hazard(BossHazardKind.BinBomb, "punk_bin_bomb", 8, 64, 192, 4),
+                Hazard(BossHazardKind.Geyser, "punk_geyser", 8, 64, 192, 4), Hazard(BossHazardKind.Bottle, "punk_bottle", 4, 24, 32, 0),
+                Hazard(BossHazardKind.Grenade, "punk_grenade", 4, 64, 64, 0), Hazard(BossHazardKind.Crash, "punk_crash", 8, 448, 192, 4),
+                Hazard(BossHazardKind.Billboard, "punk_billboard", 8, 480, 224, 4));
+            var bins = new EnvironmentBuilder("punk_bins", ArenaOffset);
+            var sewer = new EnvironmentBuilder("punk_sewer", ChaseOffset);
+            var pit = new EnvironmentBuilder("punk_pit", ConcertOffset);
+            var riot = new EnvironmentBuilder("punk_riot", ConcertOffset);
+            foreach (EnvironmentBuilder place in new[] { duel.Arena, pit, riot })
+                foreach (EnvironmentBuilder.Prop prop in place.Data.props)
+                    if (prop.id == "wall_glow") place.FindObject(prop.id).AddComponent<LivingWall>().rest = place == riot ? 0.35f : 0.06f;
+            BossArena show = Limits(pit);
+            var stages = duel.Encounter.AddComponent<BossStages>();
+            stages.firstRoot = duel.Arena.Root;
+            stages.view = duel.View;
+            stages.stages.Add(Stage(PunkRatBoss.BinsAct, "", bins, Limits(bins), StageEntrance.Drain));
+            stages.stages.Add(Stage(PunkRatBoss.SewerAct, "The Underground Pits", sewer, Limits(sewer), Way("punk_fall", PassageKind.Fall)));
+            stages.stages.Add(Stage(PunkRatBoss.PitAct, "The Pit", pit, show, Way("punk_blast", PassageKind.Launch)));
+            stages.stages.Add(Stage(PunkRatBoss.RiotAct, "Riot", riot, show, StageEntrance.Ignite));
+            duel.Boss.stages = stages;
+            Save("Punk");
         }
 
         private static void BuildDub()
@@ -200,11 +222,9 @@ namespace FunkyMonkey.EditorTools
             var stages = duel.Encounter.AddComponent<BossStages>();
             stages.firstRoot = duel.Arena.Root;
             stages.view = duel.View;
-            stages.curtain = duel.Curtain;
-            stages.shatter = Wreckage(duel.View.transform, Vfx.WreckGlass);
             stages.stages.Add(Stage(BassPeacockBoss.DisplayAct, "", dark, Limits(dark), StageEntrance.Drain));
-            stages.stages.Add(Stage(BassPeacockBoss.MirrorAct, "Hall of Mirrors", mirrors, Limits(mirrors), StageEntrance.Fall));
-            stages.stages.Add(Stage(BassPeacockBoss.FestivalAct, "The Festival", festival, show, StageEntrance.Launch));
+            stages.stages.Add(Stage(BassPeacockBoss.MirrorAct, "Hall of Mirrors", mirrors, Limits(mirrors), Way("dub_drop", PassageKind.Fall)));
+            stages.stages.Add(Stage(BassPeacockBoss.FestivalAct, "The Festival", festival, show, Way("dub_rise", PassageKind.Launch)));
             stages.stages.Add(Stage(BassPeacockBoss.HeadlineAct, "The Headliner", headline, show, StageEntrance.Ignite));
             duel.Boss.stages = stages;
             Save("Dub");
@@ -223,6 +243,57 @@ namespace FunkyMonkey.EditorTools
             act = act, displayName = title, root = place.Root, arena = limits, cameraBounds = place.CameraRect, entrance = entrance,
             playerSpawn = place.At(place.Data.spawns.player), bossSpawn = place.At(place.Data.spawns.boss)
         };
+
+        private static BossStage Stage(int act, string title, EnvironmentBuilder place, BossArena limits, Passage way)
+        {
+            BossStage stage = Stage(act, title, place, limits, StageEntrance.Travel);
+            stage.passage = way;
+            return stage;
+        }
+
+        /// <summary>The painted way from one place to the next. Sizes are the contract in 16-travel-and-intros.md.</summary>
+        private static Passage Way(string id, PassageKind kind, int direction = -1)
+        {
+            var passage = new GameObject("Passage_" + id).AddComponent<Passage>();
+            passage.gameObject.SetActive(false);
+            passage.kind = kind;
+            passage.direction = direction;
+            string folder = "Assets/Art/Passages/" + id + "/";
+            var middle = new Vector2(0.5f, 0.5f);
+            Sprite One(string file, int width, int height) => CharacterArtImporter.SliceStrip(folder + file, 1, width, height, middle)[0];
+            if (passage.Upright)
+            {
+                Sprite top = One("top.png", 960, 192), bottom = One("bottom.png", 960, 160);
+                passage.tile = One("shaft.png", 960, 720);
+                passage.startEnd = kind == PassageKind.Fall ? top : bottom;
+                passage.finishEnd = kind == PassageKind.Fall ? bottom : top;
+                passage.vehicle = CharacterArtImporter.SliceStrip(folder + "vehicle.png", 4, 384, 160, middle);
+                passage.tiles = 2;
+                passage.tileLength = 22.5f;
+                passage.seconds = 3.6f;
+                passage.gain = kind == PassageKind.Fall ? 0.35f : 0.15f;
+                passage.brake = kind == PassageKind.Fall ? 0.02f : 0.3f;
+            }
+            else
+            {
+                Sprite left = One("left.png", 160, 384), right = One("right.png", 160, 384);
+                passage.tile = One("tunnel.png", 1440, 384);
+                passage.startEnd = direction < 0 ? right : left;
+                passage.finishEnd = direction < 0 ? left : right;
+                passage.tiles = 1;
+                passage.tileLength = 45f;
+                if (kind == PassageKind.Ride)
+                {
+                    passage.vehicle = CharacterArtImporter.SliceStrip(folder + "vehicle.png", 4, 768, 192, middle);
+                    passage.halfRide = 8.5f;
+                    passage.seconds = 4.6f;
+                    passage.gain = 0.3f;
+                    passage.brake = 0.3f;
+                }
+            }
+            passage.debris = CharacterArtImporter.SliceStrip(folder + "debris.png", 6, 48, 48, middle);
+            return passage;
+        }
 
         /// <summary>What every boss scene shares: lounge, gate, first arena, boss and encounter.</summary>
         private sealed class Duel
@@ -321,18 +392,15 @@ namespace FunkyMonkey.EditorTools
             var stages = encounter.AddComponent<BossStages>();
             stages.firstRoot = arena.Root;
             stages.view = view;
-            stages.curtain = curtain;
-            stages.wreckage = Wreckage(view.transform, Vfx.WreckWall);
-            stages.wreckageDirection = ChaseDirection;
             BossArena show = Limits(concert);
             stages.stages.Add(new BossStage
             {
-                act = MetalGoatBoss.ChaseAct, displayName = "Backstage Hallway", root = hall.Root, arena = Limits(hall), cameraBounds = hall.CameraRect, entrance = StageEntrance.Wreckage,
+                act = MetalGoatBoss.ChaseAct, displayName = "Backstage Hallway", root = hall.Root, arena = Limits(hall), cameraBounds = hall.CameraRect, passage = Way("goat_break", PassageKind.Run, ChaseDirection), runIn = 15f,
                 playerSpawn = new Vector2(course.WorldX(0f), 0f), bossSpawn = new Vector2(course.WorldX(-6.5f), 0f), cameraLead = ChaseDirection * 3.2f
             });
             stages.stages.Add(new BossStage
             {
-                act = MetalGoatBoss.ConcertAct, displayName = "Hell Stage Arena", root = concert.Root, arena = show, cameraBounds = concert.CameraRect,
+                act = MetalGoatBoss.ConcertAct, displayName = "Hell Stage Arena", root = concert.Root, arena = show, cameraBounds = concert.CameraRect, passage = Way("goat_stage", PassageKind.Run, ChaseDirection),
                 playerSpawn = concert.At(concert.Data.spawns.player), bossSpawn = concert.At(concert.Data.spawns.boss)
             });
             stages.stages.Add(new BossStage { act = MetalGoatBoss.InfernoAct, displayName = "Arena in Flames", root = inferno.Root, arena = show, cameraBounds = inferno.CameraRect, entrance = StageEntrance.Ignite });
@@ -364,7 +432,7 @@ namespace FunkyMonkey.EditorTools
 
         /// <summary>The player build holds only finished scenes. Prototype scenes stay in the project.</summary>
         private static void UpdateBuildList() => EditorBuildSettings.scenes =
-            new[] { "MainMenu", "Hub", "LevelSelect", "Metal", "Synth", "Grunge", "Dub", "Rap" }.Select(n => new EditorBuildSettingsScene($"Assets/Scenes/{n}.unity", true)).ToArray();
+            new[] { "MainMenu", "Hub", "LevelSelect", "Metal", "Synth", "Grunge", "Dub", "Rap", "Punk" }.Select(n => new EditorBuildSettingsScene($"Assets/Scenes/{n}.unity", true)).ToArray();
 
         /// <summary>Data the menus look up at runtime.</summary>
         private static void BuildResources()
@@ -372,7 +440,7 @@ namespace FunkyMonkey.EditorTools
             var portraits = ScriptableObject.CreateInstance<PortraitLibrary>();
             var files = new (string id, string file)[]
             {
-                (UI.BossCatalog.FunkyId, "funky"), (UI.BossCatalog.FunkyId + "." + OutfitIds.SaturdayNight, "funky_saturday"), (UI.BossCatalog.FunkyId + "." + OutfitIds.TourShirt, "funky_tour"), (UI.BossCatalog.FunkyId + "." + OutfitIds.NeonRider, "funky_neon"), (UI.BossCatalog.FunkyId + "." + OutfitIds.FlannelDrifter, "funky_flannel"), (UI.BossCatalog.FunkyId + "." + OutfitIds.MainStage, "funky_stage"), (UI.BossCatalog.FunkyId + "." + OutfitIds.GoldenEra, "funky_golden"), (BossIds.MetalGoat, "metal_goat"), (BossIds.ElectroPopFlamingo, "electro_flamingo"),
+                (UI.BossCatalog.FunkyId, "funky"), (UI.BossCatalog.FunkyId + "." + OutfitIds.SaturdayNight, "funky_saturday"), (UI.BossCatalog.FunkyId + "." + OutfitIds.TourShirt, "funky_tour"), (UI.BossCatalog.FunkyId + "." + OutfitIds.NeonRider, "funky_neon"), (UI.BossCatalog.FunkyId + "." + OutfitIds.FlannelDrifter, "funky_flannel"), (UI.BossCatalog.FunkyId + "." + OutfitIds.MainStage, "funky_stage"), (UI.BossCatalog.FunkyId + "." + OutfitIds.GoldenEra, "funky_golden"), (UI.BossCatalog.FunkyId + "." + OutfitIds.RiotGear, "funky_riot"), (BossIds.MetalGoat, "metal_goat"), (BossIds.ElectroPopFlamingo, "electro_flamingo"),
                 (BossIds.BassPeacock, "bass_peacock"), (BossIds.McBamboo, "mc_bamboo"), (BossIds.KurtCrowbain, "kurt_crowbain"),
                 (BossIds.SynthHawk, "synth_hawk"), (BossIds.EmoOwl, "emo_owl"), (BossIds.PunkRat, "punk_rat")
             };
@@ -391,7 +459,46 @@ namespace FunkyMonkey.EditorTools
             outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.FlannelDrifter, animations = Anims("funky_flannel") });
             outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.MainStage, animations = Anims("funky_stage") });
             outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.GoldenEra, animations = Anims("funky_golden") });
+            outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.RiotGear, animations = Anims("funky_riot") });
             AssetDatabase.CreateAsset(outfits, "Assets/Resources/OutfitLibrary.asset");
+
+            var scenes = ScriptableObject.CreateInstance<UI.RemixArtLibrary>();
+            var middle = new Vector2(0.5f, 0.5f);
+            foreach (RemixAttack attack in RemixAttacks.All)
+            {
+                string folder = "Assets/Art/Remix/" + attack.Art;
+                scenes.entries.Add(new UI.RemixArtLibrary.Entry
+                {
+                    art = attack.Art,
+                    back = CharacterArtImporter.SliceStrip(folder + "/back.png", 1, 640, 272, middle)[0],
+                    front = CharacterArtImporter.SliceStrip(folder + "/front.png", 1, 640, 272, middle)[0],
+                    funky = CharacterArtImporter.SliceStrip(folder + "/funky.png", 6, 240, 240, middle),
+                    burst = CharacterArtImporter.SliceStrip(folder + "/burst.png", 6, 640, 272, middle)
+                });
+            }
+            AssetDatabase.CreateAsset(scenes, "Assets/Resources/RemixArtLibrary.asset");
+            BuildIntros();
+        }
+
+        /// <summary>The showcase pictures. A boss without them simply is not introduced.</summary>
+        private static void BuildIntros()
+        {
+            var intros = ScriptableObject.CreateInstance<UI.IntroArtLibrary>();
+            var middle = new Vector2(0.5f, 0.5f);
+            foreach (string boss in new[] { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain, BossIds.BassPeacock, BossIds.McBamboo, BossIds.PunkRat })
+            {
+                string folder = "Assets/Art/Intros/" + AudioRoutes.BossVoice(boss) + "/";
+                if (!new[] { "back", "front", "boss", "flash" }.All(f => File.Exists(folder + f + ".png"))) { Debug.LogWarning("No showcase for " + boss); continue; }
+                intros.entries.Add(new UI.IntroArtLibrary.Entry
+                {
+                    bossId = boss,
+                    back = CharacterArtImporter.SliceStrip(folder + "back.png", 1, 640, 360, middle)[0],
+                    front = CharacterArtImporter.SliceStrip(folder + "front.png", 1, 640, 360, middle)[0],
+                    boss = CharacterArtImporter.SliceStrip(folder + "boss.png", 8, 320, 320, middle),
+                    flash = CharacterArtImporter.SliceStrip(folder + "flash.png", 4, 640, 360, middle)
+                });
+            }
+            AssetDatabase.CreateAsset(intros, "Assets/Resources/IntroArtLibrary.asset");
         }
 
         // ---------------------------------------------------------------- pieces
@@ -455,18 +562,6 @@ namespace FunkyMonkey.EditorTools
             box.size = size;
             box.offset = new Vector2(0f, size.y * 0.5f);
             return go;
-        }
-
-        private static SpriteRenderer Wreckage(Transform view, string picture)
-        {
-            var go = new GameObject("Wreckage");
-            go.transform.SetParent(view, false);
-            go.transform.localPosition = new Vector3(0f, 0f, 5f);
-            var r = go.AddComponent<SpriteRenderer>();
-            r.sprite = VfxLibrary.Load().Frame(picture);
-            r.sortingOrder = 999;
-            r.enabled = false;
-            return r;
         }
 
         private static SpriteRenderer Curtain(Transform view)

@@ -57,6 +57,10 @@ namespace FunkyMonkey
         [Header("Final Transmission")]
         public float beamHeight = 1.15f, beamThickness = 1.9f, beamStart = 2.8f, beamLength = 30f, beamDelay = 0.15f, beamLife = 1f, beamDamage = 26f, edgeSeconds = 0.35f;
 
+        [Header("Sequencer")]
+        [Tooltip("From the spire on a line keeps falling on Funky while they fight.")] public float sequencerEvery = 5.2f, sequencerLast = 4.2f, sequencerWarning = 1.1f;
+        [Tooltip("How far behind Funky he appears when he has taken enough.")] public float blinkReach = 2.6f;
+
         public int PatternsFired { get; private set; }
 
         public override bool IsInvulnerable => base.IsInvulnerable || Act == GridAct;
@@ -68,6 +72,33 @@ namespace FunkyMonkey
         private int fired;
         private bool aimed, stageAsked;
         private int strafeSide;
+
+        // ---------------------------------------------------------------- pressure
+
+        private float nextLineAt;
+
+        protected override void OnTick(float dt)
+        {
+            if (Act < SpireAct || !CanAct || State == BossState.Staggered) return;
+            // His attacks made of light are puzzles of their own.
+            if ((State == BossState.Telegraph || State == BossState.Attacking) && (CurrentAttackId == Arpeggio || CurrentAttackId == ThunderChord || CurrentAttackId == SkylineStrafe || CurrentAttackId == FinalTransmission)) return;
+            nextLineAt -= dt;
+            BossAttackDefinition source = definition.FindAttack(NeonGrid);
+            if (nextLineAt > 0f || source == null || TargetIsDown) return;
+            nextLineAt = Act == OverloadAct ? sequencerLast : sequencerEvery;
+            Column(source, TargetPosition.x, laserDamage, sequencerWarning, laserLife);
+        }
+
+        /// <summary>Phase Shift, used the way Funky uses it: he is suddenly on the other side.</summary>
+        protected override void OnAnswering()
+        {
+            Vector2 from = Position;
+            float side = TargetPosition.x >= from.x ? 1f : -1f, x = TargetPosition.x + side * blinkReach;
+            if (x < MinX || x > MaxX) x = TargetPosition.x - side * blinkReach;
+            Position = Spot(x);
+            transform.position = Position;
+            GameEvents.BossBlinked?.Invoke(gameObject, from, Position);
+        }
 
         // ---------------------------------------------------------------- telegraphs
 
@@ -337,6 +368,7 @@ namespace FunkyMonkey
         {
             moveFrom = Position;
             stageAsked = false;
+            nextLineAt = sequencerEvery;
         }
 
         protected override bool TickTransition(float dt)
@@ -376,6 +408,7 @@ namespace FunkyMonkey
             DamageInfo hit = MakeHit(attack, damage);
             hit.FromStage = true;
             hit.AttackId = attack.id + "_" + kind.ToString().ToLowerInvariant();
+            hit.Floors = BossBlows.Floors(hit.AttackId);
             hit.Heavy = keepWeight && attack.heavy;
             hit.Knockback = Mathf.Min(hit.Knockback, 6f);
             hazards.Spawn(new BossHazardSpec

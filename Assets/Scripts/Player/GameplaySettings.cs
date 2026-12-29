@@ -8,6 +8,14 @@ namespace FunkyMonkey
         private const string HoldToAttackKey = "controls.holdToAttack";
 
         private const string ComboCalloutsKey = "display.comboCallouts";
+        private const string RemixCinematicsKey = "display.remixCinematics";
+
+        /// <summary>Remix Attacks play their scene. On unless the player turns it off.</summary>
+        public static bool RemixCinematics
+        {
+            get => PlayerPrefs.GetInt(RemixCinematicsKey, 1) != 0;
+            set => PlayerPrefs.SetInt(RemixCinematicsKey, value ? 1 : 0);
+        }
 
         /// <summary>Combo names pop up over Funky. On by default.</summary>
         public static bool ComboCallouts

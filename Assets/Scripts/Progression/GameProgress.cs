@@ -38,6 +38,7 @@ namespace FunkyMonkey
         {
             if (System.Array.IndexOf(BossIds.Standard, bossId) < 0 || IsCleared(bossId)) return false;
             Data.completedLevels.Add(bossId);
+            if (!Data.OwnsRemix(Data.remixAttack)) Data.remixAttack = RemixAttacks.OfBoss(bossId)?.Id ?? "";
             Write();
             return true;
         }
@@ -73,6 +74,49 @@ namespace FunkyMonkey
         {
             Data.equippedMoveTech = techId;
             Write();
+        }
+
+        /// <summary>Empty when no boss has been beaten yet.</summary>
+        public static string RemixAttack => Data.remixAttack;
+        public static bool OwnsRemix(string remixId) => Data.OwnsRemix(remixId);
+        public static bool SetRemixAttack(string remixId)
+        {
+            if (!Data.OwnsRemix(remixId)) return false;
+            Data.remixAttack = remixId;
+            Write();
+            return true;
+        }
+
+        /// <returns>Null for an empty slot.</returns>
+        public static SavedLoadout SavedLoadout(int slot) => Data.savedLoadouts.Find(s => s.slot == slot);
+
+        /// <summary>Keeps the equipped combo, Move Tech and Remix Attack in a slot, replacing what was there.</summary>
+        public static bool SaveLoadout(int slot)
+        {
+            if (slot < 0 || slot >= ProgressData.MaxSaved) return false;
+            Data.savedLoadouts.RemoveAll(s => s.slot == slot);
+            Data.savedLoadouts.Add(new SavedLoadout { slot = slot, moves = (string[])Data.comboLoadout.Clone(), moveTech = Data.equippedMoveTech, remixAttack = Data.remixAttack });
+            Write();
+            return true;
+        }
+
+        public static bool DeleteLoadout(int slot)
+        {
+            if (Data.savedLoadouts.RemoveAll(s => s.slot == slot) == 0) return false;
+            Write();
+            return true;
+        }
+
+        /// <summary>Equips what a slot holds. What Funky no longer knows is left as it is now.</summary>
+        public static bool LoadLoadout(int slot)
+        {
+            SavedLoadout saved = SavedLoadout(slot);
+            if (saved == null) return false;
+            for (int i = 0; i < Data.comboLoadout.Length; i++) if (Data.Knows(saved.moves[i])) Data.comboLoadout[i] = saved.moves[i];
+            if (!string.IsNullOrEmpty(saved.moveTech) && Data.Knows(saved.moveTech)) Data.equippedMoveTech = saved.moveTech;
+            if (Data.OwnsRemix(saved.remixAttack)) Data.remixAttack = saved.remixAttack;
+            Write();
+            return true;
         }
 
         public static void SetOutfit(string outfitId)

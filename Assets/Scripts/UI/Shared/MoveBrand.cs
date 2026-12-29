@@ -11,12 +11,12 @@ namespace FunkyMonkey.UI
         private const int Ink = 0x0B1418, Cream = 0xF3E3C3, FunkyColor = 0xF0227A;
         private const double Readable = 4.5, ReadableWithShadow = 3.0;
 
-        public static readonly MoveBrand Funky = new MoveBrand(null, "Funky", "brand_funky_20", FunkyColor, 0);
-        private static readonly MoveBrand[] Bosses = Array.ConvertAll(BossCatalog.Bosses, b => new MoveBrand(b.Id, b.ShortName, b.Icon + "_20", b.Color, Array.IndexOf(BossCatalog.Bosses, b) + 1));
+        public static readonly MoveBrand Funky = new MoveBrand(null, "Funky", "brand_funky_15", FunkyColor, 0);
+        private static readonly MoveBrand[] Bosses = Array.ConvertAll(BossCatalog.Bosses, b => new MoveBrand(b.Id, b.ShortName, b.Icon + "_15", b.Color, Array.IndexOf(BossCatalog.Bosses, b) + 1));
 
         /// <summary>Null for Funky's own moves.</summary>
         public readonly string BossId;
-        /// <summary>Short display name of the owner, and the 20 px emblem in the interface atlas.</summary>
+        /// <summary>Short display name of the owner, and the 15 px emblem in the interface atlas.</summary>
         public readonly string Name, Emblem;
         /// <summary>0xRRGGBB. TextColor is the same hue, light enough to read on a dark panel.</summary>
         public readonly int Color, TextColor;
@@ -32,10 +32,10 @@ namespace FunkyMonkey.UI
             DarkText = Contrast(Cream, color) < ReadableWithShadow;
         }
 
-        /// <param name="moveOrTechId">Any id from MoveIds or MoveTechIds.</param>
+        /// <param name="moveOrTechId">Any id from MoveIds, MoveTechIds or RemixAttacks.</param>
         public static MoveBrand Of(string moveOrTechId)
         {
-            string boss = MoveIds.BossOf(moveOrTechId);
+            string boss = MoveIds.BossOf(moveOrTechId) ?? RemixAttacks.Find(moveOrTechId)?.Boss;
             return (boss == null ? null : Array.Find(Bosses, b => b.BossId == boss)) ?? Funky;
         }
 

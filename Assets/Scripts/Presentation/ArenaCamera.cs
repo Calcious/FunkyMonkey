@@ -133,6 +133,15 @@ namespace FunkyMonkey
             inArena = duel || state == EncounterState.Defeat || state == EncounterState.Leaving;
         }
 
+        /// <summary>Moves the view along with everything it shows, so nobody notices.</summary>
+        public void Carry(Vector2 by)
+        {
+            position += by;
+            focusY += by.y;
+            lastTargetX += by.x;
+            transform.position += (Vector3)by;
+        }
+
         /// <summary>Jumps to the target without smoothing, for example after a teleport.</summary>
         public void Snap() => placed = false;
 

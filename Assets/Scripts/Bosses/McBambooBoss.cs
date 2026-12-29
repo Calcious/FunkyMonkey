@@ -46,6 +46,9 @@ namespace FunkyMonkey
         public Vector2 signalLow = new Vector2(1f, 1.3f), signalHigh = new Vector2(2.6f, 1.6f);
         [Tooltip("Height of the middle of a high signal. Standing Funky passes under it.")] public float signalHeight = 2.85f;
 
+        [Header("The beat")]
+        [Tooltip("From the ring on the speakers join in: one boom from the far side, to be jumped.")] public float beatEvery = 5.4f, beatLast = 4.4f, beatWarning = 0.9f;
+
         [Header("Headspin")]
         public float spinTurn = 0.88f;
 
@@ -238,11 +241,7 @@ namespace FunkyMonkey
         }
 
         /// <summary>He comes down on whatever Funky stands on, not just on the floor.</summary>
-        protected override float LandingHeight()
-        {
-            RaycastHit2D under = Physics2D.Raycast(TargetPosition + new Vector2(0f, 0.3f), Vector2.down, 20f, (1 << 8) | (1 << 11));
-            return under.collider != null ? Mathf.Max(FloorY, under.point.y) : FloorY;
-        }
+        protected override float LandingHeight() => GroundUnderTarget();
 
         // ---------------------------------------------------------------- what he throws
 
@@ -273,8 +272,24 @@ namespace FunkyMonkey
 
         // ---------------------------------------------------------------- the train
 
+        private float nextBeatAt;
+
+        private void TickBeat(float dt)
+        {
+            if (!CanAct || State == BossState.Staggered) return;
+            // What already fills the floor needs no help.
+            if ((State == BossState.Telegraph || State == BossState.Attacking) && (CurrentAttackId == FinalVerse || CurrentAttackId == LastTrain || CurrentAttackId == MicDrop || CurrentAttackId == BarBreaker)) return;
+            nextBeatAt -= dt;
+            BossAttackDefinition source = definition.FindAttack(SpitBars);
+            if (nextBeatAt > 0f || source == null) return;
+            nextBeatAt = Act == VerseAct ? beatLast : beatEvery;
+            float side = TargetPosition.x > (MinX + MaxX) * 0.5f ? 1f : -1f;
+            Hazard(BossHazardKind.WaveLow, source, pulseDamage, new Vector2(side > 0f ? MinX - EdgeReach : MaxX + EdgeReach, FloorY + 0.625f), new Vector2(side * pulseSpeed, 0f), pulseSize, beatWarning, 5f, hitOffset: new Vector2(0f, -0.15f));
+        }
+
         protected override void OnTick(float dt)
         {
+            if (Act >= RingAct) TickBeat(dt);
             if (Act != TrainAct || !CanAct) return;
             nextSignalAt -= dt;
             if (nextSignalAt > 0f) return;
@@ -294,6 +309,7 @@ namespace FunkyMonkey
             base.OnTransitionStarted();
             Answers = Act == CypherAct ? 0 : Answers;
             nextSignalAt = 2.4f;
+            nextBeatAt = beatEvery;
             signals = 0;
             if (fell) Play("stagger");
         }

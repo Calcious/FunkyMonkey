@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c43f7d8669cc8194c979743fdc8ad3d6, type: 3}
+  m_Name: punk_remix_anarchy
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.MoveDefinition
+  id: punk_remix.anarchy
+  displayName: Anarchy Remix
+  description: Stick a lit cracker on your hat, throw it, cover your ears. The hat
+    comes back. Most of it.
+  clip: remix_anarchy
+  eligibleSlots: 04000000
+  startup: 0.18
+  active: 0.56
+  recovery: 0.26
+  cancelWindow: 0.1
+  comboContinueWindow: 0
+  forwardDistance: -1.2
+  travelSeconds: 0.2
+  leapVelocity: 0
+  travelFrom: 0.2
+  vaults: 0
+  turnTime: 0
+  returns: 0
+  darts: 0
+  flies: 0
+  diveTime: 0
+  diveSpeed: 0
+  fallGravity: 1
+  evadeFrom: 0
+  evadeTo: 0
+  routines: []
+  hits:
+  - time: 0.18
+    duration: 0.1
+    offset: {x: 1.8, y: 1}
+    size: {x: 3.2, y: 1}
+    damage: 4
+    stagger: 3
+    knockback: 0
+    hitstop: 0.02
+    heavy: 0
+  - time: 0.6
+    duration: 0.12
+    offset: {x: 3.5, y: 1.6}
+    size: {x: 7, y: 4}
+    damage: 27
+    stagger: 24
+    knockback: 8
+    hitstop: 0.13
+    heavy: 1

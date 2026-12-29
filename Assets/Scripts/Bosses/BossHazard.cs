@@ -12,7 +12,9 @@ namespace FunkyMonkey
         // Bass Peacock
         BarTall, BarLow,
         // MC Bamboo
-        Word, Vinyl, SignalLow, SignalHigh, Tag, Fist, Train }
+        Word, Vinyl, SignalLow, SignalHigh, Tag, Fist, Train,
+        // Punk Rat
+        Lid, Cracker, Blast, Scrap, BinRat, BinBomb, Geyser, Bottle, Grenade, Crash, Billboard }
 
     public struct BossHazardSpec
     {
@@ -28,6 +30,12 @@ namespace FunkyMonkey
         public bool Flip;           // mirrored although it does not move
         public float TurnAfter;     // seconds of rolling before it stops and comes back; zero never does
         public float TurnPause, TurnSpeed;
+        public float Gravity;       // pulls it down while it flies
+        public bool Harmless;       // only a picture, for example something whose blast is a hazard of its own
+        public Vector2 LobFrom;     // it is thrown from here and lies at Position after LobSeconds, all before the danger starts
+        public float LobSeconds, LobHeight;
+        public int Bounces;         // times it comes back from a wall; after the last one it ends where its thrower stands
+        public float WallLeft, WallRight;
         public Rect Bounds;         // leaving this ends it
         public DamageInfo Hit;
     }
@@ -50,7 +58,8 @@ namespace FunkyMonkey
         /// <summary>How much more than usual it staggers him, from whoever sent it back.</summary>
         public float ReturnStagger { get; private set; }
         private const float ReturnSpeed = 22f, ReachesBoss = 1.1f;
-        private bool turned;
+        private bool turned, bounces;
+        private int bounced;
 
         Team IDamageable.Team => Team.Boss;
         bool IDamageable.IsAlive => CanReturn;
@@ -75,7 +84,7 @@ namespace FunkyMonkey
         private float preySpeed;
 
         // These break on whoever they hit; the rest pass through.
-        private bool BreaksOnHit => Spec.Kind == BossHazardKind.Skull || Spec.Kind == BossHazardKind.Meteor || Spec.Kind == BossHazardKind.Bolt || Spec.Kind == BossHazardKind.Feather || Spec.Kind == BossHazardKind.Bird || Spec.Kind == BossHazardKind.Word;
+        private bool BreaksOnHit => Spec.Kind == BossHazardKind.Skull || Spec.Kind == BossHazardKind.Meteor || Spec.Kind == BossHazardKind.Bolt || Spec.Kind == BossHazardKind.Feather || Spec.Kind == BossHazardKind.Bird || Spec.Kind == BossHazardKind.Word || Spec.Kind == BossHazardKind.Bottle || Spec.Kind == BossHazardKind.Scrap;
 
         /// <summary>It leaves towards wherever this is once its warning ends.</summary>
         public void AimAt(Transform target, Vector2 offset, float speed)
@@ -92,6 +101,36 @@ namespace FunkyMonkey
             spec.TurnAfter = after;
             spec.TurnPause = pause;
             spec.TurnSpeed = speed;
+            Spec = spec;
+        }
+
+        /// <summary>Thrown in an arc: it lands on its spot after this long and waits there for its moment.</summary>
+        public void Lob(Vector2 from, float seconds, float height)
+        {
+            BossHazardSpec spec = Spec;
+            spec.LobFrom = from;
+            spec.LobSeconds = seconds;
+            spec.LobHeight = height;
+            Spec = spec;
+            transform.position = from;
+        }
+
+        /// <summary>It comes back from both walls this many times, then returns to whoever threw it.</summary>
+        public void Bounce(int times, float left, float right)
+        {
+            BossHazardSpec spec = Spec;
+            spec.Bounces = times;
+            spec.WallLeft = left;
+            spec.WallRight = right;
+            Spec = spec;
+            bounced = 0;
+            bounces = true;
+        }
+
+        public void Fall(float gravity)
+        {
+            BossHazardSpec spec = Spec;
+            spec.Gravity = gravity;
             Spec = spec;
         }
 
@@ -112,7 +151,7 @@ namespace FunkyMonkey
             Position = spec.Position;
             age = 0f;
             InUse = true;
-            Launched = Returned = turned = false;
+            Launched = Returned = turned = bounces = false;
             struck.Clear();
             prey = null;
             transform.position = Position;
@@ -124,7 +163,13 @@ namespace FunkyMonkey
             age += dt;
             if (Returned) { FlyBack(dt); return; }
             if (Spec.Lead > 0f && age >= Spec.ArmDelay - Spec.Lead && age - dt < Spec.ArmDelay - Spec.Lead) pool.ShowStrike(this);
-            if (age < Spec.ArmDelay) return;
+            if (age < Spec.ArmDelay)
+            {
+                if (Spec.LobSeconds <= 0f) return;
+                float t = Mathf.Clamp01(age / Spec.LobSeconds);
+                transform.position = Vector2.Lerp(Spec.LobFrom, Position, t) + new Vector2(0f, 4f * Spec.LobHeight * t * (1f - t));
+                return;
+            }
             if (!Launched)
             {
                 Launched = true;
@@ -139,9 +184,11 @@ namespace FunkyMonkey
             }
 
             if (Spec.TurnAfter > 0f) Turn();
+            if (Spec.Gravity > 0f) Pull(dt);
+            if (bounces && TickBounce()) { pool.Release(this); return; }
             Position += Spec.Velocity * dt;
             transform.position = Position;
-            HitOutcome outcome = Spec.Fade > 0f && age >= Spec.ArmDelay + Spec.Life ? HitOutcome.Ignored
+            HitOutcome outcome = Spec.Harmless || Spec.Fade > 0f && age >= Spec.ArmDelay + Spec.Life ? HitOutcome.Ignored
                 : BossHits.Strike(Position + Spec.HitOffset, Spec.Size, Spec.Hit, Position - Spec.Velocity, struck);
             if (outcome == HitOutcome.Parried && CanReturn) { Return(Parrier(), ParrierStagger()); return; }
             bool spent = BreaksOnHit && (outcome == HitOutcome.Hit || outcome == HitOutcome.Guarded || outcome == HitOutcome.Killed || outcome == HitOutcome.Parried);
@@ -149,6 +196,30 @@ namespace FunkyMonkey
             bool outside = Position.x < b.xMin || Position.x > b.xMax || (Spec.Velocity.y < 0f && Position.y < b.yMin);
             // A hit can end the encounter, which clears this hazard before we get here.
             if (InUse && (spent || outside || age >= Spec.ArmDelay + Spec.Life + Spec.Fade)) pool.Release(this);
+        }
+
+        private void Pull(float dt)
+        {
+            BossHazardSpec spec = Spec;
+            spec.Velocity.y -= spec.Gravity * dt;
+            Spec = spec;
+        }
+
+        /// <returns>True when it is back with its thrower.</returns>
+        private bool TickBounce()
+        {
+            float way = Mathf.Sign(Spec.Velocity.x);
+            if (bounced >= Spec.Bounces && (pool.transform.position.x - Position.x) * way <= 0f) return true;
+            if (way < 0f ? Position.x > Spec.WallLeft : Position.x < Spec.WallRight) return false;
+            if (bounced >= Spec.Bounces) return true;
+            bounced++;
+            struck.Clear();
+            BossHazardSpec spec = Spec;
+            spec.Velocity.x = -spec.Velocity.x;
+            Spec = spec;
+            spriteRenderer.flipX = spec.Velocity.x < 0f;
+            GameEvents.LidBounced?.Invoke(Position);
+            return false;
         }
 
         private BoxCollider2D solid;

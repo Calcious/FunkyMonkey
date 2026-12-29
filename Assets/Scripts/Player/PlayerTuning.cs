@@ -30,6 +30,7 @@ namespace FunkyMonkey
         public float attackBuffer = 0.2f;
         public float moveTechBuffer = 0.15f;
         public float healBuffer = 0.1f;
+        public float remixBuffer = 0.2f;
 
         [Header("Attack and hurt")]
         [Tooltip("Forward attack motion stops this far from a boss.")] public float attackStopDistance = 0.15f;

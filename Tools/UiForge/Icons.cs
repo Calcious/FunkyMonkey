@@ -11,7 +11,7 @@ static partial class Icons
     {
         ["icon_shrine"] = (CorePalette.Magenta, Shrine), ["icon_funky"] = (CorePalette.BrightTeal, Funky), ["icon_metal"] = (Rgba.Hex("FF7A1A"), Goat),
         ["icon_pop"] = (Rgba.Hex("FF9AC8"), Flamingo), ["icon_dub"] = (Rgba.Hex("3FA9F5"), Peacock), ["icon_rap"] = (Rgba.Hex("8CCB3F"), Panda),
-        ["icon_grunge"] = (Rgba.Hex("C98A4B"), Crow), ["icon_synth"] = (Rgba.Hex("9B6CFF"), Hawk), ["icon_emo"] = (Rgba.Hex("B83A5E"), Owl), ["icon_punk"] = (Rgba.Hex("D6E23A"), Rat),
+        ["icon_grunge"] = (Rgba.Hex("C98A4B"), Crow), ["icon_synth"] = (Rgba.Hex("9B6CFF"), Hawk), ["icon_emo"] = (Rgba.Hex("B83A5E"), Owl), ["icon_punk"] = (Rgba.Hex("2EF58A"), Rat),
     };
 
     /// <param name="ring">Replaces the icon's own record color.</param>
@@ -141,11 +141,14 @@ static partial class Icons
 
     static void Rat(Pen p)
     {
-        Rgba fur = CorePalette.Steel, pink = Rgba.Hex("D98AA0");
-        for (int i = 0; i < 5; i++) { double x = .3 + i * .1; p.Shape(p.Main, x - .055, .36, x + (i - 2) * .05, .06 + Math.Abs(i - 2) * .05, x + .055, .36); }
-        p.Dot(.22, .4, .135, .135, fur); p.Dot(.78, .4, .135, .135, fur); p.Dot(.22, .4, .075, .075, pink); p.Dot(.78, .4, .075, .075, pink);
-        p.Curve(fur, .3, .34, .5, .29, .7, .34, .73, .54, .58, .76, .5, .82, .42, .76, .27, .54); p.Dot(.5, .77, .055, .045, pink);
-        p.Shape(Cream, .33, .47, .46, .53, .35, .56); p.Shape(Cream, .67, .47, .54, .53, .65, .56); p.Dot(.41, .525, .022, .025, Ink); p.Dot(.59, .525, .022, .025, Ink);
-        p.Shape(Cream, .455, .82, .545, .82, .54, .91, .505, .87, .46, .91); p.Bar(.75, .52, .75, .64, .017, .017, Gold); p.Dot(.75, .66, .035, .035, Gold);
+        // In profile, as on the design sheet: ragged mohawk, torn ear with a safety pin, a scar over a narrowed eye, long snout, buck teeth, spiked collar. The same face is in the stamp mark_punk_rat (Tools/VfxForge/Punk.cs).
+        Rgba fur = Rgba.Hex("7E7E8F"), dark = Rgba.Hex("5C5C6A"), coal = Rgba.Hex("1A1A20"), light = Rgba.Hex("A6A6B6"), hair = Rgba.Hex("FF2E7A"), hairDark = Rgba.Hex("A8124E"), pink = Rgba.Hex("D98AA0"), ash = Rgba.Hex("C7C7D1");
+        double[] tx = [.13, .23, .36, .5, .62], ty = [.22, .08, .03, .07, .18], fx = [.26, .31, .4, .5, .58];
+        for (int k = 0; k < 5; k++) { p.Shape(hairDark, fx[k] - .09, .42, tx[k], ty[k], fx[k] + .1, .4); p.Shape(hair, fx[k] - .05, .42, tx[k] + .012, ty[k] + .02, fx[k] + .095, .4); }
+        p.Bar(.29, .84, .56, .87, .075, .06, coal); for (int k = 0; k < 4; k++) p.Shape(ash, .23 + k * .1, .84, .27 + k * .1, .97, .33 + k * .1, .85);
+        p.Dot(.42, .56, .24, .22, dark); p.Dot(.45, .53, .23, .19, fur); p.Bar(.58, .57, .86, .64, .14, .055, fur); p.Bar(.54, .74, .75, .77, .065, .035, dark); p.Shape(coal, .56, .695, .89, .69, .78, .75, .58, .745); p.Bar(.6, .49, .84, .59, .025, .018, light);
+        p.Shape(Cream, .75, .69, .87, .685, .855, .785, .765, .785); p.Line(.812, .7, .812, .775, .006, dark); p.Dot(.9, .61, .045, .04, pink);
+        p.Dot(.24, .43, .145, .155, dark, -20); p.Dot(.24, .44, .095, .11, pink, -20); p.Shape(coal, .08, .31, .17, .38, .1, .43); p.Line(.13, .52, .2, .62, .014, Gold); p.Line(.2, .62, .13, .63, .014, Gold);
+        p.Shape(coal, .47, .44, .72, .54, .66, .6, .5, .56); p.Shape(Cream, .53, .49, .69, .55, .645, .585, .54, .56); p.Dot(.625, .548, .026, .03, hair); p.Bar(.46, .41, .73, .52, .024, .017, coal); p.Line(.6, .38, .54, .64, .009, pink);
     }
 }

@@ -23,7 +23,7 @@ namespace FunkyMonkey.UI
         private ConfirmDialog confirm;
         private const string PatchNotesText = "Patch Notes";
         private PatchNotesScreen patchNotes;
-        private UiButton notesButton;
+        private UiTab notesButton;
 
         protected override int Order => 10;
         protected override UiControl DefaultFocus => first;
@@ -47,10 +47,13 @@ namespace FunkyMonkey.UI
         {
             if (keyArt != null) BuildArt(); else BuildFallback();
 
-            RectTransform left = UiKit.Frame(Root, Vector2.zero), right = UiKit.Frame(Root, new Vector2(1f, 0f));
-            UiKit.Img(right, "banner_sub", UiLayout.Title.Subtitle);
-            UiKit.Label(right, "Stylish Samurai", UiLayout.Title.Subtitle, Palette.Gold, TextAlign.Center, big: true);
-            UiKit.Prompts(right).Add(PromptAction.Confirm, "Select");
+            RectTransform bottom = UiKit.Frame(Root, new Vector2(.5f, 0f)), left = UiKit.Frame(Root, Vector2.zero), right = UiKit.Frame(Root, new Vector2(1f, 0f));
+            UiKit.Img(left, "banner_sub", UiLayout.Title.Subtitle);
+            UiKit.Label(left, "Stylish Samurai", UiLayout.Title.Subtitle, Palette.Gold, TextAlign.Center, big: true);
+            UiPrompts prompts = UiKit.Prompts(right).Add(PromptAction.Confirm, "Select");
+            ((RectTransform)prompts.transform).anchoredPosition += new Vector2(0f, UiLayout.Title.PromptsUp);
+            Strip(Palette.Alpha(Palette.Ink, .86f), 0, UiLayout.Title.BarHeight);
+            Strip(Palette.Gold, UiLayout.Title.BarHeight, 1);
 
             bool hasSave = UiServices.Progress.HasSave;
             var items = new List<(string, System.Action)> { ("New Game", OnNewGame) };
@@ -61,16 +64,34 @@ namespace FunkyMonkey.UI
             items.Add((PatchNotesText, () => patchNotes.Open()));
             items.Add(("Credits", () => credits.Open()));
             items.Add(("Quit", () => UiServices.Navigation.Quit()));
-            UiRect row = UiLayout.Title.Items;
-            for (int i = 0; i < items.Count; i++)
+            UiRect all = UiLayout.Title.Tabs;
+            int words = 0;
+            foreach (var item in items) words += UiTheme.Body.Measure(item.Item1) + UiLayout.Title.TabPadding;
+            float gap = Mathf.Min(8f, (all.W - words) / (float)(items.Count - 1)), at = all.X + (all.W - words - gap * (items.Count - 1)) * .5f;
+            foreach (var item in items)
             {
-                int y = UiLayout.Title.ItemsBottom - (items.Count - i) * UiLayout.Title.Step + UiLayout.Title.Step - row.H;
-                buttons.Add(UiKit.Button(left, items[i].Item1, new UiRect(row.X, y, row.W, row.H), items[i].Item2));
+                int width = UiTheme.Body.Measure(item.Item1) + UiLayout.Title.TabPadding;
+                buttons.Add(UiTab.Create(bottom, item.Item1, new UiRect(Mathf.RoundToInt(at), all.Y, width, all.H), item.Item2));
+                at += width + gap;
             }
-            UiKit.LinkColumn(buttons);
-            notesButton = (UiButton)buttons.Find(b => ((UiButton)b).Text == PatchNotesText);
+            for (int i = 0; i < buttons.Count; i++)
+            {
+                UiControl before = buttons[(i + buttons.Count - 1) % buttons.Count], after = buttons[(i + 1) % buttons.Count];
+                buttons[i].Link(before, after, before, after);
+            }
+            notesButton = (UiTab)buttons.Find(b => ((UiTab)b).Text == PatchNotesText);
             ShowNewMarker();
             first = buttons[hasSave ? 1 : 0];
+        }
+
+        private void Strip(Color color, int bottom, int height)
+        {
+            RectTransform bar = UiKit.Fill(Root, color).rectTransform;
+            bar.anchorMin = Vector2.zero;
+            bar.anchorMax = Vector2.right;
+            bar.pivot = new Vector2(.5f, 0f);
+            bar.sizeDelta = new Vector2(0f, height);
+            bar.anchoredPosition = new Vector2(0f, bottom);
         }
 
         private void BuildArt()

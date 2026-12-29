@@ -18,6 +18,8 @@ public static class SelfTest
             ("synth pad", new[] { 53, 64, 69 }, m => Syn.Pad(r, m, 0.8, 0.8, 0.05, 2500)), ("synth stab", new[] { 57, 69 }, m => Syn.Stab(r, m, 0.8, 0.8, 3500)), ("fm bell", new[] { 76, 88 }, m => Syn.Bell(m, 0.8, 0.8)), ("drone choir", new[] { 57, 64, 69 }, m => Syn.Robot(r, m, 0.8, 0.8)),
             ("wobble bass", new[] { 41, 48, 53 }, m => Dub.Wub(m, 0.8, 0.8, _ => 0.6)), ("growl", new[] { 41, 48 }, m => Dub.Growl(m, 0.8, 0.8, _ => 0.6)), ("sub", new[] { 29, 36 }, m => Dub.Sub(m, 0.8, 0.8)), ("music box", new[] { 72, 77, 84 }, m => Dub.Box(r, m, 0.8)), ("peacock cry", new[] { 65, 77, 84 }, m => Dub.Cry(r, m, 0.8, 0.8)),
             ("upright bass", new[] { 31, 36, 43 }, m => Bap.Upright(r, m, 0.8, 0.8)), ("old piano", new[] { 55, 62, 70, 82 }, m => Bap.Piano(r, m, 0.8, 0.7)), ("record slice", new[] { 58, 67, 74 }, m => Bap.Chop(r, new[] { (double)m }, 0.8, 0.8)),
+            ("punk string", new[] { 45, 50, 57 }, m => Pnk.String(r, m, 0.8, 0.8)), ("picked bass", new[] { 33, 40, 45 }, m => Pnk.Bass(r, m, 0.8, 0.8)), ("shamisen", new[] { 57, 69, 76, 81 }, m => Pnk.Shamisen(r, m, 0.8, 0.8)),
+            ("punk guitar through amp", new[] { 45, 50, 57 }, m => { var x = Pnk.String(r, m, 0.8, 0.8); Dsp.Run(x, false, new PunkAmp(30).P); return x; }),
             ("slack string", new[] { 38, 45, 57 }, m => Gru.Slack(r, m, 0.8, 0.8)), ("clean guitar", new[] { 43, 57, 65, 74 }, m => Gru.Clean(r, m, 0.8, 0.6)), ("feedback", new[] { 65, 77 }, m => Gru.Howl(r, m, 0.8, 0.8, 0.05)),
             ("guitar through amp", new[] { 40, 52, 76, 84 }, m => { var x = Ins.Electric(r, m, 0.8, 0.8, false, false); Dsp.Run(x, false, new Amp(20).P); return x; }),
         };
@@ -26,7 +28,7 @@ public static class SelfTest
             var cents = notes.Select(m => 1200 * Math.Log2(Pitch(f(m), Hz(m)) / Hz(m))).ToArray(); bool fail = cents.Any(c => Math.Abs(c) > 12); if (fail) bad++;
             Console.WriteLine($"{name,-20} cents off: {string.Join("  ", cents.Select(c => c.ToString("+0.0;-0.0")))}{(fail ? "  FAIL" : "")}");
         }
-        return bad;
+        return bad + Sfx.CheckRemixes() + Sfx.CheckTravel();
     }
     // Best lag within 80 cents of the target, averaged over several periods for precision.
     static double Pitch(float[] x, double target)

@@ -34,11 +34,12 @@ int Analyze()
         ["music.grunge.lounge"] = (0, 0, ""), ["music.grunge.duel"] = (92, 0, "C# D E F G A Bb C"), ["music.grunge.chorus"] = (60, 0, "C# D E F G A Bb C"), ["music.grunge.undertow"] = (64, 0, "C# D E F G A Bb C"), ["music.grunge.dock"] = (84, 0, "Bb C Db D Eb F G Ab A"), ["music.grunge.encore"] = (112, 0, "C# D E F G A Bb C"),
         ["music.dub.lounge"] = (140, 0, "F G Ab Bb C Db Eb"), ["music.dub.duel"] = (140, 0, "F G Ab Bb C Db Eb"), ["music.dub.display"] = (140, 0, "F Gb Ab Bb C Db Eb"), ["music.dub.mirrors"] = (140, 0, "F G Ab Bb C Db Eb"), ["music.dub.festival"] = (140, 0, "F G Ab Bb C Db Eb"), ["music.dub.headline"] = (140, 0, "F G Ab Bb C Db Eb"),
         ["music.rap.lounge"] = (84, 0.2, "G A Bb C D Eb F"), ["music.rap.duel"] = (90, 0.2, "G A Bb C D Eb F"), ["music.rap.cypher"] = (90, 0.22, "G A Bb C D Eb F"), ["music.rap.express"] = (94, 0.16, "G A Bb C D Eb F"), ["music.rap.ring"] = (90, 0.2, "G A Bb C D Eb F"), ["music.rap.verse"] = (92, 0.2, "G A Bb C D Eb F"),
+        ["music.punk.lounge"] = (148, 0, "A B C# D D# E F# G#"), ["music.punk.duel"] = (176, 0, "A B C# D D# E F# G#"), ["music.punk.bins"] = (176, 0, "A B C C# D D# E F# G G#"), ["music.punk.sewer"] = (176, 0, "A B C D E F# G"), ["music.punk.pit"] = (184, 0, "A B C# D D# E F# G#"), ["music.punk.riot"] = (196, 0, "A B C# D D# E F# G#"),
     };
     Console.WriteLine("file                                 sec   peak    RMS   loud  crest     DC  seam/typ   low%  mid%  high%  grid-ms on-grid  key-rank");
     foreach (var f in Directory.GetFiles(music, "*.wav").Concat(Directory.GetFiles(sfx, "*.wav")).Where(f => Path.GetFileName(f).StartsWith(filter)).Order())
     {
-        bytes += new FileInfo(f).Length; string id = Path.GetFileNameWithoutExtension(f); var ch = Wav.Read(f); int n = ch[0].Length; bool loop = id.StartsWith("music.") || id.StartsWith("sfx.ambience");
+        bytes += new FileInfo(f).Length; string id = Path.GetFileNameWithoutExtension(f); var ch = Wav.Read(f); int n = ch[0].Length; bool loop = id.StartsWith("music.") || id.StartsWith("sfx.ambience") || Sfx.IsLoop(id);
         double peak = 0, sq = 0, dc = 0, seam = 0, typ = 0; int clip = 0;
         foreach (var c in ch)
         {

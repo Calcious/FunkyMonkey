@@ -10,7 +10,7 @@ namespace FunkyMonkey
     /// Shared boss rules: states, attack choice, telegraphs, acts, stagger and health. Each boss adds
     /// only how its attacks move and what its acts do. Movement is kinematic and stays inside BossArena.
     /// </summary>
-    public abstract class BossController : MonoBehaviour, IDamageable, IPoisonable, IStaggerable, IControllable
+    public abstract class BossController : MonoBehaviour, IDamageable, IPoisonable, IStaggerable, IControllable, IFoe
     {
         public BossDefinition definition;
         public BossArena arena;
@@ -49,7 +49,7 @@ namespace FunkyMonkey
             !IsFighting || State == BossState.Dormant || State == BossState.Intro || State == BossState.PhaseTransition || State == BossState.Defeated;
 
         public float StateTime { get; private set; }
-        protected float StateDuration { get; private set; }
+        public float StateDuration { get; private set; }
         protected System.Random Rng { get; private set; }
         /// <summary>Where the target stood when the current telegraph committed.</summary>
         protected Vector2 CommittedTarget { get; private set; }
@@ -67,6 +67,16 @@ namespace FunkyMonkey
         private bool[] opened = new bool[0];
         private string lastAttackId;
         private int comboLength;
+        private int blowsTaken;   // moves, not single hits, in the opening he is in
+        private string lastBlow;
+        private float lastBlowAt;
+        /// <summary>After getting up from a stagger nothing builds up for this long.</summary>
+        public const float StaggerImmunity = 5f;
+        private float staggerImmuneLeft;
+        /// <summary>1 right after getting up, down to 0 when he can be staggered again.</summary>
+        public float ImmunityShare => Mathf.Clamp01(staggerImmuneLeft / StaggerImmunity);
+        public bool IsCommitted => State == BossState.Telegraph || State == BossState.Attacking;
+        public virtual bool CanBeRemixed => IsFighting && IsAlive && !IsInvulnerable;
         private bool pendingStagger;
         private bool paused;
         private bool initialized;
@@ -177,21 +187,34 @@ namespace FunkyMonkey
             if (hit.Team == Team.Boss || !IsFighting || !IsAlive) return HitOutcome.Ignored;
             if (IsInvulnerable) return HitOutcome.Guarded;
 
-            float share = DamageShare(hit);
+            float share = hit.Remix ? 1f : DamageShare(hit);
             HitOutcome outcome = Lose(hit.Amount * share, out bool actEnded);
             if (share < 1f && outcome == HitOutcome.Hit)
             {
                 if (!actEnded) OnAbsorbed(hit);
                 return HitOutcome.Guarded;
             }
-            if (outcome == HitOutcome.Hit && !actEnded) AddStagger(hit.Stagger);
+            if (outcome == HitOutcome.Hit && !actEnded)
+            {
+                if (CanStagger) AddStagger(hit.Stagger);
+                if (State == BossState.Recovering && !hit.Echo && (hit.AttackId != lastBlow || StateTime - lastBlowAt > 0.5f))
+                {
+                    blowsTaken++;
+                    lastBlow = hit.AttackId;
+                    lastBlowAt = StateTime;
+                }
+                OnStruck(hit);
+            }
             return outcome;
         }
+
+        /// <summary>Blows cannot take him below this, whatever they are worth.</summary>
+        protected virtual float HealthFloor => 0f;
 
         private HitOutcome Lose(float amount, out bool actEnded)
         {
             float actEnd = definition.ActEndHealth(Act);
-            Health = Mathf.Max(actEnd, Health - Mathf.Max(0f, amount));
+            Health = Mathf.Max(actEnd, HealthFloor, Health - Mathf.Max(0f, amount));
             RaiseHealth();
             actEnded = Health > 0f && actEnd > 0f && Health <= actEnd;
             if (actEnded) BeginNextAct();
@@ -240,12 +263,12 @@ namespace FunkyMonkey
 
         public void Unbalance(float amount)
         {
-            if (IsFighting && IsAlive && !IsInvulnerable) AddStagger(amount);
+            if (IsFighting && IsAlive && !IsInvulnerable && CanStagger) AddStagger(amount);
         }
 
         private void AddStagger(float amount)
         {
-            if (amount <= 0f || definition.staggerMax <= 0f || pendingStagger || State == BossState.Staggered) return;
+            if (amount <= 0f || definition.staggerMax <= 0f || pendingStagger || State == BossState.Staggered || staggerImmuneLeft > 0f) return;
             StaggerBuildup += amount;
             if (StaggerBuildup < definition.staggerMax) return;
             bool committed = State == BossState.Telegraph || State == BossState.Attacking;
@@ -264,6 +287,7 @@ namespace FunkyMonkey
             clock += dt;
             StateTime += dt;
             TickPoison(dt);
+            if (staggerImmuneLeft > 0f && State != BossState.Staggered) staggerImmuneLeft -= dt;
             if (IsFighting && State != BossState.PhaseTransition) OnTick(dt);
             if (!pendingStagger && State != BossState.Staggered)
                 StaggerBuildup = Mathf.Max(0f, StaggerBuildup - definition.staggerDecayPerSecond * dt);
@@ -287,6 +311,7 @@ namespace FunkyMonkey
                 case BossState.Recovering:
                 case BossState.Staggered:
                     FallToFloor(dt);
+                    if (State == BossState.Recovering && StateTime >= StateDuration && Answers()) break;
                     if (StateTime >= StateDuration) EnterIdle(definition.idleSeconds * definition.Tuning(Act).idleScale);
                     break;
                 case BossState.PhaseTransition:
@@ -298,6 +323,18 @@ namespace FunkyMonkey
             Position = new Vector2(Mathf.Clamp(Position.x, MinX - Overreach, MaxX + Overreach), Mathf.Max(Position.y, FloorY));
             if (body != null && Application.isPlaying) body.MovePosition(Position);
             else transform.position = Position;
+        }
+
+        /// <summary>The opening was his, all of it; what comes right after it is not. Greed gets answered.</summary>
+        private bool Answers()
+        {
+            if (definition.patience <= 0 || blowsTaken < definition.patience || !CanAct || !IsReady(definition.answerId)) return false;
+            BossAttackDefinition answer = definition.FindAttack(definition.answerId);
+            if (answer == null || !answer.AllowedIn(Act)) return false;
+            comboLength = 1;
+            OnAnswering();
+            BeginTelegraph(answer);
+            return true;
         }
 
         private void TickIdle(float dt)
@@ -339,7 +376,7 @@ namespace FunkyMonkey
         private BossAttackDefinition ChooseAttack(bool ignoreRange) =>
             BossAttackSelector.Choose(definition.attacks, Act, DistanceToTarget, lastAttackId, IsReady, Rng, ignoreRange);
 
-        private bool IsReady(string attackId) => !readyAt.TryGetValue(attackId, out float at) || clock >= at;
+        private bool IsReady(string attackId) => MayUse(attackId) && (!readyAt.TryGetValue(attackId, out float at) || clock >= at);
 
         /// <summary>Commits to an attack: facing and target position lock here and hold until recovery ends.</summary>
         protected void BeginTelegraph(BossAttackDefinition attack)
@@ -384,7 +421,8 @@ namespace FunkyMonkey
                 }
                 // A window shorter than one step still strikes once.
                 if (!justOpened && StateTime > w.end) continue;
-                BossHits.Strike(center, w.size, MakeHit(attack, attack.damage * w.damageScale), Position, struck);
+                HitOutcome outcome = BossHits.Strike(center, w.size, BodyBlow(attack, w), Position, struck);
+                if (outcome != HitOutcome.Ignored) OnSwingAnswered(attack, outcome);
                 if (State != BossState.Attacking || current != attack) return; // the hit was answered or ended the fight
             }
             if (finished) EndAttack();
@@ -410,16 +448,18 @@ namespace FunkyMonkey
                 return;
             }
             float seconds = attack.recovery * definition.Tuning(Act).recoveryScale + ExtraRecovery(attack);
-            Enter(BossState.Recovering, Mathf.Max(definition.minRecoverySeconds, seconds));
+            blowsTaken = 0;
+            lastBlow = null;
+            Enter(BossState.Recovering, Mathf.Max(definition.minRecoverySeconds, seconds + ChainRecovery));
             Play("recover", StateDuration);
         }
 
         private BossAttackDefinition ChooseFollowUp(BossAttackDefinition after)
         {
-            if (!CanAct || comboLength >= definition.maxComboLength || after.followUps.Count == 0 || ExtraRecovery(after) > 0f) return null;
+            if (!CanAct || comboLength >= MaxChain || after.followUps.Count == 0 || ExtraRecovery(after) > 0f) return null;
             if (Rng.NextDouble() >= definition.Tuning(Act).comboChance) return null;
             BossAttackDefinition next = definition.FindAttack(after.followUps[Rng.Next(after.followUps.Count)]);
-            bool usable = next != null && next != after && next.AllowedIn(Act) && next.InRange(DistanceToTarget);
+            bool usable = next != null && next != after && MayUse(next.id) && next.AllowedIn(Act) && next.InRange(DistanceToTarget);
             return usable ? next : null;
         }
 
@@ -448,6 +488,7 @@ namespace FunkyMonkey
             current = null;
             pendingStagger = false;
             StaggerBuildup = 0f;
+            staggerImmuneLeft = StaggerImmunity;   // starts to run when he is up again
             Enter(BossState.Staggered, seconds);
             Play("stagger");
             GameEvents.BossStaggered?.Invoke(gameObject);
@@ -476,6 +517,30 @@ namespace FunkyMonkey
         /// <summary>Every step of the fight, whatever he is doing, but not while the place changes.</summary>
         protected virtual void OnTick(float dt) { }
         protected virtual float TelegraphSeconds(BossAttackDefinition attack, float usual) => usual;
+        /// <summary>False while an attack makes no sense, for example without the thing he would throw.</summary>
+        protected virtual bool MayUse(string attackId) => true;
+        /// <summary>How many attacks he has made in a row, this one included.</summary>
+        protected int ChainLength => comboLength;
+        /// <summary>The longest chain he makes in the current act.</summary>
+        protected virtual int MaxChain => definition.Tuning(Act).chain > 0 ? definition.Tuning(Act).chain : definition.maxComboLength;
+        /// <summary>Added to the recovery when a chain ends.</summary>
+        protected virtual float ChainRecovery => Mathf.Max(0, comboLength - 1) * definition.breathPerAttack;
+        /// <summary>He has taken enough and is about to answer. Moves him if his answer needs it.</summary>
+        protected virtual void OnAnswering() { }
+        protected virtual bool CanStagger => true;
+        /// <summary>A blow landed on him and did not end the act.</summary>
+        protected virtual void OnStruck(in DamageInfo hit) { }
+        /// <summary>One of his own swings met somebody.</summary>
+        protected virtual void OnSwingAnswered(BossAttackDefinition attack, HitOutcome outcome) { }
+        /// <summary>He gets health back, but never more than he had when the act began.</summary>
+        protected void Mend(float amount)
+        {
+            float top = definition.maxHealth;
+            for (int act = 1; act < Act; act++) if (definition.ActEndHealth(act) > 0f) top = definition.ActEndHealth(act);
+            Health = Mathf.Max(Health, Mathf.Min(top, Health + amount));
+            RaiseHealth();
+        }
+
         /// <summary>Below 1 the blow is swallowed: it counts as guarded, and OnAbsorbed follows.</summary>
         protected virtual float DamageShare(in DamageInfo hit) => 1f;
         protected virtual void OnAbsorbed(in DamageInfo hit) { }
@@ -503,12 +568,22 @@ namespace FunkyMonkey
 
         // ---------------------------------------------------------------- helpers
 
+        /// <summary>Funky is staggered and could not get out of the way.</summary>
+        protected bool TargetIsDown => target != null && target.TryGetComponent(out PlayerController funky) && funky.State == PlayerState.Staggered;
         protected bool CanAct => IsFighting && target != null && (targetHealth == null || targetHealth.IsAlive);
         protected float DistanceToTarget => target != null ? Mathf.Abs(target.position.x - Position.x) : float.MaxValue;
         protected Vector2 TargetPosition => target != null ? (Vector2)target.position : Position;
 
+        private DamageInfo BodyBlow(BossAttackDefinition attack, BossHitWindow window)
+        {
+            DamageInfo hit = MakeHit(attack, attack.damage * window.damageScale);
+            hit.Floors = BossBlows.Floors(attack.id, window.damageScale);
+            return hit;
+        }
+
         protected DamageInfo MakeHit(BossAttackDefinition attack, float damage) => new DamageInfo
         {
+            Stagger = BossBlows.Stagger(definition.id, damage, attack.heavy),
             AttackId = attack.id, Team = Team.Boss, Amount = damage, Knockback = attack.knockback,
             Hitstop = attack.hitstop, Heavy = attack.heavy, Source = gameObject
         };
@@ -524,6 +599,14 @@ namespace FunkyMonkey
         protected void FallToFloor(float dt)
         {
             if (Position.y > FloorY) Position = new Vector2(Position.x, Mathf.Max(FloorY, Position.y - 18f * dt));
+        }
+
+        /// <summary>For a trip between places: where he is, what he does, which way he looks.</summary>
+        public void Carry(Vector2 position, string clip, int side)
+        {
+            MoveTo(position, null);
+            if (side != 0 && side != Facing) Face(side);
+            if (clip != null && animator != null && animator.set != null && animator.set.Find(clip) != null && animator.Current != clip) Play(clip);
         }
 
         protected void Face(int side)
@@ -549,7 +632,7 @@ namespace FunkyMonkey
             if (spriteRenderer != null) spriteRenderer.flipX = Facing < 0;
         }
 
-        protected void Play(string clip, float duration = 0f)
+        protected virtual void Play(string clip, float duration = 0f)
         {
             if (animator != null) animator.Play(clip, duration, true);
         }

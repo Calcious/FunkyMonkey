@@ -10,7 +10,7 @@ namespace UiForge;
 /// <summary>The jukebox, the closet, and everything that says whose move is whose.</summary>
 static partial class Mocks
 {
-    const string RewardLine = "Metal Goat has been outplayed.\nLearned five remixed moves and Iron Guard. Equip them at the Shrine.";
+    const string RewardLine = "Synth Hawk has been outplayed.\nLearned five remixed moves, Phase Shift and the Remix Attack Midnight Convertible.";
     static string pictures;
     static readonly string[] Mixed = [MoveIds.QuickDraw, MoveIds.IronCleaveRemix, MoveIds.BananaBoogie, MoveIds.SteelTempestRemix, MoveIds.ApocalypseRemix];
 
@@ -61,13 +61,69 @@ static partial class Mocks
 
     static void LoadoutSlots(int focus)
     {
-        string[] n = [.. Enum.GetNames<ComboSlot>(), "Move Tech"], mv = ["Quick Draw", "Iron Cleave Remix", "Banana Boogie", "Steel Tempest Remix", "Apocalypse Remix", "Iron Guard"], ids = [.. Mixed, MoveTechIds.IronGuard];
-        for (int i = 0; i < 6; i++)
+        string[] n = [.. Enum.GetNames<ComboSlot>(), "Move Tech", "Remix"], mv = ["Quick Draw", "Iron Cleave Remix", "Banana Boogie", "Steel Tempest Remix", "Apocalypse Remix", "Iron Guard", "Midnight Convertible"], ids = [.. Mixed, MoveTechIds.IronGuard, RemixAttacks.MidnightConvertible];
+        for (int i = 0; i < 7; i++)
         {
-            var r = L.Loadout.Slots.Row(i, L.Loadout.SlotStep); if (i == 5) r = new(r.X, r.Y + L.Loadout.TechGap, r.W, r.H); var b = MoveBrand.Of(ids[i]); bool f = i == focus;
-            Img(f ? "cell_focus" : "cell_idle", f ? new(r.X, r.Y, r.W + 11, r.H + 3) : r); Img("tab_white", new(r.X + 10, r.Y + 5, 78, 16), f ? Magenta : i == 5 ? BrightTeal : DeepTeal); Text(n[i], new(r.X + 10, r.Y + 5, 78, 16), Cream, A.Center);
-            Icon(b.Emblem, new(r.X + 96, r.Y, 20, r.H)); c.Rect(r.X + 123, r.Y + r.H - 7, body.Measure(mv[i]), 2, Hex(b.Color)); Text(mv[i], new(r.X + 123, r.Y - 1, 150, 26), f ? Cream : Hex(b.TextColor));
+            var r = L.Loadout.Slot(i); var b = MoveBrand.Of(ids[i]); bool f = i == focus;
+            Img(f ? "row_focus" : "row_idle", f ? new(r.X, r.Y, r.W + 11, r.H + 3) : r); Img("tab_white", new(r.X + 10, r.Y + 3, 78, 15), f ? Magenta : i == 5 ? BrightTeal : i == 6 ? Hex(0x9A2C6E) : DeepTeal); Text(n[i], new(r.X + 10, r.Y + 2, 78, 16), Cream, A.Center);
+            Icon(b.Emblem, new(r.X + 97, r.Y, 15, r.H)); c.Rect(r.X + 119, r.Y + r.H - 6, body.Measure(mv[i]), 1, Hex(b.Color)); Text(mv[i], new(r.X + 119, r.Y - 1, 150, r.H), f ? Cream : Hex(b.TextColor));
         }
+    }
+
+    /// <summary>The panel about one entry. Works for a move, a Remix Attack and a lesson still to be learned.</summary>
+    static void InfoBox(string id, string name, string text, BossCard locked = null)
+    {
+        var f = L.Loadout.Info; Img("panel_gold", new(f.X, f.Y, f.W + 3, f.H + 3)); void T(string s, UiRect r, Rgba k, bool big = false, bool wrap = false) => Text(s, Off(r, f), k, A.Start, wrap ? A.Start : A.Center, big, wrap);
+        if (locked != null) { T(MoveBrand.Headline(name), L.Loadout.InfoName, Dim, true); T("Not learned yet", L.Loadout.InfoOwner, Dim); T("Beat " + locked.Name + " to learn it.", L.Loadout.InfoText, Cream, wrap: true); T(BonusText.PerMove(locked.Id), L.Loadout.InfoBonus, Dim); return; }
+        var b = MoveBrand.Of(id); var remix = RemixAttacks.Find(id); var trait = MoveTraits.Of(id);
+        if (remix != null) { Icon(remix.Icon, Off(L.Loadout.RemixIcon, f)); T(name, L.Loadout.RemixName, Cream); T(b.Origin, L.Loadout.RemixOwner, Hex(b.TextColor)); }
+        else { T(MoveBrand.Headline(name), L.Loadout.InfoName, Hex(b.TextColor), display.Measure(MoveBrand.Headline(name)) <= L.Loadout.InfoName.W); T(b.Origin, L.Loadout.InfoOwner, Hex(b.TextColor)); }
+        T(BonusText.Fit(text, body, L.Loadout.InfoText.W, L.Loadout.TextLines), L.Loadout.InfoText, Dim, wrap: true);
+        T(remix != null ? "Extra" : trait.Name, L.Loadout.TraitName, Gold); T(remix != null ? remix.Extra : trait.Text, L.Loadout.TraitText, Cream, wrap: true); T(remix != null ? "Ready when the Remix Meter is full" : BonusText.PerMove(b.BossId), L.Loadout.InfoBonus, remix != null ? Dim : Hex(b.TextColor));
+    }
+
+    static void LoadoutButtons(bool viewOnly)
+    {
+        if (viewOnly) Text("View only. Change moves at the Shrine.", L.Loadout.ReadOnly, Gold, A.End, A.Center, wrap: true); else IconButton("dice_0", "Shuffle", L.Loadout.Dice);
+        Button("Saved combos", L.Loadout.Saves);
+    }
+    static void IconButton(string icon, string text, UiRect r) { Img("btn_idle", r); Icon(icon, new(r.X + 11, r.Y, 20, r.H)); Text(text, new(r.X + 35, r.Y, r.W - 40, r.H), Cream); }
+
+    /// <summary>The list and panel for every kind of entry, so the longest texts can be looked at.</summary>
+    static void LoadoutOf(string file, string title, string[] ids, string[] names, string[] texts, int slot, int focus)
+    {
+        Begin(true); Heading("Stylish Slashing"); LoadoutButtons(false); LoadoutSlots(-1); var l = L.Loadout.ListPanel; Img("panel_teal", l); Text(title, new(l.X + 14, l.Y + 7, 280, 14), Gold);
+        for (int i = 0; i < Math.Min(ids.Length, L.Loadout.ListRows); i++) LoadoutRow(i, ids[i], names[i], i == focus, i == 0); ScrollMark(L.Loadout.Bar, 0, 5, 9);
+        InfoBox(ids[focus], names[focus], texts[focus]); string[] then = null; if (slot < 5) { then = [.. Mixed]; then[slot] = ids[focus]; } Bonuses(Mixed, then); Prompts(("Enter", "Equip"), ("R", "Shuffle"), ("F", "Saved combos"), ("Esc", "Back")); Save(file);
+    }
+
+    /// <summary>One moment of every painted scene as RemixCinema lays it out, without the camera move. Nothing when the pictures are not there.</summary>
+    static void Cinema()
+    {
+        foreach (var a in RemixAttacks.All)
+        {
+            string folder = Path.Combine(pictures, "Remix", a.Art); if (!File.Exists(Path.Combine(folder, "back.png"))) continue;
+            foreach (int frame in new[] { 1, 5 })
+            {
+                PixelCanvas Part(string n) => PngReader.Load(Path.Combine(folder, n + ".png")); PixelCanvas Cut(PixelCanvas s, int i, int w, int h) { var p = new PixelCanvas(w, h); p.Blit(s, -i * w, 0); return p; }
+                int bar = L.Cinema.BarHeight(640, 360); var f = L.Cinema.Funky; c = new PixelCanvas(640, 360); c.Fill(Rgba.Hex("000000")); c.Blit(Part("back"), 0, bar); c.Blit(Cut(Part("funky"), frame, f.W, f.H), f.X, bar + f.Y); c.Blit(Part("front"), 0, bar); if (frame == 5) c.Blit(Cut(Part("burst"), 2, 640, 272), 0, bar);
+                int y = 360 - L.Cinema.TitleY(bar) - L.Cinema.TitleH; Img("banner_ink", new(L.Cinema.TitleX, y, display.Measure(a.Name) + 40, L.Cinema.TitleH)); Text(a.Name, new(L.Cinema.TitleX + 18, y, 600, L.Cinema.TitleH), Hex(MoveBrand.Of(a.Id).TextColor), big: true); Save("cinema_" + a.Art + (frame == 5 ? "_blow" : ""));
+            }
+        }
+    }
+
+    static void SavedCombos()
+    {
+        Begin(true); Heading("Saved combos"); string[][] sets = [Mixed, MoveIds.Starting, MoveIds.PunkRat, [MoveIds.BassDropRemix, MoveIds.Rake, MoveIds.WubWubWaltzRemix, MoveIds.MeltdownRemix, MoveIds.FinalVerseRemix], [MoveIds.QuickDraw, MoveIds.GnawRemix, MoveIds.WubWubWaltzRemix, MoveIds.PrismSpiralRemix, MoveIds.ApocalypseRemix]]; const int focus = 3;
+        for (int i = 0; i < 10; i++)
+        {
+            var r = L.Saves.Row.Row(i, L.Saves.RowStep); bool on = i == focus; Img(on ? "row_focus" : "row_idle", on ? new(r.X, r.Y, r.W + 9, r.H + 2) : r); Text((i + 1).ToString(), Off(L.Saves.Number, r), Gold, A.End); if (i >= sets.Length) { Text("Empty", new(r.X + L.Saves.Emblem.X, r.Y, 90, r.H), Dim); continue; }
+            for (int k = 0; k < 5; k++) Icon(MoveBrand.Of(sets[i][k]).Emblem, Off(L.Saves.Emblem.Column(k, L.Saves.EmblemStep), r)); Text(BuildConfigs.Name(BuildConfigs.Of(sets[i])), Off(L.Saves.Set, r), on ? Cream : Dim); Icon("tech_dodge", Off(L.Saves.Tech, r)); Icon(i % 2 == 0 ? "remix_goat_16" : "remix_dub_16", Off(L.Saves.Remix, r)); if (i == 4) Text("!", Off(L.Saves.Mark, r), Rgba.Hex("FF7A1A"), A.Center);
+        }
+        var p = L.Saves.Panel; Img("panel_gold", new(p.X, p.Y, p.W + 3, p.H + 3)); Text("Combo 4", Off(L.Saves.Name, p), Gold, big: true); var set = BuildConfigs.Of(sets[focus]); Text(BuildConfigs.Name(set), Off(L.Saves.SetName, p), Gold); Text(BonusText.Config(set), Off(L.Saves.SetText, p), Dim);
+        string[] n = [.. Enum.GetNames<ComboSlot>(), "Move Tech", "Remix"], names = ["Bass Drop Remix", "Rake", "Wub Wub Waltz Remix", "No longer known", "Final Verse Remix", "Dodge", "Guest List"], ids = [.. sets[focus], MoveTechIds.Dodge, RemixAttacks.GuestList];
+        for (int i = 0; i < 7; i++) { var b = MoveBrand.Of(ids[i]); Text(n[i], Off(L.Saves.Step.Row(i, L.Saves.StepStep), p), Dim); if (i != 3) Icon(b.Emblem, Off(L.Saves.StepEmblem.Row(i, L.Saves.StepStep), p)); Text(names[i], Off(L.Saves.StepName.Row(i, L.Saves.StepStep), p), i == 3 ? Rgba.Hex("FF7A1A") : Hex(b.TextColor)); }
+        Text("Loading keeps your current move for that step.", Off(L.Saves.Note, p), Rgba.Hex("FF7A1A"), A.Start, A.Start, wrap: true); Button("Load", Off(L.Saves.Load, p), 1); Button("Save here", Off(L.Saves.Save, p)); Button("Delete", Off(L.Saves.Delete, p)); Prompts(("Enter", "Load"), ("Esc", "Back")); Save("saved_combos");
     }
 
     static void Pie(UiRect r, int[] colors, int lit)
@@ -77,9 +133,10 @@ static partial class Mocks
 
     static void Bonuses(IReadOnlyList<string> now, IReadOnlyList<string> then)
     {
-        var p = L.Loadout.Bonus; Img("panel_teal", p); Text(then != null ? "If you equip this move" : "Build bonuses", Off(L.Loadout.BonusTitle, p), then != null ? Cream : Gold); int i = 0; string fresh = then?.FirstOrDefault(m => !now.Contains(m));
+        var p = L.Loadout.Bonus; Img("panel_teal", p); Text(then != null ? "If you equip this move" : "Build bonuses", Off(L.Loadout.BonusTitle, p), then != null ? Cream : Gold); var set = BuildConfigs.Of(then ?? now); bool swap = then != null && set != BuildConfigs.Of(now); Text(BuildConfigs.Name(set), Off(L.Loadout.BonusTitle, p), swap ? Magenta : set == BuildConfig.None ? Dim : Gold, A.End); Text(BonusText.Config(set), Off(L.Loadout.ConfigText, p), set == BuildConfig.None ? Dim : swap ? Gold : Cream); int i = 0; string fresh = then?.FirstOrDefault(m => !now.Contains(m));
         var slices = BonusText.Slices(then ?? now, fresh, out int lit); Pie(Off(L.Loadout.BonusPie, p), [.. slices.Select(s => s.Brand.Color)], lit);
-        foreach (var line in BonusText.Lines(now, then))
+        var lines = BonusText.Lines(now, then); if (lines.Count > L.Loadout.RoomyRows) { foreach (var line in lines) { var at = new UiRect(p.X, p.Y + L.Loadout.BonusTop + i++ * L.Loadout.TightStep, 0, 0); Text("x" + line.Moves, Off(L.Loadout.TightName, at), Hex(line.Brand.TextColor)); Text(line.Short, Off(L.Loadout.TightText, at), line.Changed ? Gold : Hex(line.Brand.TextColor)); } return; }
+        foreach (var line in lines)
         {
             var at = new UiRect(p.X, p.Y + L.Loadout.BonusTop + i++ * L.Loadout.RoomyStep, 0, 0); var words = line.Changed ? Gold : line.Moves == 0 ? Dim : Cream;
             Icon(line.Brand.Emblem, Off(L.Loadout.BonusEmblem, at)); Text("x" + line.Moves, Off(L.Loadout.BonusCount, at), Hex(line.Brand.TextColor)); Text(line.First, Off(L.Loadout.BonusFirst, at), words); Text(line.Second, Off(L.Loadout.BonusSecond, at), line.Second.Contains("%") ? words : Dim);
@@ -89,7 +146,7 @@ static partial class Mocks
     static void LoadoutRow(int row, string id, string name, bool focus, bool equipped)
     {
         var r = L.Loadout.List.Row(row, L.Loadout.ListStep); var b = MoveBrand.Of(id); Img(focus ? "btn_focus" : "btn_idle", focus ? new(r.X, r.Y, r.W + 10, r.H) : r); Img("edge_brand", new(r.X, r.Y, 11, r.H), Hex(b.Color)); int x = focus ? 22 : 14;
-        Icon(b.Emblem, new(r.X + x, r.Y + 1, 20, 20)); Text(name, new(r.X + x + 26, r.Y, r.W - 30, r.H), Cream); Text(equipped ? "Equipped" : b.Name, new(r.X, r.Y, r.W - 14, r.H), focus ? Cream : equipped ? Gold : Hex(b.TextColor), A.End);
+        Icon(b.Emblem, new(r.X + x + 1, r.Y, 15, r.H)); Text(name, new(r.X + x + 21, r.Y, r.W - 30, r.H), Cream); Text(equipped ? "Equipped" : b.Name, new(r.X, r.Y, r.W - 14, r.H), focus ? Cream : equipped ? Gold : Hex(b.TextColor), A.End);
     }
 
     static void Portrait(string file, UiRect r, Rgba? tint = null)
@@ -144,7 +201,7 @@ static partial class Mocks
         Picture("bg_closet"); Text("Closet", L.Closet.Sign, Gold, A.Center, big: true);
         string set = index == 1 && File.Exists(Path.Combine(pictures, "Characters/funky_saturday/funky_saturday_idle.png")) ? "funky_saturday" : "funky";
         var strip = PngReader.Load(Path.Combine(pictures, "Characters", set, set + "_idle.png")); var frame = new PixelCanvas(192, strip.Height); frame.Blit(strip, 0, 0); c.Blit(frame.Upscale(2), L.Closet.FootX - 192, L.Closet.FootY - (strip.Height - 8) * 2);
-        string[] art = ["robe_classic", "robe_saturday_night", "robe_plain", "robe_plain"];
+        string[] art = ["robe_classic", "robe_saturday_night", "robe_golden_era", "robe_riot_gear"];
         for (int i = 0; i < count; i++) { var r = L.Closet.Hanger(i, count); bool on = i == index; if (on) r = new(r.X, r.Y + L.Closet.HangerDrop, r.W, r.H); if (on) Img("hanger_glow", new(r.X - 4, r.Y + 6, r.W + 8, r.H - 2)); Icon(art[i], r, on ? null : Rgba.Hex("9E8F8F")); if (i == 0) Icon("check", new(r.X + r.W - 14, r.Y + r.H - 14, 11, 9)); }
         var rail = L.Closet.Rail(count); Icon("arrow_left", new(rail.X - 34, rail.Y, 28, rail.H)); Icon("arrow_right", new(rail.Right + 6, rail.Y, 28, rail.H));
         Text(index == 1 ? "Saturday Night" : "Classic Funk", L.Closet.Name, Gold, big: true); Text(index == 1 ? "Wide lapels, wider flares. Ivory and gold, ready for the dance floor." : "Teal, maroon and a straw hat. The look that started it all.", L.Closet.Blurb, Cream, A.Start, A.Start, wrap: true);

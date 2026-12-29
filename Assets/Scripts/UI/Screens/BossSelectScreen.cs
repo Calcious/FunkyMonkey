@@ -103,7 +103,7 @@ namespace FunkyMonkey.UI
         private void Choose(BossCard card)
         {
             if (card == BossCatalog.Shrine) BackToShrine();
-            else if (!leaving) { leaving = true; UiServices.Navigation.StartBoss(card.Id); }
+            else if (!leaving) { leaving = true; UiKit.Ensure<BossShowcase>(gameObject).Play(card, () => UiServices.Navigation.StartBoss(card.Id)); }
         }
 
         private void BackToShrine()

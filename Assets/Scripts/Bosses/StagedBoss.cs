@@ -21,10 +21,17 @@ namespace FunkyMonkey
         /// <summary>The attack that act consists of. The act ends with it.</summary>
         protected abstract string ShowAttack { get; }
 
-        public override bool IsInvulnerable => base.IsInvulnerable || Act == ShowAct;
+        public override bool IsInvulnerable => base.IsInvulnerable || Act == ShowAct && !IsExposed;
+        /// <summary>True for a moment in the show act when he can be reached after all.</summary>
+        protected virtual bool IsExposed => false;
 
         /// <summary>Where his leap comes down: the floor, or for some what Funky stands on.</summary>
         protected virtual float LandingHeight() => FloorY;
+        protected float GroundUnderTarget()
+        {
+            RaycastHit2D under = Physics2D.Raycast(TargetPosition + new Vector2(0f, 0.3f), Vector2.down, 20f, (1 << 8) | (1 << 11));
+            return under.collider != null ? Mathf.Max(FloorY, under.point.y) : FloorY;
+        }
         public override float LandingY => Mathf.Max(FloorY, landing.y);
 
         protected Vector2 moveFrom, landing;
@@ -122,17 +129,18 @@ namespace FunkyMonkey
         // ---------------------------------------------------------------- hazards
 
         protected BossHazard Hazard(BossHazardKind kind, BossAttackDefinition attack, float damage, Vector2 position, Vector2 velocity, Vector2 size, float warning, float life,
-            float fade = 0f, Vector2 hitOffset = default, bool flip = false, float lead = 0f)
+            float fade = 0f, Vector2 hitOffset = default, bool flip = false, float lead = 0f, bool harmless = false)
         {
             if (hazards == null || position.x < MinX - EdgeReach - 0.01f || position.x > MaxX + EdgeReach + 0.01f) return null;
             DamageInfo hit = MakeHit(attack, damage);
             hit.FromStage = true;
             hit.AttackId = attack.id + "_" + kind.ToString().ToLowerInvariant();
+            hit.Floors = BossBlows.Floors(hit.AttackId);
             hit.Heavy = false;
             hit.Knockback = Mathf.Min(hit.Knockback, 6f);
             return hazards.Spawn(new BossHazardSpec
             {
-                Kind = kind, Position = position, Velocity = velocity, Size = size, ArmDelay = warning, Life = life, Fade = fade, HitOffset = hitOffset, Flip = flip, Lead = lead,
+                Kind = kind, Position = position, Velocity = velocity, Size = size, ArmDelay = warning, Life = life, Fade = fade, HitOffset = hitOffset, Flip = flip, Lead = lead, Harmless = harmless,
                 Bounds = Rect.MinMaxRect(MinX - 3.5f, FloorY + 0.2f, MaxX + 3.5f, FloorY + 20f), Hit = hit
             });
         }

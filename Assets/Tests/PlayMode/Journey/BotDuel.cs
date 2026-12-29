@@ -40,6 +40,11 @@ namespace FunkyMonkey.Tests
         [UnityTest, Timeout(280000)] public IEnumerator RapRemixed() => Duel("rap_remixed", 0.65f, true, "Rap");
         [UnityTest, Timeout(280000)] public IEnumerator RapCareless() => Duel("rap_careless", 0.25f, scene: "Rap");
         [UnityTest, Timeout(280000)] public IEnumerator BambooSet() => Duel("set_bamboo", 0.65f, scene: "Grunge", set: MoveIds.McBamboo);
+        [UnityTest, Timeout(280000)] public IEnumerator PunkCareful() => Duel("punk_careful", 0.9f, scene: "Punk");
+        [UnityTest, Timeout(280000)] public IEnumerator PunkAverage() => Duel("punk_average", 0.65f, scene: "Punk");
+        [UnityTest, Timeout(280000)] public IEnumerator PunkRemixed() => Duel("punk_remixed", 0.65f, true, "Punk");
+        [UnityTest, Timeout(280000)] public IEnumerator PunkCareless() => Duel("punk_careless", 0.25f, scene: "Punk");
+        [UnityTest, Timeout(280000)] public IEnumerator RatSet() => Duel("set_rat", 0.65f, scene: "Grunge", set: MoveIds.PunkRat);
         /// <summary>Two full sets against the same boss, to compare them.</summary>
         [UnityTest, Timeout(280000)] public IEnumerator PeacockSet() => Duel("set_peacock", 0.65f, scene: "Grunge", set: MoveIds.BassPeacock);
         [UnityTest, Timeout(280000)] public IEnumerator CrowSet() => Duel("set_crow", 0.65f, scene: "Grunge", set: MoveIds.KurtCrowbain);
@@ -137,7 +142,8 @@ namespace FunkyMonkey.Tests
             CrowPilot crowPilot = goat is KurtCrowbainBoss ? new CrowPilot(dodgeChance) : null;
             PeacockPilot peacockPilot = goat is BassPeacockBoss ? new PeacockPilot(dodgeChance) : null;
             BambooPilot bambooPilot = goat is McBambooBoss ? new BambooPilot(dodgeChance) : null;
-            bool pilot = hawkPilot != null || crowPilot != null || peacockPilot != null || bambooPilot != null;
+            RatPilot ratPilot = goat is PunkRatBoss ? new RatPilot(dodgeChance) : null;
+            bool pilot = ratPilot != null || hawkPilot != null || crowPilot != null || peacockPilot != null || bambooPilot != null;
             while ((director.State == EncounterState.Fighting || director.State == EncounterState.PhaseTransition) && Time.time - start < 420f)
             {
                 if (goat.Act != act)
@@ -152,12 +158,18 @@ namespace FunkyMonkey.Tests
                 input.Move = Mathf.Abs(gap) > 1.7f ? new Vector2(Mathf.Sign(gap), 0f) : Vector2.zero;
                 if (pilot && goat.Act == SynthHawkBoss.GridAct) dodgeAt = -1f;
                 if (!pilot && goat.Act == 3) dodgeAt = -1f;
+                if (goat.stages != null && goat.stages.Under != null)
+                {
+                    if (goat.stages.Under.kind == PassageKind.Run) input.Move = new Vector2(goat.stages.Under.direction, 0f);
+                    yield return null;
+                    continue;
+                }
                 if (dodgeAt > 0f && Time.time >= dodgeAt) { dodgeAt = -1f; input.Move = new Vector2(Mathf.Sign(gap), 0f); input.PressMoveTech(); }
                 else if (player.Vitals.Health < 50f && player.Vitals.Flasks > 0 && opening) { input.Move = Vector2.zero; input.PressHeal(); }
                 else if (!(pilot && goat.IsInvulnerable) && !holdBack && Mathf.Abs(gap) < 2.2f && Time.time >= nextPress) { input.PressAttack(); nextPress = Time.time + 0.14f; }
                 if (pilot)
                 {
-                    bool busy = hawkPilot != null ? hawkPilot.Step(player, goat, input) : crowPilot != null ? crowPilot.Step(player, goat, input) : peacockPilot != null ? peacockPilot.Step(player, goat, input) : bambooPilot.Step(player, (McBambooBoss)goat, input);
+                    bool busy = ratPilot != null ? ratPilot.Step(player, (PunkRatBoss)goat, input) : hawkPilot != null ? hawkPilot.Step(player, goat, input) : crowPilot != null ? crowPilot.Step(player, goat, input) : peacockPilot != null ? peacockPilot.Step(player, goat, input) : bambooPilot.Step(player, (McBambooBoss)goat, input);
                     if (!busy && goat.Act == SynthHawkBoss.GridAct && player.Vitals.Health < 60f && player.Vitals.Flasks > 0 && !goat.hazards.All.Any(h => h != null && h.InUse)) { input.Move = Vector2.zero; input.PressHeal(); }
                     yield return null;
                     continue;
@@ -171,6 +183,7 @@ namespace FunkyMonkey.Tests
             GameEvents.BossTelegraph -= Tell;
             GameEvents.HitResolved -= Hit;
             GameEvents.BossStaggered -= Dazed;
+            ratPilot?.Dispose();
             GameEvents.WordAnswered -= Answered;
 
             string report = $"{label}: {director.State} after {Time.time - start:0}s, boss {goat.Health:0}, Funky {player.Vitals.Health:0}, flasks left {player.Vitals.Flasks}, tells {telegraphs}, staggers {staggers}, words answered {answers}\n"

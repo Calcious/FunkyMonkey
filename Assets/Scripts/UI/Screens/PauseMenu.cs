@@ -54,7 +54,7 @@ namespace FunkyMonkey.UI
             {
                 if (IsTop && Ready && UiInput.TakePause()) Close();
             }
-            else if (CanPause && !leaving && !BlocksGameplay && UiInput.TakePause()) Open();
+            else if (CanPause && !leaving && !RemixPerformance.Playing && !BlocksGameplay && UiInput.TakePause()) Open();
         }
 
         protected override void OnOpened() { Time.timeScale = 0f; UiSignals.PlaySound(UiSignals.SoundConfirm); }

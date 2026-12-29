@@ -13,6 +13,7 @@ namespace FunkyMonkey.UI
         private bool centered;
 
         private PixelText badge;
+        private Image icon;
 
         public string Text { get => label.Text; set => label.Text = value; }
 
@@ -36,13 +37,24 @@ namespace FunkyMonkey.UI
             }
         }
 
+        /// <summary>A small picture in front of the text.</summary>
+        public string Icon
+        {
+            set
+            {
+                if (icon == null) icon = UiKit.Icon(transform, value, new UiRect(0, 0, 20, size.H)); else icon.sprite = UiTheme.Get(value);
+                Refresh();
+            }
+        }
+
         protected override void Refresh()
         {
             if (body == null) return;
             int grow = Focused ? Grow : 0;
             UiKit.SetSprite(body, UiTheme.Get(Focused ? Locked ? "btn_press" : "btn_focus" : Locked ? "btn_off" : "btn_idle"));
             UiKit.Place(body, new UiRect(0, 0, size.W + grow, size.H));
-            UiKit.Place(label, centered ? new UiRect(0, 0, size.W + grow, size.H) : new UiRect(Focused ? 24 : 18, 0, size.W - 30, size.H));
+            UiKit.Place(label, centered ? new UiRect(0, 0, size.W + grow, size.H) : new UiRect((Focused ? 24 : 18) + (icon != null ? 18 : 0), 0, size.W - 30, size.H));
+            if (icon != null) UiKit.SetIcon(icon, icon.sprite, new UiRect(Focused ? 18 : 12, 0, 20, size.H));
             label.color = Locked ? UiTheme.Dim : Palette.Cream;
         }
     }

@@ -19,6 +19,9 @@ namespace FunkyMonkey
         // Bass Peacock
         public static readonly Color Aqua = Hex(0x4FE8E0), Ultraviolet = Hex(0xA45CFF), Emerald = Hex(0x1FC98B), Pearl = Hex(0xF3ECFF);
 
+        // Punk Rat
+        public static readonly Color Toxic = Hex(0x00FF7A), RiotPurple = Hex(0xA020F0), Ash = Hex(0xC7C7D1);
+
         // MC Bamboo
         public static readonly Color Lime = Hex(0xB6E34A), Bamboo = Hex(0x7FB03A), SpraySky = Hex(0x4FB8F0), Brass = Hex(0xB07A24);
 

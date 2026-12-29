@@ -91,14 +91,13 @@ namespace FunkyMonkey.Tests
             for (float t = 0f; t < 15f && !(hawk.Act == act && hawk.State != BossState.PhaseTransition); t += Time.deltaTime)
             {
                 player.Vitals.RefillForEncounter();
-                Assert.That(stages.curtain.enabled, Is.False, "No fade to black");
-                covered |= stages.shatter.enabled;
-                if (stages.Busy && taken < 4 && t >= next) { next = t + 0.3f; yield return JourneyTests.Capture($"{shot}_{taken++}"); }
+                Assert.That(player.State, Is.Not.EqualTo(PlayerState.Locked), "Funky keeps control on the way");
+                covered |= stages.Under != null;
+                if (stages.Busy && taken < 12 && t >= next) { next = t + 0.45f; yield return JourneyTests.Capture($"{shot}_{taken++:00}"); }
                 yield return null;
             }
             Assert.That(hawk.Act, Is.EqualTo(act));
-            Assert.That(covered, Is.EqualTo(act != SynthHawkBoss.OverloadAct), "glass sweeps past between places");
-            Assert.That(stages.shatter.enabled, Is.False);
+            Assert.That(covered, Is.EqualTo(act != SynthHawkBoss.OverloadAct), "a passage joins the places");
             Assert.That(player.State, Is.Not.EqualTo(PlayerState.Locked));
             BossArena arena = hawk.arena;
             Assert.That(player.transform.position.x, Is.InRange(arena.minX - 2f, arena.maxX + 2f), "Funky came along");
@@ -148,6 +147,25 @@ namespace FunkyMonkey.Tests
             Assert.That(screen.IsOpen);
             yield return new WaitForSecondsRealtime(1.8f);
             yield return JourneyTests.Capture("77_victory");
+        }
+
+        /// <summary>Three quick dashes while the floor is about to break must not leave him behind.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator DashingAwayFromTheBreakingFloorStillFallsAlong()
+        {
+            yield return Begin();
+            Hit(5000f);
+            var stages = Object.FindFirstObjectByType<BossStages>();
+            for (float t = 0f; t < 50f && stages.Under == null; t += Time.deltaTime) { player.Vitals.RefillForEncounter(); yield return null; }
+            Assert.That(stages.Under, Is.Not.Null, "the fall begins");
+            player.Carry(new Vector2(hawk.arena.minX + 2f - player.transform.position.x, 0f));
+            for (int i = 0; i < 3; i++) { yield return new WaitForSeconds(0.14f); player.Carry(new Vector2(3.4f, 0f)); }
+            float lowest = 0f;
+            while (stages.Busy) { lowest = Mathf.Min(lowest, player.transform.position.y); yield return null; }
+            Assert.That(lowest, Is.GreaterThan(-1f), "he had something to stand on all the way");
+            yield return new WaitForSeconds(0.5f);
+            Assert.That(player.transform.position.y, Is.InRange(hawk.arena.floorY - 0.5f, hawk.arena.floorY + 6f));
+            Assert.That(player.transform.position.x, Is.InRange(hawk.arena.minX - 2f, hawk.arena.maxX + 2f));
         }
 
         [UnityTest, Timeout(90000)]

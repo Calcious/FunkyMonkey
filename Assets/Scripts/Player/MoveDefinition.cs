@@ -46,6 +46,7 @@ namespace FunkyMonkey
         [Tooltip("From this moment he faces the nearest boss. Zero never turns him.")] public float turnTime;
 
         [Tooltip("Second half of the travel leads back to where it began, through the boss both ways.")] public bool returns;
+        [Tooltip("The way out and back takes travelSeconds, close to the ground; after that he stands. Needs returns and flies.")] public bool darts;
         [Tooltip("Travels in the air too and does not fall while it does.")] public bool flies;
         [Tooltip("From this moment he plunges at diveSpeed until he lands.")] public float diveTime;
         public float diveSpeed;

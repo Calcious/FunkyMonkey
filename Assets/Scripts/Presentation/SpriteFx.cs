@@ -13,7 +13,8 @@ namespace FunkyMonkey
             public VfxClip clip;
             public Transform follow;
             public Vector3 offset;
-            public float time;
+            public Vector3 velocity;
+            public float time, left;   // left only counts for clips drawn as a loop
             public int serial;
         }
 
@@ -43,7 +44,9 @@ namespace FunkyMonkey
         /// <param name="follow">The effect keeps its offset from this transform.</param>
         /// <param name="startFrame">Skips wind-up frames when the hit is already happening.</param>
         /// <param name="tint">For sheets drawn in greys, such as the shield.</param>
-        public void Play(string effect, Vector2 position, float facing = 1f, int order = FxOrder.Spark, Transform follow = null, int startFrame = 0, Color? tint = null)
+        /// <param name="seconds">How long a clip drawn as a loop stays. One round if left out, so nothing played here can stay for good.</param>
+        /// <param name="velocity">Moves the effect, in units per second.</param>
+        public void Play(string effect, Vector2 position, float facing = 1f, int order = FxOrder.Spark, Transform follow = null, int startFrame = 0, Color? tint = null, float seconds = 0f, Vector2 velocity = default)
         {
             Prepare();
             VfxClip clip = library != null ? library.Find(effect) : null;
@@ -63,6 +66,8 @@ namespace FunkyMonkey
             slot.offset = follow != null ? (Vector3)position - follow.position : (Vector3)position;
             slot.offset.z = 0f;
             slot.time = Mathf.Min(startFrame, clip.frames.Length - 1) / Mathf.Max(1f, clip.fps);
+            slot.left = seconds > 0f ? seconds : clip.frames.Length / Mathf.Max(1f, clip.fps);
+            slot.velocity = velocity;
             slot.renderer.flipX = facing < 0f;
             slot.renderer.sortingOrder = order;
             slot.renderer.color = tint ?? Color.white;
@@ -91,7 +96,11 @@ namespace FunkyMonkey
             {
                 Slot slot = slots[i];
                 if (slot.clip == null) continue;
-                slot.time += slot.clip.unscaled ? unscaled : scaled;
+                float dt = slot.clip.unscaled ? unscaled : scaled;
+                slot.time += dt;
+                slot.offset += slot.velocity * dt;
+                slot.left -= dt;
+                if (slot.clip.loop && slot.left <= 0f) { Stop(slot); continue; }
                 Show(slot);
             }
         }

@@ -53,13 +53,18 @@ namespace FunkyMonkey
             if (outfits != null && player.animator != null) player.animator.Swap(outfits.Find(GameProgress.Outfit));
         }
 
-        private void ApplyControls() => player.HoldToAttack = GameplaySettings.HoldToAttack;
+        private void ApplyControls()
+        {
+            player.HoldToAttack = GameplaySettings.HoldToAttack;
+            player.RemixCinematics = GameplaySettings.RemixCinematics;
+        }
 
         private void ApplyLoadout()
         {
             var saved = new ComboLoadout { moveIds = new List<string>(GameProgress.Loadout).ToArray() };
             if (!player.SetLoadout(saved, out string error)) Debug.LogWarning("Saved combo not used: " + error, this);
             player.EquipMoveTech(GameProgress.EquippedMoveTech);
+            player.EquipRemixAttack(GameProgress.RemixAttack);
             player.ApplyRelics(Relics.Total(GameProgress.EquippedRelics));
         }
 

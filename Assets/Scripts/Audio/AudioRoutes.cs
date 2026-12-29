@@ -17,7 +17,25 @@ namespace FunkyMonkey
             Critical = "sfx.player.critical", RelicUnlocked = "sfx.player.relic", ChargeSpent = "sfx.player.iron_guard_release",
             Showtime = "sfx.player.showtime", ShowtimeFull = "sfx.player.showtime_full", ShowtimeLost = "sfx.player.showtime_lost", Echo = "sfx.player.echo",
             StaggerBreak = "sfx.boss.stagger_break", StaggerReady = "sfx.boss.stagger_ready", BassPad = "sfx.dub.pad", FestivalAmbience = "sfx.ambience.festival",
-            TrainAmbience = "sfx.ambience.train", SubwayAmbience = "sfx.ambience.subway", WordReturn = "sfx.player.word_return";
+            TrainAmbience = "sfx.ambience.train", SubwayAmbience = "sfx.ambience.subway", WordReturn = "sfx.player.word_return", SewerAmbience = "sfx.ambience.sewer", FlaskBack = "sfx.player.flask_back",
+            RemixReady = "sfx.player.remix_ready", RemixDenied = "sfx.player.remix_denied", LostBalance = "sfx.player.staggered", VolumeUp = "sfx.player.volume",
+            Refrain = "sfx.player.refrain", Discord = "sfx.player.discord", TechReady = "sfx.player.tech_ready", Dice = "sfx.ui.dice";
+
+        public const string TravelBreak = "sfx.travel.break", TravelLand = "sfx.travel.land", RunArrow = "sfx.travel.arrow";
+
+        /// <summary>The stinger that introduces a boss. Its hit comes 1.4 s in, with the pose.</summary>
+        public static string Showcase(string bossId) => "sfx.intro." + BossVoice(bossId);
+
+        /// <summary>What a trip sounds like. Null when Funky runs himself. The crow travels by water.</summary>
+        public static string Travel(PassageKind kind, string voice) => kind == PassageKind.Fall ? "sfx.travel.fall" : kind == PassageKind.Launch ? "sfx.travel.launch"
+            : kind == PassageKind.Ride ? voice == BossVoice(BossIds.KurtCrowbain) ? "sfx.travel.water" : "sfx.travel.train" : null;
+
+        /// <summary>The whole scene of a Remix Attack, or its impact alone.</summary>
+        public static string Special(string remixId, bool wholeScene)
+        {
+            RemixAttack attack = RemixAttacks.Find(remixId);
+            return attack == null ? null : "sfx.remix." + attack.Voice + (wholeScene ? ".special" : ".special_hit");
+        }
 
         public const string FunkyMovePrefix = "funky.";
 
@@ -51,13 +69,15 @@ namespace FunkyMonkey
                 return "music.dub." + (act == 2 ? "display" : act == 3 ? "mirrors" : act == 4 ? "festival" : "headline");
             if (bossId == BossIds.McBamboo && act >= 2)
                 return "music.rap." + (act == 2 ? "cypher" : act == 3 ? "express" : act == 4 ? "ring" : "verse");
+            if (bossId == BossIds.PunkRat && act >= 2)
+                return "music.punk." + (act == 2 ? "bins" : act == 3 ? "sewer" : act == 4 ? "pit" : "riot");
             if (bossId != BossIds.MetalGoat || act < 3) return DuelMusic(bossId);
             return "music.metal." + (act == 3 ? "chase" : act == 4 ? "concert" : "inferno");
         }
 
         /// <summary>Background sound for one act, or null to keep the scene's own.</summary>
-        public static string ActAmbience(string bossId, int act) => bossId == BossIds.McBamboo && act == 3 ? TrainAmbience : act < 4 ? null
-            : bossId == BossIds.BassPeacock ? FestivalAmbience : bossId == BossIds.MetalGoat || bossId == BossIds.SynthHawk || bossId == BossIds.McBamboo ? CrowdAmbience : null;
+        public static string ActAmbience(string bossId, int act) => bossId == BossIds.McBamboo && act == 3 ? TrainAmbience : bossId == BossIds.PunkRat && act == 3 ? SewerAmbience : act < 4 ? null
+            : bossId == BossIds.BassPeacock ? FestivalAmbience : bossId == BossIds.MetalGoat || bossId == BossIds.SynthHawk || bossId == BossIds.McBamboo || bossId == BossIds.PunkRat ? CrowdAmbience : null;
 
         /// <summary>The name a boss uses inside sound ids: sfx.goat.*, sfx.dialogue.goat.</summary>
         public static string BossVoice(string bossId) => bossId == BossIds.MetalGoat ? "goat" : bossId == BossIds.SynthHawk ? "hawk" : bossId == BossIds.KurtCrowbain ? "crow" : bossId == BossIds.BassPeacock ? "dub" : (bossId ?? "").ToLowerInvariant();
@@ -81,6 +101,11 @@ namespace FunkyMonkey
                 case BossHazardKind.Ring: return voice == BossVoice(BossIds.BassPeacock) ? BossSound(voice, "ring") : null;   // the crow's attack itself sounds
                 case BossHazardKind.Lane: return BossSound(voice, "strafe");
                 case BossHazardKind.Tag: return BossSound(voice, "ring");
+                case BossHazardKind.Cracker:
+                case BossHazardKind.Grenade: return null;   // only pictures: what goes off next to them sounds
+                case BossHazardKind.Crash: return BossSound(voice, "grenade");
+                case BossHazardKind.BinRat: return BossSound(voice, "pop");
+                case BossHazardKind.BinBomb: return BossSound(voice, "bin_bomb");
                 case BossHazardKind.Fist: return BossSound(voice, "pillar");
                 case BossHazardKind.Train: return BossSound(voice, "lane");
                 case BossHazardKind.SignalLow:
@@ -88,6 +113,11 @@ namespace FunkyMonkey
                 default: return BossSound(voice, kind.ToString().ToLowerInvariant());
             }
         }
+
+        /// <summary>A hazard while it is only announced, or null for silence.</summary>
+        public static string HazardWarning(string voice, BossHazardKind kind) =>
+            kind == BossHazardKind.Geyser ? BossSound(voice, "geyser_warn") : kind == BossHazardKind.BinRat ? BossSound(voice, "rattle")
+            : kind == BossHazardKind.Cracker || kind == BossHazardKind.Grenade ? BossSound(voice, "fuse") : null;
 
         public static string Dialogue(string voice) => "sfx.dialogue." + voice;
 

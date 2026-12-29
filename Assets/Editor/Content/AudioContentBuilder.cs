@@ -61,9 +61,17 @@ namespace FunkyMonkey.EditorTools
             if (Is("music.") || Is("sting.")) { e.pitchVariation = 0f; e.maxSimultaneous = 1; e.minInterval = 0.5f; return e; }
 
             if (Is("sfx.ambience.")) { e.loop = true; e.pitchVariation = 0f; e.maxSimultaneous = 1; }
+            else if (Is("sfx.intro.")) { e.pitchVariation = 0f; e.maxSimultaneous = 1; e.volume = id == "sfx.intro.crow" ? 0.8f : 0.9f; }
+            else if (Is("sfx.travel."))
+            {
+                e.pitchVariation = 0f; e.maxSimultaneous = 1;
+                e.loop = id.EndsWith(".fall") || id.EndsWith(".launch") || id.EndsWith(".train") || id.EndsWith(".water");
+                if (e.loop) e.volume = id.EndsWith(".fall") || id.EndsWith(".water") ? 0.7f : 0.6f;
+                else if (id.EndsWith(".arrow")) { e.volume = 0.7f; e.minInterval = 0.5f; }
+            }
             else if (Is("sfx.ui.")) { e.pitchVariation = 0f; e.maxSimultaneous = 2; e.volume = 0.8f; }
             else if (Is("sfx.dialogue.")) { e.pitchVariation = 0.06f; e.maxSimultaneous = 2; e.volume = 0.8f; e.minInterval = 0.055f; }
-            else if (Is("sfx.goat.") || Is("sfx.hawk.") || Is("sfx.crow.") || Is("sfx.dub.") || Is("sfx.rap.")) { e.maxSimultaneous = 2; e.minInterval = 0.06f; e.pitchVariation = id.EndsWith(".telegraph") ? 0f : 0.03f; }
+            else if (Is("sfx.goat.") || Is("sfx.hawk.") || Is("sfx.crow.") || Is("sfx.dub.") || Is("sfx.rap.") || Is("sfx.punk.")) { e.maxSimultaneous = 2; e.minInterval = 0.06f; e.pitchVariation = id.EndsWith(".telegraph") ? 0f : 0.03f; }
             else if (Is("sfx.player.footstep")) { e.pitchVariation = 0.08f; e.volume = 0.7f; }
             else if (Is("sfx.gate.")) e.pitchVariation = 0f;
 
@@ -180,7 +188,57 @@ namespace FunkyMonkey.EditorTools
                 case "sfx.remix.rap.parry": Set(0.7f, 0.15f, 1, 0f); break;
                 case "sfx.remix.rap.parry_hit": Set(1f, 0.1f, 2, 0f); break;   // the proudest sound he owns
                 case "sfx.player.word_return": Set(1f, 0.08f, 2, 0f); break;
-                case "sfx.ambience.train": e.volume = 0.6f; break;
+                case "sfx.ambience.train":
+                case "sfx.ambience.sewer": e.volume = 0.6f; break;
+                case "sfx.punk.anarchy.impact": Set(0.85f, 3f, 1, 0f); break;   // one file for all five blows
+                case "sfx.punk.lid_toss.impact":
+                case "sfx.punk.cherry_bomb.impact":
+                case "sfx.punk.anarchy_crash.impact":
+                case "sfx.punk.billboard.impact":
+                case "sfx.punk.bottle_storm.impact":
+                case "sfx.punk.hide_and_seek.impact": Set(0.8f, 1f, 1, 0f); break;
+                case "sfx.punk.act_change":
+                case "sfx.punk.defeat": Set(0.9f, 1f, 1, 0f); break;
+                case "sfx.punk.grenade":
+                case "sfx.punk.billboard": Set(0.9f, 0.5f, 1, 0f); break;
+                case "sfx.punk.blast": Set(0.8f, 0.08f, 3, 0.05f); break;
+                case "sfx.punk.fuse": Set(0.55f, 0.3f, 1, 0.03f); break;
+                case "sfx.punk.scrap":
+                case "sfx.punk.bottle": Set(0.55f, 0.06f, 3, 0.06f); break;
+                case "sfx.punk.lid": Set(0.7f, 0.5f, 1, 0f); break;
+                case "sfx.punk.clang": Set(0.85f, 0.1f, 2, 0.03f); break;
+                case "sfx.punk.pipe_warn_low":
+                case "sfx.punk.pipe_warn_high": Set(1f, 0.3f, 1, 0f); break;
+                case "sfx.punk.geyser_warn":
+                case "sfx.punk.geyser": Set(0.7f, 0.2f, 1, 0.03f); break;
+                case "sfx.punk.steal":
+                case "sfx.player.flask_back": Set(0.95f, 0.3f, 1, 0f); break;
+                case "sfx.punk.crash": Set(0.75f, 0.15f, 2, 0.06f); break;
+                case "sfx.remix.punk.cheap_shot":
+                case "sfx.remix.punk.gnaw": Set(0.75f, 0.3f, 1, 0f); break;
+                case "sfx.remix.punk.dumpster_dive":
+                case "sfx.remix.punk.street_riot":
+                case "sfx.remix.punk.anarchy": Set(0.8f, 0.6f, 1, 0f); break;
+                case "sfx.remix.goat.special":
+                case "sfx.remix.hawk.special":
+                case "sfx.remix.crow.special":
+                case "sfx.remix.dub.special":
+                case "sfx.remix.rap.special":
+                case "sfx.remix.punk.special":
+                case "sfx.remix.goat.special_hit":
+                case "sfx.remix.hawk.special_hit":
+                case "sfx.remix.crow.special_hit":
+                case "sfx.remix.dub.special_hit":
+                case "sfx.remix.rap.special_hit":
+                case "sfx.remix.punk.special_hit": Set(1f, 0.5f, 1, 0f); break;   // the pitch must not move the impact
+                case "sfx.player.remix_ready":
+                case "sfx.player.staggered":
+                case "sfx.player.refrain": Set(0.85f, 0.4f, 1, 0f); break;
+                case "sfx.player.remix_denied":
+                case "sfx.player.tech_ready": Set(0.7f, 0.2f, 1, 0f); break;
+                case "sfx.player.volume": Set(0.6f, 0.06f, 2, 0.05f); break;
+                case "sfx.player.discord": Set(0.7f, 0.5f, 1, 0f); break;
+                case "sfx.remix.punk.scurry": Set(0.7f, 0.08f, 3, 0.05f); break;
                 case "sfx.remix.crow.rust_cut":
                 case "sfx.remix.crow.shoulder_rush": Set(0.75f, 0.3f, 1, 0f); break;
                 case "sfx.remix.crow.feedback":
@@ -207,7 +265,7 @@ namespace FunkyMonkey.EditorTools
         {
             var importer = AssetImporter.GetAtPath(path) as AudioImporter;
             if (importer == null) return;
-            bool music = id.StartsWith("music."), longSound = music || id.StartsWith("sting.") || id.StartsWith("sfx.ambience.");
+            bool music = id.StartsWith("music."), longSound = music || id.StartsWith("sting.") || id.StartsWith("sfx.ambience.") || id.StartsWith("sfx.travel.") && !id.EndsWith(".arrow") || id.StartsWith("sfx.intro.");
             AudioImporterSampleSettings s = importer.defaultSampleSettings;
             s.loadType = music ? AudioClipLoadType.Streaming : longSound ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
             s.compressionFormat = longSound ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.ADPCM;

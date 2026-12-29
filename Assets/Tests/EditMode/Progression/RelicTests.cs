@@ -52,12 +52,12 @@ namespace FunkyMonkey.Tests
         [Test]
         public void EveryChallengeCountsSomethingOfItsOwn()
         {
-            var fight = new DuelStats { perfectDodges = 1, flasksRegained = 2, closers = 3, flasksUsed = 4, staggers = 5, airHits = 6, staggeredHits = 7 };
+            var fight = new DuelStats { perfectDodges = 1, flasksRegained = 2, closers = 3, flasksUsed = 4, staggers = 5, airHits = 6, staggeredHits = 7, remixes = 8, timesStaggered = 9 };
             var counts = new ChallengeCounts();
             counts.Add(fight);
             counts.Add(fight);
             var seen = Relics.All.Select(r => counts.Of(r.Challenge)).ToArray();
-            CollectionAssert.AreEquivalent(new[] { 2, 4, 6, 8, 10, 12, 14 }, seen);
+            CollectionAssert.IsSubsetOf(new[] { 2, 4, 6, 8, 10, 12, 14, 16, 18 }, seen);   // two relics ask for staggers
         }
 
         [Test]
@@ -90,7 +90,7 @@ namespace FunkyMonkey.Tests
             Assert.AreEqual(0.01f, all.Regeneration, 1e-5f);
             Assert.AreEqual(-0.1f, all.MaxHealth, 1e-5f);
             Assert.AreEqual(0.1f, all.Speed, 1e-5f);
-            Assert.AreEqual(0.1f, all.DamageTaken, 1e-5f);
+            Assert.AreEqual(1.1f, all.DamageTaken, 1e-5f);
             Assert.AreEqual(1, all.ExtraRefills);
             Assert.AreEqual(0.5f, all.FlaskHeal);
             Assert.AreEqual(-0.25f, all.DamageTakenAttacking, 1e-5f);
@@ -99,6 +99,11 @@ namespace FunkyMonkey.Tests
             Assert.AreEqual(0.25f, all.AirDamageTaken, 1e-5f);
             Assert.AreEqual(0.2f, all.Stagger, 1e-5f);
             Assert.AreEqual(-0.3f, all.Damage, 1e-5f);
+            Assert.AreEqual(0.5f, all.RemixDamage, 1e-5f);
+            Assert.AreEqual(-0.5f, all.RemixGain, 1e-5f);
+            Assert.AreEqual(1, all.FlasksOnStagger);
+            Assert.AreEqual(-0.25f, all.StaggerTaken, 1e-5f);
+            Assert.AreEqual(0.25f, all.StaggeredLonger, 1e-5f);
         }
 
         [Test]

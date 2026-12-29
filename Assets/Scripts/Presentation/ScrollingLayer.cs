@@ -9,15 +9,19 @@ namespace FunkyMonkey
         [Tooltip("Length of one tile in the direction it moves.")] public float tileHeight = 24f;
         [Tooltip("To the left instead of downwards.")] public bool sideways;
 
-        private Vector3 home;
+        private Vector3 home, rootHome;
         private float travelled;
 
-        private void Awake() => home = transform.position;
+        private void Awake()
+        {
+            home = transform.position;
+            rootHome = transform.root.position;
+        }
 
         private void LateUpdate()
         {
             travelled = Mathf.Repeat(travelled + speed * Time.deltaTime, tileHeight);
-            transform.position = PixelMath.Snap(home + (sideways ? Vector3.left : Vector3.down) * travelled);
+            transform.position = PixelMath.Snap(home + transform.root.position - rootHome + (sideways ? Vector3.left : Vector3.down) * travelled);
         }
     }
 }

@@ -29,6 +29,21 @@ namespace FunkyMonkey
         public static Action<GameObject, Vector2, float> MoveTechStruck;           // a Move Tech hit the ground: player, where, facing
         public static Action<GameObject, Vector2, float> WordReturned;             // Funky knocked a word back: player, where, facing
         public static Action<Vector2> WordAnswered;                                // it reached the boss
+        /// <summary>What the combo has built up: points of Volume and of Tempo.</summary>
+        public static Action<int, int> ComboFlowChanged;
+        public static Action<GameObject, string> TraitFired;                       // the attribute of a move paid off: player, move id
+        public static Action<GameObject> ComboRefrained;                           // the combo goes back to its Opener
+        public static Action<bool> DiscordChanged;                                 // the boss carries the mark, or no longer
+        /// <summary>Remix Meter from 0 to 1, and whether a Remix Attack is equipped at all.</summary>
+        public static Action<float, bool> RemixMeterChanged;
+        /// <summary>A Remix Attack begins and everything stands still: player, attack id, seconds until the impact, true with a cinematic.</summary>
+        public static Action<GameObject, string, float, bool> RemixAttackStarted;
+        public static Action<GameObject, string> RemixAttackImpact;                // the picture explodes; also when the scene is skipped
+        public static Action<GameObject, string> RemixAttackEnded;                 // the fight goes on and the blow lands
+        public static Action<GameObject> RemixAttackDenied;                        // pressed too early, or nobody can be hit
+        /// <summary>How full Funky's own stagger bar is, 0 to 1.</summary>
+        public static Action<float> PlayerBalanceChanged;
+        public static Action<GameObject, float> PlayerStaggered;                   // player, seconds
         public static Action PlayerDied;
         public static Action<GameObject> PlayerRegenerated;                        // a relic restored some health
 
@@ -45,6 +60,19 @@ namespace FunkyMonkey
         public static Action<GameObject> BossStaggered;                            // he is open
         public static Action<Vector2> VinylTurned;                                 // a record scratches and rolls back
         public static Action<Vector2, bool> SignalWarned;                          // something races towards the roof of the train: where, high
+        public static Action<GameObject> BossWinded;                               // a long chain is over and he has to catch his breath
+        public static Action<Vector2> LidBounced;                                  // his lid comes back from a wall
+        public static Action<GameObject, Vector2, float> BossCaught;                // he was dragged out of a bin: boss, where, share of the catches needed
+        public static Action<GameObject, bool, float> PipeWarned;                  // he will shoot out of a pipe: boss, high mouth, seconds until then
+        /// <summary>A flask changed hands without being drunk: where the boss is, and true when Funky got it back. Raised before FlasksChanged.</summary>
+        public static Action<Vector2, bool> FlaskTaken;
+        public static Action FlaskRefilled;                                         // a relic filled one; comes before FlasksChanged
+        public static Action<GameObject> FlaskDrunk;                               // the boss drank what he stole
+        /// <summary>The fight is on its way to another place, and has arrived.</summary>
+        public static Action<PassageKind> TravelStarted;
+        public static Action<PassageKind> TravelEnded;
+        /// <summary>Funky has to run: -1 left, 1 right, 0 no longer.</summary>
+        public static Action<int> RunSignal;
         public static Action<Vector2> SceneryBroken;                               // where something was smashed
 
         // Encounter
@@ -60,9 +88,10 @@ namespace FunkyMonkey
         {
             HitResolved = null; PlayerAttackStarted = null; AttackActive = null; MoveTechUsed = null;
             PlayerJumped = PlayerAirJumped = PlayerLanded = Footstep = null; PlayerHealthChanged = null; FlasksChanged = null; FlaskCharge = null; PlayerDied = null;
-            BossTelegraph = null; BossHealthChanged = null; BossPhaseChanged = null; BossDashMarked = null; BossBlinked = null; PadBounced = null; BossDied = null; BossStaggered = null; BossAbsorbed = null; SceneryBroken = null;
+            BossTelegraph = null; BossHealthChanged = null; BossPhaseChanged = null; BossDashMarked = null; BossBlinked = null; PadBounced = null; BossDied = null; BossStaggered = null; BossAbsorbed = null; SceneryBroken = null; TravelStarted = null; TravelEnded = null; RunSignal = null;
             EncounterStateChanged = null; DialogueLine = null; VictoryRecorded = null; DuelFinished = null; LocationEntered = null; RelicUnlocked = null; PlayerRegenerated = null;
-            ShowtimeChanged = null; AttackEchoed = null; EchoBegan = null; MoveTechStruck = null; WordReturned = null; WordAnswered = null; VinylTurned = null; SignalWarned = null;
+            ComboFlowChanged = null; TraitFired = null; ComboRefrained = null; DiscordChanged = null; RemixMeterChanged = null; RemixAttackStarted = null; RemixAttackImpact = null; RemixAttackEnded = null; RemixAttackDenied = null; PlayerBalanceChanged = null; PlayerStaggered = null;
+            ShowtimeChanged = null; AttackEchoed = null; EchoBegan = null; MoveTechStruck = null; WordReturned = null; WordAnswered = null; VinylTurned = null; SignalWarned = null; BossWinded = null; LidBounced = null; BossCaught = null; PipeWarned = null; FlaskTaken = null; FlaskRefilled = null; FlaskDrunk = null;
         }
     }
 }

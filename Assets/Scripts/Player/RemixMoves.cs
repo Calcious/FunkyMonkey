@@ -282,6 +282,62 @@ namespace FunkyMonkey
                         boom, StartingMoves.Hit(0.58f, 0.09f, 0f, 1f, 6.4f, 2.4f, 9f, 12f, 2f, 0.05f), StartingMoves.Hit(0.76f, 0.1f, 0f, 1f, 9.6f, 2.4f, 8f, 10f, 6f, 0.07f)
                     };
                     return true;
+                // Punk Rat: the fastest set. Short, dirty, many small hits.
+                case MoveIds.CheapShotRemix:
+                    StartingMoves.Describe(m, "Cheap Shot Remix", "Kick dirt in their face, then stab from behind your back. No bow, no warning.", "remix_cheap_shot", ComboSlot.Opener);
+                    StartingMoves.Time(m, 0.06f, 0.18f, 0.1f, 0.08f, 0.5f, 1.6f);
+                    m.travelFrom = 0.1f;
+                    m.travelSeconds = 0.1f;
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.06f, 0.06f, 1.2f, 0.6f, 2.2f, 1.2f, 3f, 5f, 0f, 0.02f),
+                        StartingMoves.Hit(0.18f, 0.06f, 1.4f, 0.7f, 2.8f, 0.9f, 7f, 7f, 1f, 0.05f)
+                    };
+                    return true;
+                case MoveIds.GnawRemix:
+                    StartingMoves.Describe(m, "Gnaw Remix", "Sword between your teeth, down on all fours, and thrash. Six cuts before they blink.", "remix_gnaw", ComboSlot.Groove);
+                    StartingMoves.Time(m, 0.08f, 0.33f, 0.09f, 0.08f, 0.5f, 1.6f);
+                    m.hits = new List<HitWindow>();
+                    for (int i = 0; i < 6; i++)
+                        m.hits.Add(StartingMoves.Hit(0.08f + i * 0.055f, 0.045f, 0.9f, 0.6f, 2.6f, 1.3f, i == 5 ? 5f : 2.5f, i == 5 ? 5f : 2f, i == 5 ? 2f : 0f, i == 5 ? 0.04f : 0.01f));
+                    return true;
+                case MoveIds.DumpsterDiveRemix:
+                    StartingMoves.Describe(m, "Dumpster Dive Remix", "Throw yourself through the air in a wild flat spin and crash down in a shower of scrap.", "remix_dumpster_dive", ComboSlot.Chorus);
+                    StartingMoves.Time(m, 0.12f, 0.5f, 0.1f, 0.1f, 0.6f, 4f);
+                    m.travelSeconds = 0.5f;
+                    m.leapVelocity = 7f;   // the clip lifts him as well
+                    m.diveTime = 0.44f;
+                    m.diveSpeed = 26f;
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.12f, 0.07f, 0f, 1f, 3.8f, 2.4f, 4f, 4f, 0f, 0.02f),
+                        StartingMoves.Hit(0.24f, 0.07f, 0f, 0.9f, 3.8f, 2.6f, 4f, 4f, 0f, 0.02f),
+                        StartingMoves.Hit(0.36f, 0.07f, 0f, 0.8f, 3.8f, 2.6f, 4f, 4f, 0f, 0.02f),
+                        StartingMoves.Hit(0.54f, 0.08f, 0.3f, 0.8f, 4f, 2f, 10f, 11f, 2f, 0.07f)
+                    };
+                    return true;
+                case MoveIds.StreetRiotRemix:
+                    StartingMoves.Describe(m, "Street Riot Remix", "Dash right through them, back through again, spin until dizzy and finish with a headbutt.", "remix_street_riot", ComboSlot.Solo);
+                    StartingMoves.Time(m, 0.1f, 0.72f, 0.1f, 0.1f, 0.6f, 5.2f);
+                    m.flies = m.returns = m.darts = true;
+                    m.travelSeconds = 0.4f;
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.1f, 0.08f, 0.6f, 0.8f, 3.6f, 1.6f, 7f, 5f, 0f, 0.03f),
+                        StartingMoves.Hit(0.3f, 0.08f, 0.6f, 0.8f, 3.6f, 1.6f, 7f, 5f, 0f, 0.03f),
+                        StartingMoves.Hit(0.5f, 0.1f, 0f, 0.8f, 3.6f, 1.8f, 6f, 5f, 0f, 0.03f),
+                        StartingMoves.Hit(0.72f, 0.1f, 1.1f, 0.9f, 2.8f, 1.8f, 12f, 16f, 5f, 0.09f)
+                    };
+                    return true;
+                case MoveIds.AnarchyRemix:
+                    StartingMoves.Describe(m, "Anarchy Remix", "Stick a lit cracker on your hat, throw it, cover your ears. The hat comes back. Most of it.", "remix_anarchy", ComboSlot.Closer);
+                    StartingMoves.Time(m, 0.18f, 0.56f, 0.26f, 0.1f, 0f, -1.2f);
+                    m.travelFrom = 0.2f;
+                    m.travelSeconds = 0.2f;
+                    HitWindow bang = StartingMoves.Hit(0.6f, 0.12f, 3.5f, 1.6f, 7f, 4f, 27f, 24f, 8f, 0.13f);
+                    bang.heavy = true;
+                    m.hits = new List<HitWindow> { StartingMoves.Hit(0.18f, 0.1f, 1.8f, 1f, 3.2f, 1f, 4f, 3f, 0f, 0.02f), bang };
+                    return true;
                 default: return false;
             }
         }

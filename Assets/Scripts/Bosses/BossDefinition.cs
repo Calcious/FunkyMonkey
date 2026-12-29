@@ -61,6 +61,7 @@ namespace FunkyMonkey
         public float idleScale = 1f;
         public float moveScale = 1f;
         [Range(0f, 1f)] public float comboChance;
+        [Tooltip("The most attacks in a row in this act. Zero takes maxComboLength.")] public int chain;
     }
 
     /// <summary>Damage from touching the body outside of an attack. Off unless a boss needs it.</summary>
@@ -100,7 +101,7 @@ namespace FunkyMonkey
         [Header("Stagger")]
         public float staggerMax = 120f;
         public float staggerSeconds = 2.2f;
-        public float staggerDecayPerSecond = 3f;
+        public float staggerDecayPerSecond = 3.75f;
         [Tooltip("When false, a full stagger bar waits until the current attack ends.")]
         public bool staggerInterruptsAttacks;
 
@@ -113,6 +114,9 @@ namespace FunkyMonkey
         public float minTelegraphSeconds = 0.45f;
         public float minRecoverySeconds = 0.45f;
         public int maxComboLength = 2;
+        [Tooltip("Extra recovery for every attack of a chain after the first.")] public float breathPerAttack;
+        [Tooltip("After this many moves in one opening he answers with the attack below, without a pause. Zero turns it off.")] public int patience;
+        public string answerId;
         public BossContactRules contact = new BossContactRules();
         public List<BossAttackDefinition> attacks = new List<BossAttackDefinition>();
 

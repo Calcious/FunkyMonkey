@@ -18,7 +18,6 @@ static partial class Mocks
             int widest = (wrap ? s.Split(' ') : [s]).Max(f.Measure);
             if (widest > r.W || f.MeasureHeight(s, wrap ? r.W : 0) > r.H) throw new InvalidOperationException($"Text does not fit {r.W}x{r.H}: {s}");
         }
-        if (Relics.All.Length > L.Rows) throw new InvalidOperationException("The relic list needs scrolling now.");
         foreach (var r in Relics.All)
         {
             Fits(display, r.Name, L.Name, true); Fits(body, "+ " + r.Gain, L.Gain, true); Fits(body, "- " + r.Cost, L.Cost, true); Fits(body, r.Condition, L.Goal, false);
@@ -29,11 +28,11 @@ static partial class Mocks
     /// <param name="progress">One count per relic.</param>
     static void RelicRoom(int focus, int[] progress, int[] worn, string name)
     {
-        Begin(true); Heading("Relics");
-        for (int i = 0; i < Relics.All.Length; i++)
+        Begin(true); Heading("Relics"); var window = new ListWindow(L.Rows); window.Reset(Relics.All.Length); window.Reveal(focus); ScrollMark(L.ListBar, window.Offset, window.Rows, window.Count);
+        for (int row = 0; row < L.Rows; row++)
         {
-            var d = Relics.All[i]; var r = L.Row.Row(i, L.RowStep); bool open = progress[i] >= d.Target, on = i == focus;
-            Img(on ? "cell_focus" : "cell_idle", on ? new(r.X, r.Y, r.W + 11, r.H + 3) : r); Icon(d.Icon + "_20", new(r.X + 10, r.Y, 20, r.H), open ? null : Locked); Text(d.Name, new(r.X + 40, r.Y, 150, r.H), open ? Cream : Dim);
+            int i = window.At(row); var d = Relics.All[i]; var r = L.Row.Row(row, L.RowStep); bool open = progress[i] >= d.Target, on = i == focus;
+            Img(on ? "row_focus" : "row_idle", on ? new(r.X, r.Y, r.W + 11, r.H + 3) : r); Icon(d.Icon + "_15", new(r.X + 12, r.Y, L.RowIcon, r.H), open ? null : Locked); Text(d.Name, new(r.X + 36, r.Y, 150, r.H), open ? Cream : Dim);
             Text(!open ? progress[i] + " / " + d.Target : worn.Contains(i) ? "Equipped" : "", new(r.X, r.Y, r.W - 14, r.H), worn.Contains(i) ? Gold : Dim, A.End); if (!open) Icon("lock_steel", new(r.X + r.W - 88, r.Y, 14, r.H));
         }
         Text($"Equipped {worn.Length} of {Relics.Slots}", L.SlotsTitle, Gold);

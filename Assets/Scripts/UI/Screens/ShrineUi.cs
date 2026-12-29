@@ -17,6 +17,7 @@ namespace FunkyMonkey.UI
             Rematch = gameObject.AddComponent<RematchScreen>();
             Closet = gameObject.AddComponent<ClosetScreen>();
             gameObject.AddComponent<MoveCallout>();
+            gameObject.AddComponent<MoveTechRing>();
             Pause = gameObject.AddComponent<PauseMenu>();
             Pause.InShrine = true;
             Pause.Loadout = Loadout;

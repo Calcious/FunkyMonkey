@@ -10,6 +10,7 @@ namespace FunkyMonkey
         private DuelStats stats;
         private bool counting;
         private int flasks = -1;
+        private bool gift;                        // the next change of the count is nobody's merit and nobody's use
         private bool closerPending;  // this Closer has not landed yet; its later hits do not count again
         private bool dodgeCounted;   // a long swing reports the same dodge many times
 
@@ -18,10 +19,13 @@ namespace FunkyMonkey
             GameEvents.EncounterStateChanged += OnState;
             GameEvents.HitResolved += OnHit;
             GameEvents.FlasksChanged += OnFlasks;
+            GameEvents.FlaskTaken += OnFlaskTaken;
+            GameEvents.FlaskRefilled += OnFlaskRefilled;
             GameEvents.BossPhaseChanged += OnAct;
             GameEvents.MoveTechUsed += OnMoveTech;
             GameEvents.PlayerAttackStarted += OnAttack;
             GameEvents.BossStaggered += OnStagger;
+            GameEvents.PlayerStaggered += OnLostBalance;
         }
 
         private void OnDisable()
@@ -29,10 +33,13 @@ namespace FunkyMonkey
             GameEvents.EncounterStateChanged -= OnState;
             GameEvents.HitResolved -= OnHit;
             GameEvents.FlasksChanged -= OnFlasks;
+            GameEvents.FlaskTaken -= OnFlaskTaken;
+            GameEvents.FlaskRefilled -= OnFlaskRefilled;
             GameEvents.BossPhaseChanged -= OnAct;
             GameEvents.MoveTechUsed -= OnMoveTech;
             GameEvents.PlayerAttackStarted -= OnAttack;
             GameEvents.BossStaggered -= OnStagger;
+            GameEvents.PlayerStaggered -= OnLostBalance;
         }
 
         // Scaled time: a paused game does not cost the player a grade.
@@ -73,6 +80,11 @@ namespace FunkyMonkey
             if (hit.Team == Team.Player)
             {
                 if (outcome != HitOutcome.Hit && outcome != HitOutcome.Killed) return;
+                if (hit.Remix)
+                {
+                    if (!hit.Echo) stats.remixes++;
+                    return;
+                }
                 if (hit.Airborne) stats.airHits++;
                 if (hit.OnStaggered) stats.staggeredHits++;
                 if (!closerPending || hit.Echo || hit.AttackId == McBambooBoss.WordReturn) return;
@@ -92,12 +104,21 @@ namespace FunkyMonkey
 
         private void OnFlasks(int left, int max)
         {
+            if (gift) { gift = false; flasks = left; return; }
             if (counting && flasks >= 0 && left < flasks) stats.flasksUsed += flasks - left;
             if (counting && flasks >= 0 && left > flasks) stats.flasksRegained += left - flasks;
             flasks = left;
         }
 
+        /// <summary>A stolen flask was not used, and getting it back earns nothing.</summary>
+        private void OnFlaskTaken(Vector2 thief, bool back) => gift = true;
+
+        /// <summary>A relic filled one: that is not earned by attacking.</summary>
+        private void OnFlaskRefilled() => gift = true;
+
         private void OnStagger(GameObject boss) { if (counting) stats.staggers++; }
+
+        private void OnLostBalance(GameObject player, float seconds) { if (counting) stats.timesStaggered++; }
 
         private void OnAct(string bossId, int act) { if (counting) stats.act = act; }
     }

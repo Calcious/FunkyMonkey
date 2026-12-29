@@ -9,7 +9,7 @@ namespace FunkyMonkey.UI
     /// </summary>
     public sealed class LoadoutList
     {
-        public const int TechSlot = 5; // follows the five combo slots
+        public const int TechSlot = 5, RemixSlot = 6; // these follow the five combo slots
 
         public readonly struct Entry
         {
@@ -26,29 +26,31 @@ namespace FunkyMonkey.UI
 
         public int Count => entries.Count;
         public Entry this[int index] => entries[index];
-        public string EquippedId(int forSlot) => forSlot == TechSlot ? loadout.EquippedTech : loadout.MoveIn((ComboSlot)forSlot);
+        public string EquippedId(int forSlot) => forSlot == TechSlot ? loadout.EquippedTech : forSlot == RemixSlot ? loadout.EquippedRemix : loadout.MoveIn((ComboSlot)forSlot);
+
+        public static string SlotName(int slot) => slot == TechSlot ? "Move Tech" : slot == RemixSlot ? "Remix" : ((ComboSlot)slot).ToString();
+        /// <summary>Everything Funky knows of the kind a slot takes, fitting or not.</summary>
+        public static IReadOnlyList<MoveView> Owned(ILoadoutView loadout, int slot) => slot == TechSlot ? loadout.OwnedTechs : slot == RemixSlot ? loadout.OwnedRemixes : loadout.OwnedMoves;
+        private bool Fits(string id) => slot >= TechSlot || loadout.CanAssign((ComboSlot)slot, id);
         public int EquippedIndex => entries.FindIndex(e => e.Move != null && e.Move.Id == EquippedId(slot));
 
         public void Fill(int forSlot)
         {
             slot = forSlot;
             entries.Clear();
-            foreach (MoveView m in (slot == TechSlot ? loadout.OwnedTechs : loadout.OwnedMoves).OrderBy(m => MoveBrand.Of(m.Id).Order))
-                if (slot == TechSlot || loadout.CanAssign((ComboSlot)slot, m.Id)) entries.Add(new Entry(m, null));
-            foreach (LockedView l in slot == TechSlot ? loadout.LockedTechs : loadout.LockedMoves((ComboSlot)slot)) entries.Add(new Entry(null, l));
+            foreach (MoveView m in Owned(loadout, slot).OrderBy(m => MoveBrand.Of(m.Id).Order))
+                if (Fits(m.Id)) entries.Add(new Entry(m, null));
+            foreach (LockedView l in slot == TechSlot ? loadout.LockedTechs : slot == RemixSlot ? loadout.LockedRemixes : loadout.LockedMoves((ComboSlot)slot)) entries.Add(new Entry(null, l));
         }
 
-        public bool CanEquip(int index)
-        {
-            if (index < 0 || index >= entries.Count || entries[index].Move == null) return false;
-            return slot == TechSlot || loadout.CanAssign((ComboSlot)slot, entries[index].Move.Id);
-        }
+        public bool CanEquip(int index) => index >= 0 && index < entries.Count && entries[index].Move != null && Fits(entries[index].Move.Id);
 
         public bool TryEquip(int index)
         {
             if (!CanEquip(index)) return false;
             string before = EquippedId(slot);
             if (slot == TechSlot) loadout.EquipTech(entries[index].Move.Id);
+            else if (slot == RemixSlot) loadout.EquipRemix(entries[index].Move.Id);
             else loadout.Assign((ComboSlot)slot, entries[index].Move.Id);
             if (EquippedId(slot) != before) UiSignals.LoadoutChanged?.Invoke();
             return true;

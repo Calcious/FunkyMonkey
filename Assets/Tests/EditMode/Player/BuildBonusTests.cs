@@ -13,9 +13,10 @@ namespace FunkyMonkey.Tests
         public void EveryMixGivesItsShare([Range(0, 5)] int goat)
         {
             string[] moves = Mix(goat);
-            Assert.AreEqual(5 - goat, BuildBonuses.Total(moves, BonusStat.CriticalChance));
-            Assert.AreEqual(goat * 5, BuildBonuses.Total(moves, BonusStat.BossDamage));
-            Assert.AreEqual(goat * 10, BuildBonuses.Total(moves, BonusStat.StageDamage));
+            float solo = goat % 5 == 0 ? BuildConfigs.SoloActOwnBonus : 1f;   // five from one character
+            Assert.AreEqual((5 - goat) * solo, BuildBonuses.Total(moves, BonusStat.CriticalChance), 1e-3f);
+            Assert.AreEqual(goat * 5 * solo, BuildBonuses.Total(moves, BonusStat.BossDamage), 1e-3f);
+            Assert.AreEqual(goat * 10 * solo, BuildBonuses.Total(moves, BonusStat.StageDamage), 1e-3f);
         }
 
         [Test]
@@ -30,22 +31,34 @@ namespace FunkyMonkey.Tests
                 Assert.Greater(speed, last);
                 last = speed;
             }
-            Assert.AreEqual(1.5f, last, 1e-4f);
+            Assert.AreEqual(1.6f, last, 1e-4f);
             Assert.AreEqual(1f, BuildBonuses.SpeedAt(0, ComboSlot.Closer));
-            Assert.AreEqual("Closer: 50% faster", BonusText.Lines(MoveIds.SynthHawk)[0].Second);
+            Assert.AreEqual("Closer: 60% faster", BonusText.Lines(MoveIds.SynthHawk)[0].Second);
         }
 
         [Test]
         public void CrowAndPeacockMovesAddTheirShare()
         {
-            Assert.AreEqual(10, BuildBonuses.Total(MoveIds.KurtCrowbain, BonusStat.Echo));
-            Assert.AreEqual(5, BuildBonuses.Total(MoveIds.BassPeacock, BonusStat.Showtime));
-            Assert.AreEqual("10% chance to echo", BonusText.Lines(MoveIds.KurtCrowbain)[0].First);
+            Assert.AreEqual(12, BuildBonuses.Total(MoveIds.KurtCrowbain, BonusStat.Echo));
+            Assert.AreEqual(6, BuildBonuses.Total(MoveIds.BassPeacock, BonusStat.Showtime));
+            Assert.AreEqual("12% chance to echo", BonusText.Lines(MoveIds.KurtCrowbain)[0].First);
             BonusLine show = BonusText.Lines(MoveIds.BassPeacock)[0];
-            Assert.AreEqual("5% damage a second", show.First);
-            Assert.AreEqual("Without being hit, to 25%", show.Second);
-            Assert.AreEqual(40, BuildBonuses.Total(MoveIds.McBamboo, BonusStat.Stagger));
-            Assert.AreEqual("40% more stagger", BonusText.Lines(MoveIds.McBamboo)[0].First);
+            Assert.AreEqual("6% damage a second", show.First);
+            Assert.AreEqual("Without being hit, to 30%", show.Second);
+            Assert.AreEqual(48, BuildBonuses.Total(MoveIds.McBamboo, BonusStat.Stagger));
+            Assert.AreEqual("48% more stagger", BonusText.Lines(MoveIds.McBamboo)[0].First);
+            Assert.AreEqual("Up to 30% damage", BonusText.Lines(MoveIds.PunkRat)[0].First);
+        }
+
+        [Test]
+        public void TheUnderdogHitsHarderTheLessHealthIsLeft()
+        {
+            int all = BuildBonuses.Total(MoveIds.PunkRat, BonusStat.Underdog);
+            Assert.AreEqual(30, all);
+            Assert.AreEqual(0f, BuildBonuses.UnderdogAt(all, 1f));
+            Assert.AreEqual(15f, BuildBonuses.UnderdogAt(all, 0.625f), 0.01f);
+            Assert.AreEqual(30f, BuildBonuses.UnderdogAt(all, 0.25f), 0.01f);
+            Assert.AreEqual(30f, BuildBonuses.UnderdogAt(all, 0.01f), 0.01f);
         }
 
         [Test]
@@ -67,7 +80,7 @@ namespace FunkyMonkey.Tests
         {
             List<BonusLine> lines = BonusText.Lines(Mix(1), Mix(0));
             Assert.AreEqual(2, lines.Count);
-            Assert.AreEqual("5% critical chance", lines[0].First);
+            Assert.AreEqual("6% critical chance", lines[0].First);
             Assert.AreEqual(0, lines[1].Moves);
             Assert.IsTrue(lines.All(l => l.Changed));
         }
