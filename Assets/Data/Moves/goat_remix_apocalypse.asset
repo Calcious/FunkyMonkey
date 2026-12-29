@@ -33,6 +33,7 @@ MonoBehaviour:
   flies: 0
   diveTime: 0
   diveSpeed: 0
+  drift: 0
   fallGravity: 1
   evadeFrom: 0
   evadeTo: 0
@@ -47,6 +48,7 @@ MonoBehaviour:
     knockback: 1
     hitstop: 0.05
     heavy: 0
+    madeAt: 0
   - time: 0.74
     duration: 0.12
     offset: {x: 2, y: 1.2}
@@ -56,3 +58,4 @@ MonoBehaviour:
     knockback: 7
     hitstop: 0.14
     heavy: 1
+    madeAt: 0

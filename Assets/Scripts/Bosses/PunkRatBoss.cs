@@ -40,6 +40,10 @@ namespace FunkyMonkey
         [Header("Bins")]
         public int catchesNeeded = 4;
         public float binSpacing = 5f, binDamage = 14f, binBombDamage = 12f;
+        [Tooltip("How far a bin bomb reaches. Between two bins there has to be room to stand.")] public Vector2 binBombSize = new Vector2(3.4f, 5.4f);
+        [Tooltip("The shortest and the longest fuse. Every bin gets its own.")] public Vector2 binFuse = new Vector2(0.85f, 2.1f);
+        [Tooltip("What he throws out of his bin: the first after this long, the next ones after that, and how long they fly.")]
+        public float tossFirst = 0.25f, tossEvery = 0.28f, tossFlight = 0.85f, tossSpread = 2.2f;
         [Tooltip("Seconds the bins rattle, by catches so far.")] public float[] rattle = { 1.25f, 1.1f, 0.95f, 0.85f };
         public float popSeconds = 0.45f, gloatSeconds = 1.15f, caughtSeconds = 0.6f, duckSeconds = 0.4f, draggedSeconds = 3.4f;
 
@@ -95,6 +99,7 @@ namespace FunkyMonkey
         public override bool ShowsBarrier => !IsHidden && Act != BinsAct;
         /// <summary>Among the bins he is caught, not hurt; a Remix Attack would be wasted on him there.</summary>
         protected override float HealthFloor => Act == BinsAct ? Health : 0f;
+        public override bool CanBeReached => base.CanBeReached && !IsHidden;
         public override bool CanBeRemixed => base.CanBeRemixed && Act != BinsAct && !IsHidden;
         public override float StaggerShare => Act == BinsAct && catchesNeeded > 0 ? Mathf.Clamp01(Catches / (float)catchesNeeded) : base.StaggerShare;
         public override bool ShowsStagger => Act == BinsAct && IsFighting && State != BossState.PhaseTransition || base.ShowsStagger;
@@ -107,6 +112,8 @@ namespace FunkyMonkey
 
         private Hunt hunt;
         private float huntLeft, nextGeyserAt, drinkLeft, owed, gapAt;
+        private int tosses;
+        private float tossIn;
         private int fired, bin = -1, pipes, pipeSide, geysers;
         private Vector2 dashFrom, dashTo;
         private bool dragged, lidSeen = true, pipeOut, winded;
@@ -557,6 +564,7 @@ namespace FunkyMonkey
         private void TickHunt(BossAttackDefinition attack, float dt)
         {
             huntLeft -= dt;
+            if (hunt == Hunt.Rattle && tosses > 0 && CanAct && (tossIn -= dt) <= 0f) Toss(attack);
             if (huntLeft > 0f || !CanAct) return;
             switch (hunt)
             {
@@ -581,19 +589,48 @@ namespace FunkyMonkey
         {
             hunt = Hunt.Rattle;
             huntLeft = rattle[Mathf.Clamp(Catches, 0, rattle.Length - 1)];
-            int next = Rng.Next(bin < 0 ? 5 : 4);
-            bin = bin >= 0 && next >= bin ? next + 1 : next;
             float first = RaisedStage.x - 2f * binSpacing;
+            var free = new List<int>();
+            for (int i = 0; i < 5; i++) if (!Burning(first + i * binSpacing)) free.Add(i);
+            if (free.Count > 1) free.Remove(bin);
+            bin = free[Rng.Next(free.Count)];
+            free.Remove(bin);
             Position = new Vector2(first + bin * binSpacing, FloorY);
             Hazard(BossHazardKind.BinRat, attack, binDamage, new Vector2(Position.x, FloorY + 1.25f), Vector2.zero, new Vector2(3.4f, 1.9f), huntLeft, 0.16f, 0.3f, new Vector2(0f, 0.2f));
-            int bombs = Mathf.Min(3, 1 + Catches), start = Rng.Next(5);
-            for (int i = 0; i < 5 && bombs > 0; i++)
+            tosses = Mathf.Min(3, 1 + Catches);
+            tossIn = tossFirst;
+            int bombs = Mathf.Min(free.Count, Mathf.Min(3, 1 + Catches));
+            for (int i = 0; i < bombs; i++)
             {
-                int other = (start + i) % 5;
-                if (other == bin) continue;
-                bombs--;
-                Hazard(BossHazardKind.BinBomb, attack, binBombDamage, new Vector2(first + other * binSpacing, FloorY + 3f), Vector2.zero, new Vector2(2f, 5.4f), huntLeft + 0.12f, 0.3f, 0.25f, new Vector2(0f, -0.3f));
+                int pick = Rng.Next(free.Count);
+                // Each has its own part of the range, so no two go off together.
+                float fuse = Mathf.Lerp(binFuse.x, binFuse.y, (i + (float)Rng.NextDouble()) / bombs);
+                Hazard(BossHazardKind.BinBomb, attack, binBombDamage, new Vector2(first + free[pick] * binSpacing, FloorY + 3f), Vector2.zero, binBombSize, fuse, 0.3f, 0.25f, new Vector2(0f, -0.3f));
+                free.RemoveAt(pick);
             }
+        }
+
+        private bool Burning(float x)
+        {
+            for (int i = 0; i < hazards.All.Count; i++)
+            {
+                BossHazard h = hazards.All[i];
+                if (h.InUse && h.Spec.Kind == BossHazardKind.BinBomb && Mathf.Abs(h.Position.x - x) < 0.1f) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Garbage out of the bin he sits in, in an arc: the first right at Funky, the others around him.</summary>
+        private void Toss(BossAttackDefinition attack)
+        {
+            tosses--;
+            tossIn = tossEvery;
+            bool straight = tosses == Mathf.Min(3, 1 + Catches) - 1;
+            var from = new Vector2(Position.x, FloorY + 2f);
+            float to = Mathf.Clamp(TargetPosition.x + (straight ? 0f : ((float)Rng.NextDouble() * 2f - 1f) * tossSpread), MinX, MaxX);
+            var speed = new Vector2((to - from.x) / tossFlight, (0.7f - 2f + 0.5f * scrapGravity * tossFlight * tossFlight) / tossFlight);
+            BossHazard trash = Hazard(tosses % 2 == 0 ? BossHazardKind.Scrap : BossHazardKind.Bottle, attack, scrapDamage, from, speed, Vector2.one * 0.6f, 0f, 3f);
+            if (trash != null) trash.Fall(scrapGravity);
         }
 
         // ---------------------------------------------------------------- the pipes
@@ -651,7 +688,11 @@ namespace FunkyMonkey
             nextGeyserAt = 2.6f;
             geysers = 0;
             if (dragged) Play("caught", caughtSeconds);
+            // The last bin takes the street with it.
+            if (Act == SewerAct) GameEvents.BinBlownOut?.Invoke(new Vector2(Position.x, FloorY));
         }
+
+        protected override float TransitionLead => Act == SewerAct ? 0.02f : base.TransitionLead;
 
         protected override void OnActStarted()
         {

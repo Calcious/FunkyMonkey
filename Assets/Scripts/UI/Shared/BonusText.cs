@@ -74,11 +74,12 @@ namespace FunkyMonkey.UI
                 second = "Without being hit, to " + Total(rule.Percent(BonusStat.Showtime), moves) * BuildBonuses.ShowtimeSteps + "%";
             if (second == "" && rule.Percent(BonusStat.Stagger) > 0) second = "Bosses lose balance sooner";
             if (second == "" && rule.Percent(BonusStat.Underdog) > 0) second = "Grows as you lose health";
+            if (second == "" && rule.Percent(BonusStat.LongPause) > 0) second = "After a second of waiting";
             if (second == "" && rule.Percent(BonusStat.CriticalChance) > 0) second = "Criticals hit twice as hard";
         }
 
         /// <summary>Five of one style are a Solo Act, which makes that style stronger.</summary>
-        private static int Total(int percent, int moves) => moves < 5 ? percent * moves : (int)System.Math.Round(percent * moves * BuildConfigs.SoloActOwnBonus);
+        private static int Total(int percent, int moves) => System.Math.Min(100, moves < 5 ? percent * moves : (int)System.Math.Round(percent * moves * BuildConfigs.SoloActOwnBonus));
 
         private static string Words(BonusStat stat, int percent)
         {
@@ -91,6 +92,7 @@ namespace FunkyMonkey.UI
                 case BonusStat.Showtime: return percent + "% damage a second";
                 case BonusStat.Stagger: return percent + "% more stagger";
                 case BonusStat.Underdog: return "Up to " + percent + "% damage";
+                case BonusStat.LongPause: return "First hit " + percent + "% harder";
                 case BonusStat.AttackSpeed: return "Each step " + percent + "% faster";
                 default: return "Fire and traps " + percent + "% less";
             }
@@ -107,6 +109,7 @@ namespace FunkyMonkey.UI
                 case BonusStat.Showtime: return percent + "% a second unhit";
                 case BonusStat.Stagger: return percent + "% stagger";
                 case BonusStat.Underdog: return percent + "% when hurt";
+                case BonusStat.LongPause: return percent + "% first hit";
                 case BonusStat.AttackSpeed: return percent + "% speed a step";
                 default: return "-" + percent + "% traps";
             }

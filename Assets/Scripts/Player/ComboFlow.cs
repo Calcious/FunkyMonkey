@@ -12,12 +12,16 @@ namespace FunkyMonkey
         float StaggerShare { get; }
         /// <summary>A Remix Attack may start: he is fighting and can be hurt.</summary>
         bool CanBeRemixed { get; }
+        /// <summary>A blow would land on him now, even where a Remix Attack has no room.</summary>
+        bool CanBeReached => CanBeRemixed;
     }
 
     /// <summary>What a move needs to know about Funky when it starts.</summary>
     public struct FunkyNow
     {
         public float UnhitSeconds, HealthShare;
+        /// <summary>How long he had not attacked before.</summary>
+        public float PauseSeconds;
         public int FlasksGone;
     }
 
@@ -42,8 +46,9 @@ namespace FunkyMonkey
         private ComboSlot slot;
         private int openerVolume;                 // waits for the next combo
         private float downbeat, callDamage, closerStagger = 1f, criticalChance, discordLeft;
-        private bool nextCritical, closerCritical, nextLaunched;
-        private bool landed, launched, powerChord, restFired, offBeatFired;
+        private bool nextCritical, closerCritical, nextLaunched, nextSuspended;
+        private bool quiet;                       // the combo began after a pause
+        private bool landed, launched, suspended, powerChord, restFired, offBeatFired;
         private int hitsBefore, hitsNow, stepsLanded, steps, refrains;
         private float moveSpeed = 1f;
         /// <summary>What the combo had built before the move in progress, in case that move is taken back.</summary>
@@ -51,7 +56,7 @@ namespace FunkyMonkey
         {
             public int volume, tempo;
             public float downbeat, call, closerStagger, critical, discord;
-            public bool nextCritical, closerCritical, nextLaunched;
+            public bool nextCritical, closerCritical, nextLaunched, nextSuspended;
         }
         private Built before;
         private bool keep;                        // a refrain or an encore: the next Opener continues instead of starting over
@@ -87,7 +92,7 @@ namespace FunkyMonkey
             before = new Built
             {
                 volume = Volume, tempo = Tempo, downbeat = downbeat, call = callDamage, closerStagger = closerStagger, critical = criticalChance, discord = discordLeft,
-                nextCritical = nextCritical, closerCritical = closerCritical, nextLaunched = nextLaunched
+                nextCritical = nextCritical, closerCritical = closerCritical, nextLaunched = nextLaunched, nextSuspended = nextSuspended
             };
             moveId = MoveIds.Shown(id);
             slot = at;
@@ -95,8 +100,10 @@ namespace FunkyMonkey
             hitsNow = 0;
             landed = powerChord = restFired = offBeatFired = Refraining = false;
             launched = nextLaunched;
+            suspended = nextSuspended;
+            if (at == ComboSlot.Opener) quiet = funky.PauseSeconds >= ComboRules.PauseSeconds;
             SureCritical = nextCritical || at == ComboSlot.Closer && closerCritical;
-            nextLaunched = nextCritical = false;
+            nextLaunched = nextSuspended = nextCritical = false;
 
             active.Clear();
             Trait own = MoveTraits.KindOf(moveId);
@@ -155,6 +162,7 @@ namespace FunkyMonkey
             nextCritical = before.nextCritical;
             closerCritical = before.closerCritical;
             nextLaunched = before.nextLaunched;
+            nextSuspended = before.nextSuspended;
             if (before.discord > 0f && !HasDiscord) { SetDiscord(before.discord); DiscordChanged?.Invoke(true); }
             if (slot == ComboSlot.Closer) encoreVolume = encoreTempo = 0;
             keep = slot == ComboSlot.Opener && !fresh;
@@ -195,7 +203,7 @@ namespace FunkyMonkey
             Tempo = Mathf.Min(ComboRules.MaxTempo, encoreTempo);
             downbeat = callDamage = criticalChance = 0f;
             closerStagger = 1f;
-            nextCritical = closerCritical = nextLaunched = keep = Refraining = SureCritical = false;
+            nextCritical = closerCritical = nextLaunched = nextSuspended = keep = Refraining = SureCritical = false;
             hitsBefore = hitsNow = stepsLanded = steps = refrains = 0;
         }
 
@@ -231,9 +239,10 @@ namespace FunkyMonkey
         }
 
         /// <summary>Multiplies the damage of a blow.</summary>
-        public float DamageTimes(bool airborne, bool foeStaggered)
+        /// <param name="foeHealth">Share of the boss's health that is left.</param>
+        public float DamageTimes(bool airborne, bool foeStaggered, float foeHealth = 1f)
         {
-            float times = launched && airborne ? 1.4f : 1f;
+            float times = (launched && airborne ? 1.4f : 1f) * (suspended ? 1.35f : 1f);
             foreach (Trait trait in active)
                 switch (trait)
                 {
@@ -249,6 +258,7 @@ namespace FunkyMonkey
                     case Trait.SignalBoost: times *= 1f + Mathf.Clamp((moveSpeed - 1f) * 1.5f, 0f, 0.6f); break;
                     case Trait.FullVerse: if (IsFullVerse) times *= 1.4f; break;
                     case Trait.NothingToLose: times *= 1f + 0.25f * Mathf.Max(0, now.FlasksGone); break;
+                    case Trait.FadeOut: times *= 1f + 0.6f * (1f - Mathf.Clamp01(foeHealth)); break;
                 }
             return times;
         }
@@ -300,7 +310,8 @@ namespace FunkyMonkey
 
         /// <summary>A blow of the move in progress hurt the boss.</summary>
         /// <param name="foeCommitted">He was winding up or attacking.</param>
-        public void Land(float damage, bool foeCommitted)
+        /// <param name="airborne">Funky was off the ground.</param>
+        public void Land(float damage, bool foeCommitted, bool airborne = false)
         {
             if (moveId == null) return;
             bool first = !landed;
@@ -317,6 +328,17 @@ namespace FunkyMonkey
                     case Trait.Distortion:
                     case Trait.Dissonance: if (first) MarkDiscord(); break;
                     case Trait.FeedbackLoop: if (HasDiscord) MarkDiscord(); break;
+                    case Trait.Hush: if (first && quiet) AddVolume(4); break;
+                    case Trait.Rubato: AddVolume(2); break;
+                    case Trait.Suspension:
+                        if (!airborne || nextSuspended) break;
+                        nextSuspended = true;
+                        Fire();
+                        break;
+                    case Trait.MinorKey:
+                        if (!first) break;
+                        if (HasDiscord) AddVolume(4); else MarkDiscord();
+                        break;
                     case Trait.Sequencer: if (hitsNow == 3) AddTempo(3); break;
                     case Trait.Sixteenths: criticalChance += 5f; Changed?.Invoke(); break;
                     case Trait.Refrain:

@@ -13,7 +13,7 @@ public static partial class PassageShafts
     static void Bent(PixelCanvas c, int y, int seed, int n, Rgba q, double len = 30) { for (int k = 0; k < n; k++) { double x = 150 + (k + .5) * 660 / n + Hash(k, 1, seed) * 30, u = Math.Abs(x - Mid); if (u < (y < 60 ? 225 : 120)) continue; Rod(c, x, (y < 60 ? y : Eave(x)) + Hash(k, 2, seed) * 8, (x < Mid ? 1 : -1) * (8 + Hash(k, 3, seed) * 26), Math.Min(len * (.6 + Hash(k, 4, seed)), y < 60 ? 99 : 144 - Eave(x)), q); } }
 
     /// <summary>The street gives way: brick cellars, mains and cables, with the sewer's light coming up between them.</summary>
-    static Plan PunkFall() => new("punk_fall", "punk_bins", "punk_sewer", () =>
+    static Plan PunkFall() => new Plan("punk_fall", "punk_bins", "punk_sewer", () =>
     {
         var t = Fill((x, y) => { bool wall = !Inner(x); double strata = 8 * Math.Sin(x / 47.0) + 10 * Noise(x / 30.0, 2, 4); if (wall) { if (y + strata < 250) return Bricks(x, y, .5, 12, .2, 20, 10); if (y + strata < 470) { double r = Rock(x, y, 26, 5, .7); return r < 0 ? Ink : Pick(Scrap, r * .5, x, y, .2); } return Pick(Plaster, .42 + (Fbm(x / 40.0, y / 40.0, 3, 2) - .5) * .3 + (Wrap(y, 60) < 2 ? -.2 : 0), x, y, .2); } return y < 250 ? Bricks(x, y, .4, 41, .18, 24, 12) : y < 470 ? Bricks(x, y, .33, 43, .5, 24, 12) : Pick(Teal, .42 + (Wrap(y, 50) < 2 ? -.2 : 0) + (Wrap(x + y / 50 % 2 * 50, 100) < 2 ? -.2 : 0) + (Fbm(x / 50.0, y / 50.0, 8, 2) - .5) * .25, x, y, .2); });
         var arch = GrateArch(108, 118); foreach (int x in new[] { 262, 426, 590 }) { Stamp(t, arch, x, 316); Shine(t, x + 54, 420, 90, 90, Sludge[5], .45); }
@@ -30,7 +30,40 @@ public static partial class PassageShafts
         Under(c, 3, (x, y0) => Bent2(c, x, y0)); foreach (var (x, y, r) in new[] { (84, 84, 9.0), (262, 90, 11.0) }) { Pipe(c, new(x - 34, y), new(x + 44, y + 3), r, .5, 7); foreach (int g in new[] { -1, 1 }) { c.Ellipse(new(x + 5 + g * 39, y + 1.5 + g * 1.5), 5, r, Scrap[6]); c.Ellipse(new(x + 5 + g * 40, y + 1.5 + g * 1.5), 3, r - 3, Ink); } }
         Raft(c, 34, 16, 3, C("A9C4C0"), (x, j, v) => Asphalt(x, j, v)); foreach (int x in new[] { 131, 306 }) for (int k = 0; k < 3; k++) { double a = Frac(t + k / 3.0); c.Rect(x, (int)(96 + a * 50), 3, 7 - (int)(a * 4), Sludge[a < .5 ? 6 : 5]); } Crumbs(c, t, 5, (k, q) => k % 3 == 0 ? Brick[5] : Plaster[k % 2 == 0 ? 6 : 4]);
         void Bent2(PixelCanvas s, double x, double y) => Rod(s, x, y - 8, (Hash((int)x, 1, 4) - .5) * 26, 26 + Hash((int)x, 2, 4) * 20, Scrap[5]);
-    });
+    }) with { OwnTop = Crater };
+
+    /// <summary>The street after the blast: a bowl torn through asphalt, gravel and brick. Black soot around it, teeth at its lip, embers and sludge still burning in the cracks.</summary>
+    static PixelCanvas Crater(PixelCanvas t)
+    {
+        var c = new PixelCanvas(W, TopH); Rgba soot = C("0B090A"); for (int y = 0; y < TopH; y++) for (int x = 0; x < W; x++) c.Px[y * W + x] = t.Px[(H - TopH + y) * W + x]; Glow(c, Mid, 70, 300, 130, Flame[3], .34, .5); Glow(c, Mid, 150, 260, 90, Sludge[4], .3, .5);
+        double Teeth(double v, int seed, double size) { int k = (int)Math.Floor(v / size); double f = v / size - k, a = Hash(k, 1, seed), b = Hash(k + 1, 1, seed); return a + (b - a) * (Hash(k, 2, seed) > .5 ? f : f < .6 ? 0 : 1); }
+        for (int x = 0; x < W; x++)
+        {
+            double u = Math.Abs(x - Mid + 34 * (Noise(x / 60.0, 1, 14) - .5)), tooth = Teeth(x, 15, 19), fine = Teeth(x, 16, 6);
+            double lip = u > 312 ? 0 : 74 * Math.Pow(Math.Clamp((312 - u) / 116, 0, 1), 1.25) + (tooth - .3) * 26 * Soft2((312 - u) / 30) + fine * 5; lip = Math.Max(0, lip); if (u > 392) lip = Math.Max(lip, (u - 392) * .62 + tooth * 16);
+            double low = u < 196 ? -1 : 88 + tooth * 24 + fine * 7 + Math.Min(26, (u - 196) * .3); double rim = 6 + 14 * Math.Pow(u / 312, 2) * 0 + 12 * Teeth(x, 21, 26) + 4 * Teeth(x, 22, 7), wall = rim + 34 + 20 * (1 - Math.Pow(u / 312, 2)) + 10 * Teeth(x, 23, 15); double burn = Math.Clamp(1 - (u - 300) / 120, 0, 1);
+            for (int y = 0; y < TopH; y++)
+            {
+                int i = y * W + x; bool solid = u >= 196 && y >= lip && y < low; if (solid)
+                {   // cut through the street: asphalt, gravel, brick; the nearer to the blast, the blacker
+                    double d = y - lip, v = y / Math.Max(1, low); var q = y < 20 ? Pick(Plaster, .5 - y * .006 + (Hash(x / 5, y / 4, 3) - .5) * .16, x, y, .3) : y < 23 ? Pitch : y < 44 ? (Rock(x, y, 9, 5, .7) is var r && r < 0 ? Pitch : Pick(Scrap, r * .62, x, y, .3)) : Bricks(x, y, .42, 7, .2, 16, 8);
+                    double s = Math.Max(burn * .86 * Math.Clamp(1.1 - d / 60, .25, 1), y < 9 ? burn : 0); q = Rgba.Lerp(q, soot, Rust.Step(s * (.8 + .4 * Noise(x / 9.0, y / 5.0, 8)), x, y, 6)); if (d < 2 && lip > 0) q = u < 330 ? (Noise(x / 7.0, 3, 9) > .5 ? Flame[d < 1 ? 5 : 3] : Plaster[5]) : Plaster[6]; else if (lip <= 0 && y < 2) q = Rgba.Lerp(Plaster[7], soot, burn * .8); if (y > low - 2) q = Pitch; c.Px[i] = q; continue;
+                }
+                if (y < lip && u >= 312) { c.Px[i] = default; continue; }
+                if (u < 312 && y < wall && y < Math.Max(lip, u < 196 ? 999 : 0))
+                {   // far side of the bowl
+                    if (y < rim) { c.Px[i] = y < rim - 5 && u < 296 ? Rgba.Lerp(soot, Plaster[2], .35 * Noise(x / 6.0, y / 3.0, 5)) : y > rim - 2 ? (Noise(x / 11.0, 5, 6) > .52 ? Flame[3] : Plaster[3]) : soot; continue; } double k = (y - rim) / (wall - rim), rr = Rock(x, y, 13, 31, .7); var q = rr < 0 ? Pitch : Pick(y - rim < 12 ? Plaster : Scrap, rr * (.6 - k * .34), x, y, .3); double ray = Noise((x - Mid) / (18 + y * .5), 2, 33); c.Px[i] = y > wall - 2 ? Pitch : Rgba.Lerp(q, soot, Rust.Step(.3 + .4 * ray + k * .25, x, y, 6)); continue;
+                }
+                if (y < wall + 40 || solid) c.Px[i] = Rgba.Lerp(c.Px[i], soot, Rust.Step(.62 * Math.Clamp(1 - (y - Math.Max(wall, low)) / 40.0, 0, 1), x, y, 5));
+            }
+        }
+        // slabs that hang into the hole, bent rods, cut mains that burn and leak
+        foreach (int g in new[] { -1, 1 }) { double X0(double u) => Mid + g * u; Rgba Face(int x, int y) => Rgba.Lerp(Pick(Plaster, .5 + (Hash(x / 5, y / 4, 3) - .5) * .16, x, y, .2), soot, Rust.Step(.35 + .35 * Noise(x / 11.0, y / 9.0, 4), x, y, 5)); Shard(c, X0(214), 74, 76, 24, g * -38, Face, Flame[4]); Shard(c, X0(262), 50, 62, 20, g * -24, Face, Plaster[6]); Shard(c, X0(176), 116, 34, 18, g * -64, Face, Flame[3]); for (int k = 0; k < 7; k++) Rod(c, X0(206 + k * 17), 84 + Hash(k, 1, 5) * 12, -g * (12 + Hash(k, 2, 5) * 30), 20 + Hash(k, 3, 5) * 28, Scrap[5]); }
+        for (int k = 0; k < 13; k++) { double a = (k / 12.0 - .5) * 2, x = Mid + a * 330 + (Hash(k, 1, 7) - .5) * 20; if (Math.Abs(x - Mid) < 200) continue; Pt p = new(x, 3); for (int j = 0; j < 5; j++) { Pt q = p + new Pt(Math.Sign(x - Mid) * (7 + 9 * Hash(k, j, 9)), 1 + 7 * Hash(k, j, 10)); if (c.Get((int)q.X, (int)q.Y).A == 0) break; c.Limb(p, q, 1.5, 1, Pitch); if (j < 2) c.Line(p + new Pt(0, 1), q + new Pt(0, 1), Flame[4 - j]); p = q; } }
+        for (int k = 0; k < 60; k++) { double x = Mid + (Hash(k, 1, 11) - .5) * 620, y = 8 + Hash(k, 2, 11) * 84; if (c.Get((int)x, (int)y).A < 255) continue; c.Rect((int)x, (int)y, k % 4 == 0 ? 2 : 1, 1, k % 5 == 0 ? Sludge[5] : Flame[4 + k % 3]); if (k % 9 == 0) Glow(c, x, y, 16, 12, Flame[4], .6); } foreach (int g in new[] { -1, 1 }) { Glow(c, Mid + g * 232, 60, 80, 60, Flame[4], .32); Glow(c, Mid + g * 200, 116, 60, 50, Sludge[5], .3); }
+        for (int y = TopH - 4; y < TopH; y++) for (int x = 0; x < W; x++) c.Px[y * W + x] = t.Px[(H - TopH + y) * W + x]; for (int y = 64; y < TopH; y++) for (int x = 0; x < W; x++) if (c.Px[y * W + x].A < 255) c.Px[y * W + x] = t.Px[(H - TopH + y) * W + x]; return c;
+        static double Soft2(double v) => Math.Clamp(v, 0, 1);
+    }
 
     static readonly Action<PixelCanvas, int>[] PunkBits = {
         (c, _) => c.Poly(new Pt[] { new(6, 16), new(28, 6), new(43, 20), new(36, 40), new(14, 38) }, (x, y) => y < 22 - (x - 24) * .1 ? Plaster[5] : Plaster[3]), (c, _) => c.Poly(new Pt[] { new(8, 18), new(36, 10), new(41, 26), new(13, 35) }, (x, y) => y < 20 - (x - 8) * .28 + 6 ? Brick[6] : Brick[4]),

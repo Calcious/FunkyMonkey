@@ -75,6 +75,14 @@ namespace FunkyMonkey
         public static Action<Vector2> VinylTurned;                                 // a record scratches and rolls back
         public static Action<Vector2, bool> SignalWarned;                          // something races towards the roof of the train: where, high
         public static Action<GameObject> BossWinded;                               // a long chain is over and he has to catch his breath
+        public static Action<GameObject, string> BossHeld;                         // he freezes in the middle of a swing: boss, attack id
+        public static Action<GameObject, Vector2, float> BossGlint;                // the end of the pause: boss, where on him, seconds until the blow
+        public static Action<GameObject, Vector2> SilenceBroken;                   // hurt during the pause
+        public static Action<Vector2, bool> BellRung;                              // a bell in the belfry: where, true if it brought him down
+        public static Action<GameObject, Vector2, float> EyesOpened;               // two eyes in the dark: boss, where, seconds until he comes
+        public static Action<Vector2> MothCut;
+        public static Action<Vector2> CandleSnuffed;
+        public static Action<Vector2> BinBlownOut;                                 // the last catch: the bin takes the whole street with it
         public static Action<Vector2> LidBounced;                                  // his lid comes back from a wall
         public static Action<GameObject, Vector2, float> BossCaught;                // he was dragged out of a bin: boss, where, share of the catches needed
         public static Action<GameObject, bool, float> PipeWarned;                  // he will shoot out of a pipe: boss, high mouth, seconds until then
@@ -106,7 +114,7 @@ namespace FunkyMonkey
             EncounterStateChanged = null; DialogueLine = null; VictoryRecorded = null; DuelFinished = null; LocationEntered = null; RelicUnlocked = null; PlayerRegenerated = null;
             ComboFlowChanged = null; TraitFired = null; ComboRefrained = null; DiscordChanged = null; RemixMeterChanged = null; RemixAttackStarted = null; RemixAttackImpact = null; RemixAttackEnded = null; RemixAttackDenied = null; PlayerBalanceChanged = null; PlayerStaggered = null;
             OffHandThrown = null; OffHandBurst = null; OffHandBounced = null; OffHandChanged = null; OffHandDenied = OffHandCaught = null; WallGrabbed = null; WallJumped = null; BossGrown = null; BossEchoed = null;
-            ShowtimeChanged = null; AttackEchoed = null; EchoBegan = null; MoveTechStruck = null; WordReturned = null; WordAnswered = null; VinylTurned = null; SignalWarned = null; BossWinded = null; LidBounced = null; BossCaught = null; PipeWarned = null; FlaskTaken = null; FlaskRefilled = null; FlaskDrunk = null;
+            BossHeld = null; BossGlint = null; SilenceBroken = null; BellRung = null; EyesOpened = null; MothCut = null; CandleSnuffed = null; BinBlownOut = null; ShowtimeChanged = null; AttackEchoed = null; EchoBegan = null; MoveTechStruck = null; WordReturned = null; WordAnswered = null; VinylTurned = null; SignalWarned = null; BossWinded = null; LidBounced = null; BossCaught = null; PipeWarned = null; FlaskTaken = null; FlaskRefilled = null; FlaskDrunk = null;
         }
     }
 }

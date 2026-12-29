@@ -152,6 +152,9 @@ public static class Punk
             Pt m = new(64, 106); Crown(c, m, 40, new[] { 62, 80, 76, 62, 44, 26, 0, 0, 0, 0 }[i], 7, i, His, null, 171); Dust(c, m, 42, i, t, 14, 172); Fountain(c, m + new Pt(0, -22), t, 17, 48, 72, 173);
         }, pivotY: 14).With(reducedStart: 1);
 
+        // The last bin takes the street with it: 144 px to each side, all of it on the first frame. The bin itself goes up through the middle, its lid ahead of it. Pivot on the floor.
+        yield return Effect.Make("bin_blowout", 304, 240, 15, 20, (c, i, t) => Blowout(c, i, t), pivotY: 18).With(reducedStart: 2);
+
         // Got him: a comic smack, stars flying off. 48 to each side.
         yield return Effect.Make("caught_burst", 144, 144, 10, 22, (c, i, t) =>
         {
@@ -289,6 +292,40 @@ public static class Punk
             Junk(c, k % 8, p, k * 57 + t * (k % 2 == 0 ? 420 : -420), (k % 3 == 0 ? 9.5 : 7) * (1 - Math.Max(0, t - .5) * .7));
         }
         if (i is > 2 and < 11) for (int k = 0; k < 9; k++) { double s = k % 2 == 0 ? -1 : 1; Pt p = new(m.X + s * (30 + k * 9), m.Y - 118 + k % 3 * 22 + (i - 2) * 5 + Math.Sin(i + k) * 3); Shred(c, p, k * 40 + i * 33, 5.5 - (i - 2) * .4, k % 3 == 0 ? Magenta : k % 3 == 1 ? Riot : Toxic, k); } // paper raining down
+    }
+
+    static void Blowout(PixelCanvas c, int i, double t)
+    {
+        Pt m = new(152, 222); double go = Out(t), late = Math.Max(0, i - 5) * .115; double[] up = [.92, 1, 1, .97, .9, .8, .68, .56, .44, .33, .23, .15, .08, 0, 0];
+        // A crooked star behind it all, hollow from the third frame on, so nobody is hidden for long.
+        if (i < 10)
+        {
+            double open = new[] { 0, 0, .3, .52, .66, .76, .84, .9, .95, 1 }[i]; var a = new PixelCanvas(304, 240); Rgba[] cols = i == 0 ? [Lilac, Paper] : [Riot, Magenta, Lilac];
+            for (int L = 0; L < cols.Length; L++) a.Poly(Rays(m, 142 * (1 - L * .13), 200 * (1 - L * .13), 19, .66, 301), cols[L]);
+            for (int y = 0; y < 240; y++) for (int x = 0; x < 304; x++) { double dx = (x + .5 - m.X) / 142, dy = (y + .5 - m.Y) / 200, r = Math.Sqrt(dx * dx + dy * dy), g = Math.Atan2(dy, dx) * 180 / Math.PI; if (r < open * (.82 + .3 * Saw(g / 17, 302))) a.Erase(x, y); }
+            Tatter(a, Math.Max(0, i - 3) * .13, 303, 17, m, i * 1.6); Floor(a, m.Y + 2); Print(c, a, i == 0 ? Riot : Bruise, 3, m.Y + 5);
+        }
+        Crown(c, m, 134, 168 * up[i], 13, i, [Riot, Lilac, Magenta, Paper], [Sludge, Toxic, Toxic, Paper], 305);
+        Heap(c, m, 126, i, 15, 12, 311, i == 0, true);
+        if (i is > 1 and < 14) // green smoke, thick at the sides, that climbs and goes grey
+        {
+            var d = new PixelCanvas(304, 240); var balls = new List<(double, double, double)>(); for (int k = 0; k < 34; k++) { double s = k % 2 == 0 ? -1 : 1, v = k / 33.0; balls.Add((m.X + s * (50 + v * 66 + go * 10), m.Y - 5 - Hash(k, 321) * (10 + go * 62 * (1 - v * .4)), (6 + Hash(k, 322) * 9) * (1 - Math.Max(0, t - .3) * 1.3))); }
+            Cloud(d, balls, i < 6 ? Toxic : Fur, i < 6 ? Sludge : Slate, i < 6 ? Bog : Iron); Tatter(d, Math.Max(0, i - 8) * .15, 323, 9, m, 2); d.Outline(Coal, true); Floor(d, m.Y + 5); c.Blit(d, 0, 0);
+        }
+        FloorRip(c, m, 142, i, 15, Toxic, 325); Fountain(c, m, t, 34, 136, 196, 331, .35);
+        if (i < 12) // the bin and its lid
+        {
+            double h = Math.Sin(Math.Min(1, .24 + t * 1.05) * 2.5); var body = new PixelCanvas(PunkBin.Width, PunkBin.Height); PunkBin.Body(body, 0, 0); body.Outline(Coal, true); if (i > 9) Tatter(body, (i - 9) * .28, 341, 9, new(32, 40), 3); Spin(c, body, new(m.X - 6 - t * 34, m.Y - 28 - h * 118), i * -23, i == 0);
+            var lid = new PixelCanvas(PunkBin.Width, PunkBin.Width); PunkBin.Lid(lid, PunkBin.Width / 2.0, PunkBin.Width / 2.0); lid.Outline(Coal, true); if (i > 9) Tatter(lid, (i - 9) * .28, 343, 9, new(32, 32), 3); Spin(c, lid, new(m.X + 14 + t * 74, m.Y - 62 - h * 132), i * 41, i == 0);
+        }
+        if (i is > 2 and < 14) for (int k = 0; k < 13; k++) { double s = k % 2 == 0 ? -1 : 1; Pt p = new(m.X + s * (22 + k * 9), m.Y - 170 + k % 4 * 26 + (i - 2) * 8 + Math.Sin(i + k) * 3); Shred(c, p, k * 40 + i * 33, 6.5 - (i - 2) * .4, k % 3 == 0 ? Magenta : k % 3 == 1 ? Riot : Toxic, k); }
+    }
+
+    /// <summary>A picture turned round its middle.</summary>
+    static void Spin(PixelCanvas c, PixelCanvas a, Pt at, double deg, bool flash)
+    {
+        if (flash) a = a.Silhouette(Paper); int r = a.Width + a.Height; Pt mid = new(a.Width / 2.0, a.Height / 2.0);
+        for (int y = -r / 2; y < r / 2; y++) for (int x = -r / 2; x < r / 2; x++) { Pt q = new Pt(x + .5, y + .5).Rotate(-deg) + mid; Rgba p = a.Get((int)Math.Floor(q.X), (int)Math.Floor(q.Y)); int py = (int)at.Y + y; if (p.A > 0 && py > 0 && py < c.Height - 14) c.Set((int)at.X + x, py, p); }
     }
 
     static void Splash(PixelCanvas c, Pt m, int i, double t)

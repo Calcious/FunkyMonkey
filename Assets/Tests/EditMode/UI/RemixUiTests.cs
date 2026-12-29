@@ -37,7 +37,7 @@ namespace FunkyMonkey.Tests
         {
             MoveLibrary library = MoveLibrary.CreateStarting();
             string[] ids = MoveIds.Starting.Concat(BossIds.Standard.SelectMany(b => RemixAttacks.OfBoss(b) != null ? MoveTraits.All.Where(t => MoveIds.BossOf(t.MoveId) == b).Select(t => t.MoveId) : new string[0])).ToArray();
-            Assert.AreEqual(35, ids.Length);
+            Assert.AreEqual(40, ids.Length);
             foreach (string id in ids)
             {
                 MoveTrait trait = MoveTraits.Of(id);

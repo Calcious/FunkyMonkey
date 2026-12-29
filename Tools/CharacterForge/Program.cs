@@ -7,13 +7,14 @@ string only = args.Length > 0 ? args[0] : "all"; int bad = 0;
 
 if (only is "all" or "funky") { Deliver("funky", "funky", 192, 144, FunkyClips.All(FunkyLook.Classic).ToList(), 4); Faces(); MetalSheet(); SynthSheet(); GrungeSheet(); }
 if (only is "all" or "funky" or "outfits") { Deliver("funky_saturday", "funky_saturday", 192, 144, FunkyClips.All(FunkyLook.Saturday).ToList(), 4); Outfits(); }
-foreach (var (id, look) in new[] { ("funky_tour", FunkyLook.TourShirt), ("funky_neon", FunkyLook.NeonRider), ("funky_flannel", FunkyLook.FlannelDrifter), ("funky_stage", FunkyLook.MainStage), ("funky_golden", FunkyLook.GoldenEra), ("funky_riot", FunkyLook.RiotGear) }) if (only is "all" or "funky" or "outfits" || only == id) Deliver(id, id, 192, 144, FunkyClips.All(look).ToList(), 4);
+foreach (var (id, look) in new[] { ("funky_tour", FunkyLook.TourShirt), ("funky_neon", FunkyLook.NeonRider), ("funky_flannel", FunkyLook.FlannelDrifter), ("funky_stage", FunkyLook.MainStage), ("funky_golden", FunkyLook.GoldenEra), ("funky_riot", FunkyLook.RiotGear), ("funky_nocturne", FunkyLook.Nocturne) }) if (only is "all" or "funky" or "outfits" || only == id) Deliver(id, id, 192, 144, FunkyClips.All(look).ToList(), 4);
 if (only is "all" or "funky" or "outfits") BossOutfits();
 if (only is "all" or "funky" or "outfits" or "funky_flannel") FlannelSheet();
 if (only is "all" or "funky" or "outfits" or "funky_stage" or "stage") StageSheet();
 if (only is "all" or "funky" or "outfits" or "funky_golden" or "golden") { GoldenSheet(); GoldenClose(); }
 if (only == "grunge") GrungeSheet();
 if (only is "all" or "funky" or "outfits" or "funky_riot" or "riot") RiotSheet();
+if (only is "all" or "funky" or "outfits" or "funky_nocturne" or "nocturne") NightSheet();
 if (only is "all" or "funky" or "tricks") TrickSheet();
 if (only == "tricks") foreach (var c in FunkyClips.Riot(FunkyLook.Classic)) for (int i = 0; i < c.Frames.Count; i++) Check("funky", c.Name, i, c.Frames[i].C, 192, 144);
 if (only is "all" or "funky" or "bass") BassSheet();
@@ -26,11 +27,17 @@ if (only is "all" or "crow") { var crow = CrowClips.All().ToList(); Deliver("cro
 if (only is "all" or "dub") { var dub = DubClips.All().ToList(); Deliver("dub", "dub", 256, 192, dub, 4); DubFx.Save(art, prev, dub); }
 if (only is "all" or "rap") { var rap = RapClips.All().ToList(); Deliver("rap", "rap", 256, 192, rap, 4); RapFx.Save(art, prev, rap); }
 if (only is "all" or "punk") { var punk = PunkClips.All().ToList(); Deliver("punk", "punk", 192, 144, punk, 4); PunkFx.Save(art, prev, punk); }
+if (only is "all" or "owl") { var owl = OwlClips.All().ToList(); Deliver("owl", "owl", 256, 176, owl, 4); OwlFx.Save(art, prev, owl); }
+if (only is "all" or "funky" or "sorrows") OwlSheet();
+if (only == "sorrows") foreach (var c in FunkyClips.Emo(FunkyLook.Classic)) for (int i = 0; i < c.Frames.Count; i++) Check("funky", c.Name, i, c.Frames[i].C, 192, 144);
+// "owl_save" writes the six clips learned from Emo Owl for every outfit and leaves all other pictures alone.
+if (only == "owl_save") foreach (var (id, look) in FunkyLooks()) Deliver(id, id, 192, 144, FunkyClips.All(look).ToList(), 4, FunkyClips.OwlNames);
 // The wall and throw clips: "wall" only looks, "wall_save" writes them for every outfit and leaves all other pictures alone.
 if (only == "wall") WallSheet();
 if (only == "wall_save") foreach (var (id, look) in FunkyLooks()) Deliver(id, id, 192, 144, FunkyClips.All(look).ToList(), 4, FunkyClips.WallNames);
 if (only is "all" or "props") Props.Save(art, prev);
 if (only is "all" or "portraits") Portraits.Save(art, prev);
+if (only is "all" or "portraits" or "funky_nocturne" or "nocturne") Portraits.SaveNocturne(art, prev);
 return bad == 0 ? 0 : 1;
 
 void Deliver(string id, string dir, int w, int h, List<Clip> clips, int cols, string[] images = null)
@@ -57,7 +64,7 @@ void Check(string id, string clip, int i, PixelCanvas c, int w, int h)
     if (edge + under > 0) { bad++; Console.WriteLine($"{id}.{clip}[{i}] edge {edge} under {under}"); }
 }
 
-(string, FunkyLook)[] FunkyLooks() => new[] { ("funky", FunkyLook.Classic), ("funky_saturday", FunkyLook.Saturday), ("funky_tour", FunkyLook.TourShirt), ("funky_neon", FunkyLook.NeonRider), ("funky_flannel", FunkyLook.FlannelDrifter), ("funky_stage", FunkyLook.MainStage), ("funky_golden", FunkyLook.GoldenEra), ("funky_riot", FunkyLook.RiotGear) };
+(string, FunkyLook)[] FunkyLooks() => new[] { ("funky", FunkyLook.Classic), ("funky_saturday", FunkyLook.Saturday), ("funky_tour", FunkyLook.TourShirt), ("funky_neon", FunkyLook.NeonRider), ("funky_flannel", FunkyLook.FlannelDrifter), ("funky_stage", FunkyLook.MainStage), ("funky_golden", FunkyLook.GoldenEra), ("funky_riot", FunkyLook.RiotGear), ("funky_nocturne", FunkyLook.Nocturne) };
 
 // Idle and air frames first, for size and foot line, then the new clips with the wall drawn in. Below: a few frames in every outfit.
 void WallSheet()
@@ -106,6 +113,20 @@ void RiotSheet()
     o.Upscale(3).SavePng(Path.Combine(prev, "funky_riot_vs_3x.png")); o.SavePng(Path.Combine(prev, "funky_riot_vs_1x.png"));
     var near = new PixelCanvas(4 * 104, 2 * 116); int n = 0; foreach (var (c, i) in new[] { ("idle", 0), ("run", 1), ("fall", 0), ("rake", 4), ("quick_draw", 4), ("hurt", 0), ("remix_cheap_shot", 9), ("remix_anarchy", 31) }) { var t = new PixelCanvas(104, 116); t.Fill(Rgba.Hex(n % 2 == 0 ? "14131A" : "2A1A36")); t.Blit(sets[1][c][i].C, -44, 112 - 136); near.Blit(t, n % 4 * 104, n / 4 * 116); n++; }
     near.Upscale(6).SavePng(Path.Combine(prev, "funky_riot_close_6x.png"));
+}
+// The Emo Owl remixes, one picture per clip.
+void OwlSheet() { FunkyClips.MarkSorrows(); foreach (var c in FunkyClips.Emo(FunkyLook.Classic)) RemixSheet($"funky_owl_{c.Name}", new() { c }, 140, 6); foreach (string s in FunkyClips.SorrowSpots()) Console.WriteLine(s); }
+// Nocturne with everything else that is dark around it, then close up, then in the clips it came with.
+void NightSheet()
+{
+    var pick = new[] { ("idle", 0), ("idle", 6), ("run", 1), ("run", 4), ("jump", 0), ("fall", 0), ("quick_draw", 4), ("rake", 4), ("cyclone", 6), ("victory", 17), ("iron_guard", 11), ("remix_silent_wing", 9), ("remix_falling_feather", 9), ("remix_moonlit_lament", 20), ("remix_midnight_waltz", 6), ("remix_final_goodbye", 22) };
+    const int w = 130, h = 116, cols = 8; var sets = new[] { FunkyLook.RiotGear, FunkyLook.Nocturne, FunkyLook.MainStage, FunkyLook.TourShirt }.Select(l => FunkyClips.All(l).ToDictionary(c => c.Name, c => c.Frames)).ToArray(); string[] back = { "14131A", "2A1420" };
+    var o = new PixelCanvas(cols * w, pick.Length / cols * 4 * h);
+    for (int i = 0; i < pick.Length; i++) for (int k = 0; k < 4; k++) { var t = new PixelCanvas(w, h); t.Fill(Rgba.Hex(back[i / cols])); t.Blit(sets[k][pick[i].Item1][pick[i].Item2].C, -31, h - 4 - 136); o.Blit(t, i % cols * w, (i / cols * 4 + k) * h); }
+    o.Upscale(3).SavePng(Path.Combine(prev, "funky_nocturne_vs_3x.png")); o.SavePng(Path.Combine(prev, "funky_nocturne_vs_1x.png"));
+    var near = new PixelCanvas(6 * 120, 3 * 120); int n = 0; foreach (var (c, i) in new[] { ("idle", 0), ("run", 1), ("fall", 0), ("rake", 4), ("quick_draw", 4), ("hurt", 0), ("jump", 3), ("heal", 3), ("wall_hang", 0), ("death", 9), ("cyclone", 6), ("dodge", 2), ("remix_silent_wing", 9), ("remix_falling_feather", 9), ("remix_moonlit_lament", 20), ("remix_midnight_waltz", 6), ("remix_final_goodbye", 22), ("shadow_glide", 8) }) { var t = new PixelCanvas(120, 120); t.Fill(Rgba.Hex(n % 2 == 0 ? "14131A" : "24304A")); t.Blit(sets[1][c][i].C, -36, 116 - 136); near.Blit(t, n % 6 * 120, n / 6 * 120); n++; }
+    var face = new PixelCanvas(5 * 52, 52); n = 0; foreach (var (c, i) in new[] { ("idle", 0), ("victory", 17), ("quick_draw", 4), ("run", 1), ("hurt", 0) }) { var t = new PixelCanvas(52, 52); t.Fill(Rgba.Hex("24304A")); t.Blit(sets[1][c][i].C, -74, -50); face.Blit(t, n++ * 52, 0); } face.Upscale(9).SavePng(Path.Combine(prev, "funky_nocturne_faces_9x.png"));
+    near.Upscale(4).SavePng(Path.Combine(prev, "funky_nocturne_close_4x.png"));
 }
 void RemixSheet(string file, List<Clip> clips, int h = 112, int cols = 10)
 {

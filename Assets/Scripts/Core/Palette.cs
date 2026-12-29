@@ -22,6 +22,9 @@ namespace FunkyMonkey
         // Punk Rat
         public static readonly Color Toxic = Hex(0x00FF7A), RiotPurple = Hex(0xA020F0), Ash = Hex(0xC7C7D1);
 
+        // Emo Owl. Blood Moon belongs to the moon and his signature only.
+        public static readonly Color Violet = Hex(0xA78BFF), Moon = Hex(0xD8D4E6), Raven = Hex(0x2B2240), BloodMoon = Hex(0xC2183A);
+
         // MC Bamboo
         public static readonly Color Lime = Hex(0xB6E34A), Bamboo = Hex(0x7FB03A), SpraySky = Hex(0x4FB8F0), Brass = Hex(0xB07A24);
 

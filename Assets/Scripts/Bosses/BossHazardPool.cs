@@ -55,7 +55,7 @@ namespace FunkyMonkey
             sr.sprite = drawn ? look.frames[0] : PlaceholderSprite.Square;
             sr.color = drawn ? Color.white : Palette.Ember;
             // A feather points where it flies; everything else is only mirrored.
-            bool aims = spec.Kind == BossHazardKind.Feather;
+            bool aims = spec.Kind == BossHazardKind.Feather || spec.Kind == BossHazardKind.Quill;
             sr.flipX = !aims && spec.Kind != BossHazardKind.Word && (spec.Flip || spec.Velocity.x < 0f);
             sr.flipY = aims && spec.Velocity.x < 0f;
             hazard.transform.rotation = aims ? Quaternion.Euler(0f, 0f, Mathf.Atan2(spec.Velocity.y, spec.Velocity.x) * Mathf.Rad2Deg) : Quaternion.identity;
@@ -64,13 +64,13 @@ namespace FunkyMonkey
             bool wide = spec.Kind == BossHazardKind.Column || spec.Kind == BossHazardKind.Lane || spec.Kind == BossHazardKind.Thunder || spec.Kind == BossHazardKind.Beam
                 || spec.Kind == BossHazardKind.Ring || spec.Kind == BossHazardKind.Surge || spec.Kind == BossHazardKind.BarTall || spec.Kind == BossHazardKind.BarLow
                 || spec.Kind == BossHazardKind.Tag || spec.Kind == BossHazardKind.Fist || spec.Kind == BossHazardKind.Train
+                || spec.Kind == BossHazardKind.ArcH || spec.Kind == BossHazardKind.ArcV || spec.Kind == BossHazardKind.Dark || spec.Kind == BossHazardKind.Shade || spec.Kind == BossHazardKind.Ghost
                 || spec.Kind == BossHazardKind.BinRat || spec.Kind == BossHazardKind.BinBomb || spec.Kind == BossHazardKind.Geyser || spec.Kind == BossHazardKind.Crash || spec.Kind == BossHazardKind.Billboard;
             sr.sortingOrder = wide ? 6 : sortingOrder;
             if (spec.Kind == BossHazardKind.Word) Speak(hazard, look);
             else Show(hazard, look, spec.ArmDelay > 0f);
-            hazard.SetSolid(spec.Kind == BossHazardKind.Word);
-
             hazard.Begin(this, in spec);
+            hazard.SetSolid(spec.Kind == BossHazardKind.Word || spec.Kind == BossHazardKind.Moth);
             Fit(hazard);
             hazard.gameObject.SetActive(true);
             ActiveCount++;

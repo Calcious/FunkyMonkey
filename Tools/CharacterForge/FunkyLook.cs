@@ -81,6 +81,8 @@ public sealed partial class FunkyLook
 
     public static readonly FunkyLook RiotGear = MakeRiot();
 
+    public static readonly FunkyLook Nocturne = MakeNight();
+
     public Stamp Sly, Smirk, Fierce, Hurt, Cackle, Tongue, HeadBack, Foot, FootFar, Horns, Palm, Skull;
     Dictionary<char, Rgba> K;
     /// <summary>Places the pieces once the colors are known.</summary>
@@ -241,7 +243,7 @@ public sealed partial class FunkyLook
     {
         Pt H(double x, double y) => at + new Pt(x * k, y * k).Rotate(deg);
         if (Flannel) { Frayed(g, H, k); return; }
-        if (Riot) RiotPins(g, H);
+        if (Riot) RiotPins(g, H); if (Night) NightFeather(g, H, k);
         if (Tour) foreach (int s in new[] { -1, 1 }) g.Add(Mat.Gold, Ink, t => t.Ribbon(new[] { H(s * 6, -4), H(s * 10, -6.6), H(s * 11.4, -9.6), H(s * 10.2, -12.6) }, 2.2 * k, 2 * k, 1.5 * k, .5).Form(Bone, 1, 1));
         g.Add(Mat.Hair, Ink, t =>
         {
@@ -258,7 +260,7 @@ public sealed partial class FunkyLook
                 t.Paint(new[] { H(-7, -5.6), H(-2, -4.6), H(2, -4.6), H(7, -5.6), H(10.5, -3), H(4, -1.6), H(-4, -1.6), H(-10.5, -3) }, Accent); t.Stroke(AccentHi, H(-8, -4.2), H(-3, -3.2), H(3, -3.2), H(8, -4.2));
                 t.Stroke(Accent, H(18, 2.6), H(13, 3.8), H(5, 4.8), H(-5, 4.8), H(-13, 3.8), H(-17.5, 2.6)); return;
             }
-            if (Stage) { StageHat(t, H, k); return; } if (Golden) { GoldenHat(t, H); return; } if (Riot) { RiotHat(t, H); return; }
+            if (Stage) { StageHat(t, H, k); return; } if (Golden) { GoldenHat(t, H); return; } if (Riot) { RiotHat(t, H); return; } if (Night) { NightHat(t, H); return; }
             t.Stroke(Accent, H(-7, -3.8), H(-3, -2.8), H(3, -2.8), H(7.5, -3.8)); t.Stroke(AccentDark, H(-8, -2.8), H(-3, -1.8), H(3, -1.8), H(8.5, -2.8));
             t.Stroke(Accent, H(18, 2.6), H(13, 3.8), H(5, 4.8), H(-5, 4.8), H(-13, 3.8), H(-17.5, 2.6));
         });

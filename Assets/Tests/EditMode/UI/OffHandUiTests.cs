@@ -271,7 +271,7 @@ namespace FunkyMonkey.Tests
         [Test]
         public void OnlyPlayableBossesBurnEachAtItsOwnLevel()
         {
-            OpenBoard(id => id == BossIds.EmoOwl ? 3 : System.Array.IndexOf(Board, id)); // the owl cannot be fought yet
+            OpenBoard(id => id == BossIds.ElectroPopFlamingo ? 3 : System.Array.IndexOf(Board, id)); // the flamingo is not on the board
             CollectionAssert.AreEquivalent(new[] { 1, 2, 3 }, host.GetComponentsInChildren<UiFlames>().Select(f => f.Level));
             Assert.AreEqual(1, Words().Count(w => w == BossSelectScreen.Rumor));
         }

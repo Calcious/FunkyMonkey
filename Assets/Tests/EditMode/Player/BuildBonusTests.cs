@@ -48,6 +48,11 @@ namespace FunkyMonkey.Tests
             Assert.AreEqual(48, BuildBonuses.Total(MoveIds.McBamboo, BonusStat.Stagger));
             Assert.AreEqual("48% more stagger", BonusText.Lines(MoveIds.McBamboo)[0].First);
             Assert.AreEqual("Up to 30% damage", BonusText.Lines(MoveIds.PunkRat)[0].First);
+            Assert.AreEqual(100, BuildBonuses.Total(MoveIds.EmoOwl, BonusStat.LongPause), "never more than double");
+            BonusLine pause = BonusText.Lines(MoveIds.EmoOwl)[0];
+            Assert.AreEqual("First hit 100% harder", pause.First);
+            Assert.AreEqual("After a second of waiting", pause.Second);
+            Assert.AreEqual(20, BuildBonuses.Total(new[] { MoveIds.SilentWingRemix, MoveIds.Rake, MoveIds.BananaBoogie, MoveIds.FunkyCyclone, MoveIds.Execution }, BonusStat.LongPause));
         }
 
         [Test]

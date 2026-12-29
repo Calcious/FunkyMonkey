@@ -5,6 +5,23 @@ namespace CharacterForge;
 
 public enum PunkPaw { Fist, Open, Point, Hidden }
 
+/// <summary>What a real arm can do, seen from the side and facing right.</summary>
+public static class Joints
+{
+    /// <summary>Shoulder, elbow, hand. The elbow only folds forward, the upper arm never swings further behind the back than Back degrees. torso is the lean of the body.</summary>
+    public static (Pt elbow, Pt hand) Arm(Pt shoulder, Pt target, double upper, double lower, double torso)
+    {
+        const double Back = 78, Over = -205, Fold = 150; Pt d = target - shoulder; double len = Math.Clamp(d.Length, Math.Abs(upper - lower) + 5, upper + lower - .05), k = Math.Acos(Math.Clamp((upper * upper + len * len - lower * lower) / (2 * upper * len), -1, 1)) * 57.29578;
+        double rel = Wrap(Ang(new(0, 0), d) + k - 90 - torso, -240); if (rel > Back) rel = rel < 116 ? Back : Over; if (rel < Over) rel = Over;
+        double a = rel + 90 + torso; Pt elbow = shoulder + Dir(a, upper); double fold = Math.Clamp(Wrap(a - Ang(elbow, target), -105), 0, Fold); return (elbow, elbow + Dir(a - fold, lower));
+    }
+    /// <summary>A fist holds a blade square to the forearm or in line with it, never pointing back along it.</summary>
+    public static double Wrist(double forearm, double blade) { double r = Wrap(blade - forearm, -180); if (Math.Abs(r) > 125 && Loud) Console.WriteLine($"wrist {r:0}"); return forearm + Math.Clamp(r, -118, 118); }
+    public static bool Loud;
+    /// <summary>The same angle, moved into the turn that starts at from.</summary>
+    public static double Wrap(double deg, double from) => ((deg - from) % 360 + 360) % 360 + from;
+}
+
 /// <summary>
 /// Wiry, hunched, all elbows. Angles: 0 right, 90 down, 180 left, 270 up. Feet and hips are measured from the floor point, paws from their shoulder, or from the floor point where Ground lets them (all fours).
 /// Spin turns the whole rat around his hips: leaps, tumbles, falls.
@@ -13,7 +30,7 @@ public sealed class PunkPose
 {
     public double HipX = -5, HipY = -24, Lean = 20, HX = 0, HY = 0, HeadRot = 0, Spin = 0, OffX = 0, OffY = 0, Hunch = 0, Stretch = 1;
     public double NX = -13, NY = 0, NR = 0, FX = 9, FY = 0, FR = 0, KneeN = -1, KneeF = -1;
-    public double HNX = 5, HNY = 14, EN = 1, HFX = 13, HFY = 8, EF = 1, Reach = 1, ReachF = 1;
+    public double HNX = 5, HNY = 14, HFX = 13, HFY = 8, Reach = 1, ReachF = 1;
     /// <summary>How much a paw stands on the floor, and where.</summary>
     public double GroundN = 0, GNX = 20, GNY = -2, GroundF = 0, GFX = 26, GFY = -2;
     public double Blade = -28, LidS = .78, LidA = 0, LidT = 0;
@@ -27,14 +44,14 @@ public sealed class PunkPose
     public PunkPose With(Action<PunkPose> f) { var p = (PunkPose)MemberwiseClone(); p.Before = p.After = null; f(p); return p; }
     static readonly System.Reflection.FieldInfo[] D = typeof(PunkPose).GetFields().Where(f => f.FieldType == typeof(double)).ToArray();
     public static PunkPose Mix(PunkPose a, PunkPose b, double t)
-    { var p = (t < .5 ? a : b).With(_ => { }); foreach (var f in D) f.SetValue(p, (double)f.GetValue(a) + ((double)f.GetValue(b) - (double)f.GetValue(a)) * t); return p; }
+    { var p = (t < .5 ? a : b).With(_ => { }); foreach (var f in D) f.SetValue(p, (double)f.GetValue(a) + ((double)f.GetValue(b) - (double)f.GetValue(a)) * t); p.Blade = a.Blade + Joints.Wrap(b.Blade - a.Blade, -180) * t; return p; }
 }
 
 public sealed class PunkRig
 {
     public const int W = 192, H = 144, Ground = 136, CX = 96;
     readonly PunkPose p; readonly Fig g = new(W, H);
-    public Pt Hip, Neck, ShN, ShF, ElN, ElF, HaN, HaF, FootN, FootF, LidC, Tip; public List<Pt> Tail;
+    public Pt Hip, Neck, ShN, ShF, ElN, ElF, HaN, HaF, FootN, FootF, LidC, Tip; public List<Pt> Tail; public double Edge;
     PunkRig(PunkPose q) => p = q;
     Pt O => new(CX + p.OffX, Ground + p.OffY);
     double L => p.Lean + p.Spin;
@@ -58,8 +75,8 @@ public sealed class PunkRig
     {
         Hip = O + new Pt(p.HipX, p.HipY); Neck = T(2, -20); ShN = T(-2, -16); ShF = T(6, -15.5);
         Pt a = Mix(ShN + new Pt(p.HNX, p.HNY).Rotate(p.Spin), O + new Pt(p.GNX, p.GNY), p.GroundN), b = Mix(ShF + new Pt(p.HFX, p.HFY).Rotate(p.Spin), O + new Pt(p.GFX, p.GFY), p.GroundF);
-        (ElN, HaN) = Ik(ShN, a, 11 * p.Reach, 11 * p.Reach, p.EN); (ElF, HaF) = Ik(ShF, b, 11 * p.ReachF, 11 * p.ReachF, p.EF);
-        LidC = Mix(ElF, HaF, .85); Tip = HaN + Dir(p.Blade + p.Spin, p.Knife ? 18 : 35);
+        (ElN, HaN) = Joints.Arm(ShN, a, 11 * p.Reach, 11 * p.Reach, L); (ElF, HaF) = Joints.Arm(ShF, b, 11 * p.ReachF, 11 * p.ReachF, L);
+        LidC = Mix(ElF, HaF, .85); Edge = Joints.Wrist(Ang(ElN, HaN), p.Blade + p.Spin); Tip = HaN + Dir(Edge, p.Knife ? 18 : 35);
         // the tail has a mind of its own
         Tail = new() { T(-6, 1) }; const int n = 20;
         for (int i = 1; i <= n; i++)
@@ -165,12 +182,12 @@ public sealed class PunkRig
         if (!far && !p.Sling && !p.Teeth && p.HasSword && !p.Knife && p.SwordBehind) Weapon();
         g.Add(Mat.Fur, r.Line, t => { t.Ribbon(new[] { s, Mix(s, e, .5), e, Mix(e, h, .5), h }, 3.9, 3.7, 3, 3.1, 2.5).Form(r, 1, 1, 1); });
         Pt u = (h - e) * (1 / Math.Max(1, (h - e).Length)), n = new(-u.Y, u.X); Pt w = h - u * 3.2;
-        if (!far && !p.Sling && !p.Teeth && p.HasSword && !p.Knife && !p.SwordBehind) Weapon(); if (!far && p.Knife) g.Stamp(Switch, h + u * 1.5, p.Blade + p.Spin, Mat.Metal, Ink);
+        if (!far && !p.Sling && !p.Teeth && p.HasSword && !p.Knife && !p.SwordBehind) Weapon(); if (!far && p.Knife) g.Stamp(Switch, h + u * 1.5, Edge, Mat.Metal, Ink);
         Paw(h, u, paw, r, far);
         g.Add(Mat.Leather, Ink, t => { t.Shape(new[] { w - n * 3.4 - u * 1.6, w + n * 3.4 - u * 1.6, w + n * 3.4 + u * 1.4, w - n * 3.4 + u * 1.4 }).Form(Leather, 1, 1); t.Dot(w - n * 2, White); t.Dot(w + n * 1.5, White); });
         if (lid) { var c = PunkLook.Lid(12.5, p.LidS, p.LidA + p.Spin, p.LidT); g.Stamp(new Stamp(new(c.Width / 2.0, c.Height / 2.0), c), LidC, 0, Mat.Metal, Ink); }
     }
-    void Weapon() { Pt u = Dir(p.Blade + p.Spin); g.Stamp(Katana, HaN + u * .5, p.Blade + p.Spin, Mat.Metal, Ink); }
+    void Weapon() { Pt u = Dir(Edge); g.Stamp(Katana, HaN + u * .5, Edge, Mat.Metal, Ink); }
     void Paw(Pt h, Pt u, PunkPaw paw, Ramp r, bool far)
     {
         if (paw == PunkPaw.Hidden) return; double a = Math.Atan2(u.Y, u.X) * 57.29578; Pt Q(double x, double y) => h + new Pt(x, y).Rotate(a); Ramp k = far ? SkinFar : Skin;
@@ -194,8 +211,8 @@ public sealed class PunkRig
 public static class PunkBase
 {
     public static readonly PunkPose Stand = new();
-    /// <summary>How he waits: lid in front, blade low behind his back, ready to cheat.</summary>
-    public static readonly PunkPose Guard = Stand.With(p => { p.HNX = -11; p.HNY = 10; p.EN = -1; p.Blade = 222; p.HFX = 15; p.HFY = 7; p.LidS = .84; });
+    /// <summary>How he waits: sword arm in front, elbow tucked back, the point nosing forward; the lid on his other arm.</summary>
+    public static readonly PunkPose Guard = Stand.With(p => { p.HipX = -6; p.HipY = -20; p.Lean = 30; p.HeadRot = -4; p.NX = -17; p.FX = 11; p.HNX = 9; p.HNY = 16; p.Blade = -14; p.HFX = 17; p.HFY = 3; p.LidS = .84; });
     /// <summary>On all fours, sword on his back, lid on his arm.</summary>
     public static readonly PunkPose Four = Stand.With(p => { p.Sling = true; p.HipX = -18; p.HipY = -21; p.Lean = 74; p.HX = 3; p.HY = -1; p.HeadRot = -16; p.NX = -32; p.FX = -18; p.NR = 8; p.FR = 0; p.GroundN = 1; p.GNX = 9; p.GNY = -2.5; p.GroundF = 1; p.GFX = 21; p.GFY = -2.5; p.Near = PunkPaw.Open; p.Far = PunkPaw.Open; p.TailA = 215; p.Curl = 70; p.LidS = .5; p.LidA = 40; p.Mouth = PunkMouth.Teeth; });
 }

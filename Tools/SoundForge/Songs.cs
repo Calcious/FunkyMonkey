@@ -13,6 +13,7 @@ public static partial class Songs
         ["music.dub.lounge"] = DubLounge, ["music.dub.duel"] = DubDuel, ["music.dub.display"] = DubDisplay, ["music.dub.mirrors"] = DubMirrors, ["music.dub.festival"] = DubFestival, ["music.dub.headline"] = DubHeadline,
         ["music.rap.lounge"] = RapLounge, ["music.rap.duel"] = RapDuel, ["music.rap.cypher"] = RapCypher, ["music.rap.express"] = RapExpress, ["music.rap.ring"] = RapRing, ["music.rap.verse"] = RapVerse,
         ["music.punk.lounge"] = PunkLounge, ["music.punk.duel"] = PunkDuel, ["music.punk.bins"] = PunkBins, ["music.punk.sewer"] = PunkSewer, ["music.punk.pit"] = PunkPit, ["music.punk.riot"] = PunkRiot,
+        ["music.owl.lounge"] = OwlLounge, ["music.owl.duel"] = OwlDuel, ["music.owl.belfry"] = OwlBelfry, ["music.owl.nave"] = OwlNave, ["music.owl.spire"] = OwlSpire, ["music.owl.eclipse"] = OwlEclipse,
         ["sting.victory"] = Victory, ["sting.defeat"] = Defeat, ["sting.gate"] = Gate,
     };
 

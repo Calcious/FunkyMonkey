@@ -33,7 +33,7 @@ Sprites (`Assets/Art/VFX/`, sheets by `Tools/VfxForge`): see `OffHands.All[].Art
 
 Counted from **other** standard bosses beaten (`GameProgress.Rivals(bossId)`), so the order stays free and rematches grow too.
 Each rival: 4 % more health. **Level 1 at two rivals:** one familiar attack gets a nasty twist. **Level 2 at four:** a brand-new ability. **Level 3 at six:** the boss uses their own passive against Funky.
-With six bosses finished, level 3 cannot be reached yet (five rivals at most). It is built and tested, and waits for the next bosses.
+Since 0.12 there are seven bosses, so level 3 can be reached: beat six and fight the last one, or a rematch.
 **The game never says what changed.** In Venture the portraits burn, higher for each level, with the line "Word is spreading. They've been practicing." Patch notes do not say either.
 
 Rules for all: nothing without its own warning; the new danger must be readable the first time it is met; every twist has an answer (jump, step, stay down, platform); no health gates; twists live in the act tables like everything else.

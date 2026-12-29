@@ -17,6 +17,7 @@ namespace FunkyMonkey
                 else if (definition.id == BossIds.BassPeacock) boss = go.AddComponent<BassPeacockBoss>();
                 else if (definition.id == BossIds.McBamboo) boss = go.AddComponent<McBambooBoss>();
                 else if (definition.id == BossIds.PunkRat) boss = go.AddComponent<PunkRatBoss>();
+                else if (definition.id == BossIds.EmoOwl) boss = go.AddComponent<EmoOwlBoss>();
                 else
                 {
                     Debug.LogWarning($"BossFactory: no boss class for '{definition.id}'.", go);

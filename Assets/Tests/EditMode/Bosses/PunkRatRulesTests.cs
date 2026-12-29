@@ -192,13 +192,48 @@ namespace FunkyMonkey.Tests.BossEdit
             ToTheBins();
             for (float t = 0f; t < 18f && Rat.Act == PunkRatBoss.BinsAct; t += BossTestRig.Step)
             {
-                List<BossHazard> hot = Rat.hazards.All.Where(h => h.InUse).ToList();
+                List<BossHazard> hot = Rat.hazards.All.Where(h => h.InUse && (h.Spec.Kind == BossHazardKind.BinBomb || h.Spec.Kind == BossHazardKind.BinRat)).ToList();
                 bool free = false;
                 for (float x = Rat.MinX; x <= Rat.MaxX && !free; x += 0.25f) free = hot.All(h => Mathf.Abs(h.Position.x - x) > h.Spec.Size.x * 0.5f + 0.5f);
                 Assert.IsTrue(free);
                 foreach (BossHazard h in hot) Assert.GreaterOrEqual(h.Spec.ArmDelay, 0.8f);
                 rig.Run(BossTestRig.Step * 0.5f);
             }
+        }
+
+        [Test]
+        public void EveryBinHasItsOwnFuseAndHeThrowsWhileHeHides()
+        {
+            rig.Arena.raisedStage = new Vector2(0f, 3.5f);
+            ToTheBins();
+            var fuses = new List<float>();
+            int thrown = 0;
+            Rat.hazards.Spawned += h =>
+            {
+                if (h.Spec.Kind == BossHazardKind.BinBomb) fuses.Add(h.Spec.ArmDelay);
+                if (h.Spec.Kind != BossHazardKind.Scrap && h.Spec.Kind != BossHazardKind.Bottle) return;
+                thrown++;
+                Assert.IsTrue(Rat.IsHidden, "out of the bin he sits in");
+                Assert.AreEqual(Rat.Position.x, h.Spec.Position.x, 0.01f);
+            };
+            for (float t = 0f; t < 14f && Rat.Act == PunkRatBoss.BinsAct; t += BossTestRig.Step) rig.Run(BossTestRig.Step * 0.5f);
+            Assert.GreaterOrEqual(thrown, 3);
+            Assert.GreaterOrEqual(fuses.Count, 3);
+            Assert.AreEqual(fuses.Count, fuses.Distinct().Count());
+            Assert.Greater(fuses.Max() - fuses.Min(), 0.2f);
+            Assert.That(fuses, Has.All.InRange(0.85f, 2.1f));
+        }
+
+        [Test]
+        public void TheLastBinBlowsTheStreetOpenAtOnce()
+        {
+            rig.Arena.raisedStage = new Vector2(0f, 3.5f);
+            ToTheBins();
+            int blown = 0;
+            GameEvents.BinBlownOut += at => blown++;
+            for (float t = 0f; t < 30f && Rat.Act == PunkRatBoss.BinsAct; t += BossTestRig.Step) { rig.Hit(1f); rig.Run(BossTestRig.Step * 0.5f); }
+            Assert.AreEqual(4, Rat.Catches);
+            Assert.AreEqual(1, blown, "with the very blow that caught him");
         }
 
         [Test]

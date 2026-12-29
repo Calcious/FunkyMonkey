@@ -135,11 +135,32 @@ namespace FunkyMonkey
             foreach (Collider2D c in overlaps.ToArray())
             {
                 IDamageable target = c.GetComponentInParent<IDamageable>();
-                // What bosses throw is a matter for the sword.
-                if (target == null || target.Team == Team.Player || !target.IsAlive || c.GetComponentInParent<BossHazard>() != null || !already.Add(target)) continue;
+                // What bosses throw is a matter for the sword, unless it is as frail as a moth.
+                var hazard = c.GetComponentInParent<BossHazard>();
+                if (target == null || target.Team == Team.Player || !target.IsAlive || hazard != null && !hazard.IsFrail || !already.Add(target)) continue;
                 if (ThrownBlow(hand, damage, target, c.ClosestPoint(center), facing, airborne) != HitOutcome.Ignored) met = target;
             }
             return met;
+        }
+
+        /// <summary>The nearest living boss anywhere in this fight, never a moth or a bell. Null if there is none.</summary>
+        internal IFoe NearestFoe(Vector2 from, out Vector2 middle)
+        {
+            IFoe nearest = null;
+            float best = float.MaxValue;
+            middle = from;
+            Physics2D.OverlapBox(body.position, RemixReach, 0f, Filter(tuning.hitMask, true), overlaps);
+            foreach (Collider2D c in overlaps)
+            {
+                IFoe found = c.GetComponentInParent<IFoe>();
+                if (!(found is IDamageable alive) || !alive.IsAlive) continue;
+                float away = ((Vector2)c.bounds.center - from).sqrMagnitude;
+                if (away >= best) continue;
+                best = away;
+                nearest = found;
+                middle = c.bounds.center;
+            }
+            return nearest;
         }
 
         internal HitOutcome ThrownBlow(OffHand hand, float damage, IDamageable target, Vector2 at, float facing, bool airborne)

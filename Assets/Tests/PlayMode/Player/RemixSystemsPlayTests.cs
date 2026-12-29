@@ -252,18 +252,327 @@ namespace FunkyMonkey.Tests
             Assert.AreEqual(flasks + 1, player.Vitals.Flasks);
         }
 
+        private void MoveFoe(float x, float y = 1f)
+        {
+            foe.transform.position = new Vector3(x, y);
+            Physics2D.SyncTransforms();
+        }
+
+        private void Wear(string[] moves) => Assert.IsTrue(player.SetLoadout(new ComboLoadout { moveIds = (string[])moves.Clone() }, out string error), error);
+
         [UnityTest]
         public IEnumerator ScurryRunsThreeTimesInARow()
         {
             player.EquipMoveTech(MoveTechIds.Scurry);
-            int used = 0;
-            GameEvents.MoveTechUsed += (who, id) => used++;
+            int used = 0, again = 0;
+            GameEvents.MoveTechUsed += (who, id) => { used++; if (player.MoveTechGoesOn) again++; };
             float from = player.transform.position.x;
-            foe.transform.position = new Vector3(-20f, 1f);
-            input.Move = Vector2.right;
-            for (float t = 0f; t < 1f; t += Time.deltaTime) { input.PressMoveTech(); yield return null; }
-            Assert.AreEqual(3, used, "three charges, then a rest");
-            Assert.Greater(player.transform.position.x - from, 6f);
+            MoveFoe(-20f);
+            input.PressMoveTech();
+            yield return Until(() => player.State == PlayerState.MoveTech, 1f);
+            yield return Until(() => player.State != PlayerState.MoveTech, 2f);
+            Assert.AreEqual(3, used, "every bolt is seen and heard");
+            Assert.AreEqual(2, again, "but it is one use");
+            Assert.That(player.transform.position.x - from, Is.InRange(7.9f, 9.5f));
+            Assert.Less(player.MoveTech.Ready, 0.5f);
+            input.PressMoveTech();
+            yield return new WaitForSeconds(0.4f);
+            Assert.AreEqual(3, used, "then it needs a rest");
+        }
+
+        [UnityTest]
+        public IEnumerator ScurryFollowsTheStickAndAnAttackEndsIt()
+        {
+            player.EquipMoveTech(MoveTechIds.Scurry);
+            int used = 0;
+            GameEvents.MoveTechUsed += (who, id) => { if (++used == 1) input.Move = Vector2.left; };
+            MoveFoe(-20f);
+            input.PressMoveTech();
+            yield return Until(() => used == 2, 1f);
+            Assert.AreEqual(-1f, player.Facing);
+            input.PressAttack();
+            yield return Until(() => player.State == PlayerState.Attacking, 0.3f);
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(2, used, "the third bolt never comes");
+        }
+
+        [UnityTest]
+        public IEnumerator ScurryKeepsItsHeightAndEndsWhenControlIsTaken()
+        {
+            player.EquipMoveTech(MoveTechIds.Scurry);
+            MoveFoe(-20f);
+            input.PressJump();
+            yield return new WaitForSeconds(0.2f);
+            input.PressMoveTech();
+            yield return Until(() => player.State == PlayerState.MoveTech, 1f);
+            yield return new WaitForFixedUpdate();
+            float height = player.GetComponent<Rigidbody2D>().position.y;
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(height, player.GetComponent<Rigidbody2D>().position.y, 0.1f);
+            player.SetControlEnabled(false);
+            Assert.IsFalse(player.MoveTech.IsActive);
+            Assert.AreEqual(PlayerState.Locked, player.State);
+            Assert.AreEqual(0f, player.MoveTech.Ready, 0.01f);
+            player.SetControlEnabled(true);
+        }
+
+        [UnityTest]
+        public IEnumerator ABlowEndsScurry()
+        {
+            player.EquipMoveTech(MoveTechIds.Scurry);
+            MoveFoe(-20f);
+            input.PressMoveTech();
+            yield return Until(() => player.State == PlayerState.MoveTech, 1f);
+            yield return Until(() => !player.Vitals.IsEvading, 1f);
+            Assert.AreEqual(HitOutcome.Hit, Blow(0f));
+            Assert.IsFalse(player.MoveTech.IsActive);
+            Assert.AreEqual(PlayerState.Hurt, player.State);
+        }
+
+        [UnityTest]
+        public IEnumerator OneScurryIsOnePerfectDodgeAtMost()
+        {
+            player.EquipMoveTech(MoveTechIds.Scurry);
+            var host = new GameObject("Tracker");
+            spawned.Add(host);
+            DuelTracker tracker = host.AddComponent<DuelTracker>();
+            GameEvents.EncounterStateChanged?.Invoke(BossIds.EmoOwl, EncounterState.Intro);
+            GameEvents.EncounterStateChanged?.Invoke(BossIds.EmoOwl, EncounterState.Fighting);
+            int bolts = 0;
+            GameEvents.MoveTechUsed += (who, id) =>
+            {
+                bolts++;
+                GameEvents.HitResolved?.Invoke(new DamageInfo { Team = Team.Boss, Amount = 5f }, HitOutcome.Evaded, player.gameObject);
+            };
+            MoveFoe(-20f);
+            input.PressMoveTech();
+            yield return Until(() => bolts == 3, 2f);
+            Assert.AreEqual(1, tracker.Current.perfectDodges);
+        }
+
+        [UnityTest]
+        public IEnumerator ShadowGlidePassesThroughTheBoss()
+        {
+            player.EquipMoveTech(MoveTechIds.ShadowGlide);
+            MoveFoe(3f);
+            input.Move = new Vector2(1f, 1f);
+            input.PressMoveTech();
+            yield return Until(() => player.State == PlayerState.MoveTech, 1f);
+            Assert.AreEqual(HitOutcome.Evaded, Blow(10f));
+            yield return Until(() => player.State != PlayerState.MoveTech, 1f);
+            Assert.That(player.transform.position.x, Is.InRange(5.7f, 7.2f));
+            Assert.That(player.transform.position.y, Is.InRange(2.3f, 3.4f));
+            Assert.AreEqual(1f, player.Facing);
+        }
+
+        // ---------- Emo Owl ----------
+
+        [UnityTest]
+        public IEnumerator OwlComboLandsEveryHit()
+        {
+            Wear(MoveIds.EmoOwl);
+            MoveFoe(1.8f);
+            var used = new List<string>();
+            GameEvents.PlayerAttackStarted += (who, id, slot) => used.Add(id);
+            float end = Time.time + 9f;
+            while (used.Count < 5 && Time.time < end) { input.PressAttack(); yield return null; }
+            CollectionAssert.AreEqual(MoveIds.EmoOwl, used.GetRange(0, 5));
+            yield return new WaitForSeconds(1.2f);
+            foreach (string id in MoveIds.EmoOwl)
+                Assert.AreEqual(player.library.Find(id).hits.Count, foe.Hits.FindAll(h => h.AttackId == id).Count, id);
+        }
+
+        [UnityTest]
+        public IEnumerator SilentWingCutsWhereHeWentThrough()
+        {
+            Wear(MoveIds.EmoOwl);
+            MoveFoe(1.8f);
+            input.PressAttack();
+            yield return Until(() => player.transform.position.x > 2.9f, 1f);
+            Assert.IsEmpty(foe.Hits, "not a sound yet");
+            yield return Until(() => foe.Hits.Count == 1, 1f);
+            Assert.Greater(player.transform.position.x, 2.4f, "he is behind him");
+            Assert.AreEqual(1f, foe.Hits[0].Direction.x, "the cut goes the way he went");
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(1, foe.Hits.Count);
+            Assert.AreEqual(-1f, player.Facing, "he has turned to him");
+        }
+
+        [UnityTest]
+        public IEnumerator TheLateCutComesEvenIfHeHasMovedOn()
+        {
+            Wear(MoveIds.EmoOwl);
+            player.EquipMoveTech(MoveTechIds.ShadowGlide);
+            MoveFoe(1.8f);
+            input.PressAttack();
+            yield return Until(() => player.transform.position.x > 2.9f, 1f);
+            yield return new WaitForSeconds(0.06f);
+            input.PressMoveTech();
+            yield return Until(() => player.State == PlayerState.MoveTech, 0.2f);
+            Assert.AreEqual(1, player.CutsToCome);
+            Assert.AreEqual(ComboSlot.Groove, player.NextSlot, "the move counts, its cut is made");
+            Assert.IsEmpty(foe.Hits);
+            yield return Until(() => foe.Hits.Count == 1, 0.5f);
+            Assert.AreEqual(MoveIds.SilentWingRemix, foe.Hits[0].AttackId);
+            Assert.IsFalse(foe.Hits[0].Echo);
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(1, foe.Hits.Count, "once");
+            Assert.AreEqual(0, player.CutsToCome);
+        }
+
+        [UnityTest]
+        public IEnumerator ABlowBeforeItOpensStopsTheLateCut([Values(false, true)] bool afterMovingOn)
+        {
+            Wear(MoveIds.EmoOwl);
+            player.EquipMoveTech(MoveTechIds.Scurry);
+            MoveFoe(1.8f);
+            input.PressAttack();
+            yield return Until(() => player.transform.position.x > 2.9f, 1f);
+            yield return new WaitForSeconds(0.06f);
+            if (afterMovingOn)
+            {
+                input.PressMoveTech();
+                yield return Until(() => player.CutsToCome == 1, 0.2f);
+                player.MoveTech.Cancel();
+                player.Vitals.IsEvading = false;
+            }
+            Assert.AreEqual(HitOutcome.Hit, Blow(0f));
+            Assert.AreEqual(0, player.CutsToCome);
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsEmpty(foe.Hits);
+        }
+
+        [UnityTest]
+        public IEnumerator FinalGoodbyeStrikesBehindHisBack()
+        {
+            var moves = (string[])MoveIds.Starting.Clone();
+            moves[4] = MoveIds.FinalGoodbyeRemix;
+            Wear(moves);
+            MoveFoe(1.6f);
+            float started = 0f, left = 0f;
+            GameEvents.PlayerAttackStarted += (who, id, slot) => { if (slot == ComboSlot.Closer) { started = Time.fixedTime; left = player.transform.position.x; } };
+            float end = Time.time + 9f;
+            while (started == 0f && Time.time < end) { input.PressAttack(); yield return null; }
+            List<DamageInfo> Cuts() => foe.Hits.FindAll(h => h.AttackId == MoveIds.FinalGoodbyeRemix);
+            yield return Until(() => Cuts().Count == 2, 1f);
+            yield return Until(() => Cuts().Count == 3, 1f);
+            Assert.That(Time.fixedTime - started, Is.InRange(0.7f, 0.95f));
+            Assert.Greater(Mathf.Abs(player.transform.position.x - left), 0.9f, "he has walked away");
+            Assert.IsTrue(Cuts()[2].Heavy);
+        }
+
+        [UnityTest]
+        public IEnumerator MidnightWaltzFloatsAndCanBeLed()
+        {
+            var moves = (string[])MoveIds.Starting.Clone();
+            moves[3] = MoveIds.MidnightWaltzRemix;
+            Wear(moves);
+            MoveFoe(-20f);
+            bool dancing = false;
+            GameEvents.PlayerAttackStarted += (who, id, slot) => { if (slot == ComboSlot.Solo) dancing = true; };
+            float end = Time.time + 9f;
+            while (!dancing && Time.time < end) { input.PressAttack(); yield return null; }
+            input.Move = Vector2.left;
+            yield return new WaitForSeconds(0.3f);
+            float from = player.transform.position.x;
+            yield return new WaitForSeconds(0.6f);
+            Assert.AreEqual(MoveIds.MidnightWaltzRemix, player.CurrentMoveId);
+            Assert.IsFalse(player.IsGrounded);
+            Assert.That(player.transform.position.x - from, Is.InRange(-2.5f, -1.6f));
+        }
+
+        [UnityTest]
+        public IEnumerator ALongPauseMakesTheFirstHitBigAndTheSetBuildsOnIt()
+        {
+            Wear(MoveIds.EmoOwl);
+            MoveFoe(1.8f);
+            Assert.IsFalse(player.LongPauseReady);
+            yield return new WaitForSeconds(1.1f);
+            Assert.IsTrue(player.LongPauseReady);
+            input.PressOffHand();
+            yield return Until(() => foe.Hits.Count == 1, 1f);
+            Assert.Less(foe.Hits[0].Amount, 10f, "a thrown thing does not get it");
+            Assert.IsTrue(player.LongPauseReady, "and does not break it");
+            foe.Hits.Clear();
+            input.PressAttack();
+            yield return Until(() => foe.Hits.Count == 1, 1f);
+            Assert.IsFalse(player.LongPauseReady);
+            const float solo = 1f + BuildConfigs.SoloActDamage;
+            float Base(int slot) => player.library.Find(MoveIds.EmoOwl[slot]).hits[0].damage;
+            Assert.AreEqual(Base(0) * (solo + 1f), foe.Hits[0].Amount, 0.05f, "twice as hard with five");
+            float loud = solo + 4 * ComboRules.PerVolume;   // Hush
+            input.PressAttack();
+            yield return Until(() => foe.Hits.Count == 2, 1.5f);
+            Assert.AreEqual(Base(1) * loud, foe.Hits[1].Amount, 0.05f);
+            Assert.IsTrue(foe.Hits[1].Airborne);
+            input.PressAttack();
+            yield return Until(() => foe.Hits.Count == 3, 1.5f);
+            Assert.AreEqual(Base(2) * loud * 1.35f, foe.Hits[2].Amount, 0.05f, "Suspension");
+        }
+
+        [UnityTest]
+        public IEnumerator OnlyTheFirstHitOfAMoveGetsTheLongPauseAndACancelledMoveKeepsIt()
+        {
+            var moves = (string[])MoveIds.Starting.Clone();
+            moves[0] = MoveIds.MicCheckRemix;
+            moves[4] = MoveIds.FinalGoodbyeRemix;
+            Wear(moves);
+            MoveFoe(1.4f);
+            yield return new WaitForSeconds(1.1f);
+            input.PressAttack();
+            yield return Until(() => player.State == PlayerState.Attacking, 0.5f);
+            input.PressMoveTech();
+            yield return Until(() => player.State != PlayerState.Attacking, 0.5f);
+            Assert.IsTrue(player.LongPauseReady, "it never began");
+            yield return Until(() => player.State == PlayerState.Grounded, 1f);
+            player.Face(1f);
+            MoveFoe(player.transform.position.x + 2.5f);
+            yield return new WaitForFixedUpdate();
+            foe.Hits.Clear();
+            input.PressAttack();
+            MoveDefinition opener = player.library.Find(moves[0]);
+            yield return Until(() => foe.Hits.Count == opener.hits.Count, 1.5f);
+            Assert.AreEqual(0.2f, foe.Hits[0].Amount / opener.hits[0].damage - foe.Hits[1].Amount / opener.hits[1].damage, 0.05f);
+        }
+
+        [UnityTest]
+        public IEnumerator WithoutAnOwlMoveThereIsNoLongPause()
+        {
+            yield return new WaitForSeconds(1.2f);
+            Assert.IsFalse(player.LongPauseReady);
+        }
+
+        [UnityTest]
+        public IEnumerator DearDiaryHealsHalfOfWhatHeLostLately()
+        {
+            player.RemixCinematics = false;
+            player.EquipRemixAttack(RemixAttacks.DearDiary);
+            Blow(0f);
+            yield return new WaitForSeconds(0.9f);
+            Blow(0f);
+            Assert.AreEqual(5f, player.Vitals.LostLately(0.5f), 0.01f, "only the last one");
+            Assert.AreEqual(10f, player.Vitals.LostLately(RemixAttacks.DiarySeconds), 0.01f);
+            yield return Until(() => player.State == PlayerState.Grounded, 1.5f);
+            player.FillRemixMeter();
+            input.PressRemix();
+            yield return Until(() => foe.Hits.Count == 1, 2f);
+            Assert.AreEqual(95f, player.Vitals.Health, 0.01f);
+            Assert.AreEqual(0f, player.Vitals.LostLately(RemixAttacks.DiarySeconds), "written down once");
+        }
+
+        [UnityTest]
+        public IEnumerator PlungingMakesNoStepsAndEndsWithTheTravelling()
+        {
+            int steps = 0;
+            GameEvents.Footstep += who => steps++;
+            player.Travelling = player.Plunging = true;
+            input.Move = Vector2.left;
+            yield return new WaitForSeconds(0.8f);
+            Assert.AreEqual(0, steps);
+            Assert.Less(player.transform.position.x, -1f, "he can still steer");
+            player.Travelling = false;
+            Assert.IsFalse(player.Plunging);
+            yield return Until(() => steps > 0, 1f);
         }
 
         [UnityTest]

@@ -201,7 +201,7 @@ static partial class Mocks
         Picture("bg_closet"); Text("Closet", L.Closet.Sign, Gold, A.Center, big: true);
         string set = index == 1 && File.Exists(Path.Combine(pictures, "Characters/funky_saturday/funky_saturday_idle.png")) ? "funky_saturday" : "funky";
         var strip = PngReader.Load(Path.Combine(pictures, "Characters", set, set + "_idle.png")); var frame = new PixelCanvas(192, strip.Height); frame.Blit(strip, 0, 0); c.Blit(frame.Upscale(2), L.Closet.FootX - 192, L.Closet.FootY - (strip.Height - 8) * 2);
-        string[] art = ["robe_classic", "robe_saturday_night", "robe_golden_era", "robe_riot_gear"];
+        string[] art = ["robe_classic", "robe_saturday_night", "robe_golden_era", "robe_riot_gear", "robe_nocturne"];
         for (int i = 0; i < count; i++) { var r = L.Closet.Hanger(i, count); bool on = i == index; if (on) r = new(r.X, r.Y + L.Closet.HangerDrop, r.W, r.H); if (on) Img("hanger_glow", new(r.X - 4, r.Y + 6, r.W + 8, r.H - 2)); Icon(art[i], r, on ? null : Rgba.Hex("9E8F8F")); if (i == 0) Icon("check", new(r.X + r.W - 14, r.Y + r.H - 14, 11, 9)); }
         var rail = L.Closet.Rail(count); Icon("arrow_left", new(rail.X - 34, rail.Y, 28, rail.H)); Icon("arrow_right", new(rail.Right + 6, rail.Y, 28, rail.H));
         Text(index == 1 ? "Saturday Night" : "Classic Funk", L.Closet.Name, Gold, big: true); Text(index == 1 ? "Wide lapels, wider flares. Ivory and gold, ready for the dance floor." : "Teal, maroon and a straw hat. The look that started it all.", L.Closet.Blurb, Cream, A.Start, A.Start, wrap: true);

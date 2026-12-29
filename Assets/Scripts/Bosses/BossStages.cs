@@ -44,6 +44,7 @@ namespace FunkyMonkey
         [Header("Travel")]
         [Tooltip("The boss gets into place while everything starts to shake.")] public float prepareSeconds = 0.55f;
         public float settleSeconds = 0.4f;
+        [Tooltip("The same when the floor is blown away under them.")] public float plungePrepare = 0.12f;
         [Tooltip("On the run he stays this far behind, at this speed.")] public float chaseGap = 6.5f, chaseSpeed = 11f;
         [Tooltip("How much faster Funky runs on the way.")] public float rush = 1.4f;
         [Tooltip("The sign to run stays until Funky has come this far.")] public float signDistance = 6f;
@@ -170,9 +171,11 @@ namespace FunkyMonkey
             Vector2 way = passage.Way;
             float floor = boss.FloorY, half = passage.halfRide, middle = Mathf.Clamp(funky != null ? funky.transform.position.x : boss.Position.x, from.xMin + half, from.xMax - half);
             GameObject old = currentRoot;
+            float prepare = passage.plunge ? plungePrepare : prepareSeconds;
             passage.gameObject.SetActive(true);
             GameEvents.TravelStarted?.Invoke(passage.kind);
-            if (view != null) view.Rumble(0.4f, prepareSeconds);
+            if (view != null) view.Rumble(0.4f, prepare);
+            if (passage.plunge && view != null) view.AddTrauma(0.8f);
 
             // He jumps on; whatever carries them arrives.
             Vector2 start = boss.Position;
@@ -180,9 +183,9 @@ namespace FunkyMonkey
             float land = Landing(me, side, middle, room);
             if (passage.kind != PassageKind.Fall) passage.Board(new Vector2(middle, floor));
             Vector2 coming = passage.kind == PassageKind.Ride ? -way * 24f : new Vector2(0f, -7f);
-            for (float t = 0f; t < prepareSeconds; t += Time.deltaTime)
+            for (float t = 0f; t < prepare; t += Time.deltaTime)
             {
-                float share = t / prepareSeconds;
+                float share = t / prepare;
                 if (passage.kind == PassageKind.Fall && funky != null)
                 {
                     // The floor breaks under him wherever he runs or dashes to until then.
@@ -190,12 +193,13 @@ namespace FunkyMonkey
                     middle = Mathf.Clamp(me, from.xMin + half, from.xMax - half);
                     land = Landing(me, side, middle, room);
                 }
-                boss.Carry(ArcTo(start, new Vector2(land, floor), 2.2f, share), "phase", (int)Mathf.Sign(me - land));
+                boss.Carry(ArcTo(start, new Vector2(land, floor), passage.plunge ? 0.6f : 2.2f, share), passage.plunge ? Tumble(boss) : "phase", (int)Mathf.Sign(me - land));
                 passage.ShowRide(coming * (1f - share) * (1f - share));
                 yield return null;
             }
             passage.ShowRide(Vector2.zero);
-            boss.Carry(new Vector2(land, floor), "idle", (int)Mathf.Sign(me - land));
+            boss.Carry(new Vector2(land, floor), passage.plunge ? Tumble(boss) : "idle", (int)Mathf.Sign(me - land));
+            if (passage.plunge && funky != null) funky.Plunging = true;
 
             if (passage.kind == PassageKind.Fall) passage.Board(new Vector2(middle, floor));
             float edge = way.x < 0f ? from.xMin : from.xMax, farEdge = way.x < 0f ? to.xMax : to.xMin, arriveAt = to.center.x;
@@ -211,7 +215,7 @@ namespace FunkyMonkey
 
             Vector3 oldHome = old.transform.position, newHome = Vector3.zero, passageHome = origin;
             List<Collider2D> waiting = null;
-            float gone = 0f;
+            float gone = 0f, start0 = middle;
             for (float t = 0f; t < passage.seconds; t += Time.deltaTime)
             {
                 float before = gone;
@@ -235,6 +239,7 @@ namespace FunkyMonkey
                     Announce(next);
                     middle = arriveAt;
                 }
+                if (passage.plunge) Tumbling(passage, boss, land + (waiting != null ? arriveAt - start0 : 0f), t);
                 passage.transform.position = passageHome - (Vector3)(way * gone);
                 if (waiting != null) next.root.transform.position = newHome + (Vector3)(way * (length - gone));
                 else
@@ -251,6 +256,8 @@ namespace FunkyMonkey
             next.root.transform.position = newHome;
             foreach (Collider2D c in waiting) if (c != null) c.enabled = true;
             passage.Unboard();
+            if (funky != null) funky.Plunging = false;
+            if (passage.plunge) boss.Carry(new Vector2(boss.Position.x, next.arena.floorY), null, 0);
             // Whatever went wrong on the way, he arrives.
             if (funky != null && funky.transform.position.y < next.arena.floorY - 1f) funky.Carry(new Vector2(arriveAt, next.arena.floorY + 1f) - (Vector2)funky.transform.position);
             Physics2D.SyncTransforms();
@@ -363,6 +370,18 @@ namespace FunkyMonkey
         }
 
         /// <summary>A few steps beside Funky, on the near side if there is room.</summary>
+        private static string Tumble(BossController boss) => boss.animator != null && boss.animator.set != null && boss.animator.set.Find("tumble") != null ? "tumble" : "caught";
+
+        /// <summary>Free fall: he drifts up and down beside Funky, and what broke the floor overtakes them.</summary>
+        private static void Tumbling(Passage passage, BossController boss, float x, float time)
+        {
+            float rise = Mathf.Sin(Mathf.Clamp01(time / passage.seconds) * Mathf.PI);
+            boss.Carry(new Vector2(x + Mathf.Sin(time * 5f) * 0.35f * rise, boss.FloorY + rise * (1.3f + 0.35f * Mathf.Sin(time * 7f))), Tumble(boss), 0);
+            // In from above, beside them for most of the way, then ahead of them through the next floor.
+            float share = Mathf.Clamp01(time / passage.seconds), over = Mathf.Clamp01((share - 0.68f) / 0.32f);
+            passage.ShowCompanion(Mathf.Lerp(9f, 4.6f, Mathf.SmoothStep(0f, 1f, share / 0.22f)) - 1.2f * share + 0.3f * Mathf.Sin(time * 3f) - 13f * over * over, 12f * Mathf.Sin(time * 4f));
+        }
+
         private static float Landing(float him, float side, float middle, float room)
         {
             float land = Mathf.Clamp(him + side * 3.6f, middle - room, middle + room);

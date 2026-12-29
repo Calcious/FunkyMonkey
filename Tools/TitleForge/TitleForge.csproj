@@ -8,8 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../ForgeCore/ForgeCore.csproj" />
-    <Compile Include="../UiForge/PngReader.cs" LinkBase="Shared" />
-    <!-- The previews use the game's own timing and placement. -->
+    <!-- The layers are cut and the previews drawn with the game's own numbers. -->
     <Compile Include="../../Assets/Scripts/UI/Screens/TitleMotion.cs" LinkBase="Shared" />
   </ItemGroup>
 </Project>

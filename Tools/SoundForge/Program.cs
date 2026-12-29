@@ -6,7 +6,7 @@ using static SoundForge.Dsp;
 string root = AppContext.BaseDirectory; while (root != null && !Directory.Exists(Path.Combine(root, "Assets"))) root = Path.GetDirectoryName(root);
 string audio = Path.Combine(root ?? ".", "Assets", "Audio"), music = Path.Combine(audio, "Music"), sfx = Path.Combine(audio, "Sfx");
 string cmd = args.Length > 0 ? args[0] : "render", filter = args.Length > 1 ? args[1] : "";
-if (cmd == "render") Render(); else if (cmd == "analyze") return Analyze(); else if (cmd == "selftest") return SelfTest.Run(); else { Console.WriteLine("render [id-prefix] | analyze [id-prefix] | selftest"); return 1; }
+if (cmd == "render") Render(); else if (cmd == "analyze") return Analyze(); else if (cmd == "selftest") return SelfTest.Run(); else if (cmd == "measure") Measure.Songs(music, filter == "" ? "music." : filter); else if (cmd == "tune") Songs.FindTunes(music); else if (cmd == "bars") Measure.Bars(music, filter, double.Parse(args[2])); else if (cmd == "mask") { foreach (string s in new[] { "sfx.owl.glint", "sfx.owl.hold" }) Measure.Mask(music, sfx, s, s.EndsWith("hold") ? 0.8 : 1, s.EndsWith("hold") ? 1 : 0.7, "music.owl."); } else { Console.WriteLine("render [id-prefix] | analyze [id-prefix] | measure [id-prefix] | bars id bpm | mask | tune | selftest"); return 1; }
 return 0;
 
 void Render()
@@ -35,6 +35,7 @@ int Analyze()
         ["music.dub.lounge"] = (140, 0, "F G Ab Bb C Db Eb"), ["music.dub.duel"] = (140, 0, "F G Ab Bb C Db Eb"), ["music.dub.display"] = (140, 0, "F Gb Ab Bb C Db Eb"), ["music.dub.mirrors"] = (140, 0, "F G Ab Bb C Db Eb"), ["music.dub.festival"] = (140, 0, "F G Ab Bb C Db Eb"), ["music.dub.headline"] = (140, 0, "F G Ab Bb C Db Eb"),
         ["music.rap.lounge"] = (84, 0.2, "G A Bb C D Eb F"), ["music.rap.duel"] = (90, 0.2, "G A Bb C D Eb F"), ["music.rap.cypher"] = (90, 0.22, "G A Bb C D Eb F"), ["music.rap.express"] = (94, 0.16, "G A Bb C D Eb F"), ["music.rap.ring"] = (90, 0.2, "G A Bb C D Eb F"), ["music.rap.verse"] = (92, 0.2, "G A Bb C D Eb F"),
         ["music.punk.lounge"] = (148, 0, "A B C# D D# E F# G#"), ["music.punk.duel"] = (176, 0, "A B C# D D# E F# G#"), ["music.punk.bins"] = (176, 0, "A B C C# D D# E F# G G#"), ["music.punk.sewer"] = (176, 0, "A B C D E F# G"), ["music.punk.pit"] = (184, 0, "A B C# D D# E F# G#"), ["music.punk.riot"] = (196, 0, "A B C# D D# E F# G#"),
+        ["music.owl.lounge"] = (76, 0, "B C# D E F# G A A#"), ["music.owl.duel"] = (160, 0, "B C# D E F# G A A#"), ["music.owl.belfry"] = (80, 0, "B C# D E F# G A A#"), ["music.owl.nave"] = (160, 0, "B C# D E F# G A A#"), ["music.owl.spire"] = (164, 0, "B C# D E F# G A A#"), ["music.owl.eclipse"] = (174, 0, "B C C# D E F# G A A#"),
     };
     Console.WriteLine("file                                 sec   peak    RMS   loud  crest     DC  seam/typ   low%  mid%  high%  grid-ms on-grid  key-rank");
     foreach (var f in Directory.GetFiles(music, "*.wav").Concat(Directory.GetFiles(sfx, "*.wav")).Where(f => Path.GetFileName(f).StartsWith(filter)).Order())

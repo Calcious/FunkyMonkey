@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c43f7d8669cc8194c979743fdc8ad3d6, type: 3}
+  m_Name: owl_remix_falling_feather
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.MoveDefinition
+  id: owl_remix.falling_feather
+  displayName: Falling Feather Remix
+  description: Rise, spread your arms and hang there. Then fall like a feather with
+    a point.
+  clip: remix_falling_feather
+  eligibleSlots: 01000000
+  startup: 0.54
+  active: 0.1
+  recovery: 0.14
+  cancelWindow: 0.1
+  comboContinueWindow: 0.6
+  forwardDistance: 2.4
+  travelSeconds: 0.14
+  leapVelocity: 18
+  travelFrom: 0.42
+  vaults: 0
+  turnTime: 0
+  returns: 0
+  darts: 0
+  flies: 0
+  diveTime: 0.42
+  diveSpeed: 20
+  drift: 0
+  fallGravity: 0.05
+  evadeFrom: 0
+  evadeTo: 0
+  routines: []
+  hits:
+  - time: 0.54
+    duration: 0.1
+    offset: {x: 0.9, y: 0.5}
+    size: {x: 2.8, y: 2.8}
+    damage: 18
+    stagger: 14
+    knockback: 3
+    hitstop: 0.08
+    heavy: 0
+    madeAt: 0

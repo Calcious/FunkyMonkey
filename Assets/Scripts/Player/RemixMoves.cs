@@ -338,6 +338,67 @@ namespace FunkyMonkey
                     bang.heavy = true;
                     m.hits = new List<HitWindow> { StartingMoves.Hit(0.18f, 0.1f, 1.8f, 1f, 3.2f, 1f, 4f, 3f, 0f, 0.02f), bang };
                     return true;
+                // Emo Owl: few blows, big ones, and the best of them land when he has already turned away.
+                case MoveIds.SilentWingRemix:
+                    StartingMoves.Describe(m, "Silent Wing Remix", "Glide right past them without a sound. Click. Only then does the cut open.", "remix_silent_wing", ComboSlot.Opener);
+                    StartingMoves.Time(m, 0.4f, 0.1f, 0.12f, 0.1f, 0.5f, 3.5f);
+                    m.flies = m.darts = true;   // through the boss, then he stands
+                    m.travelSeconds = 0.24f;
+                    m.turnTime = 0.48f;
+                    HitWindow past = StartingMoves.Hit(0.4f, 0.1f, -1.75f, 0.9f, 4.6f, 1.6f, 13f, 10f, 2f, 0.07f);
+                    past.madeAt = 0.24f;
+                    m.hits = new List<HitWindow> { past };
+                    return true;
+                case MoveIds.FallingFeatherRemix:
+                    StartingMoves.Describe(m, "Falling Feather Remix", "Rise, spread your arms and hang there. Then fall like a feather with a point.", "remix_falling_feather", ComboSlot.Groove);
+                    StartingMoves.Time(m, 0.54f, 0.1f, 0.14f, 0.1f, 0.6f, 2.4f);
+                    m.leapVelocity = 18f;   // three units up in 0.36 s
+                    m.fallGravity = 0.05f;
+                    m.travelFrom = 0.42f;
+                    m.travelSeconds = 0.14f;
+                    m.diveTime = 0.42f;
+                    m.diveSpeed = 20f;      // still off the ground when the stab lands
+                    m.hits = new List<HitWindow> { StartingMoves.Hit(0.54f, 0.1f, 0.9f, 0.5f, 2.8f, 2.8f, 18f, 14f, 3f, 0.08f) };
+                    return true;
+                case MoveIds.MoonlitLamentRemix:
+                    StartingMoves.Describe(m, "Moonlit Lament Remix", "A slow turn in the air, coat out. Three rings open around you, each wider than the last.", "remix_moonlit_lament", ComboSlot.Chorus);
+                    StartingMoves.Time(m, 0.2f, 0.58f, 0.12f, 0.1f, 0.6f, 1f);
+                    m.leapVelocity = 9f;
+                    m.fallGravity = 0.04f;
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.2f, 0.1f, 0f, 0.5f, 3.4f, 2.2f, 5f, 4f, 0f, 0.03f),
+                        StartingMoves.Hit(0.44f, 0.1f, 0f, 0.5f, 5f, 2.2f, 7f, 6f, 1f, 0.04f),
+                        StartingMoves.Hit(0.68f, 0.1f, 0f, 0.5f, 6.8f, 2.4f, 11f, 9f, 3f, 0.07f)
+                    };
+                    return true;
+                case MoveIds.MidnightWaltzRemix:
+                    StartingMoves.Describe(m, "Midnight Waltz Remix", "Dance on the air with a partner made of feathers. Lead gently. Then let go.", "remix_midnight_waltz", ComboSlot.Solo);
+                    StartingMoves.Time(m, 0.16f, 1.1f, 0.04f, 0.04f, 0.6f, 1.6f);
+                    m.leapVelocity = 10f;
+                    m.fallGravity = 0.015f;
+                    m.drift = 3.5f;
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.16f, 0.08f, 0f, 0.6f, 3.6f, 2.4f, 7f, 5f, 0f, 0.03f),
+                        StartingMoves.Hit(0.5f, 0.08f, 0f, 0.6f, 3.6f, 2.4f, 8f, 6f, 0f, 0.04f),
+                        StartingMoves.Hit(0.92f, 0.08f, 0f, 0.6f, 3.6f, 2.4f, 9f, 7f, 0f, 0.05f),
+                        StartingMoves.Hit(1.18f, 0.08f, 0f, 0.6f, 3.8f, 2.6f, 12f, 10f, 4f, 0.08f)
+                    };
+                    return true;
+                case MoveIds.FinalGoodbyeRemix:
+                    StartingMoves.Describe(m, "Final Goodbye Remix", "Two crossing cuts. Turn your back, walk away, sheathe. The feathers finish it.", "remix_final_goodbye", ComboSlot.Closer);
+                    StartingMoves.Time(m, 0.14f, 0.76f, 0.15f, 0.08f, 0f, -1.4f);
+                    m.travelFrom = 0.34f;   // he walks off while the cross still hangs there
+                    m.travelSeconds = 0.4f;
+                    HitWindow goodbye = StartingMoves.Hit(0.8f, 0.1f, 1.4f, 1.1f, 5.6f, 3.2f, 27f, 24f, 7f, 0.14f);
+                    goodbye.madeAt = 0.26f;
+                    goodbye.heavy = true;
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.14f, 0.08f, 1.2f, 1f, 3f, 2f, 7f, 6f, 0f, 0.04f), StartingMoves.Hit(0.26f, 0.08f, 1.2f, 1f, 3f, 2f, 7f, 6f, 0f, 0.04f), goodbye
+                    };
+                    return true;
                 default: return false;
             }
         }

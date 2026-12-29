@@ -114,7 +114,7 @@ public sealed class Location
         int Sx(double wx, double p) => (int)Math.Round((wx + (camX - Doc.parallaxOriginX) * p - left) * 32);
         int Sy(double wy) => (int)Math.Round((top - wy) * 32);
         var draws = new List<(int order, int seq, Action run)>(); int n = 0;
-        foreach (var l in Doc.layers.Where(l => l.tileHeight > 0)) for (int k = 0; k < 3; k++) { double ly = l.y - l.scrollY * tick / 60.0 % l.tileHeight + k * l.tileHeight; draws.Add((l.order, n++, () => s.Blit(art[l.file], Sx(l.x, l.parallax), Sy(ly + l.height)))); }
+        foreach (var l in Doc.layers.Where(l => l.tileHeight > 0)) for (int k = l.scrollY < 0 ? -1 : 0; k < 3; k++) { double ly = l.y - l.scrollY * tick / 60.0 % l.tileHeight + k * l.tileHeight; draws.Add((l.order, n++, () => s.Blit(art[l.file], Sx(l.x, l.parallax), Sy(ly + l.height)))); }
         foreach (var l in Doc.layers.Where(l => l.tileWidth > 0)) for (int k = 0; k < 2; k++) { double lx = l.x - l.scrollX * tick / 60.0 % l.tileWidth + k * l.tileWidth; draws.Add((l.order, n++, () => s.Blit(art[l.file], Sx(lx, l.parallax), Sy(l.y + l.height)))); }
         foreach (var l in Doc.layers.Where(l => l.tileHeight == 0 && l.tileWidth == 0)) { int lx = Sx(l.x, l.parallax); if (lx < 640 && lx + art[l.file].Width > 0) draws.Add((l.order, n++, () => s.Blit(art[l.file], lx, Sy(l.y + l.height)))); }
         foreach (var p in Doc.platforms.Where(p => p.sprite != null)) draws.Add((p.order, n++, () =>

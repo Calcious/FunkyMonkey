@@ -140,7 +140,7 @@ namespace FunkyMonkey.Tests
                 {
                     string id = GameProgress.Loadout[i];
                     Assert.IsTrue(GameProgress.Knows(id), id);
-                    Assert.AreEqual(i, System.Array.IndexOf(MoveTraits.All, MoveTraits.Of(id)) / 7, id);
+                    Assert.AreEqual(i, System.Array.IndexOf(MoveTraits.All, MoveTraits.Of(id)) / 8, id);
                 }
                 Assert.IsTrue(GameProgress.Knows(services.EquippedTech));
                 Assert.AreEqual(RemixAttacks.GarbageDayId, services.EquippedRemix);

@@ -34,6 +34,10 @@ namespace FunkyMonkey
 
         private float balance, sinceBlow, immuneLeft, balanceShown;
 
+        private const float LossesKept = 30f;
+        private readonly System.Collections.Generic.List<(float at, float amount)> losses = new System.Collections.Generic.List<(float, float)>();
+        private float clock;
+
         private const float RegenerationStep = 1f; // seconds; small enough to feel steady, large enough to see
 
         private float baseMaxHealth;
@@ -88,6 +92,8 @@ namespace FunkyMonkey
 
         private void FixedUpdate()
         {
+            clock += Time.fixedDeltaTime;
+            if (losses.Count > 0 && losses[0].at < clock - LossesKept) losses.RemoveAt(0);
             if (invulnerableLeft > 0f) invulnerableLeft -= Time.fixedDeltaTime;
             Regenerate(Time.fixedDeltaTime);
             if (immuneLeft > 0f) immuneLeft -= Time.fixedDeltaTime;
@@ -119,7 +125,30 @@ namespace FunkyMonkey
         public void Spend(float amount)
         {
             if (!IsAlive || amount <= 0f || Health <= 1f) return;
-            Health = Mathf.Max(1f, Health - amount);
+            Lose(Mathf.Min(amount, Health - 1f));
+            GameEvents.PlayerHealthChanged?.Invoke(Health, maxHealth);
+        }
+
+        private void Lose(float amount)
+        {
+            Health -= amount;
+            if (amount > 0f) losses.Add((clock, amount));
+        }
+
+        /// <summary>Health lost in the last seconds, up to 30, whether it has been healed since or not.</summary>
+        public float LostLately(float seconds)
+        {
+            float lost = 0f;
+            foreach ((float at, float amount) in losses) if (clock - at <= seconds) lost += amount;
+            return lost;
+        }
+
+        /// <summary>Gives health back. What was lost before is settled with it and cannot be healed twice.</summary>
+        public void Heal(float amount)
+        {
+            if (!IsAlive || amount <= 0f) return;
+            losses.Clear();
+            Health = Mathf.Min(maxHealth, Health + amount);
             GameEvents.PlayerHealthChanged?.Invoke(Health, maxHealth);
         }
 
@@ -168,7 +197,7 @@ namespace FunkyMonkey
             bool guarded = DamageTaken < 1f;
             float share = 1f - (hit.FromStage ? StageReduction : BossReduction) * 0.01f;
             share *= Mathf.Max(0f, 1f + relics.DamageTaken + (ExtraDamageTaken != null ? ExtraDamageTaken() : 0f));
-            Health = Mathf.Max(0f, Health - Mathf.Max(0f, hit.Amount * DamageTaken * share));
+            Lose(Mathf.Clamp(hit.Amount * DamageTaken * share, 0f, Health));
             IsAlive = Health > 0f;
             GameEvents.PlayerHealthChanged?.Invoke(Health, maxHealth);
             if (!IsAlive)
@@ -250,6 +279,7 @@ namespace FunkyMonkey
             Health = maxHealth;
             Flasks = maxFlasks;
             IsAlive = true;
+            losses.Clear();
             invulnerableLeft = 0f;
             balance = immuneLeft = 0f;
             earned = 0f;

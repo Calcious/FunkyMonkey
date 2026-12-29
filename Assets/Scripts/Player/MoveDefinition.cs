@@ -17,6 +17,7 @@ namespace FunkyMonkey
         public float knockback = 2f;
         [Tooltip("Unscaled seconds, applied by presentation.")] public float hitstop = 0.04f;
         public bool heavy;
+        [Tooltip("Above zero: the place of this blow is settled at this moment of the move. It strikes there later, even if he has gone on to something else.")] public float madeAt;
     }
 
     /// <summary>Data for one combo attack. All values are provisional tuning.</summary>
@@ -50,6 +51,7 @@ namespace FunkyMonkey
         [Tooltip("Travels in the air too and does not fall while it does.")] public bool flies;
         [Tooltip("From this moment he plunges at diveSpeed until he lands.")] public float diveTime;
         public float diveSpeed;
+        [Tooltip("Above zero he floats, and the stick carries him sideways this fast.")] public float drift;
         [Range(0f, 1f), Tooltip("Share of gravity while falling during the move; below 1 he floats.")] public float fallGravity = 1f;
 
         [Header("Special")]
@@ -75,6 +77,7 @@ namespace FunkyMonkey
                 float earliest = startup;
                 foreach (HitWindow hit in hits)
                 {
+                    if (hit.madeAt > hit.time) error = id + " settles the place of a blow after it strikes";
                     if (hit.time < earliest - 0.001f || hit.time + hit.duration > startup + active + 0.001f)
                         error = id + " has a hit window that is out of order or outside its active time";
                     earliest = hit.time + hit.duration;

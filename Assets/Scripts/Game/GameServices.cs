@@ -12,7 +12,7 @@ namespace FunkyMonkey
         public const string TitleScene = "MainMenu", BossSelectScene = "LevelSelect";
 
         /// <summary>Bosses whose encounter is finished and playable. The rest show as not ready.</summary>
-        private static readonly string[] Playable = { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain, BossIds.BassPeacock, BossIds.McBamboo, BossIds.PunkRat };
+        private static readonly string[] Playable = { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain, BossIds.BassPeacock, BossIds.McBamboo, BossIds.PunkRat, BossIds.EmoOwl };
 
         public static event Action LoadoutChanged, ControlsChanged, OutfitChanged;
 
@@ -27,7 +27,8 @@ namespace FunkyMonkey
             new MoveView(MoveTechIds.ShoulderRush, "Shoulder Rush", "Barge ahead shoulder first. Hits hurt far less and cannot stop you. Attack right out of it."),
             new MoveView(MoveTechIds.BassLeap, "Bass Drop", "Leap high out of reach, steer, and crash back down. The landing sends out a shockwave."),
             new MoveView(MoveTechIds.Parry, "Parry", "Flick the blade just as a hit lands. It stops cold, staggers the boss and powers up your next attack."),
-            new MoveView(MoveTechIds.Scurry, "Scurry", "Three short bolts, as fast as you can press. Each comes back on its own. Barely safe, never still.")
+            new MoveView(MoveTechIds.Scurry, "Scurry", "One press, three short bolts. Steer each with the stick. Barely safe, never still."),
+            new MoveView(MoveTechIds.ShadowGlide, "Shadow Glide", "Turn into a shadow and glide far ahead, up or down, right through the boss. Slow to come back.")
         };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -201,7 +202,8 @@ namespace FunkyMonkey
             Dress(OutfitIds.FlannelDrifter, "Flannel Drifter", "Soft flannel, torn denim and one borrowed feather. Smells faintly of rain."),
             Dress(OutfitIds.MainStage, "Main Stage", "Midnight violet, a collar of teal feathers and a hat that lights up. Doors open at nine."),
             Dress(OutfitIds.GoldenEra, "Golden Era", "Black haori, gold brocade and a rope of beads as thick as a wrist. Never out of style."),
-            Dress(OutfitIds.RiotGear, "Riot Gear", "Studs, tartan and more safety pins than stitches. The hat has been thrown at people.")
+            Dress(OutfitIds.RiotGear, "Riot Gear", "Studs, tartan and more safety pins than stitches. The hat has been thrown at people."),
+            Dress(OutfitIds.Nocturne, "Nocturne", "A long black coat with a feathered hem, striped sleeves and a plum scarf. It is not a phase.")
         };
 
         private static OutfitView Dress(string id, string name, string description)

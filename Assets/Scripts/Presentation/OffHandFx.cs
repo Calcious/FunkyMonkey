@@ -8,7 +8,7 @@ namespace FunkyMonkey
         public const int FireLevels = 3;
 
         /// <summary>It went off, pulsed or struck a second time. Null: nothing to see.</summary>
-        public static string Burst(string id) => id == OffHands.GuitarPick ? Vfx.PickBurst : id == OffHands.MirrorBall ? Vfx.MirrorPulse : id == OffHands.CherryBomb ? Vfx.CherryBlast : OffHands.Find(id) != null ? Vfx.HandHit : null;
+        public static string Burst(string id) => id == OffHands.GuitarPick ? Vfx.PickBurst : id == OffHands.MirrorBall ? Vfx.MirrorPulse : id == OffHands.CherryBomb ? Vfx.CherryBlast : id == OffHands.RavenQuill ? Vfx.QuillTurn : OffHands.Find(id) != null ? Vfx.HandHit : null;
 
         /// <summary>It met a wall or the floor. The bomb only drops there; the rest gives a spark.</summary>
         public static string Bounce(string id) => id == OffHands.CherryBomb ? Vfx.DustStep : OffHands.Find(id) != null ? Vfx.HandHit : null;

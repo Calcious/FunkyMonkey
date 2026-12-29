@@ -3,7 +3,7 @@ using System;
 namespace FunkyMonkey
 {
     /// <summary>How an off-hand travels.</summary>
-    public enum OffHandKind { Straight, Lob, Bounce, Sticky, Hover, Return, Bomb }
+    public enum OffHandKind { Straight, Lob, Bounce, Sticky, Hover, Return, Bomb, Hang }
 
     /// <summary>Something small Funky throws with the other hand.</summary>
     public sealed class OffHand
@@ -26,8 +26,8 @@ namespace FunkyMonkey
     public static class OffHands
     {
         public const string Kunai = "hand.kunai", Cowbell = "hand.cowbell", LaserDisc = "hand.laser_disc", GuitarPick = "hand.guitar_pick",
-            MirrorBall = "hand.mirror_ball", Dubplate = "hand.dubplate", CherryBomb = "hand.cherry_bomb";
-        public const float SecondsBetween = 0.22f, MeterShare = 0.5f, PickDelay = 1.5f, HoverSeconds = 3f, BombFuse = 0.8f;
+            MirrorBall = "hand.mirror_ball", Dubplate = "hand.dubplate", CherryBomb = "hand.cherry_bomb", RavenQuill = "hand.raven_quill";
+        public const float SecondsBetween = 0.22f, MeterShare = 0.5f, PickDelay = 1.5f, HoverSeconds = 3f, BombFuse = 0.8f, HangDistance = 5f, HangSeconds = 0.9f;
         public const int Pulses = 4, Bounces = 2;
 
         public static readonly OffHand[] All =
@@ -45,7 +45,9 @@ namespace FunkyMonkey
             new OffHand { Id = Dubplate, Boss = BossIds.McBamboo, Art = "dubplate", Kind = OffHandKind.Return, Name = "Dubplate", Charges = 1, MovesPerCharge = 4, Damage = 5f, Stagger = 3f, Speed = 17f, Size = 0.8f,
                 Text = "Flies out and comes back, cutting both ways. Catch it to have it ready sooner." },
             new OffHand { Id = CherryBomb, Boss = BossIds.PunkRat, Art = "cherry_bomb", Kind = OffHandKind.Bomb, Name = "Cherry Bomb", Charges = 2, MovesPerCharge = 4, Damage = 16f, Stagger = 6f, Speed = 9f, Size = 3.4f,
-                Text = "Lob it, let it fizz, and be somewhere else. The biggest bang in his sleeve." }
+                Text = "Lob it, let it fizz, and be somewhere else. The biggest bang in his sleeve." },
+            new OffHand { Id = RavenQuill, Boss = BossIds.EmoOwl, Art = "raven_quill", Kind = OffHandKind.Hang, Name = "Raven Quill", Charges = 3, MovesPerCharge = 3, Damage = 9f, Stagger = 2f, Speed = 22f, Size = 0.6f,
+                Text = "Stops in the air, thinks it over, then flies at the boss wherever he is." }
         };
 
         public static OffHand Find(string id) => Array.Find(All, h => h.Id == id);

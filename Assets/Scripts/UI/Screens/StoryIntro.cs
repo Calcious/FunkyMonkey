@@ -12,10 +12,12 @@ namespace FunkyMonkey.UI
         // Pictures are crops of the key art; the last card shows the Shrine emblem instead.
         private static readonly Card[] cards =
         {
-            new Card { Text = "In a land of funky beats and ancient honor...\n\nOne monkey must find his way.", Crop = new Rect(40, 170, 640, 304) },
-            new Card { Text = "Armed with his blade and unmatched style...\n\nThe journey begins.", Crop = new Rect(300, 250, 560, 266) },
+            new Card { Text = "In a land of funky beats and ancient honor...\n\nOne monkey must find his way.", Crop = new Rect(66, 175, 1147, 545) },
+            new Card { Text = "Armed with his blade and unmatched style...\n\nThe journey begins.", Crop = new Rect(290, 140, 700, 332) },
             new Card { Text = "Your journey begins at the Funky Shrine!" }
         };
+
+        private const float PosterWidth = 1280f, PosterHeight = 720f; // the crops were measured on this size
 
         private RawImage picture;
         private Image emblem;
@@ -23,7 +25,7 @@ namespace FunkyMonkey.UI
         private Image[] dots;
         private int index;
 
-        public Texture Art { get; set; }
+        private static Texture Art => Resources.Load<Texture2D>(TitleBackdrop.ResourceFolder + "poster");
         public event Action Finished;
 
         protected override int Order => 40;
@@ -64,14 +66,14 @@ namespace FunkyMonkey.UI
         {
             index = next;
             Card card = cards[index];
-            bool hasPicture = Art != null && card.Crop.width > 0f;
+            Texture poster = card.Crop.width > 0f ? Art : null;
+            bool hasPicture = poster != null;
             picture.enabled = hasPicture;
             emblem.enabled = !hasPicture;
             if (hasPicture)
             {
-                const float size = 1024f; // the crops were measured on the 1024 px original
-                picture.texture = Art;
-                picture.uvRect = new Rect(card.Crop.x / size, 1f - card.Crop.yMax / size, card.Crop.width / size, card.Crop.height / size);
+                picture.texture = poster;
+                picture.uvRect = new Rect(card.Crop.x / PosterWidth, 1f - card.Crop.yMax / PosterHeight, card.Crop.width / PosterWidth, card.Crop.height / PosterHeight);
             }
             text.Text = card.Text;
             for (int i = 0; i < dots.Length; i++) dots[i].sprite = UiTheme.Get(i == index ? "dot_on" : "dot_off");

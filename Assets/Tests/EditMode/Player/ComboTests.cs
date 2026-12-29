@@ -48,6 +48,10 @@ namespace FunkyMonkey.Tests
             Assert.IsTrue(rat.Validate(library, out error), error);
             foreach (string id in MoveIds.PunkRat) Assert.AreEqual(BossIds.PunkRat, MoveIds.BossOf(id));
             Assert.AreEqual(BossIds.PunkRat, MoveIds.BossOf(MoveTechIds.Scurry));
+            var owl = new ComboLoadout { moveIds = (string[])MoveIds.EmoOwl.Clone() };
+            Assert.IsTrue(owl.Validate(library, out error), error);
+            foreach (string id in MoveIds.EmoOwl) Assert.AreEqual(BossIds.EmoOwl, MoveIds.BossOf(id));
+            Assert.AreEqual(BossIds.EmoOwl, MoveIds.BossOf(MoveTechIds.ShadowGlide));
         }
 
         [Test]
@@ -60,6 +64,31 @@ namespace FunkyMonkey.Tests
             var mixed = new ComboLoadout();
             mixed[ComboSlot.Chorus] = MoveIds.ForgeHammerRemix;
             Assert.IsTrue(mixed.Validate(library, out _), "Moves from different bosses mix freely");
+        }
+
+        [Test]
+        public void OwlMovesKeepTheTimesOfTheirPictures()
+        {
+            var seconds = new[] { 0.62f, 0.78f, 0.9f, 1.3f, 1.05f };
+            var clips = new[] { "remix_silent_wing", "remix_falling_feather", "remix_moonlit_lament", "remix_midnight_waltz", "remix_final_goodbye" };
+            var beats = new[] { new[] { 0.4f }, new[] { 0.54f }, new[] { 0.2f, 0.44f, 0.68f }, new[] { 0.16f, 0.5f, 0.92f, 1.18f }, new[] { 0.14f, 0.26f, 0.8f } };
+            for (int i = 0; i < 5; i++)
+            {
+                MoveDefinition m = library.Find(MoveIds.EmoOwl[i]);
+                Assert.IsTrue(m.Validate(out string error), error);
+                Assert.AreEqual(seconds[i], m.Duration, 1e-4f, m.id);
+                Assert.AreEqual(clips[i], m.clip);
+                CollectionAssert.AreEqual(beats[i], m.hits.Select(h => h.time), m.id);
+            }
+            Assert.IsTrue(library.moves.All(m => m.hits.Count(h => h.madeAt > 0f) <= 1), "one late cut a move at most");
+        }
+
+        [Test]
+        public void OwlSetIsMeasuredLikeTheOthers()
+        {
+            float PerSecond(string[] set) => set.Sum(id => library.Find(id).hits.Sum(h => h.damage)) / set.Sum(id => library.Find(id).CancelTime);
+            float[] others = { PerSecond(MoveIds.Starting), PerSecond(MoveIds.MetalGoat), PerSecond(MoveIds.SynthHawk), PerSecond(MoveIds.KurtCrowbain), PerSecond(MoveIds.BassPeacock), PerSecond(MoveIds.McBamboo), PerSecond(MoveIds.PunkRat) };
+            Assert.That(PerSecond(MoveIds.EmoOwl), Is.InRange(others.Min() * 0.95f, others.Max() * 1.05f));
         }
 
         [Test]

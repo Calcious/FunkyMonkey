@@ -100,7 +100,7 @@ public static partial class PunkClips
     static IEnumerable<PunkPose> Walk(bool lid)
     {
         for (int i = 0; i < 10; i++) { double t = i / 10.0; var a = Step(t); var b = Step(t + .5); double s = Sin(t), dip = Math.Abs(Sin(t + .12));
-            yield return Stand.With(p => { if (!lid) Bare(p); p.HipX = -8; p.HipY = -18 - dip * 3; p.Lean = 46 + s * 4; p.HX = 3; p.HY = dip * 1.6 + 1; p.HeadRot = -16 + s * 4; p.NX = a.x - 8; p.NY = a.y; p.NR = a.r; p.FX = b.x - 5; p.FY = b.y; p.FR = b.r; p.HNX = -6 - s * 5; p.HNY = 13 + s * 2; p.Blade = 168 + s * 10; p.SwordBehind = true; p.HFX = 14 + s * 4; p.HFY = 7 - s * 2; p.TailA = 196; p.Curl = 30; p.Wave = 30; p.TailT = t; p.Hair = -22; p.Drag = 4; p.LidT = s * 10; p.LidS = .6; p.Mouth = i % 6 < 3 ? PunkMouth.Chew : PunkMouth.Smirk; }); }
+            yield return Stand.With(p => { p.HipX = -8; p.HipY = -18 - dip * 3; p.Lean = 46 + s * 4; p.HX = 3; p.HY = dip * 1.6 + 1; p.HeadRot = -16 + s * 4; p.NX = a.x - 8; p.NY = a.y; p.NR = a.r; p.FX = b.x - 5; p.FY = b.y; p.FR = b.r; p.HNX = 15 + s * 3; p.HNY = 11 - s * 1.5; p.Blade = -8 + s * 6; p.HFX = 15 - s * 3; p.HFY = 15 + s; p.TailA = 196; p.Curl = 30; p.Wave = 30; p.TailT = t; p.Hair = -22; p.Drag = 4; p.LidT = s * 10; p.LidS = .6; p.Mouth = i % 6 < 3 ? PunkMouth.Chew : PunkMouth.Smirk;  if (!lid) p.HasLid = false; }); }
     }
     static IEnumerable<PunkPose> Turn()
     {
@@ -126,7 +126,7 @@ public static partial class PunkClips
         var sit = Stand.With(p => { p.OffY = 0; p.HipX = -26; p.HipY = -46; p.Lean = 24; p.HeadRot = 10; p.HY = 1; p.NX = -3; p.NY = -30; p.NR = 0; p.FX = -6; p.FY = -36; p.FX = -10; p.HNX = 14; p.HNY = 12; p.Blade = 14; p.HFX = 6; p.HFY = 14; p.LidS = .5; p.Far = PunkPaw.Fist; p.TailA = 165; p.Curl = -40; p.Wave = 24; p.Mouth = PunkMouth.Chew; p.Eye = PunkEye.Shut; });
         var look = sit.With(p => { p.HeadRot = -8; p.Lean = 14; p.Eye = PunkEye.Side; p.Mouth = PunkMouth.Smirk; }); var blow = look.With(p => { p.Eye = PunkEye.Shut; p.Mouth = PunkMouth.Oh; p.HeadRot = -4; }); var pop = blow.With(p => { p.Eye = PunkEye.Wide; p.Mouth = PunkMouth.Smirk; p.HeadRot = -20; p.Lean = 4; p.HX = -2; });
         var grin = look.With(p => { p.Eye = PunkEye.Mad; p.Mouth = PunkMouth.Grin; p.HeadRot = 6; p.Lean = 28; }); var tuck = sit.With(p => { p.HipX = -22; p.HipY = -44; p.Lean = 48; p.HeadRot = -10; p.NX = -28; p.NY = -34; p.FX = -14; p.FY = -34; p.HNX = -10; p.HNY = 8; p.Blade = 190; p.HFX = -4; p.HFY = 10; p.Eye = PunkEye.Mad; p.Mouth = PunkMouth.Teeth; });
-        var air = Stand.With(p => { p.OffY = -44; p.HipX = -2; p.HipY = -24; p.Lean = 6; p.HeadRot = 8; p.NX = -10; p.NY = -10; p.NR = 40; p.FX = 10; p.FY = -14; p.FR = -10; p.HNX = -8; p.HNY = -14; p.EN = -1; p.Blade = 300; p.HFX = 16; p.HFY = -10; p.Mouth = PunkMouth.Shout; p.Lift = 5; p.TailA = 230; p.Curl = 40; });
+        var air = Stand.With(p => { p.OffY = -44; p.HipX = -2; p.HipY = -24; p.Lean = 6; p.HeadRot = 8; p.NX = -10; p.NY = -10; p.NR = 40; p.FX = 10; p.FY = -14; p.FR = -10; p.HNX = -8; p.HNY = -14; p.Blade = 300; p.HFX = 16; p.HFY = -10; p.Mouth = PunkMouth.Shout; p.Lift = 5; p.TailA = 230; p.Curl = 40; });
         var land = Stand.With(p => { p.HipX = -2; p.HipY = -14; p.Lean = 44; p.HeadRot = -12; p.NX = -16; p.FX = 16; p.HNX = 8; p.HNY = 16; p.Blade = -4; p.HFX = 14; p.HFY = 8; p.Mouth = PunkMouth.Teeth; });
         return Act(40, new[] { (0, sit), (13, sit), (15, look), (18, look), (19, blow), (25, blow.With(p => p.HeadRot = -10)), (26, pop), (27, pop), (29, grin), (31, grin), (32, tuck), (33, tuck.With(p => p.HipY = -41)), (34, air), (35, air.With(p => { p.OffY = -26; p.HipX = 0; })), (36, land), (37, land.With(p => p.HipY = -12)), (39, Guard) },
             (i, g, r) =>
@@ -142,7 +142,7 @@ public static partial class PunkClips
     static IEnumerable<PunkPose> Phase()
     {
         var low = Stand.With(p => { p.HipY = -14; p.Lean = 50; p.HeadRot = 10; p.HY = 3; p.HNX = -4; p.HNY = 16; p.Blade = 60; p.HFX = 4; p.HFY = 16; p.Eye = PunkEye.Shut; p.Mouth = PunkMouth.Teeth; });
-        var high = Stand.With(p => { p.HipX = -1; p.HipY = -28; p.Lean = -8; p.HeadRot = -22; p.HX = -1; p.NX = -15; p.FX = 15; p.HNX = -12; p.HNY = -17; p.EN = -1; p.Blade = 250; p.HFX = 15; p.HFY = -36; p.EF = 1; p.Reach = 1.3; p.ReachF = 1.8; p.LidS = .95; p.Mouth = PunkMouth.Shout; p.TailA = 205; p.Curl = 90; });
+        var high = Stand.With(p => { p.HipX = -1; p.HipY = -28; p.Lean = -8; p.HeadRot = -22; p.HX = -1; p.NX = -15; p.FX = 15; p.HNX = -12; p.HNY = -17; p.Blade = 250; p.HFX = 15; p.HFY = -36; p.Reach = 1.3; p.ReachF = 1.8; p.LidS = .95; p.Mouth = PunkMouth.Shout; p.TailA = 205; p.Curl = 90; });
         return Act(24, new[] { (0, Guard), (3, low), (4, low.With(p => p.HipY = -12)), (5, high.With(p => { p.OffY = -7; p.NY = p.FY = 0; })), (6, high.With(p => p.OffY = -4)), (7, high), (17, high), (20, Stand.With(p => { p.HipY = -20; p.Lean = 34; p.Mouth = PunkMouth.Grin; })), (23, Guard) },
             (i, g, r) => { if (i is >= 6 and <= 17) { Yell(g, r.HP(44, 28), -24, (i - 6) % 3, 4); } if (i is 5 or 6 or 7) { Puffs(g, CX, 30, 8, i - 5, 5); } if (i is 6 or 7 or 8) Gleam(g, r.Tip, 8 - (i - 6) * 2); },
             (i, p) => { if (i is > 6 and < 18) { double b = Math.Abs(Sin((i - 6) / 6.0)); p.HipY += (1 - b) * 5 - 1; p.HNY += (1 - b) * 4; p.HFY += (1 - b) * 3; p.HeadRot += b * 6; p.Blade += b * 16; p.LidT = b * 14; } });
@@ -155,8 +155,8 @@ public static partial class PunkClips
         for (int i = 0; i < 14; i++)
         {
             double t = i / 14.0, b = Sin(t * 2 - .1); int k = i;
-            var p = Stand.With(q => { q.HipX = -14; q.HipY = -24 + b * 1.2; q.Lean = 58 - b * 7; q.HX = 4; q.HY = 3 - b * 3.4; q.HeadRot = 14 - b * 9; q.NX = -13; q.FX = 2; q.KneeN = q.KneeF = -1; q.HasSword = q.HasLid = false; q.TailA = 122; q.Curl = 44; q.Wave = 3; q.TailT = t; q.Eye = b > .3 ? PunkEye.Shut : PunkEye.Tired; q.Mouth = PunkMouth.Tongue; q.Flop = .34 - b * .06; q.EN = q.EF = 1; q.Stretch = 1 + b * .05; });
-            var m = PunkRig.Measure(p); Pt O = new(CX, Floor); p.GroundN = p.GroundF = 1; p.GNX = -5; p.GNY = -14; p.GFX = 8; p.GFY = -14; p.EN = p.EF = 1;
+            var p = Stand.With(q => { q.HipX = -14; q.HipY = -24 + b * 1.2; q.Lean = 58 - b * 7; q.HX = 4; q.HY = 3 - b * 3.4; q.HeadRot = 14 - b * 9; q.NX = -13; q.FX = 2; q.KneeN = q.KneeF = -1; q.HasSword = q.HasLid = false; q.TailA = 122; q.Curl = 44; q.Wave = 3; q.TailT = t; q.Eye = b > .3 ? PunkEye.Shut : PunkEye.Tired; q.Mouth = PunkMouth.Tongue; q.Flop = .34 - b * .06; q.Stretch = 1 + b * .05; });
+            var m = PunkRig.Measure(p); Pt O = new(CX, Floor); p.GroundN = p.GroundF = 1; p.GNX = -5; p.GNY = -14; p.GFX = 8; p.GFY = -14;
             p.Before = (g, r) => { g.Stamp(Katana, new(CX - 47, Floor - 31), 94, Mat.Metal, Ink); if (lid) DropLid(g, new(CX - 64, Floor - 14), .62, -14, 20); };
             p.After = (g, r) =>
             {
@@ -168,7 +168,7 @@ public static partial class PunkClips
     }
     static IEnumerable<PunkPose> Stagger()
     {
-        var hit = Stand.With(p => { p.HipX = -10; p.HipY = -24; p.Lean = -22; p.HeadRot = -22; p.HX = -3; p.NX = -14; p.FX = 13; p.FY = -9; p.FR = -30; p.HNX = -18; p.HNY = -6; p.EN = -1; p.Blade = 200; p.HFX = 17; p.HFY = -10; p.Eye = PunkEye.Wide; p.Mouth = PunkMouth.Shout; p.Flop = .1; p.TailA = 150; p.Curl = -30; });
+        var hit = Stand.With(p => { p.HipX = -10; p.HipY = -24; p.Lean = -22; p.HeadRot = -22; p.HX = -3; p.NX = -14; p.FX = 13; p.FY = -9; p.FR = -30; p.HNX = -18; p.HNY = -6; p.Blade = 200; p.HFX = 17; p.HFY = -10; p.Eye = PunkEye.Wide; p.Mouth = PunkMouth.Shout; p.Flop = .1; p.TailA = 150; p.Curl = -30; });
         var fwd = hit.With(p => { p.HipX = 0; p.HipY = -20; p.Lean = 34; p.HeadRot = 18; p.HX = 3; p.HY = 2; p.NX = -18; p.NY = -5; p.FX = 10; p.FY = 0; p.FR = 0; p.HNX = 2; p.HNY = 19; p.Blade = 84; p.HFX = 8; p.HFY = 17; p.Eye = PunkEye.Dizzy; p.Mouth = PunkMouth.Tongue; p.Flop = .95; p.TailA = 170; p.Curl = 60; });
         var back = fwd.With(p => { p.HipX = -8; p.HipY = -22; p.Lean = -4; p.HeadRot = -12; p.HX = -2; p.NY = 0; p.FY = -5; p.HNX = -9; p.HNY = 17; p.Blade = 110; p.HFX = 13; p.HFY = 10; p.Flop = .75; }); var side = fwd.With(p => { p.HipX = -3; p.HipY = -19; p.Lean = 24; p.NY = 0; p.Flop = .9; });
         return Act(16, new[] { (0, hit), (1, hit.With(p => { p.HipX = -13; p.Lean = -28; })), (4, fwd), (5, fwd), (8, back), (9, back), (12, side), (15, side.With(p => { p.HipY = -20; p.Lean = 20; p.Flop = .85; })) },
@@ -177,10 +177,10 @@ public static partial class PunkClips
     // Flat on his back, one last bubble, then the handle of the knife.
     static IEnumerable<PunkPose> Defeat()
     {
-        var reel = Stand.With(p => { p.HipX = -6; p.HipY = -28; p.Lean = -26; p.HeadRot = -24; p.OffY = -6; p.NX = -4; p.NY = -8; p.NR = -20; p.FX = 16; p.FY = -16; p.FR = -40; p.HNX = -14; p.HNY = -14; p.EN = -1; p.Blade = 240; p.HFX = 16; p.HFY = -12; p.Eye = PunkEye.Wide; p.Mouth = PunkMouth.Shout; p.TailA = 130; p.Curl = 20; p.HasSword = true; });
-        var flat = Stand.With(p => { p.HasSword = p.HasLid = false; p.HipX = 4; p.HipY = -7; p.Lean = -86; p.HeadRot = -48; p.HX = -3; p.HY = -7; p.NX = 27; p.NY = -1; p.NR = -70; p.FX = 32; p.FY = -2; p.FR = -62; p.HNX = -14; p.HNY = 10; p.EN = 1; p.Near = PunkPaw.Open; p.Far = PunkPaw.Open; p.HFX = -14; p.HFY = -10; p.GroundN = 1; p.GNX = -8; p.GNY = -2; p.GroundF = 1; p.GFX = -30; p.GFY = -3; p.EF = -1; p.TailA = 100; p.Curl = -60; p.Wave = 4; p.Eye = PunkEye.Dizzy; p.Mouth = PunkMouth.Tongue; p.Flop = .1; p.KneeN = p.KneeF = -1; });
+        var reel = Stand.With(p => { p.HipX = -6; p.HipY = -28; p.Lean = -26; p.HeadRot = -24; p.OffY = -6; p.NX = -4; p.NY = -8; p.NR = -20; p.FX = 16; p.FY = -16; p.FR = -40; p.HNX = -14; p.HNY = -14; p.Blade = 240; p.HFX = 16; p.HFY = -12; p.Eye = PunkEye.Wide; p.Mouth = PunkMouth.Shout; p.TailA = 130; p.Curl = 20; p.HasSword = true; });
+        var flat = Stand.With(p => { p.HasSword = p.HasLid = false; p.HipX = 4; p.HipY = -7; p.Lean = -86; p.HeadRot = -48; p.HX = -3; p.HY = -7; p.NX = 27; p.NY = -1; p.NR = -70; p.FX = 32; p.FY = -2; p.FR = -62; p.HNX = -14; p.HNY = 10; p.Near = PunkPaw.Open; p.Far = PunkPaw.Open; p.HFX = -14; p.HFY = -10; p.GroundN = 1; p.GNX = -8; p.GNY = -2; p.GroundF = 1; p.GFX = -30; p.GFY = -3; p.TailA = 100; p.Curl = -60; p.Wave = 4; p.Eye = PunkEye.Dizzy; p.Mouth = PunkMouth.Tongue; p.Flop = .1; p.KneeN = p.KneeF = -1; });
         var slam = flat.With(p => { p.HipY = -9; p.NY = -22; p.FY = -28; p.NX = 20; p.FX = 26; p.Eye = PunkEye.Wide; p.Mouth = PunkMouth.Shout; p.GNY = -14; p.GFY = -16; }); var chew = flat.With(p => { p.Eye = PunkEye.Shut; p.Mouth = PunkMouth.Oh; }); var open = chew.With(p => { p.Eye = PunkEye.Tired; p.Mouth = PunkMouth.Smirk; });
-        var seat = Stand.With(p => { p.HasSword = p.HasLid = false; p.HipX = -6; p.HipY = -8; p.Lean = 4; p.HeadRot = 4; p.HX = 1; p.NX = 16; p.NY = -1; p.NR = -40; p.FX = 22; p.FY = -1; p.FR = -30; p.GroundF = 1; p.GFX = -18; p.GFY = -2; p.EF = 1; p.HNX = 6; p.HNY = 12; p.Far = PunkPaw.Open; p.TailA = 178; p.Curl = 10; p.Wave = 6; p.Eye = PunkEye.Side; p.Mouth = PunkMouth.Smirk; }); var give = seat.With(p => { p.Lean = 14; p.HNX = 20; p.HNY = -1; p.HeadRot = -4; p.Eye = PunkEye.Mad; p.Curl = 50; });
+        var seat = Stand.With(p => { p.HasSword = p.HasLid = false; p.HipX = -6; p.HipY = -8; p.Lean = 4; p.HeadRot = 4; p.HX = 1; p.NX = 16; p.NY = -1; p.NR = -40; p.FX = 22; p.FY = -1; p.FR = -30; p.GroundF = 1; p.GFX = -18; p.GFY = -2; p.HNX = 6; p.HNY = 12; p.Far = PunkPaw.Open; p.TailA = 178; p.Curl = 10; p.Wave = 6; p.Eye = PunkEye.Side; p.Mouth = PunkMouth.Smirk; }); var give = seat.With(p => { p.Lean = 14; p.HNX = 20; p.HNY = -1; p.HeadRot = -4; p.Eye = PunkEye.Mad; p.Curl = 50; });
         return Act(42, new[] { (0, reel), (2, reel.With(p => { p.OffY = -10; p.Lean = -46; p.HipX = -4; })), (4, slam), (5, slam.With(p => { p.HipY = -12; p.NY = -26; p.FY = -30; })), (7, flat), (12, flat), (13, chew), (21, chew), (22, open), (26, open), (30, seat.With(p => p.Lean = 16)), (32, seat), (35, give), (41, give) },
             (i, g, r) =>
             {
@@ -196,9 +196,9 @@ public static partial class PunkClips
     static IEnumerable<PunkPose> Pop()
     {
         var under = Waist.With(p => { p.OffY = 36; p.Lean = 30; p.HNX = 2; p.HNY = -14; p.Blade = 280; p.HFX = 8; p.HFY = -8; p.Mouth = PunkMouth.Teeth; });
-        var burst = Waist.With(p => { p.OffY = -6; p.HipX = -4; p.Lean = -4; p.HeadRot = -14; p.Stretch = 1.15; p.HNX = -4; p.HNY = -21; p.EN = -1; p.Reach = 1.1; p.Blade = 262; p.HFX = 18; p.HFY = -13; p.Mouth = PunkMouth.Shout; });
+        var burst = Waist.With(p => { p.OffY = -6; p.HipX = -4; p.Lean = -4; p.HeadRot = -14; p.Stretch = 1.15; p.HNX = -4; p.HNY = -21; p.Reach = 1.1; p.Blade = 262; p.HFX = 18; p.HFY = -13; p.Mouth = PunkMouth.Shout; });
         var a = Waist.With(p => { p.Lean = 14; p.HeadRot = -8; p.HNX = 20; p.HNY = -2; p.Reach = 1.1; p.Blade = -6; p.HFX = -2; p.HFY = 11; p.Mouth = PunkMouth.Shout; });
-        return Act(9, new[] { (0, under.With(p => p.OffY = 14)), (1, burst), (2, burst.With(p => { p.OffY = -2; p.HNX = 10; p.HNY = -17; p.Blade = 310; })), (3, a), (4, a.With(p => { p.HNX = 8; p.HNY = 4; p.Blade = 150; p.HFX = 16; p.HFY = 0; })), (5, a.With(p => { p.HNX = -12; p.HNY = -8; p.EN = -1; p.Blade = 214; p.Lean = 2; })), (6, a.With(p => { p.HNX = 12; p.HNY = -16; p.Blade = 300; })), (7, a), (8, Waist.With(p => { p.Lean = 18; p.HNX = 16; p.HNY = 4; p.Blade = -16; p.Mouth = PunkMouth.Grin; })) },
+        return Act(9, new[] { (0, under.With(p => p.OffY = 14)), (1, burst), (2, burst.With(p => { p.OffY = -2; p.HNX = 10; p.HNY = -17; p.Blade = 310; })), (3, a), (4, a.With(p => { p.HNX = 8; p.HNY = 4; p.Blade = 150; p.HFX = 16; p.HFY = 0; })), (5, a.With(p => { p.HNX = -12; p.HNY = -8; p.Blade = 214; p.Lean = 2; })), (6, a.With(p => { p.HNX = 12; p.HNY = -16; p.Blade = 300; })), (7, a), (8, Waist.With(p => { p.Lean = 18; p.HNX = 16; p.HNY = 4; p.Blade = -16; p.Mouth = PunkMouth.Grin; })) },
             (i, g, r) => { Pt c = new(CX + 2, 84); if (i is 1 or 2) { Scrap(g, new(CX, 106), 14, 50, i, 5); } if (i == 2) Slash(g, c, 56, 40, 0, 225, 320, 15); if (i == 3) Slash(g, c, 60, 30, 0, 250, 366, 18); if (i == 4) Slash(g, c, 60, 24, 0, 10, 160, 16); if (i == 5) Slash(g, c, 60, 26, 0, 100, 230, 14, true); if (i == 6) Slash(g, c, 60, 34, 0, 190, 310, 16, true); if (i == 7) Slash(g, c, 62, 30, 0, 260, 364, 15); if (i == 8) Slash(g, c, 62, 30, 0, 330, 372, 8, false, true); });
     }
     static IEnumerable<PunkPose> Gloat()
@@ -206,7 +206,7 @@ public static partial class PunkClips
         for (int i = 0; i < 12; i++)
         {
             double t = i / 12.0, h = Math.Abs(Sin(t * 1.5)), s = Sin(t); int k = i; bool pull = i < 8;
-            var p = Waist.With(q => { q.Sling = true; q.HipY += h * -2; q.Lean = 10 + s * 5; q.HeadRot = -10 + s * 9 - h * 4; q.HY = -h * 2; q.Eye = pull ? PunkEye.Pull : PunkEye.Laugh; q.Mouth = pull ? PunkMouth.Tongue : PunkMouth.Shout; q.HasLid = false; q.Far = PunkPaw.Open; q.HFX = 27 + s * 4; q.HFY = -22 - h * 4; q.ReachF = 1.6; q.EF = 1; q.LidT = s * 16; q.LidS = .85; q.Near = pull ? PunkPaw.Point : PunkPaw.Open; q.HNX = 14; q.HNY = -4 + h * 3; });
+            var p = Waist.With(q => { q.Sling = true; q.HipY += h * -2; q.Lean = 10 + s * 5; q.HeadRot = -10 + s * 9 - h * 4; q.HY = -h * 2; q.Eye = pull ? PunkEye.Pull : PunkEye.Laugh; q.Mouth = pull ? PunkMouth.Tongue : PunkMouth.Shout; q.HasLid = false; q.Far = PunkPaw.Open; q.HFX = 27 + s * 4; q.HFY = -22 - h * 4; q.ReachF = 1.6; q.LidT = s * 16; q.LidS = .85; q.Near = pull ? PunkPaw.Point : PunkPaw.Open; q.HNX = 14; q.HNY = -4 + h * 3; });
             if (pull) Touch(p, r => r.HP(24, 27)); p.After = (g, r) => { if (!pull) Yell(g, r.HP(44, 28), -20, k % 3); }; yield return p;
         }
     }
@@ -215,14 +215,14 @@ public static partial class PunkClips
         for (int i = 0; i < 12; i++)
         {
             double u = i / 11.0, up = -30 - 34 * Math.Sin(Math.PI * Math.Min(1, u * 1.05)) + 20 * u; int k = i;
-            var p = Stand.With(q => { q.OffY = up; q.HipX = 0; q.HipY = -14; q.Lean = 0; q.Spin = -30 - 330 * Ease(u); double f = Sin(k / 4.0), c = Sin(k / 4.0 + .25); q.NX = -14 - f * 7; q.NY = 6 - c * 6; q.NR = 50 * f; q.FX = 14 + c * 7; q.FY = 5 + f * 7; q.FR = -50 * c; q.HNX = -17 + 6 * c; q.HNY = -8 + 12 * f; q.EN = -1; q.HFX = 18; q.HFY = -6 + 12 * c; q.Near = PunkPaw.Open; q.Far = PunkPaw.Open; q.HasSword = false; q.HasLid = false; q.Eye = k < 4 ? PunkEye.Wide : PunkEye.Dizzy; q.Mouth = k < 8 ? PunkMouth.Shout : PunkMouth.Tongue; q.TailA = 170 + f * 40; q.Curl = 120 * c; q.TailT = k / 4.0; q.Hair = -20 * f; q.HeadRot = 14 * c; });
+            var p = Stand.With(q => { q.OffY = up; q.HipX = 0; q.HipY = -14; q.Lean = 0; q.Spin = -30 - 330 * Ease(u); double f = Sin(k / 4.0), c = Sin(k / 4.0 + .25); q.NX = -14 - f * 7; q.NY = 6 - c * 6; q.NR = 50 * f; q.FX = 14 + c * 7; q.FY = 5 + f * 7; q.FR = -50 * c; q.HNX = -17 + 6 * c; q.HNY = -8 + 12 * f; q.HFX = 18; q.HFY = -6 + 12 * c; q.Near = PunkPaw.Open; q.Far = PunkPaw.Open; q.HasSword = false; q.HasLid = false; q.Eye = k < 4 ? PunkEye.Wide : PunkEye.Dizzy; q.Mouth = k < 8 ? PunkMouth.Shout : PunkMouth.Tongue; q.TailA = 170 + f * 40; q.Curl = 120 * c; q.TailT = k / 4.0; q.Hair = -20 * f; q.HeadRot = 14 * c; });
             p.After = (g, r) => { if (k < 3) Rip(g, r.Hip + new Pt(16, 6), 15 - k * 5, 4, Riot); if (k < 7) Scrap(g, new(CX, Floor - 34), 9, 46, k * .7 + .5, 6); double a = k * 0.55; Item(g, Katana, new Pt(CX - 44 - k * 1.5, 74 - Math.Sin(Math.PI * u) * 34 + u * 26), k * 55 % 360); DropLid(g, new Pt(CX + 46 + k * 1.6, 70 - Math.Sin(Math.PI * u) * 32 + u * 24), .25 + .7 * Math.Abs(Sin(k / 7.0)), k * 25, k * 30); }; yield return p;
         }
     }
     // Steals the drink too: head back, three gulps, a belch.
     static IEnumerable<PunkPose> Drink()
     {
-        var show = Stand.With(p => { p.Sling = true; p.HNX = 15; p.HNY = -8; p.HeadRot = -4; p.Mouth = PunkMouth.Grin; p.Lean = 12; p.HipY = -26; }); var gulp = Stand.With(p => { p.Sling = true; p.HipX = -2; p.HipY = -25; p.Lean = -14; p.HeadRot = -44; p.HX = -1; p.NX = -13; p.FX = 12; p.HNX = 12; p.HNY = -16; p.EN = 1; p.Eye = PunkEye.Shut; p.Mouth = PunkMouth.Oh; p.HFX = 2; p.HFY = 17; });
+        var show = Stand.With(p => { p.Sling = true; p.HNX = 15; p.HNY = -8; p.HeadRot = -4; p.Mouth = PunkMouth.Grin; p.Lean = 12; p.HipY = -26; }); var gulp = Stand.With(p => { p.Sling = true; p.HipX = -2; p.HipY = -25; p.Lean = -14; p.HeadRot = -44; p.HX = -1; p.NX = -13; p.FX = 12; p.HNX = 12; p.HNY = -16; p.Eye = PunkEye.Shut; p.Mouth = PunkMouth.Oh; p.HFX = 2; p.HFY = 17; });
         var ahh = Stand.With(p => { p.Sling = true; p.HipY = -20; p.Lean = 26; p.HeadRot = 2; p.HNX = 6; p.HNY = 16; p.Mouth = PunkMouth.Shout; p.Eye = PunkEye.Laugh; });
         return Act(16, new[] { (0, show), (2, show.With(p => p.HNY = -12)), (4, gulp), (10, gulp), (12, ahh), (13, ahh), (15, Stand.With(p => { p.Sling = true; p.Mouth = PunkMouth.Grin; })) },
             (i, g, r) => { if (i <= 3) { Item(g, Flask, r.HaN + new Pt(2, -9), -8); if (i is 1 or 2) Gleam(g, r.HaN + new Pt(5, -12), 5); } else if (i <= 10) { Pt m = r.HP(43, 25); Item(g, Flask, m, 172 + (i % 2) * 8); foreach (int k in new[] { 0, 1 }) Put(g, m.X + 1 + k * 2, m.Y + 3 + (i * 3 + k * 4) % 9, Toxic); } else if (i <= 12) { Item(g, Flask, r.HaN + new Pt(-14 - (i - 10) * 8, -10 - (i - 10) * 4), i * 70); } if (i is 12 or 13) Yell(g, r.HP(44, 28), -16, i - 12); },

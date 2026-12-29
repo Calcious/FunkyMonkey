@@ -137,7 +137,22 @@ namespace FunkyMonkey
             new TelegraphEntry(KurtCrowbainBoss.Static, TelegraphShape.Glint, 0f, 0f),
             new TelegraphEntry(BassPeacockBoss.PlumeHalo, TelegraphShape.Glint, 0f, 0f),
             new TelegraphEntry(McBambooBoss.DoubleTime, TelegraphShape.Glint, 0f, 0f),
-            new TelegraphEntry(PunkRatBoss.SmokeOut, TelegraphShape.Glint, 0f, 0f)
+            new TelegraphEntry(PunkRatBoss.SmokeOut, TelegraphShape.Glint, 0f, 0f),
+            // Emo Owl. The length of his warnings includes a pause nobody may see coming, so none of them fills. Only the landings do: they are honest.
+            new TelegraphEntry(EmoOwlBoss.SilentWing, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(EmoOwlBoss.FallingFeather, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(EmoOwlBoss.FeatherLanding, TelegraphShape.Landing, 0f, 2.8f),
+            new TelegraphEntry(EmoOwlBoss.MoonlitLament, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(EmoOwlBoss.MidnightWaltz, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(EmoOwlBoss.QuillRain, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(EmoOwlBoss.Moths, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(EmoOwlBoss.SilentHunt, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(EmoOwlBoss.CandlesOut, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(EmoOwlBoss.FinalGoodbye, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(EmoOwlBoss.BleedingMoon, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(EmoOwlBoss.LastSong, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(EmoOwlBoss.SongLanding, TelegraphShape.Landing, 0f, 7f),
+            new TelegraphEntry(EmoOwlBoss.NightTerror, TelegraphShape.Glint, 0f, 0f)
         };
         [Min(1)] public int prewarm = 18;
         [Tooltip("Longest a landing marker waits for the boss to come down.")] public float maxLandingHold = 1.5f;
@@ -190,7 +205,8 @@ namespace FunkyMonkey
             Vector2 at = boss != null ? boss.Position : (Vector2)bossObject.transform.position;
             float facing = Facing(boss, bossObject);
             float height = boss != null && boss.definition != null ? boss.definition.bodySize.y : 2.6f;
-            if (fx != null) fx.Play(Vfx.TelGlint, at + new Vector2(facing * 0.5f, height * 0.85f), facing, FxOrder.Glint, bossObject.transform);
+            // When the owl comes down his own glint says so at the same moment; two would blur the signal.
+            if (fx != null && attackId != EmoOwlBoss.FeatherLanding && attackId != EmoOwlBoss.SongLanding) fx.Play(Vfx.TelGlint, at + new Vector2(facing * 0.5f, height * 0.85f), facing, FxOrder.Glint, bossObject.transform);
             if (entry.shape == TelegraphShape.Glint) return;
             float minX = boss != null ? boss.MinX : at.x - 100f, maxX = boss != null ? boss.MaxX : at.x + 100f;
             float targetX = player != null ? player.position.x : at.x + facing * 3f;
@@ -240,6 +256,12 @@ namespace FunkyMonkey
             if (spec.Kind == BossHazardKind.Bird)
             {
                 if (fx != null) fx.Play(Vfx.TelGlint, spec.Position, 1f, FxOrder.Glint);
+                return;
+            }
+            // A quill hangs in the air and points at him; the floor under it is safe. The long arc draws its own line, like a Lane.
+            if (spec.Kind == BossHazardKind.Quill || spec.Kind == BossHazardKind.ArcH)
+            {
+                if (sinceHazardGlint > 0.1f && fx != null) { sinceHazardGlint = 0f; fx.Play(Vfx.TelGlint, spec.Position, 1f, FxOrder.Glint); }
                 return;
             }
             bool falling = spec.Velocity.y < -0.1f && Mathf.Abs(spec.Velocity.x) < 0.1f;

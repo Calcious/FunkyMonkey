@@ -9,12 +9,15 @@ using Object = UnityEngine.Object;
 
 namespace FunkyMonkey.Tests
 {
-    public class TargetDummy : MonoBehaviour, IDamageable
+    public class TargetDummy : MonoBehaviour, IDamageable, IFoe
     {
         public readonly List<DamageInfo> Hits = new List<DamageInfo>();
         public Action OnHit;
         public Team Team => Team.Boss;
         public bool IsAlive => true;
+        public bool IsCommitted => false;
+        public float StaggerShare => 0f;
+        public bool CanBeRemixed => true;
 
         public HitOutcome ReceiveHit(in DamageInfo hit)
         {

@@ -98,7 +98,7 @@ public static partial class Sfx
     static readonly (string id, double wind, string like)[] NewAbilities =
     {
         ("sfx.goat.wall_of_death", 1.15, "sfx.goat."), ("sfx.hawk.hologram", 0.75, "sfx.hawk."), ("sfx.crow.static", 0.85, "sfx.crow."),
-        ("sfx.dub.plume_halo", 0.8, "sfx.dub."), ("sfx.rap.double_time", 0.8, "sfx.rap."), ("sfx.punk.smoke_out", 0.6, "sfx.punk."),
+        ("sfx.dub.plume_halo", 0.8, "sfx.dub."), ("sfx.rap.double_time", 0.8, "sfx.rap."), ("sfx.punk.smoke_out", 0.6, "sfx.punk."), ("sfx.owl.night_terror", 0.7, "sfx.owl."),
     };
 
     /// <summary>A new wind-up ends before the blow, and is no softer than the middle one of its boss's older wind-ups; the blow keeps to the range of his other blows.</summary>

@@ -1,9 +1,19 @@
-# Status: six bosses (Metal Goat, Synth Hawk, Kurt Crowbain, Bass Peacock, MC Bamboo, Punk Rat)
+# Status: seven bosses (Metal Goat, Synth Hawk, Kurt Crowbain, Bass Peacock, MC Bamboo, Punk Rat, Emo Owl)
 
 ## Play it
 - Built game: `Builds/Windows/FunkyMonkey.exe` (not in git; rebuild with menu Funky Monkey > Build Windows Player).
 - In Unity: open `Assets/Scenes/MainMenu.unity` and press Play.
 - The button list lives in `Assets/Scripts/UI/Shared/ControlsGuide.cs` and feeds the Controls screen and every on-screen hint. A test checks it against the real bindings.
+
+## Added in 0.12 (requested 2026-12-29)
+
+- Emo Owl, five acts. Spec: `18-emo-owl.md`. Rules: `EmoOwlBoss`, `BelfryBell`, numbers: `EmoOwlContent`. Scene `Emo`. Move Tech `ShadowGlideTech`. Outfit: Nocturne. Off-hand: Raven Quill. Remix Attack: Dear Diary. Set bonus: Long Pause.
+- With seven bosses, a boss can now meet six beaten rivals, so the last step of growth can be reached in play.
+- Punk Rat: arms redrawn, bins with wider blasts and individual fuses, trash thrown while he hides, the last catch blows a hole down to the sewer. Scurry: one press, three dashes.
+- Main menu: a new poster in moving layers (`Tools/TitleForge`), also used by the New Game story. Buttons with a visible plate; the whole button lights up.
+- Remix Attacks do not reach a boss in the belfry or the bins act, but thrown things and poison do once he is exposed (`IFoe.CanBeReached`).
+- Open for the owner: Long Pause, Raven Quill, Dear Diary (heals half of the health lost in the last 8 s) and Nocturne are proposals. Known gap: a late cut of a cancelled Final Goodbye does not carry the "Call" bonus and is not repeated by an echo.
+- Older songs by weakness: `rap.cypher`, `punk.riot`, `punk.duel`, `metal.chase`, `title` first; mostly too flat in loudness or harsh at 3-5 kHz.
 
 ## Added in 0.11 (owner approved all three, 2026-12-29)
 - Design: `17-growing-bosses-offhand-walls.md`.
@@ -11,7 +21,7 @@
 - Off-hand: `OffHands` (table), `PlayerController.OffHand`, `OffHandThrow`. Input action `Offhand`. Save version 6. Every new boss needs one, with an icon, picture and sounds.
   - Thrown hits (`DamageInfo.Thrown`) do not count for relic challenges, for greed, for the words of MC Bamboo or in the trash cans.
 - Growing bosses: `BossGrowth`, `BossController.Grow`, one `OnGrown` per boss. Every new boss needs a twist, an ability and his passive.
-  - **The third step needs six beaten rivals, so it cannot be reached until a seventh boss is finished.** The tests cover it.
+  - The third step needs six beaten rivals; reachable since 0.12.
   - The game never says what changed, and neither may the patch notes.
 - Tests: `OffHandAndWallTests`, `GrowthEarlyBossesTests`, `GrowthLateBossesTests`, `GrownTourTests` (pictures), `BotDuel.Grown`.
 

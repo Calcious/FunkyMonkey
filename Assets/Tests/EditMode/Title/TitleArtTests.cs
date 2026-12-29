@@ -7,78 +7,91 @@ namespace FunkyMonkey.Tests
 {
     public class TitleArtTests
     {
-        private const string Folder = "Assets/Art/Title/Resources/Title/title_", KeyArt = "Assets/Sprites/UI/MainMenuBackground.png";
+        private const string Folder = "Assets/Art/Title/Resources/Title/title_";
+        private const int Rate = 100, Seconds = 120;
 
-        private static Color32[] Read(string path, out int width, out int height)
+        private static Vector2Int Size(string name)
         {
+            string path = Folder + name + ".png";
             Assert.IsTrue(File.Exists(path), path + " is missing. Run: dotnet run --project Tools/TitleForge -c Release");
-            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            Assert.IsTrue(texture.LoadImage(File.ReadAllBytes(path)), path);
-            width = texture.width; height = texture.height;
-            Color32[] pixels = texture.GetPixels32();
-            Object.DestroyImmediate(texture);
-            return pixels;
+            byte[] head = File.ReadAllBytes(path); // width and height stand at fixed places in a PNG
+            return new Vector2Int(head[18] << 8 | head[19], head[22] << 8 | head[23]);
         }
 
         [Test]
         public void EveryTextureLoadsTheWayTheGameLoadsIt()
         {
-            foreach (string name in TitleMotion.Layers) Assert.IsNotNull(Resources.Load<Texture2D>(TitleBackdrop.ResourceFolder + name), name);
-            foreach (string name in new[] { "neon", "glow", "beam", "haze", "lens", "bass", "fx" }) Assert.IsNotNull(Resources.Load<Texture2D>(TitleBackdrop.ResourceFolder + name), name);
+            foreach (string[] group in new[] { TitleMotion.Layers, TitleMotion.Glints, TitleBackdrop.Extras, new[] { "poster" } })
+                foreach (string name in group) Assert.IsNotNull(Resources.Load<Texture2D>(TitleBackdrop.ResourceFolder + name), name);
         }
 
         [Test]
-        public void LayersAtRestRebuildTheKeyArt()
+        public void TexturesAreAsLargeAsTheirPlaceOnThePoster()
         {
-            Color32[] original = Read(KeyArt, out int w, out int h), stack = new Color32[w * h];
-            foreach (string name in TitleMotion.Layers)
-            {
-                Color32[] layer = Read(Folder + name + ".png", out int lw, out int lh);
-                Assert.AreEqual(w, lw, name); Assert.AreEqual(h, lh, name);
-                for (int i = 0; i < stack.Length; i++) if (layer[i].a > 0) stack[i] = Color32.Lerp(stack[i], layer[i], layer[i].a / 255f);
-            }
-            int wrong = 0;
-            for (int i = 0; i < stack.Length; i++)
-                if (Mathf.Abs(stack[i].r - original[i].r) + Mathf.Abs(stack[i].g - original[i].g) + Mathf.Abs(stack[i].b - original[i].b) > 6) wrong++;
-            Assert.Less(wrong / (float)stack.Length, .001f);
-        }
-
-        [Test]
-        public void LayersNeverSlidePastTheSpareEdge()
-        {
-            float spare = TitleMotion.ReferenceWidth * (TitleMotion.Zoom - 1f) * .5f;
             for (int i = 0; i < TitleMotion.Layers.Length; i++)
-                Assert.LessOrEqual(Mathf.Abs(TitleMotion.OffsetX(i, 1f)) * TitleMotion.Zoom, spare, TitleMotion.Layers[i]);
+                Assert.AreEqual(new Vector2Int((int)TitleMotion.Cut[i].W, (int)TitleMotion.Cut[i].H), Size(TitleMotion.Layers[i]), TitleMotion.Layers[i]);
+            for (int i = 0; i < TitleMotion.Glints.Length; i++)
+                Assert.AreEqual(new Vector2Int((int)TitleMotion.GlintBox[i].W, (int)TitleMotion.GlintBox[i].H), Size(TitleMotion.Glints[i]), TitleMotion.Glints[i]);
+            Assert.AreEqual(new Vector2Int(1280, 720), Size("poster"));
+        }
+
+        [TestCase(640f, 360f)]
+        [TestCase(640f, 400f)]
+        public void TheSkyAlwaysCoversTheScreen(float width, float height)
+        {
+            TitleMotion.Box sky = TitleMotion.Cut[TitleMotion.Sky];
+            foreach (float arrive in new[] { 0f, 1f })
+                foreach (float amount in new[] { -1f, 1f })
+                {
+                    float fit = TitleMotion.Fit(width, height) * TitleMotion.Zoom(arrive), x = TitleMotion.OffsetX(TitleMotion.Sky, amount), y = TitleMotion.OffsetY(TitleMotion.Sky, amount, arrive);
+                    Assert.LessOrEqual((sky.X + x - TitleMotion.Width * .5f) * fit, -width * .5f);
+                    Assert.GreaterOrEqual((sky.X + sky.W + x - TitleMotion.Width * .5f) * fit, width * .5f);
+                    Assert.LessOrEqual((sky.Y + y - TitleMotion.Height * .5f) * fit, -height * .5f);
+                    Assert.GreaterOrEqual((sky.Y + sky.H + y - TitleMotion.Height * .5f) * fit, height * .5f);
+                }
+        }
+
+        [Test]
+        public void DriftAndLookStayInsideTheirLimits()
+        {
             for (float t = 0f; t < 300f; t += .25f)
                 foreach (float look in new[] { -5f, 0f, 5f })
                 {
                     Assert.LessOrEqual(Mathf.Abs(TitleMotion.Blend(TitleMotion.DriftX(t), look)), 1f);
                     Assert.LessOrEqual(Mathf.Abs(TitleMotion.Blend(TitleMotion.DriftY(t), look)), 1f);
                 }
-            Assert.LessOrEqual(Mathf.Abs(TitleMotion.OffsetY(0, 1f)) * TitleMotion.Zoom, TitleMotion.Lift, "top of the sky");
         }
 
         [Test]
-        public void NeonNeverFlashesMoreThanThreeTimesASecond()
+        public void NothingFlashesQuickly()
         {
-            const int rate = 200;
-            var dips = new System.Collections.Generic.Queue<float>();
-            bool dark = false, any = false;
-            for (int f = 0; f < rate * 120; f++)
+            for (int i = 0; i < TitleMotion.Glints.Length; i++) { int n = i; MostStartsInASecond(t => TitleMotion.Glint(n, t, false, out _, out _), TitleMotion.Glints[i]); }
+            for (int i = 0; i < TitleMotion.Stars; i++) { int n = i; MostStartsInASecond(t => TitleMotion.StarStrength(n, t, false), "star " + i); }
+            foreach (TitleMotion.Light light in TitleMotion.Lights) Assert.GreaterOrEqual(light.Seconds, 3f);
+        }
+
+        private static void MostStartsInASecond(System.Func<float, float> strength, string name)
+        {
+            float last = -10f; bool on = false, any = false;
+            for (int f = 0; f < Rate * Seconds; f++)
             {
-                float t = f / (float)rate, dim = 0f;
-                for (int i = 0; i < TitleMotion.LetterCount; i++)
-                {
-                    dim = Mathf.Max(dim, TitleMotion.Dim(i, t, false));
-                    if (TitleMotion.Dim(i, t, true) != 0f) Assert.Fail("Reduced flashing must stop the flicker.");
-                }
-                if (dim > .1f && !dark) { dips.Enqueue(t); any = true; }
-                dark = dim > .1f;
-                while (dips.Count > 0 && dips.Peek() < t - 1f) dips.Dequeue();
-                if (dips.Count > 3) Assert.Fail("Too many flashes near " + t);
+                float t = f / (float)Rate; bool now = strength(t) > .1f;
+                if (now && !on) { Assert.Greater(t - last, 1f, name + " near " + t); last = t; any = true; }
+                on = now;
             }
-            Assert.IsTrue(any, "the sign should flicker sometimes");
-            Assert.Less(1f / TitleMotion.Beat, 3f, "beat pulse");
+            Assert.IsTrue(any, name + " should shine sometimes");
+        }
+
+        [Test]
+        public void ReducedFlashingStopsGlintsAndCalmsLights()
+        {
+            for (int f = 0; f < Rate * Seconds; f++)
+            {
+                float t = f / (float)Rate;
+                for (int i = 0; i < TitleMotion.Glints.Length; i++) if (TitleMotion.Glint(i, t, true, out _, out _) != 0f) Assert.Fail("glint " + i);
+                for (int i = 0; i < TitleMotion.Stars; i++) if (TitleMotion.StarStrength(i, t, true) != 0f) Assert.Fail("star " + i);
+                for (int i = 0; i < TitleMotion.Lights.Length; i++) if (Mathf.Abs(TitleMotion.LightAlpha(i, t, true) - TitleMotion.LightAlpha(i, t + .1f, true)) > .03f) Assert.Fail("light " + i);
+            }
         }
     }
 }

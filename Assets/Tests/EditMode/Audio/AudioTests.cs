@@ -139,12 +139,93 @@ namespace FunkyMonkey.Tests
             UnityEngine.Object.DestroyImmediate(rat);
         }
 
+        [Test]
+        public void EveryOwlAttackActAndHazardHasASound()
+        {
+            HashSet<string> ids = RenderedIds();
+            string voice = AudioRoutes.BossVoice(BossIds.EmoOwl);
+            Assert.AreEqual("owl", voice);
+            var owl = UnityEngine.ScriptableObject.CreateInstance<BossDefinition>();
+            EmoOwlContent.Fill(owl);
+            foreach (string id in owl.attacks.Select(a => a.id).Append(EmoOwlBoss.NightTerror))
+            {
+                Assert.That(ids, Does.Contain(AudioRoutes.BossAttack(voice, id, true)));
+                Assert.That(ids, Does.Contain(AudioRoutes.BossAttack(voice, id, false)));
+            }
+            for (int act = 1; act <= 5; act++) Assert.That(ids, Does.Contain(AudioRoutes.ActMusic(BossIds.EmoOwl, act)));
+            for (BossHazardKind kind = BossHazardKind.Quill; kind <= BossHazardKind.Shade; kind++) Assert.That(ids, Does.Contain(AudioRoutes.Hazard(voice, kind)), kind.ToString());
+            foreach (string name in new[] { "act_change", "defeat", "hold", "glint", "silence_broken", "glide", "eyes", "bell_dull", "bell_break", "deaf", "moth_die", "candle", "page", "crash" }) Assert.That(ids, Does.Contain(AudioRoutes.BossSound(voice, name)));
+            for (int ring = 1; ring <= 3; ring++) Assert.That(ids, Does.Contain(AudioRoutes.Bell(ring)));
+            foreach (string id in new[] { AudioRoutes.Dialogue(voice), owl.outerMusicId, owl.duelMusicId, AudioRoutes.SceneAmbience(BossIds.EmoOwl), AudioRoutes.ActAmbience(BossIds.EmoOwl, 2), AudioRoutes.Showcase(BossIds.EmoOwl), "sfx.remix.owl.special", "sfx.remix.owl.special_hit" }) Assert.That(ids, Does.Contain(id));
+            foreach (string id in MoveIds.EmoOwl.Append(MoveTechIds.ShadowGlide)) Assert.That(ids, Does.Contain(AudioRoutes.Remix(id)), id);
+            Assert.AreEqual(owl.outerMusicId, AudioRoutes.SceneMusic(BossIds.EmoOwl));
+            Assert.AreEqual(owl.duelMusicId, AudioRoutes.ActMusic(BossIds.EmoOwl, 1));
+            UnityEngine.Object.DestroyImmediate(owl);
+        }
+
+        [Test]
+        public void NothingSoundsOverTheGlint()
+        {
+            Assert.IsNull(AudioRoutes.Telegraph("owl", EmoOwlBoss.FeatherLanding, EmoOwlBoss.FallingFeather));
+            Assert.IsNull(AudioRoutes.Telegraph("owl", EmoOwlBoss.SongLanding, EmoOwlBoss.LastSong));
+            Assert.IsNotNull(AudioRoutes.Telegraph("owl", EmoOwlBoss.FallingFeather, null));
+            string glint = Path.Combine(Application.dataPath, "Audio/Sfx/sfx.owl.glint.wav");
+            Assert.AreEqual(EmoOwlBoss.Glint, (new FileInfo(glint).Length - 44) / 2 / 32000f, 0.002f, "it ends when the blow lands");
+        }
+
+        [Test]
+        public void OneFileHoldsAllSwingsOfTheLastSong()
+        {
+            Assert.IsTrue(AudioRoutes.IsSwingHeard(EmoOwlBoss.LastSong, true));
+            Assert.IsFalse(AudioRoutes.IsSwingHeard(EmoOwlBoss.LastSong, false));
+            Assert.IsFalse(AudioRoutes.IsSwingHeard(EmoOwlBoss.MoonlitLament, false));
+            Assert.IsTrue(AudioRoutes.IsSwingHeard(EmoOwlBoss.MidnightWaltz, false));
+            Assert.IsTrue(AudioRoutes.IsSwingHeard(PunkRatBoss.Gnaw, false));
+        }
+
+        [Test]
+        public void NobodyCheersForTheOwlAndHisBellFallsWithHim()
+        {
+            Assert.IsFalse(AudioRoutes.IsCheered(AudioRoutes.ActAmbience(BossIds.EmoOwl, 5)));
+            Assert.IsFalse(AudioRoutes.IsCheered(null));
+            Assert.IsTrue(AudioRoutes.IsCheered(AudioRoutes.ActAmbience(BossIds.PunkRat, 4)));
+            Assert.AreEqual("sfx.owl.bell_break", AudioRoutes.TravelStart(PassageKind.Fall, "owl"));
+            Assert.AreEqual(AudioRoutes.TravelBreak, AudioRoutes.TravelStart(PassageKind.Fall, "punk"));
+            Assert.AreEqual(AudioRoutes.TravelBreak, AudioRoutes.TravelStart(PassageKind.Run, "owl"));
+        }
+
+        [Test]
+        public void TheHeldBreathIsHeardOnceAndOnlyIfThePauseLasts()
+        {
+            var breath = new HeldBreath();
+            Assert.IsFalse(breath.Tick(1f), "nobody holds anything");
+            breath.Begin();
+            Assert.IsTrue(breath.IsHeld);
+            Assert.IsFalse(breath.Tick(0.02f), "it may be no Pause at all");
+            Assert.IsTrue(breath.Tick(0.05f));
+            Assert.IsFalse(breath.Tick(0.05f), "once");
+            breath.End();
+            Assert.IsFalse(breath.IsHeld);
+            breath.Begin();
+            breath.End();
+            Assert.IsFalse(breath.Tick(0.2f), "a Pause of no length");
+        }
+
+        [Test]
+        public void AForgottenPauseGivesTheMusicBack()
+        {
+            var breath = new HeldBreath();
+            breath.Begin();
+            for (int i = 0; i < 70; i++) breath.Tick(0.1f);
+            Assert.IsFalse(breath.IsHeld);
+        }
+
         /// <summary>The jukebox lists every song a fight plays, and nothing that does not exist.</summary>
         [Test]
         public void EveryBossRecordIsComplete()
         {
             HashSet<string> ids = RenderedIds();
-            foreach (string boss in new[] { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain, BossIds.BassPeacock, BossIds.McBamboo, BossIds.PunkRat })
+            foreach (string boss in new[] { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain, BossIds.BassPeacock, BossIds.McBamboo, BossIds.PunkRat, BossIds.EmoOwl })
             {
                 string[] songs = UI.TrackCatalog.Of(boss).Select(t => t.Id).ToArray();
                 foreach (string song in songs) Assert.That(ids, Does.Contain(song));

@@ -56,7 +56,7 @@ static partial class Mocks
 
     static void HandIcons()
     {
-        c = new PixelCanvas(7 * 38 + 40, 100); c.Fill(Midnight); int x = 4; foreach (string n in Icons.HandArt.Keys) { Img(n, new(x, 4, 32, 32)); Img(n + "_16", new(x + 8, 42, 16, 16)); x += 38; }
+        c = new PixelCanvas(Icons.HandArt.Count * 38 + 40, 100); c.Fill(Midnight); int x = 4; foreach (string n in Icons.HandArt.Keys) { Img(n, new(x, 4, 32, 32)); Img(n + "_16", new(x + 8, 42, 16, 16)); x += 38; }
         x = 4; foreach (string n in new[] { "mouse_left", "mouse_right", "pad_lt", "pad_rt", "ps_l2", "ps_r2", "hand_off", "hand_on", "hand_fill" }) { var s = Sprites.All[n].Px; Img(n, new(x, 70, s.Width, s.Height)); x += 28; }
         c.Upscale(5).SavePng(Path.Combine(outDir, "hand_icons.png"));
         c = new PixelCanvas(L.Flames.Frames * 98 + 4, 180); c.Fill(Rgba.Hex("102628")); int y = 2; for (int level = 1; level <= L.Flames.Levels; level++) { for (int f = 0; f < L.Flames.Frames; f++) Img($"flame_{level}_{f}", new(4 + f * 98, y, L.Flames.Width, L.Flames.Height(level))); y += L.Flames.Height(level) + 4; }

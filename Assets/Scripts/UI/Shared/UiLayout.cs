@@ -24,7 +24,7 @@ namespace FunkyMonkey.UI
             /// <summary>One low strip along the lower edge, so the crew stays in view.</summary>
             public const int BarHeight = 28, TabPadding = 20;
             public static readonly UiRect Tabs = new UiRect(4, 332, 632, 28);
-            public static readonly UiRect Subtitle = new UiRect(10, 298, 288, 26);
+            public static readonly UiRect Subtitle = new UiRect(178, 303, 284, 24);
             public const int PromptsUp = 32;
         }
 

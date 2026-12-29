@@ -11,7 +11,7 @@ static partial class Icons
     public static readonly Dictionary<string, (Rgba color, Action<Pen> draw)> RemixArt = new()
     {
         ["remix_goat"] = (K("FF7A1A"), BurningNote), ["remix_hawk"] = (K("9B6CFF"), Convertible), ["remix_crow"] = (K("C98A4B"), BulbAndStool),
-        ["remix_dub"] = (K("3FA9F5"), OneButton), ["remix_rap"] = (K("8CCB3F"), DroppedMic), ["remix_punk"] = (K("2EF58A"), BurningDumpster),
+        ["remix_dub"] = (K("3FA9F5"), OneButton), ["remix_rap"] = (K("8CCB3F"), DroppedMic), ["remix_punk"] = (K("2EF58A"), BurningDumpster), ["remix_owl"] = (K("B83A5E"), DearDiary),
     };
 
     public static PixelCanvas DrawRemix(string name, int size) => Draw(RemixArt[name].color, RemixArt[name].draw, size);
@@ -67,6 +67,16 @@ static partial class Icons
         p.Curve(K("E8371E"), .2, .52, .14, .3, .28, .36, .36, .1, .5, .28, .64, .06, .7, .32, .86, .24, .84, .54); p.Curve(Gold, .28, .54, .28, .42, .38, .44, .42, .28, .52, .42, .62, .26, .68, .44, .76, .42, .74, .56);
         p.Shape(K("1D7A4C"), .1, .46, .92, .56, .82, .84, .18, .76); p.Shape(K("2EF58A"), .08, .43, .94, .53, .93, .6, .08, .5); foreach (double x in new[] { .32, .52, .7 }) p.Line(x, .56 + x * .1, x + .01, .7 + x * .1, .02, K("0F4A2E"));
         p.Dot(.27, .83, .065, .065, Ink); p.Dot(.74, .89, .065, .065, Ink); p.Dot(.27, .83, .025, .025, Cream); p.Dot(.74, .89, .025, .025, Cream);
+    }
+
+    /// <summary>The little book, one line in it, and the feather that wrote it.</summary>
+    static void DearDiary(Pen p)
+    {
+        Rgba cover = K("2B2240"), page = K("F3EEF8"), old = K("C9C2DA"), vane = K("423359"), light = K("A78BFF");
+        p.Shape(cover, .02, .42, .5, .5, .98, .42, .98, .9, .5, .98, .02, .9); p.Shape(page, .07, .38, .3, .38, .49, .47, .49, .9, .3, .82, .07, .82); p.Shape(old, .93, .38, .7, .38, .51, .47, .51, .9, .7, .82, .93, .82); p.Line(.5, .46, .5, .92, .02, cover);
+        p.Line(.14, .53, .25, .52, .022, K("6B4C7F")); p.Line(.28, .54, .42, .58, .022, K("6B4C7F")); // one line, no more
+        p.Curve(K("0B0B12"), .5, .64, .48, .4, .62, .16, .97, .0, .98, .24, .84, .46, .62, .56); p.Curve(vane, .54, .52, .55, .36, .68, .16, .94, .04, .74, .3); p.Curve(light, .58, .5, .76, .3, .94, .07, .94, .22, .82, .42, .66, .52); p.Line(.47, .7, .93, .06, .02, Cream); p.Line(.46, .71, .5, .64, .03, Gold);
+        foreach (var (x, y, d) in new[] { (.2, .2, 30.0), (.36, .08, -40.0) }) { p.Dot(x, y, .09, .035, K("0B0B12"), d); p.Dot(x, y, .065, .018, light, d); }
     }
 
     // ---------- the three relics that came with the Remix Attacks ----------

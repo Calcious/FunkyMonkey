@@ -11,7 +11,7 @@ namespace FunkyMonkey.Tests
     /// <summary>Films what is only seen for a few seconds: the showcase of every boss, every Remix Attack, and the loadout screens.</summary>
     public class SceneTourTests
     {
-        private static readonly string[] Bosses = { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain, BossIds.BassPeacock, BossIds.McBamboo, BossIds.PunkRat };
+        private static readonly string[] Bosses = { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain, BossIds.BassPeacock, BossIds.McBamboo, BossIds.PunkRat, BossIds.EmoOwl };
         private string save;
 
         [SetUp]

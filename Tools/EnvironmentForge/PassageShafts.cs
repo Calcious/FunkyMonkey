@@ -12,13 +12,13 @@ public static partial class PassageShafts
     public const int W = 960, H = 720, TopH = 192, BottomH = 160, FaceL = 180, FaceR = 780, VW = 384, VH = 160, Deck = 48, Mid = 480;
 
     /// <summary>One passage: the upper and lower place, and its painters.</summary>
-    sealed record Plan(string Id, string Above, string Below, Func<PixelCanvas> Shaft, Rim Top, Rim Bottom, Action<PixelCanvas, int>[] Debris, Action<PixelCanvas, int, double> Vehicle);
+    sealed record Plan(string Id, string Above, string Below, Func<PixelCanvas> Shaft, Rim Top, Rim Bottom, Action<PixelCanvas, int>[] Debris, Action<PixelCanvas, int, double> Vehicle, Action<PixelCanvas> Companion = null, Func<PixelCanvas, PixelCanvas> OwnTop = null);
     /// <summary>Torn edge: crust material (x, depth, 0..1), its bright lip, the light that falls in from that place, extra pieces on top.</summary>
     sealed record Rim(Func<int, int, double, Rgba> Crust, Rgba Lip, Rgba Light, double Strength, double Bite, int Seed, Action<PixelCanvas> Extra = null, bool Glass = false);
 
     [System.Runtime.CompilerServices.ModuleInitializer] internal static void Register()
     {
-        foreach (var make in new Func<Plan>[] { PunkBlast, PunkFall, HawkDrop, HawkRise, CrowSink, DubDrop, DubRise }) Passages.Add(Name(make.Method.Name), (root, prev) => Make(make(), root, prev));
+        foreach (var make in new Func<Plan>[] { PunkBlast, PunkFall, HawkDrop, HawkRise, CrowSink, DubDrop, DubRise, OwlUpdraft, OwlToll }) Passages.Add(Name(make.Method.Name), (root, prev) => Make(make(), root, prev));
         static string Name(string s) => string.Concat(s.Select((ch, i) => char.IsUpper(ch) ? (i > 0 ? "_" : "") + char.ToLower(ch) : ch.ToString()));
     }
 
@@ -95,8 +95,8 @@ public static partial class PassageShafts
     // ---------- making, checking, looking ----------
     static void Make(Plan p, string root, string prev)
     {
-        var t = p.Shaft(); var top = Top(t, p.Top); var bottom = Bottom(t, p.Bottom); var debris = PixelCanvas.Strip(Enumerable.Range(0, 6).Select(i => Art(48, 48, c => { p.Debris[i % p.Debris.Length](c, i); c.Outline(C("050508")); })).ToArray()); PixelCanvas veh = p.Vehicle == null ? null : PixelCanvas.Strip(Enumerable.Range(0, 4).Select(i => Art(VW, VH, c => p.Vehicle(c, i, i / 4.0))).ToArray());
-        Check(p, t, top, bottom, debris, veh); Passages.Save(root, p.Id, "shaft.png", t); Passages.Save(root, p.Id, "top.png", top); Passages.Save(root, p.Id, "bottom.png", bottom); Passages.Save(root, p.Id, "debris.png", debris); if (veh != null) Passages.Save(root, p.Id, "vehicle.png", veh); Look(p, prev, t, top, bottom, debris, veh);
+        var t = p.Shaft(); var top = p.OwnTop?.Invoke(t) ?? Top(t, p.Top); var bottom = Bottom(t, p.Bottom); var debris = PixelCanvas.Strip(Enumerable.Range(0, 6).Select(i => Art(48, 48, c => { p.Debris[i % p.Debris.Length](c, i); c.Outline(C("050508")); })).ToArray()); PixelCanvas veh = p.Vehicle == null ? null : PixelCanvas.Strip(Enumerable.Range(0, 4).Select(i => Art(VW, VH, c => p.Vehicle(c, i, i / 4.0))).ToArray());
+        Check(p, t, top, bottom, debris, veh); Passages.Save(root, p.Id, "shaft.png", t); Passages.Save(root, p.Id, "top.png", top); Passages.Save(root, p.Id, "bottom.png", bottom); Passages.Save(root, p.Id, "debris.png", debris); if (veh != null) Passages.Save(root, p.Id, "vehicle.png", veh); if (p.Companion != null) { var big = Art(192, 192, p.Companion); if (Enumerable.Range(0, 192).Any(k => big.Get(k, 0).A + big.Get(k, 191).A + big.Get(0, k).A + big.Get(191, k).A > 0)) throw new Exception($"{p.Id}: the companion is cut off"); Passages.Save(root, p.Id, "companion.png", big); big.Upscale(2).SavePng(Path.Combine(prev, $"passage_{p.Id}_companion.png")); } Look(p, prev, t, top, bottom, debris, veh);
     }
 
     static void Check(Plan p, PixelCanvas t, PixelCanvas top, PixelCanvas bottom, PixelCanvas debris, PixelCanvas veh)
@@ -120,7 +120,7 @@ public static partial class PassageShafts
         void Save(PixelCanvas m, string n) => m.SavePng(Path.Combine(prev, $"passage_{p.Id}{n}.png")); PixelCanvas Place(string id) { string f = Path.Combine(prev, id + ".png"); return File.Exists(f) ? Sheet.PngRead(f) : new PixelCanvas(640, 360); }
         // the whole way at true scale: floor line of the upper place at row 296, view of the lower place from y 9.25 down
         var a = Place(p.Above); var b = Place(p.Below); int y0 = 296, y1 = y0 + TopH + H, yb = y1 + 24; var m = new PixelCanvas(W, yb + 360); m.Fill(C("000000")); m.Blit(a, 160, 0); m.Blit(b, 160, yb); m.Blit(t, 0, y0 + TopH); m.Blit(top, 0, y0); m.Blit(bottom, 0, y1); Save(m, "");
-        void Fighters(PixelCanvas s, int y, bool car) { if (car && veh != null) { s.Blit(Cut(veh, VW, VW), 128, y - Deck); } StandIn.Goat(s, 390, y); StandIn.Funky(s, 250, y); for (int i = 0; i < 6; i++) s.Blit(Cut(debris, i * 48, 48), 20 + i * 104, (int)(30 + Hash(i, 3, 5) * 250)); }
+        void Fighters(PixelCanvas s, int y, bool car) { if (p.Companion != null) s.Blit(Art(192, 192, p.Companion), 410, y - 180); if (car && veh != null) { s.Blit(Cut(veh, VW, VW), 128, y - Deck); } if (p.Id.StartsWith("owl")) EmoRun.Owl(s, 390, y); else StandIn.Goat(s, 390, y); StandIn.Funky(s, 250, y); for (int i = 0; i < 6; i++) s.Blit(Cut(debris, i * 48, 48), 20 + i * 104, (int)(30 + Hash(i, 3, 5) * 250)); }
         PixelCanvas Cut(PixelCanvas s, int x, int w) { var o = new PixelCanvas(w, s.Height); for (int j = 0; j < s.Height; j++) for (int i = 0; i < w; i++) o.Set(i, j, s.Get(x + i, j)); return o; }
         var shots = new List<PixelCanvas>(); foreach (int y in new[] { 0, 240, 480 }) { var s = new PixelCanvas(640, 360); for (int k = -1; k < 2; k++) s.Blit(t, -160, k * H - y); Fighters(s, 230, true); shots.Add(s); }
         var s1 = new PixelCanvas(640, 360); s1.Blit(a, 0, -120); for (int k = 0; k < 2; k++) s1.Blit(t, -160, y0 - 120 + TopH + k * H); s1.Blit(top, -160, y0 - 120); shots.Add(s1); var s2 = new PixelCanvas(640, 360); s2.Blit(b, 0, 130); s2.Blit(t, -160, 106 - H); s2.Blit(bottom, -160, 106); shots.Add(s2); var s3 = new PixelCanvas(640, 360); s3.Fill(C("3C4450")); for (int i = 0; i < 6; i++) s3.Blit(Cut(debris, i * 48, 48), 20 + i * 100, 8); if (veh != null) { s3.Blit(Cut(veh, 0, VW), -30, 60); s3.Blit(Cut(veh, 2 * VW, VW), 250, 190); } shots.Add(s3);

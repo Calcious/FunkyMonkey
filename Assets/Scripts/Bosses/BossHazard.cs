@@ -14,7 +14,9 @@ namespace FunkyMonkey
         // MC Bamboo
         Word, Vinyl, SignalLow, SignalHigh, Tag, Fist, Train,
         // Punk Rat
-        Lid, Cracker, Blast, Scrap, BinRat, BinBomb, Geyser, Bottle, Grenade, Crash, Billboard }
+        Lid, Cracker, Blast, Scrap, BinRat, BinBomb, Geyser, Bottle, Grenade, Crash, Billboard,
+        // Emo Owl
+        Quill, Moth, ArcH, ArcV, Ghost, Dark, Shade }
 
     public struct BossHazardSpec
     {
@@ -62,9 +64,16 @@ namespace FunkyMonkey
         private int bounced;
 
         Team IDamageable.Team => Team.Boss;
-        bool IDamageable.IsAlive => CanReturn;
+        bool IDamageable.IsAlive => CanReturn || IsFrail;
         HitOutcome IDamageable.ReceiveHit(in DamageInfo hit)
         {
+            if (IsFrail && hit.Team == Team.Player)
+            {
+                Vector2 at = Position;
+                pool.Release(this);
+                GameEvents.MothCut?.Invoke(at);
+                return HitOutcome.Ignored;
+            }
             if (CanReturn && hit.Team == Team.Player && !hit.Thrown) Return(hit.Source, hit.StaggerTimes);
             return HitOutcome.Ignored;   // it is an answer, not a wound
         }
@@ -84,7 +93,36 @@ namespace FunkyMonkey
         private float preySpeed;
 
         // These break on whoever they hit; the rest pass through.
-        private bool BreaksOnHit => Spec.Kind == BossHazardKind.Skull || Spec.Kind == BossHazardKind.Meteor || Spec.Kind == BossHazardKind.Bolt || Spec.Kind == BossHazardKind.Feather || Spec.Kind == BossHazardKind.Bird || Spec.Kind == BossHazardKind.Word || Spec.Kind == BossHazardKind.Bottle || Spec.Kind == BossHazardKind.Scrap;
+        private bool BreaksOnHit => Spec.Kind == BossHazardKind.Skull || Spec.Kind == BossHazardKind.Meteor || Spec.Kind == BossHazardKind.Bolt || Spec.Kind == BossHazardKind.Feather || Spec.Kind == BossHazardKind.Bird || Spec.Kind == BossHazardKind.Word || Spec.Kind == BossHazardKind.Bottle || Spec.Kind == BossHazardKind.Scrap || Spec.Kind == BossHazardKind.Quill || Spec.Kind == BossHazardKind.Moth;
+        /// <summary>A moth. Any cut or anything thrown ends it.</summary>
+        public bool IsFrail => InUse && Spec.Kind == BossHazardKind.Moth;
+        private float steering;
+
+        /// <summary>It keeps following its prey, turning this fast.</summary>
+        public void Follow(Transform target, Vector2 offset, float speed, float turn)
+        {
+            AimAt(target, offset, speed);
+            steering = turn;
+        }
+
+        private void Steer(float dt)
+        {
+            BossHazardSpec spec = Spec;
+            Vector2 wish = ((Vector2)prey.position + preyOffset - Position).normalized * preySpeed;
+            // It flutters: never quite on the straight line.
+            wish += new Vector2(-wish.y, wish.x) * (0.7f * Mathf.Sin(age * 5f + Spec.Position.x * 3f));
+            spec.Velocity = Vector2.MoveTowards(spec.Velocity, wish, steering * dt);
+            Spec = spec;
+            spriteRenderer.flipX = spec.Velocity.x < 0f;
+        }
+
+        /// <summary>A quill always points where it will fly.</summary>
+        private void Point(Vector2 way)
+        {
+            spriteRenderer.flipX = false;
+            spriteRenderer.flipY = way.x < 0f;
+            transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg);
+        }
 
         /// <summary>It leaves towards wherever this is once its warning ends.</summary>
         public void AimAt(Transform target, Vector2 offset, float speed)
@@ -154,6 +192,7 @@ namespace FunkyMonkey
             Launched = Returned = turned = bounces = false;
             struck.Clear();
             prey = null;
+            steering = 0f;
             transform.position = Position;
         }
 
@@ -165,6 +204,7 @@ namespace FunkyMonkey
             if (Spec.Lead > 0f && age >= Spec.ArmDelay - Spec.Lead && age - dt < Spec.ArmDelay - Spec.Lead) pool.ShowStrike(this);
             if (age < Spec.ArmDelay)
             {
+                if (Spec.Kind == BossHazardKind.Quill && prey != null) Point((Vector2)prey.position + preyOffset - Position);
                 if (Spec.LobSeconds <= 0f) return;
                 float t = Mathf.Clamp01(age / Spec.LobSeconds);
                 transform.position = Vector2.Lerp(Spec.LobFrom, Position, t) + new Vector2(0f, 4f * Spec.LobHeight * t * (1f - t));
@@ -178,11 +218,12 @@ namespace FunkyMonkey
                     BossHazardSpec aimed = Spec;
                     aimed.Velocity = ((Vector2)prey.position + preyOffset - Position).normalized * preySpeed;
                     Spec = aimed;
-                    spriteRenderer.flipX = aimed.Velocity.x < 0f;
+                    if (Spec.Kind == BossHazardKind.Quill) Point(aimed.Velocity); else spriteRenderer.flipX = aimed.Velocity.x < 0f;
                 }
                 pool.NotifyLaunched(this);
             }
 
+            if (steering > 0f && prey != null) Steer(dt);
             if (Spec.TurnAfter > 0f) Turn();
             if (Spec.Gravity > 0f) Pull(dt);
             if (bounces && TickBounce()) { pool.Release(this); return; }
@@ -233,8 +274,8 @@ namespace FunkyMonkey
                 gameObject.layer = BossHits.BossLayer;
                 solid = gameObject.AddComponent<BoxCollider2D>();
                 solid.isTrigger = true;
-                solid.size = new Vector2(2f, 2.2f);   // easier to hit than to be hit by
             }
+            solid.size = Spec.Kind == BossHazardKind.Moth ? new Vector2(1.3f, 1.3f) : new Vector2(2f, 2.2f);   // easier to hit than to be hit by
             solid.enabled = on;
         }
 

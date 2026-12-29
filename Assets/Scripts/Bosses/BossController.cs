@@ -77,6 +77,7 @@ namespace FunkyMonkey
         public float ImmunityShare => Mathf.Clamp01(staggerImmuneLeft / StaggerImmunity);
         public bool IsCommitted => State == BossState.Telegraph || State == BossState.Attacking;
         public virtual bool CanBeRemixed => IsFighting && IsAlive && !IsInvulnerable;
+        public virtual bool CanBeReached => IsFighting && IsAlive && !IsInvulnerable;
         private bool pendingStagger;
         private bool paused;
         private bool initialized;

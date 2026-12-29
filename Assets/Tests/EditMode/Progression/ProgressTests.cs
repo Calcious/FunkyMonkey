@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 
 namespace FunkyMonkey.Tests
@@ -213,6 +214,23 @@ namespace FunkyMonkey.Tests
             Restart();
             Assert.IsTrue(GameProgress.HasSave);
             Assert.IsTrue(GameProgress.IsCleared(BossIds.PunkRat));
+        }
+
+        [Test]
+        public void BeatingTheOwlTeachesEverythingOfHis()
+        {
+            GameProgress.NewGame();
+            var services = new GameServices();
+            Assert.IsTrue(services.IsAvailable(BossIds.EmoOwl));
+            Assert.IsFalse(GameProgress.Knows(MoveTechIds.ShadowGlide));
+            GameProgress.RecordVictory(BossIds.EmoOwl);
+            foreach (string id in MoveIds.EmoOwl) Assert.IsTrue(GameProgress.Knows(id), id);
+            Assert.IsTrue(GameProgress.Knows(MoveTechIds.ShadowGlide));
+            Assert.IsTrue(GameProgress.OwnsOffHand(OffHands.RavenQuill));
+            Assert.AreEqual(RemixAttacks.DearDiary, RemixAttacks.OfBoss(BossIds.EmoOwl).Id);
+            StringAssert.Contains("Shadow Glide", services.RewardText(BossIds.EmoOwl));
+            Assert.IsTrue(services.Outfits.Any(o => o.Id == OutfitIds.Nocturne));
+            Assert.IsTrue(services.OwnedTechs.Any(t => t.Id == MoveTechIds.ShadowGlide));
         }
 
         [Test]

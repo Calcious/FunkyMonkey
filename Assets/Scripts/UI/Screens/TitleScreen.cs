@@ -38,7 +38,6 @@ namespace FunkyMonkey.UI
             patchNotes = gameObject.AddComponent<PatchNotesScreen>();
             patchNotes.Closed += ShowNewMarker;
             story = gameObject.AddComponent<StoryIntro>();
-            story.Art = keyArt != null ? keyArt.texture : null;
             story.Finished += () => UiServices.Navigation.NewGame();
             Open();
         }
@@ -47,13 +46,14 @@ namespace FunkyMonkey.UI
         {
             if (keyArt != null) BuildArt(); else BuildFallback();
 
-            RectTransform bottom = UiKit.Frame(Root, new Vector2(.5f, 0f)), left = UiKit.Frame(Root, Vector2.zero), right = UiKit.Frame(Root, new Vector2(1f, 0f));
-            UiKit.Img(left, "banner_sub", UiLayout.Title.Subtitle);
-            UiKit.Label(left, "Stylish Samurai", UiLayout.Title.Subtitle, Palette.Gold, TextAlign.Center, big: true);
-            UiPrompts prompts = UiKit.Prompts(right).Add(PromptAction.Confirm, "Select");
-            ((RectTransform)prompts.transform).anchoredPosition += new Vector2(0f, UiLayout.Title.PromptsUp);
+            // The bar comes first: whatever is made later lies on top of it.
             Strip(Palette.Alpha(Palette.Ink, .86f), 0, UiLayout.Title.BarHeight);
             Strip(Palette.Gold, UiLayout.Title.BarHeight, 1);
+            RectTransform bottom = UiKit.Frame(Root, new Vector2(.5f, 0f)), right = UiKit.Frame(Root, new Vector2(1f, 0f));
+            UiKit.Img(bottom, "banner_sub", UiLayout.Title.Subtitle);
+            UiKit.Label(bottom, "Stylish Samurai", UiLayout.Title.Subtitle, Palette.Gold, TextAlign.Center, big: true);
+            UiPrompts prompts = UiKit.Prompts(right).Add(PromptAction.Confirm, "Select");
+            ((RectTransform)prompts.transform).anchoredPosition += new Vector2(0f, UiLayout.Title.PromptsUp);
 
             bool hasSave = UiServices.Progress.HasSave;
             var items = new List<(string, System.Action)> { ("New Game", OnNewGame) };

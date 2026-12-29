@@ -312,6 +312,9 @@ static class Sprites
         var flash = new PixelCanvas(16, 16); flash.Poly([new(5, 0), new(6.5, 3.5), new(10, 5), new(6.5, 6.5), new(5, 10), new(3.5, 6.5), new(0, 5), new(3.5, 3.5)], Rgba.Hex("B6E34A")); flash.Rect(4, 4, 2, 2, Cream); parry.Outline(Ink); flash.Outline(Ink); parry.Blit(flash, 0, 0); Add("tech_parry", parry);
         // A rat flat out: nose first, ears back, the tail and the air torn behind it.
         var scurry = new PixelCanvas(16, 16); scurry.Blit(Art(".......k..k..k..\n......kmkkmkkmk.\n......kmmkmmkmk.\nkkkk.kmmmmmmmkk.\nttttkkaaaaaakk..\nkkkkppkaaaffkkk.\n.kkkppkffffkkffk\nkppkkkffffffffpk\npkkppfffffffkkk.\nkkkkkffkkkffk...\ntttttkdk.kdk....\nkkkkkkk...k.....", new() { ['k'] = Ink, ['m'] = Rgba.Hex("FF2E7A"), ['f'] = Rgba.Hex("7E7E8F"), ['a'] = Rgba.Hex("C7C7D1"), ['d'] = Rgba.Hex("5C5C6A"), ['p'] = Rgba.Hex("D98AA0"), ['t'] = Rgba.Hex("00FF7A") }), 0, 2); Add("tech_scurry", scurry);
+        // Gone with the wind: a spread wing of three long feathers, bright at the front, that comes apart behind.
+        var glide = new PixelCanvas(16, 16); foreach (var (x, y, x2, y2, k) in new[] { (13.0, 5.0, 2.0, 1.5, "6B4C7F"), (13.0, 7.0, 1.0, 6.5, "A78BFF"), (12.5, 9.0, 3.0, 11.5, "6B4C7F") }) { glide.Limb(new(x, y), new(x2, y2), 2, .7, Rgba.Hex(k)); glide.Line(new(x, y), new(x2, y2), Rgba.Hex("D8D4E6")); }
+        glide.Ellipse(new(12.5, 7), 2.4, 3.4, Rgba.Hex("423359")); glide.Rect(13, 6, 2, 2, White); glide.Outline(Ink); glide.Rect(1, 14, 5, 1, Rgba.Hex("FF2E7A")); glide.Rect(8, 13, 4, 1, Rgba.Hex("A78BFF")); Add("tech_glide", glide);
         var ring = new PixelCanvas(16, 16); ring.Ellipse(new(8, 8), 6, 6, (u, v) => u * u + v * v > .45 ? Cream : BrightTeal); ring.Outline(Ink); Add("tech_other", ring);
         var px = new PixelCanvas(4, 4); px.Fill(White); Add("white", px);
         // Scan-line fade used for vignettes: repeats across, clamps down.

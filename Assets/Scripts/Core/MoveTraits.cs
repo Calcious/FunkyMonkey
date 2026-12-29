@@ -6,11 +6,11 @@ namespace FunkyMonkey
     public enum Trait
     {
         None,
-        CountIn, Downbeat, TempoUp, Distortion, Crescendo, Call, OffBeat,                   // Openers
-        Harmony, HeavyGroove, Sequencer, FeedbackLoop, Launch, Rest, Sixteenths,            // Grooves
-        Refrain, Breakdown, Arpeggio, Dissonance, Sustain, Backbeat, Sample,                // Choruses
-        Showboat, WallOfSound, KeyChange, Burnout, Resonance, Improvisation, Mosh,          // Solos
-        Resolution, PowerChord, SignalBoost, Encore, TheDrop, FullVerse, NothingToLose      // Closers
+        CountIn, Downbeat, TempoUp, Distortion, Crescendo, Call, OffBeat, Hush,            // Openers
+        Harmony, HeavyGroove, Sequencer, FeedbackLoop, Launch, Rest, Sixteenths, Suspension, // Grooves
+        Refrain, Breakdown, Arpeggio, Dissonance, Sustain, Backbeat, Sample, MinorKey,       // Choruses
+        Showboat, WallOfSound, KeyChange, Burnout, Resonance, Improvisation, Mosh, Rubato,   // Solos
+        Resolution, PowerChord, SignalBoost, Encore, TheDrop, FullVerse, NothingToLose, FadeOut // Closers
     }
 
     public sealed class MoveTrait
@@ -35,6 +35,7 @@ namespace FunkyMonkey
             new MoveTrait(MoveIds.BassDropRemix, Trait.Crescendo, "Crescendo", "+1 Volume for every hit that lands."),
             new MoveTrait(MoveIds.MicCheckRemix, Trait.Call, "Call", "The Closer answers: it adds the damage this move dealt."),
             new MoveTrait(MoveIds.CheapShotRemix, Trait.OffBeat, "Off-Beat", "+4 Volume if it lands while the boss winds up or attacks."),
+            new MoveTrait(MoveIds.SilentWingRemix, Trait.Hush, "Hush", "+4 Volume if it is the first hit after a second without attacking."),
 
             new MoveTrait(MoveIds.Rake, Trait.Harmony, "Harmony", "+2 Volume. +5 instead after an Opener of Funky's own."),
             new MoveTrait(MoveIds.IronCleaveRemix, Trait.HeavyGroove, "Heavy Groove", "50% more damage while the boss is not staggered."),
@@ -43,6 +44,7 @@ namespace FunkyMonkey
             new MoveTrait(MoveIds.SubwooferSwingRemix, Trait.Launch, "Launch", "The next move deals 40% more damage in the air."),
             new MoveTrait(MoveIds.FlowStateRemix, Trait.Rest, "Rest", "Leaning back under a blow gives +10 Volume."),
             new MoveTrait(MoveIds.GnawRemix, Trait.Sixteenths, "Sixteenths", "Every hit that lands adds 5% critical chance to the rest of the combo."),
+            new MoveTrait(MoveIds.FallingFeatherRemix, Trait.Suspension, "Suspension", "If it hits from the air, your next move deals 35% more damage."),
 
             new MoveTrait(MoveIds.BananaBoogie, Trait.Refrain, "Refrain", "30% chance to go back to the Opener and keep everything the combo built."),
             new MoveTrait(MoveIds.ForgeHammerRemix, Trait.Breakdown, "Breakdown", "Double stagger once the stagger bar is half full."),
@@ -51,6 +53,7 @@ namespace FunkyMonkey
             new MoveTrait(MoveIds.WubWubWaltzRemix, Trait.Sustain, "Sustain", "Volume counts three times for this move."),
             new MoveTrait(MoveIds.BarBreakerRemix, Trait.Backbeat, "Backbeat", "The Closer staggers 60% more."),
             new MoveTrait(MoveIds.DumpsterDiveRemix, Trait.Sample, "Sample", "Plays the Opener's attribute a second time."),
+            new MoveTrait(MoveIds.MoonlitLamentRemix, Trait.MinorKey, "Minor Key", "Puts Discord on the boss. +4 Volume instead if it is already there."),
 
             new MoveTrait(MoveIds.FunkyCyclone, Trait.Showboat, "Showboat", "60% more damage if nothing has hit you for 6 seconds."),
             new MoveTrait(MoveIds.SteelTempestRemix, Trait.WallOfSound, "Wall of Sound", "Nothing interrupts it, and blows hurt half as much."),
@@ -59,6 +62,7 @@ namespace FunkyMonkey
             new MoveTrait(MoveIds.ResonanceSpinRemix, Trait.Resonance, "Resonance", "4% more damage for every hit landed earlier in the combo."),
             new MoveTrait(MoveIds.FreestyleRemix, Trait.Improvisation, "Improvisation", "One at random: +5 Volume, +3 Tempo, or a sure critical Closer."),
             new MoveTrait(MoveIds.StreetRiotRemix, Trait.Mosh, "Mosh", "70% more damage below half health."),
+            new MoveTrait(MoveIds.MidnightWaltzRemix, Trait.Rubato, "Rubato", "+2 Volume for every hit that lands."),
 
             new MoveTrait(MoveIds.Execution, Trait.Resolution, "Resolution", "Double damage against a staggered boss."),
             new MoveTrait(MoveIds.ApocalypseRemix, Trait.PowerChord, "Power Chord", "Uses up Discord for 60% more damage and stagger."),
@@ -66,7 +70,8 @@ namespace FunkyMonkey
             new MoveTrait(MoveIds.LastEncoreRemix, Trait.Encore, "Encore", "Half of your Volume and Tempo carries over into the next combo."),
             new MoveTrait(MoveIds.EarthshakerRemix, Trait.TheDrop, "The Drop", "Every point of Volume adds another 4% damage."),
             new MoveTrait(MoveIds.FinalVerseRemix, Trait.FullVerse, "Full Verse", "If every step before it landed: 40% more damage, double stagger."),
-            new MoveTrait(MoveIds.AnarchyRemix, Trait.NothingToLose, "Nothing to Lose", "25% more damage for every flask that is gone.")
+            new MoveTrait(MoveIds.AnarchyRemix, Trait.NothingToLose, "Nothing to Lose", "25% more damage for every flask that is gone."),
+            new MoveTrait(MoveIds.FinalGoodbyeRemix, Trait.FadeOut, "Fade Out", "Up to 60% more damage the lower the boss's health is.")
         };
 
         private static readonly Dictionary<string, MoveTrait> ById = Index();
@@ -88,7 +93,7 @@ namespace FunkyMonkey
         public const int MaxVolume = 15, MaxTempo = 6, MaxRefrains = 2;
         /// <summary>Extra damage and attack speed per point.</summary>
         public const float PerVolume = 0.03f, PerTempo = 0.03f;
-        public const float DiscordSeconds = 6f, RefrainChance = 0.3f, ShowboatSeconds = 6f, BurnoutCost = 5f;
+        public const float DiscordSeconds = 6f, RefrainChance = 0.3f, ShowboatSeconds = 6f, BurnoutCost = 5f, PauseSeconds = 1f;
 
         public const string VolumeText = "Volume: each point adds 3% damage until the combo ends.";
         public const string TempoText = "Tempo: each point adds 3% attack speed until the combo ends.";

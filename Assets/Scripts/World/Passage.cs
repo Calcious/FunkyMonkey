@@ -48,6 +48,8 @@ namespace FunkyMonkey
         [Tooltip("Length of a tile and how much of an end lies over its place.")] public float tileLength = 22.5f, overlap = 3f;
         public float seconds = 3.6f;
         [Range(0.01f, 0.9f)] public float gain = 0.3f, brake = 0.05f;
+        [Tooltip("Fall only: free fall at once, without a platform to stand on.")] public bool plunge;
+        [Tooltip("Something big that falls with them, such as a bell.")] public Sprite companion;
         [Tooltip("Half of what they can stand on.")] public float halfRide = 5.6f;
 
         public bool Upright => kind == PassageKind.Fall || kind == PassageKind.Launch;
@@ -168,6 +170,22 @@ namespace FunkyMonkey
             box.size = size;
             rideSolids.Add(box);
         }
+
+        /// <summary>Something big that comes down between them, passes and falls on below. Height is seen from the fighters.</summary>
+        public void ShowCompanion(float height, float turn)
+        {
+            if (companion == null || ride == null) return;
+            if (falling == null)
+            {
+                falling = new GameObject("Companion").AddComponent<SpriteRenderer>();
+                falling.transform.SetParent(ride, false);
+                falling.sprite = companion;
+                falling.sortingOrder = PictureOrder + 1;
+            }
+            falling.transform.localPosition = new Vector3(0f, height, 0f);
+            falling.transform.localRotation = Quaternion.Euler(0f, 0f, turn);
+        }
+        private SpriteRenderer falling;
 
         /// <summary>The picture of the vehicle, apart from the floor it stands for: it drives in and out.</summary>
         public void ShowRide(Vector2 offset)

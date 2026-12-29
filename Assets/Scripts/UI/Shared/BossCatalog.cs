@@ -36,7 +36,7 @@ namespace FunkyMonkey.UI
             new BossCard(BossIds.SynthHawk, "Synth Hawk", "Synth Hawk", "1980s synthwave", "Skyline Solo", "Neon Skyrise",
                 "Precise and geometric. Strikes from above like a laser.", "icon_synth", 0x9B6CFF),
             new BossCard(BossIds.EmoOwl, "Emo Owl", "Emo Owl", "2000s emotional rock", "Midnight Attic", "Crimson Nocturne",
-                "Graceful and haunting. Watch the pauses.", "icon_emo", 0xB83A5E),
+                "Graceful and haunting. Watch the blade, not the clock.", "icon_emo", 0xE8688A),
             new BossCard(BossIds.PunkRat, "Punk Rat", "Punk Rat", "1970s-80s punk", "Junkyard Sanctuary", "Riot Ruins",
                 "Scrappy, frantic and not above a dirty trick.", "icon_punk", 0x2EF58A)
         };

@@ -11,13 +11,15 @@ namespace FunkyMonkey.Tests
 
         [SetUp] public void SetUp() => flow = new ComboFlow { Roll = () => 0.99f };
 
-        private void Play(string id, int hits = 1, float damage = 10f, bool committed = false)
+        private void Play(string id, int hits = 1, float damage = 10f, bool committed = false, bool air = false, float pause = 0f)
         {
             MoveTrait trait = MoveTraits.Of(id);
-            ComboSlot slot = (ComboSlot)(System.Array.IndexOf(MoveTraits.All, trait) / 7);
-            flow.Begin(id, slot, fresh);
+            ComboSlot slot = (ComboSlot)(System.Array.IndexOf(MoveTraits.All, trait) / 8);
+            FunkyNow now = fresh;
+            now.PauseSeconds = pause;
+            flow.Begin(id, slot, now);
             flow.SetSpeed(1f + flow.TempoSpeed);
-            for (int i = 0; i < hits; i++) flow.Land(damage, committed);
+            for (int i = 0; i < hits; i++) flow.Land(damage, committed, air);
         }
 
         private float Power(bool air = false, bool staggered = false) => flow.DamageTimes(air, staggered);
@@ -293,6 +295,57 @@ namespace FunkyMonkey.Tests
             Assert.AreEqual(30f, flow.CriticalChance, 1e-4f);
             Play(MoveIds.ResonanceSpinRemix, 0);
             Assert.AreEqual(1f + 0.04f * 7, Power(), 1e-4f);
+        }
+
+        [Test]
+        public void HushPaysOnlyForTheFirstHitAfterAPause()
+        {
+            Play(MoveIds.SilentWingRemix, 1, pause: 0.9f);
+            Assert.AreEqual(0, flow.Volume);
+            flow.End();
+            Play(MoveIds.SilentWingRemix, 3, pause: 1f);
+            Assert.AreEqual(4, flow.Volume);
+            Play(MoveIds.DumpsterDiveRemix);
+            Assert.AreEqual(8, flow.Volume, "a sample repeats it");
+        }
+
+        [Test]
+        public void SuspensionLiftsTheNextMoveAndOnlyThatOne()
+        {
+            Play(MoveIds.FallingFeatherRemix);
+            Play(MoveIds.MoonlitLamentRemix, 0);
+            Assert.AreEqual(1f, Power(), 1e-4f, "it hit from the ground");
+            flow.End();
+            Play(MoveIds.FallingFeatherRemix, 2, air: true);
+            Assert.AreEqual(1f, Power(), 1e-4f, "not itself");
+            Play(MoveIds.MoonlitLamentRemix, 0);
+            Assert.AreEqual(1.35f, Power(), 1e-4f);
+            flow.TakeBack();
+            Play(MoveIds.MoonlitLamentRemix, 0);
+            Assert.AreEqual(1.35f, Power(), 1e-4f, "a cancelled move does not use it up");
+            Play(MoveIds.MidnightWaltzRemix, 0);
+            Assert.AreEqual(1f, Power(), 1e-4f);
+        }
+
+        [Test]
+        public void MinorKeyMarksTheBossOrTurnsUpTheVolume()
+        {
+            Play(MoveIds.MoonlitLamentRemix, 3);
+            Assert.IsTrue(flow.HasDiscord);
+            Assert.AreEqual(0, flow.Volume, "its own mark does not pay");
+            Play(MoveIds.MoonlitLamentRemix, 3);
+            Assert.AreEqual(4, flow.Volume, "once a move");
+        }
+
+        [Test]
+        public void RubatoCountsEveryHitAndFadeOutEveryWound()
+        {
+            Play(MoveIds.MidnightWaltzRemix, 4);
+            Assert.AreEqual(8, flow.Volume);
+            Play(MoveIds.FinalGoodbyeRemix, 0);
+            Assert.AreEqual(1f, flow.DamageTimes(false, false, 1f), 1e-4f);
+            Assert.AreEqual(1.3f, flow.DamageTimes(false, false, 0.5f), 1e-4f);
+            Assert.AreEqual(1.6f, flow.DamageTimes(false, false, 0f), 1e-4f);
         }
     }
 

@@ -14,7 +14,7 @@ public static partial class Songs
     /// <summary>Run-up and pose, unlevelled, both starting at their own zero.</summary>
     public static (Track Up, Track Down) Intro(string voice) => voice switch
     {
-        "goat" => (GoatUp(), GoatPose()), "hawk" => (HawkUp(), HawkPose()), "crow" => (CrowUp(), CrowPose()), "dub" => (DubUp(), DubPose()), "rap" => (RapUp(), RapPose()), "punk" => (PunkUp(), PunkPose()), _ => throw new ArgumentException(voice)
+        "goat" => (GoatUp(), GoatPose()), "hawk" => (HawkUp(), HawkPose()), "crow" => (CrowUp(), CrowPose()), "dub" => (DubUp(), DubPose()), "rap" => (RapUp(), RapPose()), "punk" => (PunkUp(), PunkPose()), "owl" => (OwlUp(), OwlPose()), _ => throw new ArgumentException(voice)
     };
 
     // ---- goat: the first bar of the duel's riff, a fill, and the first line of its chorus over one enormous E. 171 for 168 BPM ----

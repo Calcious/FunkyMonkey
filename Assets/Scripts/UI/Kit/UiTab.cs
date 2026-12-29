@@ -6,7 +6,7 @@ namespace FunkyMonkey.UI
     /// <summary>One word in a strip of words. The focused one stands on a bright plate.</summary>
     public sealed class UiTab : UiControl
     {
-        private Image plate;
+        private Image rest, plate;
         private PixelText label, badge;
 
         public string Text => label.Text;
@@ -17,6 +17,7 @@ namespace FunkyMonkey.UI
         {
             var tab = UiKit.Group(parent, "Tab " + text, r).gameObject.AddComponent<UiTab>();
             tab.AddHitArea();
+            tab.rest = UiKit.Img(tab.transform, "btn_idle", new UiRect(0, 3, r.W, r.H - 6));
             tab.plate = UiKit.Img(tab.transform, "btn_focus", new UiRect(0, 2, r.W, r.H - 4));
             tab.label = UiKit.Label(tab.transform, text, new UiRect(0, 0, r.W, r.H), Palette.Cream, TextAlign.Center);
             tab.badge = UiKit.Label(tab.transform, "", new UiRect(0, -12, r.W, 12), Palette.Gold, TextAlign.Center);
@@ -29,7 +30,8 @@ namespace FunkyMonkey.UI
         {
             if (label == null) return;
             plate.enabled = Focused;
-            label.color = Locked ? UiTheme.Dim : Focused ? Color.white : Palette.Cream;
+            rest.enabled = !Focused;
+            label.color = Locked ? UiTheme.Dim : Color.white;
         }
     }
 }

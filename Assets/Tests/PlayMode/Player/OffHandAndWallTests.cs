@@ -11,12 +11,25 @@ namespace FunkyMonkey.Tests
     /// <summary>Throwing and wall moves in a small room: walls at 0 and 14, the floor at 0.</summary>
     public class OffHandAndWallTests
     {
-        private sealed class Foe : MonoBehaviour, IDamageable
+        private sealed class Foe : MonoBehaviour, IDamageable, IFoe
         {
             public readonly List<DamageInfo> Hits = new List<DamageInfo>();
+            public bool Ready = true;
+            public bool IsCommitted => false;
+            public float StaggerShare => 0f;
+            public bool CanBeRemixed => Ready;
             public Team Team => Team.Boss;
             public bool IsAlive => true;
             public HitOutcome ReceiveHit(in DamageInfo hit) { Hits.Add(hit); return HitOutcome.Hit; }
+        }
+
+        /// <summary>Something of the boss that can be struck, like a bell, but is not him.</summary>
+        private sealed class Thing : MonoBehaviour, IDamageable
+        {
+            public int Struck;
+            public Team Team => Team.Boss;
+            public bool IsAlive => true;
+            public HitOutcome ReceiveHit(in DamageInfo hit) { Struck++; return HitOutcome.Ignored; }
         }
 
         private readonly List<GameObject> spawned = new List<GameObject>();
@@ -142,6 +155,42 @@ namespace FunkyMonkey.Tests
             Assert.LessOrEqual(foe.Hits.Count, 3 + (hand.Kind == OffHandKind.Hover ? 1 : 0));
             if (hand.Kind == OffHandKind.Return) Assert.AreEqual(1, player.OffHandCharges, "caught again");
             if (hand.Kind == OffHandKind.Bomb || hand.Kind == OffHandKind.Sticky) Assert.AreEqual(1, bursts);
+        }
+
+        [UnityTest]
+        public IEnumerator RavenQuillHangsThenFindsTheBossWhereverHeIs()
+        {
+            player.EquipOffHand(OffHands.RavenQuill);
+            Place(1f, 0.02f);
+            Thing bell = Block("Bell", 10, new Vector2(8f, 3.5f), Vector2.one).AddComponent<Thing>();
+            foe.transform.position = new Vector3(12f, 6f);
+            Physics2D.SyncTransforms();
+            yield return new WaitForSeconds(0.1f);
+            int left = 0;
+            GameEvents.OffHandBurst += (id, at) => left++;
+            input.PressOffHand();
+            yield return new WaitForSeconds(0.6f);
+            Assert.IsEmpty(foe.Hits, "it hangs in the air");
+            foe.Ready = false;
+            foe.transform.position = new Vector3(2f, 7f);
+            Physics2D.SyncTransforms();
+            yield return new WaitForSeconds(1f);
+            Assert.AreEqual(0, left, "it waits while he is out of reach");
+            foe.Ready = true;
+            yield return Until(() => foe.Hits.Count == 1, 1f);
+            Assert.AreEqual(1, left);
+            Assert.AreEqual(9f, foe.Hits[0].Amount, 1f);
+            Assert.AreEqual(0, bell.Struck, "a bell is nobody to look for");
+            yield return Until(() => player.InTheAir == 0, 1f);
+        }
+
+        [UnityTest]
+        public IEnumerator AThrownThingRingsABellAndFliesOn()
+        {
+            Thing bell = Block("Bell", 10, new Vector2(5.5f, 1f), Vector2.one).AddComponent<Thing>();
+            input.PressOffHand();
+            yield return Until(() => foe.Hits.Count == 1, 1f);
+            Assert.AreEqual(1, bell.Struck);
         }
 
         [UnityTest]

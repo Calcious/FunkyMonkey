@@ -3,16 +3,16 @@ using ForgeCore;
 using RemixForge;
 
 // Draws the pictures for the Remix Attacks into Assets/Art/Remix/<short>/ and a contact sheet into Tools/RemixForge/preview.
-//   dotnet run -- goat            one scene (goat, hawk, crow, dub, rap, punk)
+//   dotnet run -- goat            one scene (goat, hawk, crow, dub, rap, punk, owl)
 //   dotnet run -- all             every scene
 //   dotnet run -- preview goat    contact sheet and close-ups only, from freshly drawn pictures, nothing written to Assets
 //   dotnet run -- intro goat      the boss showcases instead, into Assets/Art/Intros/<short>/ (names, all, or preview <names>)
 string here = Path.GetDirectoryName(Here()), root = Path.GetFullPath(Path.Combine(here, "..", ".."));
 static string Here([CallerFilePath] string p = "") => p;
-var scenes = new Dictionary<string, Func<Scene>> { ["goat"] = () => new Goat(), ["hawk"] = () => new Hawk(), ["crow"] = () => new Crow(), ["dub"] = () => new Dub(), ["rap"] = () => new Rap(), ["punk"] = () => new Punk() };
+var scenes = new Dictionary<string, Func<Scene>> { ["goat"] = () => new Goat(), ["hawk"] = () => new Hawk(), ["crow"] = () => new Crow(), ["dub"] = () => new Dub(), ["rap"] = () => new Rap(), ["punk"] = () => new Punk(), ["owl"] = () => new Owl() };
 if (args.Length > 0 && args[0] == "intro") { Intro.Run(args[1..], root, here); return; }
 bool only = args.Length > 0 && args[0] == "preview"; string[] names = args.Skip(only ? 1 : 0).ToArray();
-if (names.Length == 0) { Console.WriteLine("Usage: [preview] goat|hawk|crow|dub|rap|punk|all"); return; }
+if (names.Length == 0) { Console.WriteLine("Usage: [preview] goat|hawk|crow|dub|rap|punk|owl|all"); return; }
 if (names[0] == "all") names = [.. scenes.Keys];
 foreach (string n in names)
 {

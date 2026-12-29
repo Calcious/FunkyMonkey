@@ -9,7 +9,7 @@ static partial class Icons
     public static readonly Dictionary<string, (Rgba color, Action<Pen> draw)> HandArt = new()
     {
         ["hand_kunai"] = (Magenta, Kunai), ["hand_cowbell"] = (K("FF7A1A"), Cowbell), ["hand_laser_disc"] = (K("9B6CFF"), LaserDisc), ["hand_guitar_pick"] = (K("C98A4B"), GuitarPick),
-        ["hand_mirror_ball"] = (K("3FA9F5"), MirrorBall), ["hand_dubplate"] = (K("8CCB3F"), Dubplate), ["hand_cherry_bomb"] = (K("2EF58A"), CherryBomb),
+        ["hand_mirror_ball"] = (K("3FA9F5"), MirrorBall), ["hand_dubplate"] = (K("8CCB3F"), Dubplate), ["hand_cherry_bomb"] = (K("2EF58A"), CherryBomb), ["hand_raven_quill"] = (K("B83A5E"), RavenQuill),
     };
 
     public static PixelCanvas DrawHand(string name, int size) => Draw(HandArt[name].color, HandArt[name].draw, size);
@@ -83,5 +83,14 @@ static partial class Icons
         p.Dot(.44, .61, .34, .33, dark); p.Dot(.41, .57, .29, .28, red); p.Dot(.3, .46, .085, .07, light); p.Dot(.28, .44, .04, .035, Cream);
         p.Bar(.52, .32, .57, .24, .085, .075, K("6E3F1E")); p.Line(.58, .24, .66, .13, .03, K("7CC24A")); p.Line(.66, .13, .76, .16, .03, K("7CC24A"));
         p.Shape(Gold, .82, -.02, .87, .12, 1.02, .16, .9, .24, .92, .4, .8, .3, .66, .36, .73, .21, .63, .08, .78, .11); p.Dot(.82, .2, .07, .07, K("FFFFFF"));
+    }
+
+    /// <summary>A long black feather, cut to a golden nib that still drips.</summary>
+    static void RavenQuill(Pen p)
+    {
+        Rgba edge = K("D8D4E6"), dark = K("2B2240"), vane = K("5A4580"), light = K("A78BFF");
+        p.Curve(edge, .3, .8, .24, .52, .42, .22, .7, .05, .98, .0, .99, .28, .84, .54, .58, .72, .38, .78); p.Curve(dark, .32, .74, .29, .52, .46, .26, .72, .09, .94, .04, .62, .42); p.Curve(light, .36, .74, .64, .42, .94, .05, .94, .27, .8, .5, .56, .68);
+        p.Curve(vane, .36, .64, .36, .5, .5, .3, .68, .17, .56, .4); foreach (var (x, y, x2, y2) in new[] { (.44, .3, .56, .42), (.31, .5, .45, .58), (.92, .34, .75, .32), (.76, .57, .62, .5) }) p.Line(x, y, x2, y2, .018, dark);
+        p.Line(.24, .84, .92, .07, .026, Cream); p.Shape(Gold, .3, .7, .36, .77, .2, .93, .11, .97, .14, .87); p.Line(.13, .95, .26, .8, .014, K("7A4A12")); p.Dot(.1, .9, .035, .05, dark);
     }
 }

@@ -26,7 +26,7 @@ namespace FunkyMonkey.Tests.BossEdit
         }
 
         private static System.Action<BossDefinition> Fill(string id) =>
-            id == BossIds.BassPeacock ? BassPeacockContent.Fill : id == BossIds.McBamboo ? McBambooContent.Fill : (System.Action<BossDefinition>)PunkRatContent.Fill;
+            id == BossIds.BassPeacock ? BassPeacockContent.Fill : id == BossIds.McBamboo ? McBambooContent.Fill : id == BossIds.EmoOwl ? EmoOwlContent.Fill : (System.Action<BossDefinition>)PunkRatContent.Fill;
 
         private void Meet(string id, int rivals)
         {
@@ -73,6 +73,7 @@ namespace FunkyMonkey.Tests.BossEdit
         [TestCase(BossIds.BassPeacock)]
         [TestCase(BossIds.McBamboo)]
         [TestCase(BossIds.PunkRat)]
+        [TestCase(BossIds.EmoOwl)]
         public void OneRivalOnlyMakesHimTougher(string id)
         {
             Meet(id, 1);
@@ -85,6 +86,7 @@ namespace FunkyMonkey.Tests.BossEdit
         [TestCase(BossIds.BassPeacock)]
         [TestCase(BossIds.McBamboo)]
         [TestCase(BossIds.PunkRat)]
+        [TestCase(BossIds.EmoOwl)]
         public void GrowingLeavesTheSharedDefinitionAlone(string id)
         {
             Meet(id, 0);
@@ -99,6 +101,7 @@ namespace FunkyMonkey.Tests.BossEdit
         [TestCase(BossIds.BassPeacock, BassPeacockBoss.PlumeHalo)]
         [TestCase(BossIds.McBamboo, McBambooBoss.DoubleTime)]
         [TestCase(BossIds.PunkRat, PunkRatBoss.SmokeOut)]
+        [TestCase(BossIds.EmoOwl, EmoOwlBoss.NightTerror)]
         public void TheNewAbilityIsMetInTheOpeningDuelAndFinishes(string id, string ability)
         {
             Meet(id, 4);
@@ -122,6 +125,7 @@ namespace FunkyMonkey.Tests.BossEdit
         [TestCase(BossIds.BassPeacock, BassPeacockBoss.PlumeHalo)]
         [TestCase(BossIds.McBamboo, McBambooBoss.DoubleTime)]
         [TestCase(BossIds.PunkRat, PunkRatBoss.SmokeOut)]
+        [TestCase(BossIds.EmoOwl, EmoOwlBoss.NightTerror)]
         public void ThreeRivalsAreNotEnoughForTheAbility(string id, string ability)
         {
             Meet(id, 3);

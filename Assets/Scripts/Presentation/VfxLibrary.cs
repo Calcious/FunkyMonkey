@@ -114,7 +114,14 @@ namespace FunkyMonkey
         public const string MarkPunkRat = "mark_punk_rat", HitPunk = "hit_punk", DirtKick = "dirt_kick", SneakStab = "sneak_stab", GnawFlurry = "gnaw_flurry", DiveWhirl = "dive_whirl", DiveCrash = "dive_crash",
             RiotDashA = "riot_dash_a", RiotDashB = "riot_dash_b", RiotSpin = "riot_spin", RiotButt = "riot_butt", HatFuse = "hat_fuse", HatBlast = "hat_blast", ScurryBlur = "scurry_blur", ScurryReady = "scurry_ready",
             FlaskStolen = "flask_stolen", FlaskBack = "flask_back", LidClang = "lid_clang", BinBurst = "bin_burst", CaughtBurst = "caught_burst", RatSlash = "rat_slash", RatFlurry = "rat_flurry", RatSlam = "rat_slam",
-            GumPop = "gum_pop", SludgeSplash = "sludge_splash", UnderdogAura = "underdog_aura", WreckStreet = "wreck_street";
+            GumPop = "gum_pop", SludgeSplash = "sludge_splash", UnderdogAura = "underdog_aura", WreckStreet = "wreck_street", BinBlowout = "bin_blowout";
+
+        /// <summary>Emo Owl, the moves Funky remixed from him, and the Raven Quill (Tools/VfxForge/Emo.cs).</summary>
+        public const string MarkEmoOwl = "mark_emo_owl", HitOwl = "hit_owl", OwlGlint = "owl_glint", OwlHold = "owl_hold", OwlEyes = "owl_eyes", SilenceBroken = "silence_broken", WingCut = "wing_cut",
+            FeatherFall = "feather_fall", FeatherLand = "feather_land", LamentRingSmall = "lament_ring_small", LamentRing = "lament_ring", LamentRingBig = "lament_ring_big", WaltzCut = "waltz_cut", GoodbyeX = "goodbye_x",
+            SongLand = "song_land", BellWave = "bell_wave", BellDull = "bell_dull", MothDust = "moth_dust", CandleOut = "candle_out", OwlFeathers = "owl_feathers",
+            LateCut = "late_cut", QuillDrop = "quill_drop", LamentSmall = "lament_small", LamentMid = "lament_mid", LamentBig = "lament_big", WaltzPartner = "waltz_partner", WaltzA = "waltz_a", WaltzB = "waltz_b",
+            GoodbyeCut = "goodbye_cut", GoodbyeLate = "goodbye_late", GlideShadow = "glide_shadow", GlideOut = "glide_out", LongPauseAura = "long_pause_aura", QuillTurn = "quill_turn";
 
         /// <summary>The off-hand, walls, and bosses who have been practicing (Tools/VfxForge/OffHand.cs). The thrown things are "hand_" and OffHand.Art.</summary>
         public const string HandFlash = "hand_flash", HandHit = "hand_hit", PickBurst = "pick_burst", MirrorPulse = "mirror_pulse", CherryBlast = "cherry_blast", WallDust = "wall_dust", WallKick = "wall_kick",

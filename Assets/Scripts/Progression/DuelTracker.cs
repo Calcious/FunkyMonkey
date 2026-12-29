@@ -99,7 +99,12 @@ namespace FunkyMonkey
             stats.perfectDodges++;
         }
 
-        private void OnMoveTech(GameObject player, string techId) => dodgeCounted = false;
+        /// <summary>One press counts once, however many bolts it has.</summary>
+        private void OnMoveTech(GameObject player, string techId)
+        {
+            if (player != null && player.TryGetComponent(out PlayerController funky) && funky.MoveTechGoesOn) return;
+            dodgeCounted = false;
+        }
 
         private void OnAttack(GameObject player, string moveId, ComboSlot slot) => closerPending = slot == ComboSlot.Closer;
 

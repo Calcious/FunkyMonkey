@@ -238,6 +238,7 @@ static class Closet
         Sprites.Add("robe_neon_rider", Robe(r.W, r.H, Rgba.Hex("1E2147"), Rgba.Hex("12142E"), Rgba.Hex("3B3F7C"), Rgba.Hex("FF4FA3"), Rgba.Hex("3FE6F2"), Rgba.Hex("E8F4FF"), true));
         Sprites.Add("robe_golden_era", Robe(r.W, r.H, Rgba.Hex("24212B"), Rgba.Hex("14110F"), Rgba.Hex("453F50"), Rgba.Hex("F2B63C"), Rgba.Hex("FFF3D6"), Rgba.Hex("7FB03A"), true));
         Sprites.Add("robe_riot_gear", RiotGear(r.W, r.H));
+        Sprites.Add("robe_nocturne", Nocturne(r.W, r.H));
         var glow = new PixelCanvas(68, 90); glow.Ellipse(new(34, 45), 33, 44, (u, v) => u * u + v * v < 1 - PixelCanvas.Bayer((int)((u + 1) * 33), (int)((v + 1) * 44)) * .75 ? Gold.WithAlpha(70) : Rgba.Clear); Sprites.Add("hanger_glow", glow);
     }
 
@@ -258,6 +259,25 @@ static class Closet
         c.Outline(Ink);
         var hook = new PixelCanvas(w, h); hook.Line(new(m, 5), new(m, 13), Gold); hook.Line(new(m - 4, 2), new(m, 5), Gold); hook.Rect((int)m - 4, 1, 1, 3, Gold); hook.Line(new(m, 12), new(m - 15, 18), Rgba.Hex("A0643A")); hook.Line(new(m, 12), new(m + 15, 18), Rgba.Hex("A0643A")); hook.Outline(Ink); hook.Blit(c, 0, 0); return hook;
     }
+    /// <summary>Nocturne: a long black coat to the floor. Plum lining, striped arm warmers, a plum scarf instead of the beads, and a hem that ends in feathers.</summary>
+    static PixelCanvas Nocturne(int w, int h)
+    {
+        var c = new PixelCanvas(w, h); double m = w / 2.0; Rgba black = Rgba.Hex("1E1A2B"), dark = Rgba.Hex("0F0D17"), shine = Rgba.Hex("423359"), plum = Rgba.Hex("6B4C7F"), scarf = Rgba.Hex("8A4A86"), deep = Rgba.Hex("54284F"), violet = Rgba.Hex("A78BFF"), silver = Rgba.Hex("D8D4E6"), iron = Rgba.Hex("3A3F4F");
+        c.Poly([new(m - 8, 48), new(m + 8, 48), new(m + 8, h - 9), new(m + 1, h - 9), new(m, 60), new(m - 1, h - 9), new(m - 8, h - 9)], (x, _) => x % 4 == 0 ? dark : iron); // slim hakama with two buckles
+        foreach (int s in new[] { -1, 1 })
+        {
+            c.Poly([new(m + s * 12, 18), new(m + s * 17, 20), new(m + s * 25, 52), new(m + s * 16, 56), new(m + s * 11, 34)], (x, y) => y > 41 ? (y / 3) % 2 == 0 ? plum : dark : s < 0 && x < m - 17 ? shine : black); // sleeve, then the stripes
+            c.Poly([new(m + s * 1, 40), new(m + s * 5, 16), new(m + s * 15, 18), new(m + s * 13, 44), new(m + s * 18, h - 9), new(m + s * 7, h - 9), new(m + s * 5, 54)], (x, y) => { double u = (x + .5 - m) * s, inner = y < 54 ? 1 + (54 - y) * .1 : 5 + (y - 54) * .07; return y > 46 && u < inner + 2.6 ? plum : s < 0 && u > 12 ? shine : (int)u % 5 == 4 && y > 50 ? dark : black; });
+            for (int k = 0; k < 4; k++) { double x = m + s * (8 + k * 3.4), low = h - 3 + (k % 2 == 0 ? 0 : -2); c.Poly([new(x - 2.2, h - 13), new(x + 2.2, h - 13), new(x + 1.4 + s, low - 2), new(x + s, low), new(x - 1.4, low - 3)], k % 2 == 0 ? black : shine); c.Line(new(x, h - 12), new(x + s, low - 1), k % 2 == 0 ? violet : dark); } // the hem
+            c.Rect((int)(m + s * 4) - 3, 62, 6, 2, dark); c.Rect((int)(m + s * 4) - 1, 61, 3, 4, silver);
+            for (int k = 0; k < 3; k++) c.Rect((int)(m + s * 8.5) - 1, 28 + k * 6, 2, 2, silver);
+        }
+        c.Poly([new(m - 5, 22), new(m + 5, 22), new(m, 42)], iron);
+        c.Poly([new(m - 9, 15), new(m, 18), new(m + 9, 15), new(m + 9, 21), new(m, 26), new(m - 9, 21)], (x, y) => (x + y * 2) % 7 == 0 ? deep : scarf); c.Poly([new(m + 1, 23), new(m + 6, 22), new(m + 8, 41), new(m + 3, 42)], (x, y) => y > 37 ? x % 2 == 0 ? scarf : deep : x > m + 4 ? deep : scarf);
+        c.Outline(Ink); c.Outline(plum.WithAlpha(255)); c.Outline(Ink);
+        var hook = new PixelCanvas(w, h); hook.Line(new(m, 5), new(m, 13), Gold); hook.Line(new(m - 4, 2), new(m, 5), Gold); hook.Rect((int)m - 4, 1, 1, 3, Gold); hook.Line(new(m, 12), new(m - 15, 18), Rgba.Hex("A0643A")); hook.Line(new(m, 12), new(m + 15, 18), Rgba.Hex("A0643A")); hook.Outline(Ink); hook.Blit(c, 0, 0); return hook;
+    }
+
     /// <summary>Riot Gear has a cut of its own: a sleeveless studded leather haori with its purple lining torn out at the arms, a chain with a padlock for the beads, and tartan hakama held together with straps and a zip.</summary>
     static PixelCanvas RiotGear(int w, int h)
     {

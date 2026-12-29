@@ -94,9 +94,14 @@ namespace FunkyMonkey
             stageAsked = false;
         }
 
+        /// <summary>False if the way there is a passage like any other.</summary>
+        protected virtual bool ClimbsToShow => true;
+        /// <summary>Seconds in the old place before the way to the next one opens.</summary>
+        protected virtual float TransitionLead => StateDuration;
+
         protected override bool TickTransition(float dt)
         {
-            if (Act == ShowAct)
+            if (Act == ShowAct && ClimbsToShow)
             {
                 // The picture changes first; then he goes up to his stage.
                 if (!stageAsked && StateTime >= StateDuration * 0.5f)
@@ -111,7 +116,7 @@ namespace FunkyMonkey
             if (!stageAsked)
             {
                 FallToFloor(dt);
-                if (StateTime < StateDuration) return false;
+                if (StateTime < TransitionLead) return false;
                 stageAsked = true;
                 if (stages != null) stages.Enter(Act, this);
             }

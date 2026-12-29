@@ -87,8 +87,9 @@ namespace FunkyMonkey
                     case OffHandKind.Bomb: TickBomb(dt); break;
                     case OffHandKind.Hover: TickHover(dt); break;
                     case OffHandKind.Return: TickReturn(dt); break;
+                    case OffHandKind.Hang: TickHang(dt); break;
                 }
-            if (InUse && age > Lifetime + (hand.Kind == OffHandKind.Hover ? OffHands.HoverSeconds : 0f) && stuckTo == null) Clear();
+            if (InUse && age > Lifetime + (hand.Kind == OffHandKind.Hover ? OffHands.HoverSeconds : hand.Kind == OffHandKind.Hang ? OffHands.HangSeconds : 0f) && stuckTo == null) Clear();
             if (InUse) Show();
         }
 
@@ -127,7 +128,7 @@ namespace FunkyMonkey
             position = (Vector2)((Component)stuckTo).transform.position + stuckAt;
             timer -= dt;
             // It waits while he is out of reach.
-            if (timer > 0f || stuckTo is IFoe reader && !reader.CanBeRemixed) return;
+            if (timer > 0f || stuckTo is IFoe reader && !reader.CanBeReached) return;
             IDamageable target = stuckTo;
             Clear();
             GameEvents.OffHandBurst?.Invoke(hand.Id, position);
@@ -224,6 +225,51 @@ namespace FunkyMonkey
             else if (Ahead(velocity.normalized, 0.2f, owner.tuning.wallMask, out _)) End();
         }
 
+        private const float TurnSeconds = 0.3f, CloseEnough = 0.6f;
+
+        /// <summary>Out, a stop in the air, then at the boss wherever he is. Hanging there it hurts nobody.</summary>
+        private void TickHang(float dt)
+        {
+            if (resting)
+            {
+                timer -= dt;
+                if (timer > TurnSeconds) return;
+                IFoe seen = owner.NearestFoe(position, out Vector2 middle);
+                if (seen != null) PointAt(middle);
+                if (timer > 0f || seen == null || !seen.CanBeReached) return;   // it waits while he is out of reach
+                resting = false;
+                returning = true;
+                struck.Clear();
+                GameEvents.OffHandBurst?.Invoke(hand.Id, position);
+            }
+            // Once it has reached him it flies straight on, or it would circle around somebody it cannot hurt.
+            if (returning && count == 0 && owner.NearestFoe(position, out Vector2 aim) != null)
+            {
+                if ((aim - position).magnitude <= CloseEnough) count = 1;
+                else PointAt(aim);
+            }
+            Vector2 step = velocity * dt;
+            bool wall = Ahead(velocity.normalized, step.magnitude + 0.1f, owner.tuning.wallMask, out _);
+            if (wall && returning) { End(); return; }
+            if (!returning && (wall || (position - start).magnitude >= OffHands.HangDistance - 0.01f))
+            {
+                resting = true;
+                timer = OffHands.HangSeconds;
+                return;
+            }
+            IDamageable met = Strike(hand, hand.Damage, position + step * 0.5f, new Vector2(hand.Size + Mathf.Abs(step.x), hand.Size + Mathf.Abs(step.y)), facing, airborne, struck);
+            position += step;
+            if (met != null) Clear();
+        }
+
+        private void PointAt(Vector2 target)
+        {
+            Vector2 way = target - position;
+            if (way.sqrMagnitude < 0.0001f) return;
+            velocity = way.normalized * hand.Speed;
+            facing = velocity.x < 0f ? -1f : 1f;
+        }
+
         // ---------- Shared ----------
 
         private IDamageable Strike(OffHand what, float damage, Vector2 center, Vector2 size, float side, bool inAir, HashSet<IDamageable> already)
@@ -256,7 +302,7 @@ namespace FunkyMonkey
             picture.enabled = clip != null;
             if (clip == null) return;
             picture.sprite = clip.frames[Mathf.FloorToInt(age * clip.fps) % clip.frames.Length];
-            bool straight = hand.Kind == OffHandKind.Straight || hand.Kind == OffHandKind.Sticky;
+            bool straight = hand.Kind == OffHandKind.Straight || hand.Kind == OffHandKind.Hang || hand.Kind == OffHandKind.Sticky;
             picture.flipX = velocity.x < 0f || !straight && facing < 0f;
             // Pointed things point where they go; the rest turn by themselves.
             float angle = straight && stuckTo == null ? Mathf.Atan2(velocity.y, Mathf.Abs(velocity.x)) * Mathf.Rad2Deg * (velocity.x < 0f ? -1f : 1f) : 0f;

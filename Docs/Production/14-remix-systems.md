@@ -104,7 +104,7 @@ While it runs the whole battlefield stands still (boss, hazards, timers), Funky 
 | Bass Peacock | **Guest List** | A DJ booth, ten thousand lights, silence. Funky adjusts one sunglass, raises one finger, and presses one button. The whole screen drops. | The next combo starts with 10 Volume |
 | MC Bamboo | **Last Word** | Boom-bap spotlight, breath in the cold air. He takes the mic, thinks, shakes his head, and lets go of it. It falls for a very long time. | Stagger 100 instead of 40 |
 | Punk Rat | **Garbage Day** | A burning dumpster comes down a steep street with Funky standing in it like a surfer, waving at someone. He steps off. It does not stop. | Up to 50% more damage as health falls |
-| Emo Owl (when built) | **Dear Diary** | Rain on a window, he writes one line, closes the book, a thousand black feathers fall off the page. | to be decided |
+| Emo Owl | **Dear Diary** | Rain on a window, he writes one line, closes the book, a thousand black feathers fall off the page. | Heals half of the health lost in the last 8 s (proposal) |
 | Electro Pop Flamingo (when built) | **Costume Change** | Five spotlights, five outfits in five beats, one pose. | to be decided |
 
 Art contract (`Assets/Art/Remix/<boss short name>/`): `back.png` 640x272 opaque, `funky.png` strip of 6 frames 240x240 (transparent, bottom center, big close view), `front.png` 640x272 transparent (foreground layer that slides), `burst.png` strip of 6 frames 640x272 (the impact, bright from the first frame, then clearing to transparent). Short names: goat, hawk, crow, dub, rap, punk. Icon `remix_<short>` 32x32 in UiForge. Sounds: `sfx.remix.<voice>.special` (whole scene, impact at 2.1 s) and `sfx.remix.<voice>.special_hit` (the impact alone, also used without cinematics).

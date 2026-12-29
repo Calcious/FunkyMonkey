@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace FunkyMonkey
 {
-    public enum BonusStat { CriticalChance, BossDamage, StageDamage, TechRecharge, AttackSpeed, Echo, Showtime, Stagger, Underdog }
+    public enum BonusStat { CriticalChance, BossDamage, StageDamage, TechRecharge, AttackSpeed, Echo, Showtime, Stagger, Underdog, LongPause }
 
     /// <summary>What one owner's moves are worth. Boss is null for Funky's own. Percent is per equipped combo move.</summary>
     public sealed class BuildBonusRule
@@ -37,7 +37,8 @@ namespace FunkyMonkey
             new BuildBonusRule(BossIds.KurtCrowbain, (BonusStat.Echo, 2)),
             new BuildBonusRule(BossIds.BassPeacock, (BonusStat.Showtime, 1)),
             new BuildBonusRule(BossIds.McBamboo, (BonusStat.Stagger, 8)),
-            new BuildBonusRule(BossIds.PunkRat, (BonusStat.Underdog, 5))
+            new BuildBonusRule(BossIds.PunkRat, (BonusStat.Underdog, 5)),
+            new BuildBonusRule(BossIds.EmoOwl, (BonusStat.LongPause, 20))
         };
 
         /// <summary>Underdog gives nothing at full health and everything at this share of it or less.</summary>
@@ -49,6 +50,9 @@ namespace FunkyMonkey
         /// <summary>Attack speed builds up along the combo: each step adds the total once more, so the Closer is the fastest.</summary>
         /// <param name="percent">The total for AttackSpeed.</param>
         public static float SpeedAt(int percent, ComboSlot step) => 1f + percent * ((int)step + 1) * 0.01f;
+
+        /// <summary>Long Pause: so long without attacking, and the next first hit is a big one.</summary>
+        public const float PauseSeconds = ComboRules.PauseSeconds;
 
         public static BuildBonusRule RuleFor(string bossId) => Array.Find(Rules, r => r.Boss == bossId);
 

@@ -75,7 +75,7 @@ namespace FunkyMonkey.UI
         public static Sprite Emblem(MoveBrand brand) => Get(brand.Emblem);
 
         /// <summary>The 16 px sign of a Move Tech.</summary>
-        public static Sprite Tech(string id) => Get(id == MoveTechIds.Dodge ? "tech_dodge" : id == MoveTechIds.IronGuard ? "tech_guard" : id == MoveTechIds.PhaseShift ? "tech_shift" : id == MoveTechIds.ShoulderRush ? "tech_rush" : id == MoveTechIds.BassLeap ? "tech_leap" : id == MoveTechIds.Parry ? "tech_parry" : id == MoveTechIds.Scurry ? "tech_scurry" : "tech_other");
+        public static Sprite Tech(string id) => Get(id == MoveTechIds.Dodge ? "tech_dodge" : id == MoveTechIds.IronGuard ? "tech_guard" : id == MoveTechIds.PhaseShift ? "tech_shift" : id == MoveTechIds.ShoulderRush ? "tech_rush" : id == MoveTechIds.BassLeap ? "tech_leap" : id == MoveTechIds.Parry ? "tech_parry" : id == MoveTechIds.Scurry ? "tech_scurry" : id == MoveTechIds.ShadowGlide ? "tech_glide" : "tech_other");
 
         public static bool Has(string name) { EnsureLoaded(); return entries.ContainsKey(name); }
 

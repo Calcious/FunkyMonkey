@@ -33,7 +33,7 @@ public static partial class Portraits
 
     public static void Save(string art, string prev)
     {
-        var all = new (string id, Func<PixelCanvas> draw)[] { ("funky", () => Funky(FunkyLook.Classic)), ("metal_goat", Goat), ("synth_hawk", Hawk), ("bass_peacock", Peacock), ("mc_bamboo", Bamboo), ("kurt_crowbain", Crowbain), ("emo_owl", Owl), ("punk_rat", PunkBust), ("electro_flamingo", Flamingo) };
+        var all = new (string id, Func<PixelCanvas> draw)[] { ("funky", () => Funky(FunkyLook.Classic)), ("metal_goat", Goat), ("synth_hawk", Hawk), ("bass_peacock", Peacock), ("mc_bamboo", Bamboo), ("kurt_crowbain", Crowbain), ("emo_owl", OwlBust), ("punk_rat", PunkBust), ("electro_flamingo", Flamingo) };
         foreach (bool s in new[] { false, true }) { var h = HeadStudy(FunkyLook.Classic, s); h.SavePng(Path.Combine(prev, $"funky_head_{h.Width}.png")); }
         // the boss outfits, same three sizes
         foreach (var (id, l) in new[] { ("funky_tour", FunkyLook.TourShirt), ("funky_neon", FunkyLook.NeonRider), ("funky_flannel", FunkyLook.FlannelDrifter), ("funky_stage", FunkyLook.MainStage), ("funky_golden", FunkyLook.GoldenEra), ("funky_riot", FunkyLook.RiotGear) }) { string at = Path.Combine(art, "Portraits"); Funky(l).SavePng(Path.Combine(at, id + ".png")); HeadStudy(l, false).SavePng(Path.Combine(at, id + "_48.png")); HeadStudy(l, true).SavePng(Path.Combine(at, id + "_32.png")); }
@@ -255,26 +255,6 @@ public static partial class Portraits
         return b.Done(Rgba.Hex("B89654"));
     }
     static void Paint(Bust b, int x, int y, Ramp only, Rgba c) { Rgba p = b.F.C.Get(x, y); if (p == only.Mid || p == only.Light || p == only.Dark) b.F.C.Set(x, y, p == only.Dark ? Rgba.Lerp(c, only.Line, .4) : c); }
-
-    static PixelCanvas Owl()
-    {
-        var b = new Bust(); Ramp night = Ramp.Of("0A0812", "1A1428", "2E2444", "4A3C68", "7A68A0"), pale = Ramp.Of("2E2438", "8E7E9C", "C4B6CC", "EADFEA", "FFFFFF"), crim = Ramp.Of("2A0612", "5E0E22", "9E1A34", "D83A50", "FF8090"), hair = Ramp.Of("060509", "0E0C14", "1A1722", "3A3450", "6A5C90"), gold = Ramp.Of("3A2A1A", "8C6E3C", "C8A860", "ECD494", "FFF4D0");
-        // cloak with a high crimson-lined collar
-        b.Hard(night, 3, 4, 0, 2, 97, 8, 78, 26, 70, 70, 70, 88, 78, 95, 97).Hard(crim, 1, 3, 0, 14, 80, 10, 52, 34, 70, 46, 97, 30, 97).Hard(crim, 0, 3, 0, 60, 97, 68, 70, 88, 54, 84, 82, 74, 97).Line(night.Hi, 11, 54, 33, 72, 45, 96).Line(night.Hi, 69, 72, 87, 56);
-        b.Hard(pale, 1, 3, 0, 36, 68, 66, 68, 62, 82, 52, 97, 42, 82).Line(pale.Dark, 44, 78, 48, 82, 52, 78, 56, 82, 60, 78).Line(pale.Dark, 48, 86, 52, 90, 56, 86);
-        // ear tufts
-        b.Hard(night, 2, 2, 1, 22, 38, 12, 6, 38, 20).Hard(night, 1, 3, 0, 66, 19, 90, 8, 79, 36);
-        b.Soft(night, 3, 4, 1, 17, 46, 22, 27, 38, 16, 58, 15, 76, 25, 83, 43, 77, 62, 60, 73, 38, 73, 23, 63);
-        // heart-shaped face
-        b.Soft(pale, 2, 3, 1, 26, 44, 34, 32, 46, 33, 53, 41, 62, 32, 75, 33, 79, 45, 74, 58, 56, 71, 36, 61);
-        foreach (var (x, rx) in new[] { (42.0, 9.5), (68.0, 7.5) }) { b.Spot(night.Dark, x, 47, rx, 10).Spot(crim.Mid, x, 47.5, rx - 2, 7.6).Spot(crim.Light, x, 49.5, rx - 3.6, 5).Spot(Ink, x + .5, 47, rx - 5, 5).Spot(White, x - 2.4, 43.5, 1.6, 1.8); }
-        b.Line(Ink, 32, 40, 42, 36, 51, 41).Line(Ink, 32, 39, 42, 35, 51, 40).Line(Ink, 61, 40, 68, 37, 75, 40); b.Bend(night.Dark, 72, 56, 73, 61, 71, 66).Spot(Rgba.Hex("8FC8E8"), 73, 60, 1.4, 2.2).Dots(White, 73, 59);
-        b.Hard(gold, 1, 2, 1, 53, 50, 60, 50, 62, 56, 57, 65, 53, 57).Bend(pale.Dark, 49, 66, 55, 68, 62, 65);
-        // side-swept fringe over the near eye
-        b.Hard(hair, 3, 2, 1, 72, 20, 60, 10, 42, 10, 26, 18, 16, 34, 14, 58, 22, 50, 24, 66, 31, 52, 35, 63, 41, 46, 50, 48, 58, 34, 72, 28).Line(hair.Light, 60, 16, 42, 28, 32, 48).Line(hair.Hi, 52, 14, 36, 24, 26, 42).Line(crim.Mid, 66, 20, 50, 32, 41, 44).Line(crim.Light, 65, 20, 49, 32, 40, 44);
-        b.F.Add(Mat.Metal, Ink, t => t.Shape(new Pt[] { new(52, 80), new(55, 85), new(52, 92), new(49, 85) }).Form(crim, 1, 1, 1));
-        return b.Done(Rgba.Hex("D83A50"));
-    }
 
     static PixelCanvas Rat()
     {
