@@ -25,6 +25,7 @@ namespace FunkyMonkey.UI
         private Image sleeveArt, portrait, vinyl, armUp, armDown;
         private PixelText sleeveName, nameText, genreText, caption;
         private PixelSpin label;
+        private readonly List<UiFlames> fires = new List<UiFlames>();
         private UiRect recordHome;
         private float slide = 1f, spin;
         private bool leaving;
@@ -109,7 +110,10 @@ namespace FunkyMonkey.UI
             RectTransform sleeve = UiKit.Group(page, "Sleeve", UiLayout.Rematch.Sleeve);
             UiRect s = UiLayout.Rematch.Sleeve;
             sleeveArt = UiKit.Img(sleeve, "sleeve_art", new UiRect(0, 0, s.W, s.H));
+            fires.Clear();
+            BuildFire(sleeve);
             portrait = UiKit.Icon(sleeve, "icon_shrine_96", UiLayout.Rematch.Portrait);
+            BuildFire(sleeve);
             UiKit.Img(sleeve, "white", UiLayout.Rematch.SleeveName, Palette.Ink);
             sleeveName = UiKit.Label(sleeve, "", UiLayout.Rematch.SleeveName, Palette.Cream, TextAlign.Center);
             UiKit.Img(sleeve, "sleeve_frame", new UiRect(0, 0, s.W, s.H));
@@ -135,6 +139,12 @@ namespace FunkyMonkey.UI
             ShowRecord();
         }
 
+        /// <summary>Behind the portrait the fire is as high as he has grown; a low one licks at it from the front.</summary>
+        private void BuildFire(Transform sleeve)
+        {
+            for (int i = 0; i < 2; i++) fires.Add(UiFlames.Create(sleeve, UiLayout.Rematch.Fire.Column(i, UiLayout.Rematch.FireStep), 0, fires.Count * 2 + 1));
+        }
+
         private void BuildTurntable(UiRect home, UiRect arm)
         {
             recordHome = home;
@@ -154,6 +164,8 @@ namespace FunkyMonkey.UI
             Color color = UiTheme.Rgb(card.Color);
             sleeveArt.color = vinyl.color = color;
             UiKit.SetIcon(portrait, UiTheme.Portrait(card.Id, 96), UiLayout.Rematch.Portrait);
+            int heat = BossSelectScreen.Heat(card);
+            for (int i = 0; i < fires.Count; i++) fires[i].Level = i < 2 ? heat : Mathf.Min(heat, UiLayout.Rematch.FrontFire);
             label.Sprite = UiTheme.Get(card.Icon + "_48");
             sleeveName.Text = card.ShortName;
             nameText.Text = card.Name;

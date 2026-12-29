@@ -130,7 +130,14 @@ namespace FunkyMonkey
             new TelegraphEntry("anarchy_crash", TelegraphShape.Glint, 0f, 0f),
             new TelegraphEntry("billboard", TelegraphShape.Glint, 0f, 0f),
             new TelegraphEntry("anarchy", TelegraphShape.Arc, 1f, 2.8f),
-            new TelegraphEntry("anarchy_land", TelegraphShape.Landing, 0f, 7f)
+            new TelegraphEntry("anarchy_land", TelegraphShape.Landing, 0f, 7f),
+            // Learned later (BossGrowth). What they send out marks itself; the leap out of the smoke uses dumpster_dive_land.
+            new TelegraphEntry(MetalGoatBoss.WallOfDeath, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(SynthHawkBoss.Hologram, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(KurtCrowbainBoss.Static, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(BassPeacockBoss.PlumeHalo, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(McBambooBoss.DoubleTime, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(PunkRatBoss.SmokeOut, TelegraphShape.Glint, 0f, 0f)
         };
         [Min(1)] public int prewarm = 18;
         [Tooltip("Longest a landing marker waits for the boss to come down.")] public float maxLandingHold = 1.5f;

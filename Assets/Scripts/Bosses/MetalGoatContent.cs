@@ -150,6 +150,17 @@ namespace FunkyMonkey
             };
         }
 
+        /// <summary>What he has practiced since the others fell. Only for his own copy of the definition.</summary>
+        public static void Grow(BossDefinition d, int level)
+        {
+            if (level < BossGrowth.Ability) return;
+            GrownAttacks.Learn(d, new BossAttackDefinition
+            {
+                id = MetalGoatBoss.WallOfDeath, telegraph = 1.15f, active = 1.6f, recovery = 1.2f, cooldown = 12f,
+                damage = 9f, knockback = 6f, hitstop = 0.06f, minRange = 0f, maxRange = 30f, weight = 1.6f, acts = new List<int> { 1, 4, 5 }
+            }, MetalGoatBoss.IronCleave);
+        }
+
         private static BossHitWindow Window(float start, float end, float x, float y, float width, float height) =>
             new BossHitWindow { start = start, end = end, offset = new Vector2(x, y), size = new Vector2(width, height) };
     }

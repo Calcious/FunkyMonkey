@@ -115,5 +115,9 @@ namespace FunkyMonkey
             RiotDashA = "riot_dash_a", RiotDashB = "riot_dash_b", RiotSpin = "riot_spin", RiotButt = "riot_butt", HatFuse = "hat_fuse", HatBlast = "hat_blast", ScurryBlur = "scurry_blur", ScurryReady = "scurry_ready",
             FlaskStolen = "flask_stolen", FlaskBack = "flask_back", LidClang = "lid_clang", BinBurst = "bin_burst", CaughtBurst = "caught_burst", RatSlash = "rat_slash", RatFlurry = "rat_flurry", RatSlam = "rat_slam",
             GumPop = "gum_pop", SludgeSplash = "sludge_splash", UnderdogAura = "underdog_aura", WreckStreet = "wreck_street";
+
+        /// <summary>The off-hand, walls, and bosses who have been practicing (Tools/VfxForge/OffHand.cs). The thrown things are "hand_" and OffHand.Art.</summary>
+        public const string HandFlash = "hand_flash", HandHit = "hand_hit", PickBurst = "pick_burst", MirrorPulse = "mirror_pulse", CherryBlast = "cherry_blast", WallDust = "wall_dust", WallKick = "wall_kick",
+            GrownFire = "grown_fire_", IronHide = "iron_hide", SmokeOut = "smoke_out";
     }
 }

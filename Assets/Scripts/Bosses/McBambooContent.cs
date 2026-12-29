@@ -145,6 +145,19 @@ namespace FunkyMonkey
             d.playerLostLines = new List<BossDialogueLine> { new BossDialogueLine(panda, "No hurry, little brother. Beat's not going anywhere. Come back when you've got a reply.") };
         }
 
+        /// <summary>What he has practiced since his rivals fell. Changes his own copy only. The second roll of the records lives in the boss.</summary>
+        public static void Learn(BossDefinition d, int level)
+        {
+            if (level < BossGrowth.Ability) return;
+            d.attacks.Add(new BossAttackDefinition
+            {
+                id = McBambooBoss.DoubleTime, telegraph = 0.8f, active = 2.2f, recovery = 1.1f, cooldown = 11f,
+                damage = 9f, knockback = 4f, hitstop = 0.05f, minRange = 2.2f, maxRange = 30f, weight = 1.5f, acts = new List<int> { 1, 4, 5 },
+                followUps = new List<string> { McBambooBoss.BarBreaker }
+            });
+            d.FindAttack(McBambooBoss.BarBreaker).followUps.Add(McBambooBoss.DoubleTime);
+        }
+
         private static BossHitWindow Window(float start, float end, float x, float y, float width, float height, float share = 1f) =>
             new BossHitWindow { start = start, end = end, offset = new Vector2(x, y), size = new Vector2(width, height), damageScale = share };
     }

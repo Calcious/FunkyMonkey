@@ -16,6 +16,8 @@ namespace FunkyMonkey
             GameEvents.VictoryRecorded?.Invoke(bossId, firstClear);
         }
 
+        public int Rivals(string bossId) => GameProgress.Rivals(bossId);
+
         public void ReturnToShrine() => SceneFlow.Load(ShrineScene);
     }
 

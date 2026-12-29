@@ -91,9 +91,10 @@ static class Sprites
 
         foreach (string name in Icons.All.Keys) foreach (int size in new[] { 15, 32, 48, 96 }) Add($"{name}_{size}", Icons.Draw(name, size)); // 15 px beside text, the rest stand alone
         foreach (string name in Icons.RemixArt.Keys) { Add(name, Icons.DrawRemix(name, 32)); Add(name + "_16", Icons.DrawRemix(name, 16)); }
+        foreach (string name in Icons.HandArt.Keys) { Add(name, Icons.DrawHand(name, 32)); Add(name + "_16", Icons.DrawHand(name, 16)); }
         foreach (string name in Icons.RelicArt.Keys) foreach (int size in new[] { 15, 48, 96 }) Add($"{name}_{size}", Icons.DrawRelic(name, size));
         Add("slash", Slash(88, 58)); Add("slash_big", Slash(108, 104));
-        AddBrand(); Jukebox.AddSprites(); Closet.AddSprites();
+        AddBrand(); AddHand(); Flames.AddSprites(); Jukebox.AddSprites(); Closet.AddSprites();
         Pack(Path.Combine(dir, "ui_atlas"));
         Jukebox.Backdrop().SavePng(Path.Combine(dir, "bg_jukebox.png")); Closet.Backdrop().SavePng(Path.Combine(dir, "bg_closet.png"));
         Backdrop().SavePng(Path.Combine(dir, "bg_sunburst.png"));
@@ -122,6 +123,14 @@ static class Sprites
         Add("flask_gold", Art(Flask, new() { ['k'] = Gold, ['g'] = Gold, ['w'] = Cream, ['1'] = glow, ['2'] = Gold }));
         Add("flask_flash", Art(Flask, new() { ['k'] = Cream, ['g'] = Cream, ['w'] = Cream, ['1'] = White, ['2'] = White }));
         var burst = new PixelCanvas(34, 34); for (int i = 0; i < 12; i++) { double a = i * Math.PI / 6, near = i % 2 == 0 ? 10 : 11, far = i % 2 == 0 ? 16 : 13.5; Pt P(double r) => new(17 + Math.Cos(a) * r, 17 + Math.Sin(a) * r); burst.Line(P(near), P(far), i % 2 == 0 ? Gold : Cream); } Add("flask_burst", burst);
+    }
+
+    /// <summary>One charge of the off-hand: spent, ready, and the rows that rise while the next one is on its way.</summary>
+    static void AddHand()
+    {
+        Add("hand_off", Slant(11, 12, (_, _) => Ink, OffEdge, 1));
+        Add("hand_on", Slant(11, 12, (_, y) => y < 5 ? White : new Rgba(206, 206, 206), Ink, 1));
+        var fill = Slant(11, 12, (_, _) => White, Rgba.Clear, 1); Add("hand_fill", fill);
     }
 
     static void AddTrack()
@@ -153,8 +162,10 @@ static class Sprites
         var d = new PixelCanvas(16, 16); d.Rect(6, 1, 4, 14, Cream); d.Rect(1, 6, 14, 4, Cream); d.Rect(7, 7, 2, 2, Steel); d.Outline(Ink); Add("pad_dpad", d);
         AddShoulder("pad_lb", "##..#####.\n##..##..##\n##..#####.\n##..##..##\n##..##..##\n##########"); AddShoulder("ps_l1", "##.....##.\n##....###.\n##.....##.\n##.....##.\n##.....##.\n#####.####");
         AddTrigger("pad_lt", "##..######\n##..######\n##....##..\n##....##..\n##....##..\n#####.##.."); AddTrigger("ps_l2", "##...####.\n##..##..##\n##.....##.\n##....##..\n##...##...\n####.#####");
+        AddTrigger("pad_rt", "#####.####\n##..##.##.\n##..##.##.\n#####..##.\n##.##..##.\n##..##.##."); AddTrigger("ps_r2", "####..###.\n##.##.#.##\n##.##...##\n####...##.\n##.##.##..\n##.##.####");
         var st = new PixelCanvas(16, 16); st.Ellipse(new(8, 8), 7, 7, Rgba.Hex("2C3540")); st.Ellipse(new(8, 8), 4.6, 4.6, (_, v) => v < -.2 ? Cream : Rgba.Hex("D8C5A0")); st.Outline(Ink); foreach (var (x, y) in new[] { (8, 1), (1, 8), (14, 8), (8, 14) }) st.Set(x, y, Cream); st.Rect(6, 5, 2, 6, Ink); st.Rect(8, 10, 3, 1, Ink); st.Rect(8, 9, 3, 1, Ink); Add("pad_stick", st);
         var m = new PixelCanvas(16, 16); m.Ellipse(new(8, 8), 5, 7, Cream); m.Shade(0, 0, 7, 7, (x, y) => m.Get(x, y).A > 0 ? Magenta : Rgba.Clear); m.Rect(8, 1, 1, 7, Ink); m.Rect(3, 7, 10, 1, Ink); m.Outline(Ink); Add("mouse_left", m);
+        var right = new PixelCanvas(16, 16); right.Ellipse(new(8, 8), 5, 7, Cream); right.Shade(8, 0, 15, 7, (x, y) => right.Get(x, y).A > 0 ? Magenta : Rgba.Clear); right.Rect(7, 1, 1, 7, Ink); right.Rect(3, 7, 10, 1, Ink); right.Outline(Ink); Add("mouse_right", right);
     }
 
     static void AddShoulder(string name, string rows)

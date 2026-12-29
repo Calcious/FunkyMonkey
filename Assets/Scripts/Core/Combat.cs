@@ -24,6 +24,7 @@ namespace FunkyMonkey
         public bool OnStaggered;   // the target was already dazed
         public bool FromStage;     // fire, traps and everything thrown, rather than the boss himself
         public bool Remix;         // a Remix Attack: nothing swallows it
+        public bool Thrown;        // from the off-hand, not from the sword
         public bool Floors;        // staggers Funky at once if it lands
         public GameObject Source;
     }

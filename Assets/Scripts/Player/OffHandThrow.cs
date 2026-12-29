@@ -1,0 +1,266 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace FunkyMonkey
+{
+    /// <summary>One thing Funky has thrown, from his hand until it is gone. He owns a few and uses them again; he also drives their clock.</summary>
+    public sealed class OffHandThrow : MonoBehaviour
+    {
+        private const float Gravity = 30f, Slant = 32f, HoverDistance = 3.4f, ReturnDistance = 8.5f, StickLimit = 5f, Lifetime = 4f;
+
+        private readonly HashSet<IDamageable> struck = new HashSet<IDamageable>();
+        private readonly RaycastHit2D[] rays = new RaycastHit2D[4];
+        private PlayerController owner;
+        private SpriteRenderer picture;
+        private VfxClip clip;
+        private OffHand hand;
+        private Vector2 position, velocity, start;
+        private float facing, age, timer;
+        private int count;
+        private bool airborne, resting, returning;
+        private IDamageable stuckTo;
+        private Vector2 stuckAt;
+
+        public bool InUse { get; private set; }
+
+        internal static OffHandThrow Create(PlayerController player)
+        {
+            var made = new GameObject("Off-hand").AddComponent<OffHandThrow>();
+            made.owner = player;
+            made.picture = made.gameObject.AddComponent<SpriteRenderer>();
+            made.picture.enabled = false;
+            return made;
+        }
+
+        /// <summary>It has already done something to somebody.</summary>
+        internal bool HasHit { get; private set; }
+
+        internal void Begin(OffHand thrown, Vector2 chest, Vector2 from, float side, float slant, bool inAir)
+        {
+            hand = thrown;
+            position = chest;
+            // Never out of his hand into the other side of a wall.
+            bool blocked = Ahead(new Vector2(side, 0f), Mathf.Abs(from.x - chest.x) + 0.1f, owner.tuning.wallMask, out RaycastHit2D wall);
+            position = start = blocked ? new Vector2(wall.point.x - side * 0.1f, from.y) : from;
+            HasHit = false;
+            facing = side;
+            airborne = inAir;
+            age = timer = 0f;
+            count = 0;
+            resting = returning = false;
+            stuckTo = null;
+            struck.Clear();
+            bool lobbed = hand.Kind == OffHandKind.Lob || hand.Kind == OffHandKind.Bomb;
+            float angle = slant * Slant * Mathf.Deg2Rad;
+            velocity = lobbed ? new Vector2(side * hand.Speed * (slant < 0f ? 0.6f : 1f), slant < 0f ? 2f : slant > 0f ? 15f : 10f)
+                : new Vector2(side * Mathf.Cos(angle), Mathf.Sin(angle)) * hand.Speed;
+            InUse = true;
+            clip = VfxLibrary.Load() != null ? VfxLibrary.Load().Find("hand_" + hand.Art) : null;
+            if (owner.spriteRenderer != null)
+            {
+                picture.sortingLayerID = owner.spriteRenderer.sortingLayerID;
+                picture.sortingOrder = owner.spriteRenderer.sortingOrder + 1;
+            }
+            if (VfxLibrary.Load() != null && VfxLibrary.Load().effectMaterial != null) picture.sharedMaterial = VfxLibrary.Load().effectMaterial;
+            Show();
+        }
+
+        internal void Clear()
+        {
+            InUse = false;
+            stuckTo = null;
+            if (picture != null) picture.enabled = false;
+        }
+
+        internal void Tick(float dt)
+        {
+            if (!InUse) return;
+            age += dt;
+            if (stuckTo != null) TickStuck(dt);
+            else
+                switch (hand.Kind)
+                {
+                    case OffHandKind.Straight:
+                    case OffHandKind.Sticky:
+                    case OffHandKind.Bounce: TickFlight(dt); break;
+                    case OffHandKind.Lob: TickLob(dt); break;
+                    case OffHandKind.Bomb: TickBomb(dt); break;
+                    case OffHandKind.Hover: TickHover(dt); break;
+                    case OffHandKind.Return: TickReturn(dt); break;
+                }
+            if (InUse && age > Lifetime + (hand.Kind == OffHandKind.Hover ? OffHands.HoverSeconds : 0f) && stuckTo == null) Clear();
+            if (InUse) Show();
+        }
+
+        // ---------- Ways to fly ----------
+
+        private void TickFlight(float dt)
+        {
+            if (Ahead(velocity.normalized, velocity.magnitude * dt, owner.tuning.wallMask, out RaycastHit2D wall))
+            {
+                position = wall.point + wall.normal * 0.1f;
+                if (hand.Kind != OffHandKind.Bounce || count >= OffHands.Bounces) { End(); return; }
+                count++;
+                velocity = Vector2.Reflect(velocity, wall.normal);
+                facing = velocity.x < 0f ? -1f : 1f;
+                struck.Clear();
+                GameEvents.OffHandBounced?.Invoke(hand.Id, position);
+                return;
+            }
+            Vector2 step = velocity * dt;
+            IDamageable met = Strike(hand, hand.Damage, position + step * 0.5f, new Vector2(hand.Size + Mathf.Abs(step.x), hand.Size + Mathf.Abs(step.y)), facing, airborne, struck);
+            position += step;
+            if (met == null || hand.Kind == OffHandKind.Bounce) return;
+            if (hand.Kind == OffHandKind.Sticky && met.IsAlive)
+            {
+                stuckTo = met;
+                stuckAt = position - (Vector2)((Component)met).transform.position;
+                timer = OffHands.PickDelay;
+                age = 0f;
+            }
+            else Clear();
+        }
+
+        private void TickStuck(float dt)
+        {
+            if (stuckTo as Object == null || !stuckTo.IsAlive || age > StickLimit) { Clear(); return; }
+            position = (Vector2)((Component)stuckTo).transform.position + stuckAt;
+            timer -= dt;
+            // It waits while he is out of reach.
+            if (timer > 0f || stuckTo is IFoe reader && !reader.CanBeRemixed) return;
+            IDamageable target = stuckTo;
+            Clear();
+            GameEvents.OffHandBurst?.Invoke(hand.Id, position);
+            owner.ThrownBlow(hand, hand.LateDamage, target, position, facing, airborne);
+        }
+
+        private void TickLob(float dt)
+        {
+            velocity.y -= Gravity * dt;
+            if (Strike(hand, hand.Damage, position, Vector2.one * hand.Size, facing, airborne, struck) != null) { Clear(); return; }
+            if (Falls(dt, out _)) End();
+        }
+
+        private void TickBomb(float dt)
+        {
+            if (!resting)
+            {
+                velocity.y -= Gravity * dt;
+                if (!Falls(dt, out bool floor) || !floor) return;
+                resting = true;
+                timer = OffHands.BombFuse;
+                GameEvents.OffHandBounced?.Invoke(hand.Id, position);
+                return;
+            }
+            timer -= dt;
+            if (timer > 0f) return;
+            GameEvents.OffHandBurst?.Invoke(hand.Id, position);
+            Strike(hand, hand.Damage, position + new Vector2(0f, hand.Size * 0.3f), Vector2.one * hand.Size, facing, airborne, struck);
+            Clear();
+        }
+
+        /// <summary>Moves one step. True when it met something: a wall stops its way sideways, the floor stops it for good.</summary>
+        private bool Falls(float dt, out bool floor)
+        {
+            floor = false;
+            bool met = false;
+            if (Ahead(new Vector2(Mathf.Sign(velocity.x), 0f), Mathf.Abs(velocity.x) * dt + 0.1f, owner.tuning.wallMask, out _)) { velocity.x = 0f; met = true; }
+            if (velocity.y < 0f && Ahead(Vector2.down, -velocity.y * dt + 0.15f, owner.tuning.groundMask, out RaycastHit2D ground))
+            {
+                position = ground.point + new Vector2(0f, 0.15f);
+                velocity = Vector2.zero;
+                floor = true;
+                return true;
+            }
+            position += velocity * dt;
+            return met;
+        }
+
+        private void TickHover(float dt)
+        {
+            if (!resting)
+            {
+                Vector2 step = velocity * dt;
+                bool wall = Ahead(velocity.normalized, step.magnitude + 0.3f, owner.tuning.wallMask, out _);
+                if (!wall) position += step;
+                if (!wall && (position - start).magnitude < HoverDistance) return;
+                resting = true;
+                timer = 0.3f;
+                return;
+            }
+            timer -= dt;
+            if (timer > 0f) return;
+            if (count >= OffHands.Pulses) { Clear(); return; }
+            count++;
+            timer = OffHands.HoverSeconds / OffHands.Pulses;
+            struck.Clear();
+            GameEvents.OffHandBurst?.Invoke(hand.Id, position);
+            Strike(hand, hand.Damage, position, Vector2.one * hand.Size, facing, airborne, struck);
+        }
+
+        private void TickReturn(float dt)
+        {
+            Vector2 step = velocity * dt;
+            if (!returning)
+            {
+                bool wall = Ahead(velocity.normalized, step.magnitude + 0.2f, owner.tuning.wallMask, out _);
+                if (wall || (position - start).magnitude >= ReturnDistance)
+                {
+                    returning = true;
+                    velocity = new Vector2(-velocity.x, -velocity.y);   // back the way it came: he has to be there
+                    struck.Clear();
+                    return;
+                }
+            }
+            Strike(hand, hand.Damage, position + step * 0.5f, new Vector2(hand.Size + Mathf.Abs(step.x), hand.Size), facing, airborne, struck);
+            position += step;
+            if (!returning) return;
+            Vector2 away = (Vector2)owner.transform.position + new Vector2(0f, 0.9f) - position;
+            if (Mathf.Abs(away.x) < 0.7f && Mathf.Abs(away.y) < 1.3f)
+            {
+                Clear();
+                owner.Caught(hand);
+            }
+            else if (Ahead(velocity.normalized, 0.2f, owner.tuning.wallMask, out _)) End();
+        }
+
+        // ---------- Shared ----------
+
+        private IDamageable Strike(OffHand what, float damage, Vector2 center, Vector2 size, float side, bool inAir, HashSet<IDamageable> already)
+        {
+            IDamageable met = owner.ThrownStrike(what, damage, center, size, side, inAir, already);
+            HasHit |= met != null;
+            return met;
+        }
+
+        private void End()
+        {
+            GameEvents.OffHandBounced?.Invoke(hand.Id, position);
+            Clear();
+        }
+
+        private bool Ahead(Vector2 direction, float distance, LayerMask mask, out RaycastHit2D first)
+        {
+            var filter = new ContactFilter2D { useTriggers = false };
+            filter.SetLayerMask(mask);
+            int found = Physics2D.Raycast(position, direction, filter, rays, distance);
+            for (int i = 0; i < found; i++)
+                if (rays[i].distance > 0f) { first = rays[i]; return true; }
+            first = default;
+            return false;
+        }
+
+        private void Show()
+        {
+            transform.position = position;
+            picture.enabled = clip != null;
+            if (clip == null) return;
+            picture.sprite = clip.frames[Mathf.FloorToInt(age * clip.fps) % clip.frames.Length];
+            bool straight = hand.Kind == OffHandKind.Straight || hand.Kind == OffHandKind.Sticky;
+            picture.flipX = velocity.x < 0f || !straight && facing < 0f;
+            // Pointed things point where they go; the rest turn by themselves.
+            float angle = straight && stuckTo == null ? Mathf.Atan2(velocity.y, Mathf.Abs(velocity.x)) * Mathf.Rad2Deg * (velocity.x < 0f ? -1f : 1f) : 0f;
+            transform.rotation = Quaternion.Euler(0f, 0f, angle);
+        }
+    }
+}

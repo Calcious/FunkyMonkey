@@ -58,6 +58,50 @@ namespace FunkyMonkey.Tests
         }
 
         [Test]
+        public void KunaiAreHisOwnAndEveryBossAddsAThrow()
+        {
+            GameProgress.NewGame();
+            Assert.AreEqual(OffHands.Kunai, GameProgress.OffHand);
+            Assert.IsFalse(GameProgress.SetOffHand(OffHands.Cowbell));
+            GameProgress.RecordVictory(BossIds.MetalGoat);
+            Assert.AreEqual(OffHands.Kunai, GameProgress.OffHand, "nothing is swapped behind his back");
+            Assert.IsTrue(GameProgress.SetOffHand(OffHands.Cowbell));
+            Assert.IsTrue(GameProgress.SaveLoadout(0));
+            Assert.IsTrue(GameProgress.SetOffHand(OffHands.Kunai));
+            Restart();
+            Assert.AreEqual(OffHands.Kunai, GameProgress.OffHand);
+            Assert.IsTrue(GameProgress.LoadLoadout(0));
+            Assert.AreEqual(OffHands.Cowbell, GameProgress.OffHand);
+            CollectionAssert.AllItemsAreUnique(OffHands.All.Select(h => h.Id));
+            CollectionAssert.AllItemsAreUnique(OffHands.All.Select(h => h.Boss));
+        }
+
+        [Test]
+        public void AnOlderSaveGetsKunaiAndLeavesThemAloneWhenAnOldComboIsLoaded()
+        {
+            File.WriteAllText(file, "{\"version\":5,\"completedLevels\":[\"" + BossIds.SynthHawk + "\"],\"offHand\":\"hand.cowbell\"}");
+            Restart();
+            Assert.AreEqual(OffHands.Kunai, GameProgress.OffHand, "the cowbell is not his yet");
+            Assert.IsTrue(GameProgress.OwnsOffHand(OffHands.LaserDisc));
+        }
+
+        [Test]
+        public void RivalsNeverCountTheBossHimself()
+        {
+            GameProgress.NewGame();
+            GameProgress.RecordVictory(BossIds.MetalGoat);
+            GameProgress.RecordVictory(BossIds.MetalGoat);
+            GameProgress.RecordVictory(BossIds.PunkRat);
+            Assert.AreEqual(1, GameProgress.Rivals(BossIds.MetalGoat));
+            Assert.AreEqual(2, GameProgress.Rivals(BossIds.SynthHawk));
+            Assert.AreEqual(0, BossGrowth.Level(1));
+            Assert.AreEqual(1, BossGrowth.Level(3));
+            Assert.AreEqual(2, BossGrowth.Level(5));
+            Assert.AreEqual(3, BossGrowth.Level(6));
+            Assert.AreEqual(1.2f, BossGrowth.HealthTimes(5), 1e-4f);
+        }
+
+        [Test]
         public void TenCombosAreKeptAndComeBack()
         {
             GameProgress.NewGame();

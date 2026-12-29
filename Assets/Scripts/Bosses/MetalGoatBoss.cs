@@ -13,7 +13,9 @@ namespace FunkyMonkey
         public const string HornRush = "horn_rush", IronCleave = "iron_cleave", ForgeHammer = "forge_hammer",
             SteelTempest = "steel_tempest", Apocalypse = "apocalypse", InfernalSolo = "infernal_solo",
             Stampede = "stampede", SpikeRiff = "spike_riff", PowerChord = "power_chord", StageDive = "stage_dive",
-            SkullRiff = "skull_riff", Hellgate = "hellgate", Brimstone = "brimstone";
+            SkullRiff = "skull_riff", Hellgate = "hellgate", Brimstone = "brimstone", WallOfDeath = "wall_of_death";
+        /// <summary>The second pair of shockwaves of a hammer that has practiced.</summary>
+        public const string HammerAnswer = "forge_hammer_answer";
         /// <summary>How far past his own limits hazards may stand, so the corners are not safe.</summary>
         private const float EdgeReach = 1f;
         /// <summary>Warning id for the spot where the stage dive will land.</summary>
@@ -83,6 +85,12 @@ namespace FunkyMonkey
         public Vector2 flameSize = new Vector2(1.1f, 0.8f);
         [Tooltip("Act 5: Horn Rush leaves a flame this often.")] public float rushFlameSpacing = 2.6f;
 
+        [Header("Growth")]
+        [Tooltip("Seconds after the hammer until the ground answers.")] public float answerDelay = 0.55f;
+        public float wallSpeed = 9f;
+        [Tooltip("Share of a blow that goes through his thick hide.")] public float hideShare = 0.85f;
+        [Tooltip("Shortest time between two signs that his hide took some of a blow.")] public float hideSignEvery = 0.5f;
+
         public int VolleysFired { get; private set; }
 
         // Out of reach during the solo and unstoppable during the chase; both end by script.
@@ -106,7 +114,51 @@ namespace FunkyMonkey
             if (hazards != null) hazards.Ended -= OnHazardEnded;
         }
 
+        // ---------------------------------------------------------------- growth
+
+        private float untilAnswer, answerX, untilHideSign;
+
+        protected override void OnGrown(int level) => MetalGoatContent.Grow(definition, level);
+
+        protected override float PassiveHide => IsStaggered ? 1f : hideShare;
+
+        protected override void OnStruck(in DamageInfo hit)
+        {
+            if (GrowthLevel < BossGrowth.Passive || IsStaggered || untilHideSign > 0f) return;
+            untilHideSign = hideSignEvery;
+            GameEvents.BossAbsorbed?.Invoke(gameObject, hit.Point);
+        }
+
+        protected override void OnTick(float dt)
+        {
+            if (GrowthLevel < BossGrowth.Twist) return;
+            untilHideSign -= dt;
+            if (IsStaggered)
+            {
+                untilAnswer = 0f;
+                GrownAttacks.Drop(hazards, HammerAnswer);
+                GrownAttacks.Drop(hazards, WallOfDeath);
+                return;
+            }
+            if (untilAnswer <= 0f) return;
+            untilAnswer -= dt;
+            BossAttackDefinition hammer = definition.FindAttack(ForgeHammer);
+            if (untilAnswer <= 0f && hammer != null && CanAct) Shockwaves(hammer, answerX, HammerAnswer);
+        }
+
+        protected override void OnTelegraphStarted(BossAttackDefinition attack, float seconds)
+        {
+            if (attack.id != WallOfDeath) return;
+            // They burn at both ends while he raises his horns, and run when he strikes.
+            for (int side = -1; side <= 1; side += 2)
+                Hazard(BossHazardKind.Wave, attack, attack.damage, new Vector2(side < 0 ? MinX - EdgeReach : MaxX + EdgeReach, FloorY + waveLow),
+                    new Vector2(-side * wallSpeed, 0f), waveSize, seconds, 5f);
+        }
+
+        protected override void Play(string clip, float duration = 0f) => base.Play(GrownAttacks.Clip(animator, clip, WallOfDeath, Hellgate), duration);
+
         // ---------------------------------------------------------------- attacks
+
 
         protected override void OnAttackStarted(BossAttackDefinition attack)
         {
@@ -181,7 +233,14 @@ namespace FunkyMonkey
 
         protected override void OnHitWindowOpened(BossAttackDefinition attack, int index)
         {
-            if (attack.id == ForgeHammer) Shockwaves(attack, WorldPoint(attack.windows[index].offset).x);
+            if (attack.id == ForgeHammer)
+            {
+                float x = WorldPoint(attack.windows[index].offset).x;
+                Shockwaves(attack, x);
+                if (GrowthLevel < BossGrowth.Twist) return;
+                answerX = Mathf.Clamp(x, MinX, MaxX);
+                untilAnswer = answerDelay;
+            }
             else if (attack.id == Apocalypse || attack.id == StageDive) Shockwaves(attack, Position.x);
         }
 
@@ -206,6 +265,7 @@ namespace FunkyMonkey
         {
             moveFrom = Position;
             stageAsked = false;
+            untilAnswer = 0f;
         }
 
         protected override bool TickTransition(float dt)
@@ -402,12 +462,12 @@ namespace FunkyMonkey
 
         // ---------------------------------------------------------------- hazards
 
-        private void Shockwaves(BossAttackDefinition attack, float x)
+        private void Shockwaves(BossAttackDefinition attack, float x, string blowId = null)
         {
             if (hazards == null) return;
             DamageInfo hit = MakeHit(attack, shockwaveDamage);
             hit.FromStage = true;
-            hit.AttackId = attack.id + "_wave";
+            hit.AttackId = blowId ?? attack.id + "_wave";
             hit.Heavy = false;
             for (int side = -1; side <= 1; side += 2)
                 hazards.Spawn(new BossHazardSpec

@@ -12,6 +12,7 @@
     <!-- Layout and text rules are shared with the game so the mocks cannot drift from the real screens. -->
     <Compile Include="..\..\Assets\Scripts\UI\Shared\*.cs" LinkBase="Shared" />
     <Compile Include="..\..\Assets\Scripts\Core\Ids.cs" LinkBase="Shared" />
+    <Compile Include="..\..\Assets\Scripts\Core\OffHands.cs" LinkBase="Shared" />
     <Compile Include="..\..\Assets\Scripts\Core\BuildBonuses.cs" LinkBase="Shared" />
     <Compile Include="..\..\Assets\Scripts\Core\Relics.cs" LinkBase="Shared" />
     <Compile Include="..\..\Assets\Scripts\Core\BuildConfigs.cs" LinkBase="Shared" />

@@ -87,6 +87,24 @@ namespace FunkyMonkey
             return true;
         }
 
+        public static string OffHand => Data.offHand;
+        public static bool OwnsOffHand(string offHandId) => Data.OwnsOffHand(offHandId);
+        public static bool SetOffHand(string offHandId)
+        {
+            if (!Data.OwnsOffHand(offHandId)) return false;
+            Data.offHand = offHandId;
+            Write();
+            return true;
+        }
+
+        /// <summary>How many other bosses are beaten.</summary>
+        public static int Rivals(string bossId)
+        {
+            int n = 0;
+            foreach (string id in Data.completedLevels) if (id != bossId) n++;
+            return n;
+        }
+
         /// <returns>Null for an empty slot.</returns>
         public static SavedLoadout SavedLoadout(int slot) => Data.savedLoadouts.Find(s => s.slot == slot);
 
@@ -95,7 +113,7 @@ namespace FunkyMonkey
         {
             if (slot < 0 || slot >= ProgressData.MaxSaved) return false;
             Data.savedLoadouts.RemoveAll(s => s.slot == slot);
-            Data.savedLoadouts.Add(new SavedLoadout { slot = slot, moves = (string[])Data.comboLoadout.Clone(), moveTech = Data.equippedMoveTech, remixAttack = Data.remixAttack });
+            Data.savedLoadouts.Add(new SavedLoadout { slot = slot, moves = (string[])Data.comboLoadout.Clone(), moveTech = Data.equippedMoveTech, remixAttack = Data.remixAttack, offHand = Data.offHand });
             Write();
             return true;
         }
@@ -115,6 +133,7 @@ namespace FunkyMonkey
             for (int i = 0; i < Data.comboLoadout.Length; i++) if (Data.Knows(saved.moves[i])) Data.comboLoadout[i] = saved.moves[i];
             if (!string.IsNullOrEmpty(saved.moveTech) && Data.Knows(saved.moveTech)) Data.equippedMoveTech = saved.moveTech;
             if (Data.OwnsRemix(saved.remixAttack)) Data.remixAttack = saved.remixAttack;
+            if (Data.OwnsOffHand(saved.offHand)) Data.offHand = saved.offHand;
             Write();
             return true;
         }

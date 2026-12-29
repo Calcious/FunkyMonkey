@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace FunkyMonkey
 {
-    public enum PlayerState { Grounded, Airborne, Attacking, MoveTech, Hurt, Healing, Dead, Locked, Staggered }
+    public enum PlayerState { Grounded, Airborne, Attacking, MoveTech, Hurt, Healing, Dead, Locked, Staggered, OnWall }
 
     /// <summary>
     /// Funky's movement and combat state machine. Input is buffered in Update; every state runs in FixedUpdate.
@@ -12,7 +12,7 @@ namespace FunkyMonkey
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(PlayerVitals))]
     [DisallowMultipleComponent]
-    public class PlayerController : MonoBehaviour, IControllable, IMoveTechUser, ISlowable, ILaunchable
+    public partial class PlayerController : MonoBehaviour, IControllable, IMoveTechUser, ISlowable, ILaunchable
     {
         private const float GroundProbeInset = 0.05f;
         private const float GroundProbeReach = 0.1f;
@@ -184,6 +184,7 @@ namespace FunkyMonkey
             vitals = GetComponent<PlayerVitals>();
             if (bodyCollider == null) bodyCollider = GetComponent<Collider2D>();
             moveTech = dodge;
+            offHandCharges = offHand.Charges;
             vitals.ExtraDamageTaken = () =>
             {
                 bool swinging = State == PlayerState.Attacking;
@@ -274,6 +275,7 @@ namespace FunkyMonkey
         {
             ReleaseInput();
             foreach (AttackEcho e in echoes) if (e != null) Destroy(e.gameObject);
+            foreach (OffHandThrow t in thrown) if (t != null) Destroy(t.gameObject);
         }
 
         private void ReleaseInput()
@@ -289,6 +291,8 @@ namespace FunkyMonkey
 
         /// <summary>Above 1 he runs for his life, on the way from one place to the next.</summary>
         public float Rush { get; set; } = 1f;
+        /// <summary>On the way from one place to the next: nothing there is a wall to hang on.</summary>
+        public bool Travelling { get; set; }
 
         /// <summary>He only runs slower: jumps, attacks and Move Techs keep their timing.</summary>
         public void Slow(float share, float seconds)
@@ -356,6 +360,7 @@ namespace FunkyMonkey
             {
                 StopAction();
                 ClearEchoes();
+                ClearThrown();
                 sequencer.Reset();
                 SetState(PlayerState.Locked);
             }
@@ -383,6 +388,7 @@ namespace FunkyMonkey
             healPress.Tick(dt);
             dropPress.Tick(dt);
             remixPress.Tick(dt);
+            offHandPress.Tick(dt);
 
             PlayerInputFrame frame = input.Read();
             if (IsPerforming)
@@ -401,13 +407,14 @@ namespace FunkyMonkey
                 moveInput = frame.Move;
                 jumpHeld = frame.JumpHeld;
                 // The button that closed the last dialogue line is also jump or attack; it must not do both.
-                if (Time.frameCount == controlReturnedFrame) frame.JumpPressed = frame.AttackPressed = frame.MoveTechPressed = frame.HealPressed = frame.RemixPressed = frame.DirectionTapped = false;
+                if (Time.frameCount == controlReturnedFrame) frame.JumpPressed = frame.AttackPressed = frame.MoveTechPressed = frame.HealPressed = frame.RemixPressed = frame.OffHandPressed = frame.DirectionTapped = false;
                 if (downPressed) dropPress.Press(tuning.jumpBuffer);
                 if (frame.JumpPressed) jumpPress.Press(tuning.jumpBuffer);
                 if (frame.AttackPressed) attackPress.Press(tuning.attackBuffer);
                 if (frame.MoveTechPressed || (frame.DirectionTapped && moveTech.Travels)) techPress.Press(tuning.moveTechBuffer);
                 if (frame.HealPressed) healPress.Press(tuning.healBuffer);
                 if (frame.RemixPressed) remixPress.Press(tuning.remixBuffer);
+                if (frame.OffHandPressed) offHandPress.Press(tuning.offHandBuffer);
             }
             if (spriteRenderer != null) spriteRenderer.flipX = Facing < 0f;
         }
@@ -420,6 +427,7 @@ namespace FunkyMonkey
             healPress.Clear();
             dropPress.Clear();
             remixPress.Clear();
+            offHandPress.Clear();
             moveInput = Vector2.zero;
             jumpHeld = false;
         }
@@ -436,6 +444,7 @@ namespace FunkyMonkey
             moveTime += dt * moveSpeed;
             RestoreDroppedPlatforms(dt);
             UpdateGround(dt);
+            TickWallTimers(dt);
             TickShowtime(dt);
             Flow.Tick(dt);
             TickSpecials(dt);
@@ -443,11 +452,13 @@ namespace FunkyMonkey
             moveTech.TickCooldown(this, dt * techRecharge);
             if (State != PlayerState.Attacking && State != PlayerState.MoveTech) sequencer.Tick(dt);
             if (TryRemix()) return;
+            TickOffHand(dt);
 
             switch (State)
             {
                 case PlayerState.Grounded:
                 case PlayerState.Airborne: TickNeutral(dt); break;
+                case PlayerState.OnWall: TickWall(dt); break;
                 case PlayerState.Attacking: TickAttack(dt); break;
                 case PlayerState.MoveTech: TickMoveTech(dt); break;
                 case PlayerState.Healing: TickHealing(dt); break;
@@ -467,7 +478,7 @@ namespace FunkyMonkey
             vitals.IsEvading = State == PlayerState.MoveTech && moveTech.IsEvading
                 || State == PlayerState.Attacking && moveTime >= move.evadeFrom && moveTime < move.evadeTo;
             vitals.DamageTaken = State == PlayerState.MoveTech ? moveTech.DamageTaken : State == PlayerState.Attacking && Flow.IsWallOfSound ? 0.5f : 1f;
-            if (!(State == PlayerState.MoveTech && moveTech.HoldsAltitude) && !Flying) ApplyGravity(dt);
+            if (!(State == PlayerState.MoveTech && moveTech.HoldsAltitude) && !Flying && State != PlayerState.OnWall) ApplyGravity(dt);
             body.linearVelocity = velocity;
             Animate(dt);
             if (echo != null) echo.RecordPose();
@@ -542,9 +553,9 @@ namespace FunkyMonkey
             SetState(IsGrounded ? PlayerState.Grounded : PlayerState.Airborne);
             if (moveInput.x != 0f) Face(moveInput.x);
 
-            if (TryMoveTech() || TryAttack() || TryDrop() || TryJump() || TryHeal()) return;
+            if (TryMoveTech() || TryAttack() || TryDrop() || TryWallJump() || TryJump() || TryHeal() || TryGrabWall()) return;
 
-            Run(dt);
+            if (wallPush <= 0f || moveInput.x * wallSide < 0f) Run(dt);
             if (jumpRising && !jumpHeld && velocity.y > 0f)
             {
                 velocity.y *= tuning.jumpCutMultiplier;
@@ -702,7 +713,8 @@ namespace FunkyMonkey
             }
             if (moveInput.x != 0f) Face(moveInput.x);
             hitIndex = 0;
-            hitOpen = false;
+            hitOpen = moveCounted = false;
+            throwPose = 0f;
             jumpRising = false;
             SetState(PlayerState.Attacking);
             stateTime = moveTime = 0f;
@@ -940,6 +952,7 @@ namespace FunkyMonkey
             flightStart += by.x;
             foreach (AttackEcho e in echoes) if (e != null) e.Clear();
             echo = null;
+            TakeBackThrown();
         }
 
         private void Landed(float damage, bool committed)
@@ -950,8 +963,11 @@ namespace FunkyMonkey
                 sequencer.Repeat(ComboSlot.Opener);
                 GameEvents.ComboRefrained?.Invoke(gameObject);
             }
-            AddMeter(damage / RemixAttacks.DamagePerPoint * Mathf.Max(0f, 1f + relics.RemixGain + (config == BuildConfig.Supergroup ? BuildConfigs.SupergroupMeter : 0f)));
+            GainMeter(damage);
+            CountMove();
         }
+
+        private void GainMeter(float damage) => AddMeter(damage / RemixAttacks.DamagePerPoint * Mathf.Max(0f, 1f + relics.RemixGain + (config == BuildConfig.Supergroup ? BuildConfigs.SupergroupMeter : 0f)));
 
         /// <summary>Keeps an eye on the boss he fights, to notice when he is staggered.</summary>
         private void Watch(IDamageable target)
@@ -1002,7 +1018,7 @@ namespace FunkyMonkey
         {
             if (!remixPress.Pending) return false;
             if (remixAttack == null) { remixPress.Clear(); return false; }
-            if (State != PlayerState.Grounded && State != PlayerState.Airborne && State != PlayerState.Attacking) return false;
+            if (State != PlayerState.Grounded && State != PlayerState.Airborne && State != PlayerState.Attacking && State != PlayerState.OnWall) return false;
             remixPress.Clear();
             IDamageable target = meter >= RemixAttacks.MeterMax ? RemixTarget() : null;
             if (target == null)
@@ -1188,6 +1204,8 @@ namespace FunkyMonkey
             meter = driveLeft = screamIn = 0f;
             foe = null;
             ShowMeter();
+            ClearThrown();
+            FillOffHand();
             if (State == PlayerState.Dead) EnterNeutral();
             vitals.IsProtected = !controlEnabled;
         }
@@ -1316,6 +1334,7 @@ namespace FunkyMonkey
         {
             if (landPoseLeft > 0f) landPoseLeft -= dt;
             if (animator == null) return;
+            if (throwPose > 0f && (State == PlayerState.Grounded || State == PlayerState.Airborne)) return;
             switch (State)
             {
                 case PlayerState.Grounded:
@@ -1324,10 +1343,11 @@ namespace FunkyMonkey
                     else Idle(dt);
                     break;
                 case PlayerState.Airborne:
-                    if (flipping && animator.Current == AirJumpClip && !animator.Finished) break;
+                    if (flipping && (animator.Current == AirJumpClip || animator.Current == WallJumpClip) && !animator.Finished) break;
                     flipping = false;
                     animator.Play(velocity.y > 0f ? "jump" : "fall");
                     break;
+                case PlayerState.OnWall: AnimateWall(); break;
                 case PlayerState.Locked:
                     animator.Play(!IsGrounded ? "fall" : string.IsNullOrEmpty(pose) ? "idle" : pose);
                     break;

@@ -115,6 +115,11 @@ namespace FunkyMonkey.UI
         /// <summary>The build configuration in one line: its reward, or how to get one.</summary>
         public static string Config(BuildConfig config) => config == BuildConfig.None ? "Three of one style, or five different ones" : BuildConfigs.Reward(config);
 
+        /// <summary>How often an off-hand can be thrown and what brings a throw back.</summary>
+        public static string Throws(OffHand hand) =>
+            hand.Charges + (hand.Charges == 1 ? " throw. " : " throws. ") + (hand.MovesPerCharge == 1 ? "Every move that lands" : "Every " + hand.MovesPerCharge + " moves that land") +
+            (hand.MovesPerCharge == 1 ? " brings " : " bring ") + (hand.Charges == 1 ? "it back." : "one back.");
+
         /// <summary>As many whole sentences as fit, so a long description never runs into the next line of a panel.</summary>
         public static string Fit(string text, PixelFont font, int width, int lines)
         {

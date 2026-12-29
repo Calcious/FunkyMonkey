@@ -136,6 +136,19 @@ namespace FunkyMonkey
             d.playerLostLines = new List<BossDialogueLine> { new BossDialogueLine(hawk, "Static. Like all the others.") };
         }
 
+        /// <summary>What he has practiced since the others fell. Only for his own copy of the definition.</summary>
+        public static void Grow(BossDefinition d, int level)
+        {
+            // Long enough to wait and come back along the line. It ends as soon as he is back.
+            if (level >= BossGrowth.Twist) d.FindAttack(SynthHawkBoss.LaserDraw).active = 1.2f;
+            if (level < BossGrowth.Ability) return;
+            GrownAttacks.Learn(d, new BossAttackDefinition
+            {
+                id = SynthHawkBoss.Hologram, telegraph = 0.75f, active = 1.5f, recovery = 1.6f, cooldown = 10f,
+                damage = 11f, knockback = 6f, hitstop = 0.06f, minRange = 0f, maxRange = 14f, weight = 1.5f, acts = new List<int> { 1, 4, 5 }
+            }, SynthHawkBoss.NeonCross);
+        }
+
         private static BossHitWindow Window(float start, float end, float x, float y, float width, float height) =>
             new BossHitWindow { start = start, end = end, offset = new Vector2(x, y), size = new Vector2(width, height) };
     }

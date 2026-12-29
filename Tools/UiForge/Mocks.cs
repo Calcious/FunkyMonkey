@@ -22,8 +22,8 @@ static partial class Mocks
         pictures = Path.Combine(root, "Assets/Art");
         // The real descriptions, read from the source because the move library needs Unity.
         moveTexts = [.. new[] { "RemixMoves", "StartingMoves" }.SelectMany(f => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(root, "Assets/Scripts/Player", f + ".cs")), @"Describe\(m, ""[^""]+"", ""([^""]+)""").Select(m => m.Groups[1].Value))];
-        Check(); RelicChecks(); RelicRoom(0, [100, 4, 63, 30, 25, 80, 41, 3, 25, 2], [0, 3, 4], "relics"); int[] far = [100, 10, 63, 30, 9, 150, 41, 10, 60, 10]; RelicRoom(3, far, [0, 1], "relics_refill"); RelicRoom(4, far, [0, 1], "relics_locked"); RelicRoom(5, far, [0, 1], "relics_air"); RelicRoom(7, far, [7, 1], "relics_remix"); RelicRoom(8, far, [7, 8, 9], "relics_risk"); RelicRoom(9, far, [7, 1], "relics_steady"); Title(); Story(); Select(0); Select(1); Hud(); Dialogue(); Result(true); Result(false); Pause(); Options(); Loadout(); SavedCombos(); Cinema(); RemixHud(); NewIcons(); Credits(); Area(); Emblems(); LoadoutLocked(); Controls(false); Controls(true); Notes(File.ReadAllText(Path.Combine(root, "Assets/Resources/PatchNotes.txt")), 0, 0, "patch_notes"); Notes(File.ReadAllText(Path.Combine(root, "Assets/Resources/PatchNotes.txt")), 0, 9999, "patch_notes_end"); Notes(ManyVersions(), 3, 40, "patch_notes_many"); Notes("", -1, 0, "patch_notes_missing"); Callouts(); Untouchable();
-        Rematch(1, 0, "rematch_one"); Rematch(4, 1, "rematch_four"); Rematch(8, 6, "rematch_eight"); RematchEmpty(); ClosetRoom(2, 1, "closet"); ClosetRoom(4, 0, "closet_four"); HudFlask(); HudEight();
+        Check(); HandChecks(); HandIcons(); HudHands(); Burning(); RelicChecks(); RelicRoom(0, [100, 4, 63, 30, 25, 80, 41, 3, 25, 2], [0, 3, 4], "relics"); int[] far = [100, 10, 63, 30, 9, 150, 41, 10, 60, 10]; RelicRoom(3, far, [0, 1], "relics_refill"); RelicRoom(4, far, [0, 1], "relics_locked"); RelicRoom(5, far, [0, 1], "relics_air"); RelicRoom(7, far, [7, 1], "relics_remix"); RelicRoom(8, far, [7, 8, 9], "relics_risk"); RelicRoom(9, far, [7, 1], "relics_steady"); Title(); Story(); Select(0); Select(1); Hud(); Dialogue(); Result(true); Result(false); Pause(); Options(); Loadout(); SavedCombos(); Cinema(); RemixHud(); NewIcons(); Credits(); Area(); Emblems(); LoadoutLocked(); Controls(false); Controls(true); Notes(File.ReadAllText(Path.Combine(root, "Assets/Resources/PatchNotes.txt")), 0, 0, "patch_notes"); Notes(File.ReadAllText(Path.Combine(root, "Assets/Resources/PatchNotes.txt")), 0, 9999, "patch_notes_end"); Notes(ManyVersions(), 3, 40, "patch_notes_many"); Notes("", -1, 0, "patch_notes_missing"); Callouts(); Untouchable();
+        Rematch(1, 0, "rematch_one"); Rematch(4, 1, "rematch_four"); Rematch(8, 6, "rematch_eight"); Rematch(6, 2, "rematch_burning_1", 1); Rematch(6, 3, "rematch_burning_2", 2); Rematch(6, 5, "rematch_burning_3", 3); RematchEmpty(); ClosetRoom(2, 1, "closet"); ClosetRoom(4, 0, "closet_four"); HudFlask(); HudEight();
         PngReader.Load(Path.Combine(dir, "ui_atlas.png")).Upscale(2).SavePng(Path.Combine(outDir, "atlas.png"));
     }
 
@@ -143,10 +143,10 @@ static partial class Mocks
         Img("tab_white", L.Select.State, col); Text(focusCell == 0 ? "Ready to duel" : "Defeated", L.Select.State, Ink, A.Center, shadow: false); Prompts(("WASD", "Choose"), ("Enter", "Go"), ("Esc", "Shrine")); Save(focusCell == 0 ? "select" : "select_cleared");
     }
     static void Bar(UiRect r, double chip, double now, Rgba col, string frame) { Img(frame, r); int w = r.W - 6; Img("bar_fill", new(r.X + 3, r.Y + 3, (int)(w * chip), 10), Cream); Img("bar_fill", new(r.X + 3, r.Y + 3, (int)(w * now), 10), col); }
-    static void HudParts()
+    static void HudParts(string hand = OffHands.Kunai, int left = 2, float next = .5f, int shake = 0, int lift = 0)
     {
         Bar(L.Hud.Health, .78, .62, BrightTeal, "bar_frame"); Icon("icon_funky_32", L.Hud.Badge); Flasks(2, 0, false);
-        Piece(ControlsGuide.Hint(PromptAction.Heal, hudKind), hudKind, L.Hud.FlaskKey.X, L.Hud.FlaskKey.Y); Tech(MoveBrand.Of(MoveTechIds.IronGuard), "tech_guard");
+        Piece(ControlsGuide.Hint(PromptAction.Heal, hudKind), hudKind, L.Hud.FlaskKey.X, L.Hud.FlaskKey.Y); Tech(MoveBrand.Of(MoveTechIds.IronGuard), "tech_guard"); Hand(hand, left, next, shake, lift);
         Combo(Mixed, 1);
         Bar(L.Hud.BossHealth, .9, .8, Rgba.Hex("FF7A1A"), "bar_frame_boss"); Text("Stagger", L.Hud.StaggerWord, Cream); var st = L.Hud.Stagger; Img("track", new(st.X - 1, st.Y - 1, st.W + 2, st.H + 2)); Img("track_fill", new(st.X + 1, st.Y + 1, 118, st.H - 2), Gold);
         Meter(.55, false); for (int i = 0; i < 5; i++) Icon(i < 3 ? "act_on" : "act_off", Off(L.Hud.Showtime.Column(i, L.Hud.ShowtimeStep), new(0, L.Hud.ShowtimeDrop, 0, 0)), i < 3 ? Rgba.Hex("4FE8E0") : null); Text("+15% damage", Off(L.Hud.ShowtimeText, new(0, L.Hud.ShowtimeDrop, 0, 0)), Rgba.Hex("4FE8E0"));
@@ -188,6 +188,7 @@ static partial class Mocks
         string Told(string start) => moveTexts.First(t => t.StartsWith(start));
         LoadoutOf("loadout", "Moves for Chorus", [MoveIds.BananaBoogie, MoveIds.ForgeHammerRemix, MoveIds.BrokenChordRemix, MoveIds.WubWubWaltzRemix, MoveIds.DumpsterDiveRemix], ["Banana Boogie", "Forge Hammer Remix", "Broken Chord Remix", "Wub Wub Waltz Remix", "Dumpster Dive Remix"], ["", Told("Leap up and slam"), Told("Windmill your arm"), "", ""], 2, 2);
         LoadoutOf("loadout_remix", "Remix Attacks", [.. RemixAttacks.All.Select(a => a.Id)], [.. RemixAttacks.All.Select(a => a.Name)], [.. RemixAttacks.All.Select(a => a.Text)], 6, 1);
+        LoadoutOf("loadout_hand", "Things to throw", [.. OffHands.All.Select(h => h.Id)], [.. OffHands.All.Select(h => h.Name)], [.. OffHands.All.Select(h => h.Text)], 7, 4);
         LoadoutOf("loadout_long", "Moves for Closer", [MoveIds.Execution, MoveIds.AnarchyRemix, MoveIds.LastEncoreRemix, MoveIds.FinalTransmissionRemix], ["Execution", "Anarchy Remix", "Last Encore Remix", "Final Transmission Remix"], ["", Told("Stick a lit"), Told("Leap up and smash"), Told("Spring back")], 4, 3);
     }
     static InputKind hudKind = InputKind.KeyboardMouse;
@@ -216,7 +217,7 @@ static partial class Mocks
         Begin(true); Heading("Controls"); var p = L.Controls.Panel; Img("panel_gold", new(p.X, p.Y, p.W + 3, p.H + 3)); Text("Keyboard and mouse", new(L.Controls.Keyboard.X, L.Controls.HeaderY, 214, 16), Gold); Text("Gamepad", new(L.Controls.Gamepad.X, L.Controls.HeaderY, 186, 16), Gold);
         for (int i = 0; i < ControlsGuide.Rows.Length; i++)
         {
-            var row = ControlsGuide.Rows[i]; if (i > 0) c.Rect(L.Controls.Name.X, L.Controls.Name.Y + i * L.Controls.Step - 6, p.W - 36, 1, Midnight); Text(row.Name, L.Controls.Name.Row(i, L.Controls.Step), Cream);
+            var row = ControlsGuide.Rows[i]; if (i > 0) c.Rect(L.Controls.Name.X, L.Controls.Name.Y + i * L.Controls.Step - L.Controls.LineUp - 1, p.W - 36, 1, Midnight); Text(row.Name, L.Controls.Name.Row(i, L.Controls.Step), Cream);
             foreach (var (pieces, kind, start) in new[] { (row.Keyboard, InputKind.KeyboardMouse, L.Controls.Keyboard), (row.Gamepad, ps ? InputKind.PlayStation : InputKind.Xbox, L.Controls.Gamepad) }) { int x = start.X; foreach (var piece in pieces) x += Piece(piece, kind, x, start.Y + i * L.Controls.Step) + L.Controls.Gap; }
         }
         Button("Back", L.Controls.Back, 1, true); Prompts(("Esc", "Back")); Save(ps ? "controls_ps" : "controls");

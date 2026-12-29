@@ -25,7 +25,11 @@ namespace FunkyMonkey.UI
             switch (screen)
             {
                 case Screen.Title: gameObject.AddComponent<TitleScreen>(); break;
-                case Screen.BossSelect: gameObject.AddComponent<BossSelectScreen>(); break;
+                case Screen.BossSelect:
+                    var board = (UiPreviewData)UiServices.Progress;
+                    board.Playable = new[] { BossIds.ElectroPopFlamingo, BossIds.MetalGoat, BossIds.BassPeacock, BossIds.McBamboo };
+                    board.GrowthOf = id => System.Array.IndexOf(board.Playable, id);
+                    gameObject.AddComponent<BossSelectScreen>(); break;
                 case Screen.Story: gameObject.AddComponent<StoryIntro>().Open(); break;
                 case Screen.Options: gameObject.AddComponent<OptionsMenu>().Open(); break;
                 case Screen.Credits: gameObject.AddComponent<CreditsScreen>().Open(); break;
@@ -42,6 +46,7 @@ namespace FunkyMonkey.UI
                 case Screen.Rematch:
                     var data = (UiPreviewData)UiServices.Progress;
                     data.Cleared = data.Playable = new[] { BossIds.MetalGoat, BossIds.BassPeacock, BossIds.McBamboo, BossIds.SynthHawk };
+                    data.GrowthOf = id => System.Array.IndexOf(data.Playable, id);
                     gameObject.AddComponent<RematchScreen>().Open();
                     break;
                 case Screen.Shrine: gameObject.AddComponent<ShrineUi>(); UiSignals.InteractionPrompt?.Invoke("Open the duel board"); break;
@@ -76,6 +81,8 @@ namespace FunkyMonkey.UI
                 GameEvents.ComboFlowChanged?.Invoke(i % 5 * 3, i % 5);
                 GameEvents.RemixMeterChanged?.Invoke(Mathf.Min(1f, i % 25 / 15f), true);
                 if (i % 25 == 24) GameEvents.RemixAttackStarted?.Invoke(gameObject, RemixAttacks.All[i / 25 % RemixAttacks.All.Length].Id, RemixPerformance.CinematicImpact, true);
+                GameEvents.OffHandChanged?.Invoke(i / 3 % 4, 3, i % 3 / 3f);
+                if (i % 12 == 1) GameEvents.OffHandDenied?.Invoke(gameObject);
                 if (i == 20) GameEvents.FlasksChanged?.Invoke(1, 3);
                 GameEvents.FlaskCharge?.Invoke(i < 20 ? i / 20f : 0f, i < 20);
                 boss = boss > 6f ? boss - 6f : 100f;

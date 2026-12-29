@@ -123,6 +123,26 @@ namespace FunkyMonkey
             d.playerLostLines = new List<BossDialogueLine> { new BossDialogueLine(bird, "Thank you, thank you. Somebody sweep him up before the next set.") };
         }
 
+        /// <summary>What he has practiced since his rivals fell. Changes his own copy only.</summary>
+        public static void Learn(BossDefinition d, int level)
+        {
+            if (level >= BossGrowth.Twist)
+            {
+                // The way back is timed like the way there, only shorter.
+                BossAttackDefinition freeze = d.FindAttack(BassPeacockBoss.FreezeFrame);
+                const float back = BassPeacockBoss.BackAt, length = BassPeacockBoss.BackSeconds;
+                freeze.windows.Add(Window(back + length * 0.65f, back + length * 0.8f, 0f, 1.1f, 2.6f, 2f));
+                freeze.active = back + length;
+            }
+            if (level < BossGrowth.Ability) return;
+            d.attacks.Add(new BossAttackDefinition
+            {
+                id = BassPeacockBoss.PlumeHalo, telegraph = 0.8f, active = 2.6f, recovery = 1f, cooldown = 10f,
+                damage = 7f, knockback = 4f, hitstop = 0.04f, minRange = 0f, maxRange = 30f, weight = 1.3f, acts = new List<int> { 1, 4, 5 }
+            });
+            d.FindAttack(BassPeacockBoss.FanCut).followUps.Add(BassPeacockBoss.PlumeHalo);
+        }
+
         private static BossHitWindow Window(float start, float end, float x, float y, float width, float height) =>
             new BossHitWindow { start = start, end = end, offset = new Vector2(x, y), size = new Vector2(width, height) };
     }

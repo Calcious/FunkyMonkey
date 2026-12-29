@@ -26,21 +26,25 @@ if (only is "all" or "crow") { var crow = CrowClips.All().ToList(); Deliver("cro
 if (only is "all" or "dub") { var dub = DubClips.All().ToList(); Deliver("dub", "dub", 256, 192, dub, 4); DubFx.Save(art, prev, dub); }
 if (only is "all" or "rap") { var rap = RapClips.All().ToList(); Deliver("rap", "rap", 256, 192, rap, 4); RapFx.Save(art, prev, rap); }
 if (only is "all" or "punk") { var punk = PunkClips.All().ToList(); Deliver("punk", "punk", 192, 144, punk, 4); PunkFx.Save(art, prev, punk); }
+// The wall and throw clips: "wall" only looks, "wall_save" writes them for every outfit and leaves all other pictures alone.
+if (only == "wall") WallSheet();
+if (only == "wall_save") foreach (var (id, look) in FunkyLooks()) Deliver(id, id, 192, 144, FunkyClips.All(look).ToList(), 4, FunkyClips.WallNames);
 if (only is "all" or "props") Props.Save(art, prev);
 if (only is "all" or "portraits") Portraits.Save(art, prev);
 return bad == 0 ? 0 : 1;
 
-void Deliver(string id, string dir, int w, int h, List<Clip> clips, int cols)
+void Deliver(string id, string dir, int w, int h, List<Clip> clips, int cols, string[] images = null)
 {
     var o = new List<string>(); var saves = new List<Action>();
     foreach (var c in clips)
     {
         for (int i = 0; i < c.Frames.Count; i++) Check(id, c.Name, i, c.Frames[i].C, w, h);
-        saves.Add(() => PixelCanvas.Strip(c.Frames.Select(f => f.C).ToList()).SavePng(Path.Combine(art, "Characters", dir, $"{id}_{c.Name}.png")));
+        bool write = images == null || images.Contains(c.Name);
+        if (write) saves.Add(() => PixelCanvas.Strip(c.Frames.Select(f => f.C).ToList()).SavePng(Path.Combine(art, "Characters", dir, $"{id}_{c.Name}.png")));
         o.Add($"    {{\"name\":\"{c.Name}\",\"file\":\"{id}_{c.Name}.png\",\"frames\":{c.Frames.Count},\"fps\":{c.Fps},\"loop\":{(c.Loop ? "true" : "false")}}}");
-        saves.Add(() => Sheet(c.Frames.Select(f => f.C).ToList(), w, h, cols, 4, false).SavePng(Path.Combine(prev, $"{id}_{c.Name}_4x.png")));
+        if (write) saves.Add(() => Sheet(c.Frames.Select(f => f.C).ToList(), w, h, cols, 4, false).SavePng(Path.Combine(prev, $"{id}_{c.Name}_4x.png")));
     }
-    saves.Add(() => Sheet(clips.SelectMany(c => c.Frames.Select(f => f.C)).ToList(), w, h, 12, 1, true).SavePng(Path.Combine(prev, $"{id}_silhouettes.png")));
+    if (images == null) saves.Add(() => Sheet(clips.SelectMany(c => c.Frames.Select(f => f.C)).ToList(), w, h, 12, 1, true).SavePng(Path.Combine(prev, $"{id}_silhouettes.png")));
     Parallel.Invoke(saves.ToArray());
     File.WriteAllText(Path.Combine(art, "Characters", dir, $"{id}.anims.json"), $"{{\n  \"id\":\"{id}\",\"frameWidth\":{w},\"frameHeight\":{h},\"footY\":8,\n  \"clips\":[\n{string.Join(",\n", o)}\n  ]\n}}\n");
 }
@@ -51,6 +55,27 @@ void Check(string id, string clip, int i, PixelCanvas c, int w, int h)
     int edge = 0, under = 0;
     for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (c.Get(x, y).A > 0) { if (x == 0 || y == 0 || x == w - 1 || y == h - 1) edge++; if (y >= h - 7) under++; }
     if (edge + under > 0) { bad++; Console.WriteLine($"{id}.{clip}[{i}] edge {edge} under {under}"); }
+}
+
+(string, FunkyLook)[] FunkyLooks() => new[] { ("funky", FunkyLook.Classic), ("funky_saturday", FunkyLook.Saturday), ("funky_tour", FunkyLook.TourShirt), ("funky_neon", FunkyLook.NeonRider), ("funky_flannel", FunkyLook.FlannelDrifter), ("funky_stage", FunkyLook.MainStage), ("funky_golden", FunkyLook.GoldenEra), ("funky_riot", FunkyLook.RiotGear) };
+
+// Idle and air frames first, for size and foot line, then the new clips with the wall drawn in. Below: a few frames in every outfit.
+void WallSheet()
+{
+    const int w = 124, h = 116, cols = 8; var f = FunkyClips.All(FunkyLook.Classic).ToDictionary(c => c.Name, c => c.Frames); var cells = new List<(PixelCanvas, bool)> { (f["idle"][0].C, false), (f["fall"][0].C, false) };
+    foreach (string n in new[] { "wall_hang", "wall_slide" }) for (int i = 0; i < f[n].Count; i++) { int deep = 0; for (int y = 0; y < 144; y++) for (int x = 0; x < FunkyClips.WallX; x++) if (f[n][i].C.Get(x, y).A > 0) deep = Math.Max(deep, FunkyClips.WallX - x); if (deep > 2) Console.WriteLine($"{n}[{i}] {deep} px inside the wall"); }
+    foreach (string n in FunkyClips.WallNames) { while (n is "wall_slide" or "wall_jump" or "throw" && cells.Count % cols != 0) cells.Add((null, false)); foreach (var g in f[n]) cells.Add((g.C, n.StartsWith("wall"))); }
+    while (cells.Count % cols != 0) cells.Add((null, false));
+    foreach (var (n, i) in new[] { ("wall_hang", 0), ("wall_slide", 1), ("wall_jump", 2), ("throw", 1) }) foreach (var (_, l) in FunkyLooks()) cells.Add((FunkyClips.Preview(l, n, i), n.StartsWith("wall")));
+    var o = new PixelCanvas(cols * w, (cells.Count + cols - 1) / cols * h);
+    for (int i = 0; i < cells.Count; i++)
+    {
+        var (c, wall) = cells[i]; if (c == null) continue; var t = new PixelCanvas(w, h); t.Fill(Rgba.Hex((i + i / cols) % 2 == 0 ? "14131A" : "1A1C26")); t.Rect(0, h - 4, w, 1, Rgba.Hex("2C5E5B"));
+        t.Blit(c, -44, h - 4 - 136); if (wall) for (int y = 0; y < h; y++) for (int x = 0; x < FunkyClips.WallX - 44; x++) t.Set(x, y, Rgba.Lerp(t.Get(x, y), Rgba.Hex("5A6472"), t.Get(x, y) == Rgba.Hex("14131A") || t.Get(x, y) == Rgba.Hex("1A1C26") ? .7 : 0));
+        o.Blit(t, i % cols * w, i / cols * h);
+    }
+    o.SavePng(Path.Combine(prev, "funky_wall_1x.png")); o.Upscale(2).SavePng(Path.Combine(prev, "funky_wall_2x.png"));
+    foreach (var (n, from, count) in new[] { ("a", 0, 16), ("b", 16, 24) }) { var part = new PixelCanvas(cols * w / 2, count / 4 * h); for (int i = 0; i < count; i++) if (cells[from + i].Item1 != null) for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) part.Set(i % 4 * w + x, i / 4 * h + y, o.Get((from + i) % cols * w + x, (from + i) / cols * h + y)); part.Upscale(4).SavePng(Path.Combine(prev, $"funky_wall_{n}_4x.png")); }
 }
 
 // Every expression, close up, on the colors he has to stand out from: metal stages (top) and Shrine (bottom).

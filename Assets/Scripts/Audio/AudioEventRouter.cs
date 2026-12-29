@@ -68,6 +68,16 @@ namespace FunkyMonkey
             GameEvents.ComboFlowChanged += OnComboFlow;
             GameEvents.ComboRefrained += OnRefrain;
             GameEvents.DiscordChanged += OnDiscord;
+            GameEvents.OffHandThrown += OnHandThrown;
+            GameEvents.OffHandBurst += OnHandBurst;
+            GameEvents.OffHandBounced += OnHandBounced;
+            GameEvents.OffHandChanged += OnHandCharges;
+            GameEvents.OffHandDenied += OnHandDenied;
+            GameEvents.OffHandCaught += OnHandCaught;
+            GameEvents.WallGrabbed += OnWallGrabbed;
+            GameEvents.WallJumped += OnWallJumped;
+            GameEvents.BossGrown += OnBossGrown;
+            GameEvents.BossEchoed += OnBossEchoed;
             GameEvents.EncounterStateChanged += OnEncounter;
             GameEvents.DialogueLine += OnDialogue;
             UiSignals.SoundRequested += OnUiSound;
@@ -121,6 +131,16 @@ namespace FunkyMonkey
             GameEvents.ComboFlowChanged -= OnComboFlow;
             GameEvents.ComboRefrained -= OnRefrain;
             GameEvents.DiscordChanged -= OnDiscord;
+            GameEvents.OffHandThrown -= OnHandThrown;
+            GameEvents.OffHandBurst -= OnHandBurst;
+            GameEvents.OffHandBounced -= OnHandBounced;
+            GameEvents.OffHandChanged -= OnHandCharges;
+            GameEvents.OffHandDenied -= OnHandDenied;
+            GameEvents.OffHandCaught -= OnHandCaught;
+            GameEvents.WallGrabbed -= OnWallGrabbed;
+            GameEvents.WallJumped -= OnWallJumped;
+            GameEvents.BossGrown -= OnBossGrown;
+            GameEvents.BossEchoed -= OnBossEchoed;
             GameEvents.EncounterStateChanged -= OnEncounter;
             GameEvents.DialogueLine -= OnDialogue;
             UiSignals.SoundRequested -= OnUiSound;
@@ -142,6 +162,9 @@ namespace FunkyMonkey
             float ready = UiServices.MoveTech != null ? UiServices.MoveTech.Ready : 1f;
             if (ready >= 1f && techReady < 1f) director.PlayOneShot(AudioRoutes.TechReady);
             techReady = ready;
+            if (hand.TakeReturned()) director.PlayOneShot(AudioRoutes.HandCharge);
+            // The library drops requests that come too soon, so asking every frame gives one steady scrape.
+            if (climber != null && climber.IsSliding && Time.timeScale > 0f && climberBody.linearVelocity.y < SlideSpeed) director.PlayOneShot(AudioRoutes.WallSlide);
             if (blipsLeft <= 0 || Time.unscaledTime < nextBlip) return;
             blipsLeft--;
             nextBlip = Time.unscaledTime + BlipSeconds;
@@ -155,6 +178,8 @@ namespace FunkyMonkey
             if (mode == LoadSceneMode.Additive) return;
             blipsLeft = 0;
             lastFlasks = -1;
+            hand.Fight(false);
+            hand.Forget();
             WatchHazards(null);
             string track = AudioRoutes.SceneMusic(scene.name);
             if (SceneFlow.StartInArena) track = null; // a retry skips the lounge; the duel track starts with the fight
@@ -165,6 +190,7 @@ namespace FunkyMonkey
         private void OnEncounter(string bossId, EncounterState state)
         {
             bossVoice = AudioRoutes.BossVoice(bossId);
+            hand.Fight(state == EncounterState.Fighting || state == EncounterState.PhaseTransition);
             switch (state)
             {
                 case EncounterState.OuterArea:
@@ -214,6 +240,7 @@ namespace FunkyMonkey
             }
             string id = outcome == HitOutcome.Guarded && hit.Team == Team.Boss ? AudioRoutes.Remix(MoveTechIds.IronGuard) + "_hit" : AudioRoutes.Contact(outcome, hit.Heavy || hit.Critical);
             if (id == null) return;
+            if (hit.Thrown && (outcome == HitOutcome.Hit || outcome == HitOutcome.Killed)) id = hand.HitIsBurst(hit.AttackId, Time.frameCount) ? null : AudioRoutes.Hand(hit.AttackId, "hit") ?? id;
             director.PlayOneShot(id);
             if (outcome == HitOutcome.Evaded) return;
             if (hit.Critical && !criticalHeard) { criticalHeard = true; director.PlayOneShot(AudioRoutes.Critical); }
@@ -235,9 +262,12 @@ namespace FunkyMonkey
                 director.PlayOneShot(AudioRoutes.BossAttack(bossVoice, attackId, false));
         }
 
+        private string announced;   // the last attack he wound up for
+
         private void OnTelegraph(GameObject boss, string attackId, float seconds)
         {
-            director.PlayOneShot(AudioRoutes.BossAttack(bossVoice, attackId, true));
+            director.PlayOneShot(AudioRoutes.Telegraph(bossVoice, attackId, announced));
+            announced = attackId;
             if (attackId == BassPeacockBoss.FreezeFrame) director.Duck(0.15f, 0.6f, 0.3f); // the record stops
         }
 
@@ -277,6 +307,44 @@ namespace FunkyMonkey
         private void OnBossWinded(GameObject boss) => Say("pant");
         private void OnFlaskDrunk(GameObject boss) => Say("drink");
         private void Say(string name) => director.PlayOneShot(AudioRoutes.BossSound(bossVoice, name));
+
+        // ---------------------------------------------------------------- off-hand, walls, bosses that have been practicing
+
+        private const float SlideSpeed = -0.5f;
+        private readonly HandEars hand = new HandEars();
+        private PlayerController climber;       // whoever touched a wall last
+        private Rigidbody2D climberBody;
+
+        private void OnHandThrown(GameObject player, string handId, Vector2 from, float facing) => director.PlayOneShot(AudioRoutes.Hand(handId, "throw"));
+        private void OnHandBounced(string handId, Vector2 at) => director.PlayOneShot(AudioRoutes.Hand(handId, "bounce"));
+        private void OnHandCharges(int left, int max, float next) => hand.Charges(left);
+        private void OnHandDenied(GameObject player) => director.PlayOneShot(AudioRoutes.HandDenied);
+
+        private void OnHandBurst(string handId, Vector2 at)
+        {
+            hand.Burst(handId, Time.frameCount);
+            director.PlayOneShot(AudioRoutes.Hand(handId, "burst"));
+        }
+
+        private void OnHandCaught(GameObject player)
+        {
+            hand.Caught();
+            director.PlayOneShot(AudioRoutes.Hand(OffHands.Dubplate, "caught"));
+        }
+
+        private void OnWallGrabbed(GameObject player, float side)
+        {
+            if (climber == null || climber.gameObject != player)
+            {
+                climber = player.GetComponent<PlayerController>();
+                climberBody = player.GetComponent<Rigidbody2D>();
+            }
+            director.PlayOneShot(AudioRoutes.WallGrab);
+        }
+
+        private void OnWallJumped(GameObject player, Vector2 at, float direction) => director.PlayOneShot(AudioRoutes.WallJump);
+        private void OnBossGrown(GameObject boss, int level) => director.PlayOneShot(AudioRoutes.BossGrown);
+        private void OnBossEchoed(GameObject boss, string attackId) => director.PlayOneShot(AudioRoutes.BossEchoed);
 
         // ---------------------------------------------------------------- the remix systems
 
@@ -329,7 +397,7 @@ namespace FunkyMonkey
 
         private void OnHazardSpawned(BossHazard hazard)
         {
-            if (AudioRoutes.HazardWarning(bossVoice, hazard.Spec.Kind) is string warning) director.PlayOneShot(warning);
+            if (AudioRoutes.HazardWarning(bossVoice, hazard.Spec.Kind, hazard.Spec.Hit.AttackId) is string warning) director.PlayOneShot(warning);
         }
 
         private void OnHazardLaunched(BossHazard hazard)
@@ -337,6 +405,7 @@ namespace FunkyMonkey
             if (hazard.Spec.Kind == BossHazardKind.BinRat) director.PlayOneShot(AudioRoutes.BossSound(bossVoice, "laugh"), 0.35f);
             bool skull = hazard.Spec.Kind == BossHazardKind.Skull;
             director.PlayOneShot(AudioRoutes.Hazard(bossVoice, hazard.Spec.Kind));
+            director.PlayOneShot(AudioRoutes.HazardExtra(bossVoice, hazard.Spec.Kind, hazard.Spec.Hit.AttackId));
             // Skulls ride on a guitar chord; the library's minimum interval keeps it to one per volley.
             if (skull && act == 2) director.PlayOneShot(AudioRoutes.BossAttack(bossVoice, hazard.Spec.Hit.AttackId, false));
         }

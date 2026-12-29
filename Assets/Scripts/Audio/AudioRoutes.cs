@@ -21,6 +21,9 @@ namespace FunkyMonkey
             RemixReady = "sfx.player.remix_ready", RemixDenied = "sfx.player.remix_denied", LostBalance = "sfx.player.staggered", VolumeUp = "sfx.player.volume",
             Refrain = "sfx.player.refrain", Discord = "sfx.player.discord", TechReady = "sfx.player.tech_ready", Dice = "sfx.ui.dice";
 
+        public const string HandDenied = "sfx.hand.denied", HandCharge = "sfx.hand.charge", WallGrab = "sfx.player.wall_grab", WallSlide = "sfx.player.wall_slide", WallJump = "sfx.player.wall_jump",
+            BossGrown = "sfx.boss.grown", BossEchoed = "sfx.boss.echoed";
+
         public const string TravelBreak = "sfx.travel.break", TravelLand = "sfx.travel.land", RunArrow = "sfx.travel.arrow";
 
         /// <summary>The stinger that introduces a boss. Its hit comes 1.4 s in, with the pose.</summary>
@@ -85,6 +88,10 @@ namespace FunkyMonkey
         public static string BossAttack(string voice, string attackId, bool telegraph) =>
             "sfx." + voice + "." + ShortName(attackId) + (telegraph ? ".telegraph" : ".impact");
 
+        /// <summary>A landing is only heard beforehand if it has a sound. The rat's leap out of the smoke shares its id with his dive, so what came before decides.</summary>
+        public static string Telegraph(string voice, string attackId, string before) =>
+            attackId == PunkRatBoss.DiveLanding && before == PunkRatBoss.SmokeOut ? BossSound(voice, "smoke_leap") : BossAttack(voice, attackId, true);
+
         public static string BossSound(string voice, string name) => "sfx." + voice + "." + name;
         /// <summary>A hazard as it becomes dangerous. The hawk's lines share one laser, his shots one note.</summary>
         public static string Hazard(string voice, BossHazardKind kind)
@@ -119,6 +126,16 @@ namespace FunkyMonkey
             kind == BossHazardKind.Geyser ? BossSound(voice, "geyser_warn") : kind == BossHazardKind.BinRat ? BossSound(voice, "rattle")
             : kind == BossHazardKind.Cracker || kind == BossHazardKind.Grenade ? BossSound(voice, "fuse") : null;
 
+        /// <summary>The same for one blow: the pictures of the rat's smoke are crackers, but nothing burns there.</summary>
+        public static string HazardWarning(string voice, BossHazardKind kind, string blowId) =>
+            kind == BossHazardKind.Cracker && Belongs(blowId, PunkRatBoss.SmokeOut) ? BossSound(voice, "smoke") : HazardWarning(voice, kind);
+
+        /// <summary>Something a hazard adds to its own sound, or null: the ground answers the hammer.</summary>
+        public static string HazardExtra(string voice, BossHazardKind kind, string blowId) =>
+            kind == BossHazardKind.Shockwave && Belongs(blowId, MetalGoatBoss.HammerAnswer) ? BossSound(voice, "hammer_answer") : null;
+
+        private static bool Belongs(string blowId, string attackId) => blowId != null && blowId.StartsWith(attackId, StringComparison.Ordinal);
+
         public static string Dialogue(string voice) => "sfx.dialogue." + voice;
 
         public static string Swing(string moveId) =>
@@ -129,6 +146,16 @@ namespace FunkyMonkey
         {
             string boss = MoveIds.BossOf(id);
             return boss == null ? null : "sfx.remix." + BossVoice(boss) + "." + ShortName(id);
+        }
+
+        /// <summary>The off-hand's own sounds: throw, hit, burst, bounce, caught. Null for an unknown one, or when it makes no such sound.</summary>
+        public static string Hand(string handId, string what)
+        {
+            OffHand hand = OffHands.Find(handId);
+            if (hand == null) return null;
+            bool has = what == "throw" || what == "hit" || what == "bounce" && (handId == OffHands.LaserDisc || handId == OffHands.Cowbell || handId == OffHands.Kunai) || what == "caught" && handId == OffHands.Dubplate
+                || what == "burst" && (handId == OffHands.GuitarPick || handId == OffHands.MirrorBall || handId == OffHands.CherryBomb);
+            return has ? "sfx.hand." + hand.Art + "." + what : null;
         }
 
         /// <summary>Contact sound for a resolved hit, or null for silence.</summary>

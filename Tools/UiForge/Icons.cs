@@ -41,6 +41,8 @@ static partial class Icons
         Pt P(double x, double y) => new(x * s, y * s);
         public void Dot(double x, double y, double rx, double ry, Rgba k, double deg = 0) => c.Ellipse(P(x, y), rx * s, ry * s, k, deg);
         public void Bar(double x, double y, double x2, double y2, double a, double b, Rgba k) => c.Limb(P(x, y), P(x2, y2), a * s, b * s, k);
+        /// <summary>A round thing painted point by point, from -1 to 1 both ways.</summary>
+        public void Disc(double x, double y, double r, Func<double, double, Rgba> shader) => c.Ellipse(P(x, y), r * s, r * s, shader);
         /// <summary>A line that never gets thinner than a pixel, so small sizes keep it.</summary>
         public void Line(double x, double y, double x2, double y2, double r, Rgba k) { r = Math.Max(r, .62 / s); Bar(x, y, x2, y2, r, r, k); }
         public void Shape(Rgba k, params double[] v) => c.Poly(Points(v), k);

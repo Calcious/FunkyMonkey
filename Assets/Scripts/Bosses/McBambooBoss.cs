@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace FunkyMonkey
@@ -11,7 +12,7 @@ namespace FunkyMonkey
     public class McBambooBoss : StagedBoss
     {
         public const string MicCheck = "mic_check", SpitBars = "spit_bars", BarBreaker = "bar_breaker", FlowState = "flow_state", FlowAnswer = "flow_answer", Scratch = "scratch",
-            MicDrop = "mic_drop", Headspin = "headspin", TagWall = "tag_wall", LastTrain = "last_train", MuralFist = "mural_fist", FinalVerse = "final_verse";
+            MicDrop = "mic_drop", Headspin = "headspin", TagWall = "tag_wall", LastTrain = "last_train", MuralFist = "mural_fist", FinalVerse = "final_verse", DoubleTime = "double_time";
         /// <summary>Warning id for the spot where his vault comes down.</summary>
         public const string BreakerLanding = "bar_breaker_land";
         /// <summary>Attack id of a word that comes back to him.</summary>
@@ -67,6 +68,12 @@ namespace FunkyMonkey
         [Header("Final Verse")]
         public float[] boomsAt = { 0.2f, 1f, 1.36f, 2.62f };
         public float[] bapsAt = { 0.6f, 1.75f };
+
+        [Header("Growth")]
+        [Tooltip("Seconds a record rolls back before it stops again, and how long it stands there.")] public float encoreAfter = 0.75f, encorePause = 0.5f;
+        [Tooltip("Double Time: five words, low and high in turns. There is just enough time to jump one, land under the next and jump again.")] public float[] doubleAt = { 0.1f, 0.52f, 0.94f, 1.36f, 1.78f };
+        [Tooltip("Middle of a high word. Funky fits under it, and his sword reaches it.")] public float wordHigh = 2.35f;
+        [Tooltip("His kick drum: how much harder his blows shake Funky's balance.")] public float boom = 1.4f;
 
         /// <summary>Words that came back to him in the Cypher.</summary>
         public int Answers { get; private set; }
@@ -167,6 +174,9 @@ namespace FunkyMonkey
                 case SpitBars:
                     if (spoken < barsAt.Length && time >= barsAt[spoken]) Word(attack);
                     return false;
+                case DoubleTime:
+                    if (spoken < doubleAt.Length && time >= doubleAt[spoken]) Word(attack, spoken % 2 == 0 ? 1.05f : wordHigh);
+                    return false;
                 case BarBreaker:
                     Drop(attack, time, BreakerLanding);
                     return false;
@@ -245,13 +255,13 @@ namespace FunkyMonkey
 
         // ---------------------------------------------------------------- what he throws
 
-        private void Word(BossAttackDefinition attack)
+        private void Word(BossAttackDefinition attack, float height = 1.05f)
         {
             spoken++;
             Vector2 from = Position + new Vector2(Facing * 1.1f, 1.7f), to = TargetPosition + new Vector2(0f, wordLift);
             // From the floor they fly level, so a jump clears them; from the sign they come down at him.
             Vector2 way = Position.y > FloorY + 1f ? (to - from).normalized : new Vector2(Facing, 0f);
-            if (way.y == 0f) from.y = Position.y + 1.05f;
+            if (way.y == 0f) from.y = Position.y + height;
             from.x = Mathf.Clamp(from.x, MinX - EdgeReach, MaxX + EdgeReach);
             Hazard(BossHazardKind.Word, attack, wordDamage, from, way * (way.y == 0f ? wordSpeed : wordSpeedAbove), wordSize, 0f, 5f);
         }
@@ -267,7 +277,60 @@ namespace FunkyMonkey
         {
             BossHazard record = Hazard(BossHazardKind.Vinyl, attack, vinylDamage, new Vector2(Mathf.Clamp(Position.x + side * 1.2f, MinX - EdgeReach, MaxX + EdgeReach), FloorY + 0.75f),
                 new Vector2(side * vinylSpeed, 0f), vinylSize, warning, vinylOut * 2f + vinylPause + 0.4f);
-            if (record != null) record.TurnBack(vinylOut, vinylPause, vinylBack);
+            if (record == null) return;
+            record.TurnBack(vinylOut, vinylPause, vinylBack);
+            if (GrowthLevel >= BossGrowth.Twist) rolls.Add(new Roll { disc = record, side = side });
+        }
+
+        // ---------------------------------------------------------------- growth
+
+        private struct Roll { public BossHazard disc; public int side; public float back; }
+        private readonly List<Roll> rolls = new List<Roll>();
+
+        protected override void OnGrown(int level) => McBambooContent.Learn(definition, level);
+
+        protected override float PassiveStagger => boom;
+
+        /// <summary>A record that came back stops once more, scratches, and rolls out again.</summary>
+        private void TickRolls(float dt)
+        {
+            if (GrowthLevel < BossGrowth.Twist) return;
+            if (IsStaggered || !CanAct)
+            {
+                rolls.Clear();
+                if (IsStaggered) DropWaitingRecords();
+                return;
+            }
+            for (int i = rolls.Count - 1; i >= 0; i--)
+            {
+                Roll roll = rolls[i];
+                if (!roll.disc.InUse || roll.disc.Spec.Kind != BossHazardKind.Vinyl) { rolls.RemoveAt(i); continue; }
+                if (roll.disc.Spec.Velocity.x * roll.side >= 0f) continue;
+                roll.back += dt;
+                rolls[i] = roll;
+                float x = roll.disc.Position.x;
+                if (roll.back < encoreAfter && (roll.side > 0 ? x > MinX : x < MaxX)) continue;
+                rolls.RemoveAt(i);
+                hazards.Release(roll.disc);
+                var at = new Vector2(Mathf.Clamp(x, MinX - EdgeReach, MaxX + EdgeReach), FloorY + 0.75f);
+                Hazard(BossHazardKind.Vinyl, definition.FindAttack(Scratch), vinylDamage, at, new Vector2(roll.side * vinylBack, 0f), vinylSize, encorePause, 3f);
+                GameEvents.VinylTurned?.Invoke(at);
+            }
+        }
+
+        private void DropWaitingRecords()
+        {
+            for (int i = 0; i < hazards.All.Count; i++)
+                if (hazards.All[i].InUse && !hazards.All[i].Launched && hazards.All[i].Spec.Kind == BossHazardKind.Vinyl) hazards.Release(hazards.All[i]);
+        }
+
+        /// <summary>Until Double Time has pictures of its own he winds up as for the Cypher and speaks as in Spit Bars.</summary>
+        protected override void Play(string clip, float duration = 0f)
+        {
+            bool drawn = animator != null && animator.set != null && animator.set.Find(clip) != null;
+            if (!drawn && clip == "telegraph_" + DoubleTime) clip = "telegraph_" + MicDrop;
+            else if (!drawn && clip == "attack_" + DoubleTime) clip = "attack_" + SpitBars;
+            base.Play(clip, duration);
         }
 
         // ---------------------------------------------------------------- the train
@@ -278,7 +341,7 @@ namespace FunkyMonkey
         {
             if (!CanAct || State == BossState.Staggered) return;
             // What already fills the floor needs no help.
-            if ((State == BossState.Telegraph || State == BossState.Attacking) && (CurrentAttackId == FinalVerse || CurrentAttackId == LastTrain || CurrentAttackId == MicDrop || CurrentAttackId == BarBreaker)) return;
+            if ((State == BossState.Telegraph || State == BossState.Attacking) && (CurrentAttackId == FinalVerse || CurrentAttackId == DoubleTime || CurrentAttackId == LastTrain || CurrentAttackId == MicDrop || CurrentAttackId == BarBreaker)) return;
             nextBeatAt -= dt;
             BossAttackDefinition source = definition.FindAttack(SpitBars);
             if (nextBeatAt > 0f || source == null) return;
@@ -289,6 +352,7 @@ namespace FunkyMonkey
 
         protected override void OnTick(float dt)
         {
+            TickRolls(dt);
             if (Act >= RingAct) TickBeat(dt);
             if (Act != TrainAct || !CanAct) return;
             nextSignalAt -= dt;
@@ -311,6 +375,7 @@ namespace FunkyMonkey
             nextSignalAt = 2.4f;
             nextBeatAt = beatEvery;
             signals = 0;
+            rolls.Clear();
             if (fell) Play("stagger");
         }
 

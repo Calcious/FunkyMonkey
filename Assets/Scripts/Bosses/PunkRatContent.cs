@@ -143,6 +143,20 @@ namespace FunkyMonkey
             d.playerLostLines = new List<BossDialogueLine> { new BossDialogueLine(rat, "Cheers for the flask, mate. Come back when you've got more pockets.") };
         }
 
+        /// <summary>What he has practiced since his rivals fell. Changes his own copy only. The rolling crackers live in the boss.</summary>
+        public static void Learn(BossDefinition d, int level)
+        {
+            if (level < BossGrowth.Ability) return;
+            d.attacks.Add(new BossAttackDefinition
+            {
+                id = PunkRatBoss.SmokeOut, telegraph = 0.6f, active = 1.95f, recovery = 1.2f, cooldown = 10f,
+                damage = 17f, knockback = 7f, hitstop = 0.1f, heavy = true, minRange = 0f, maxRange = 30f, weight = 1.3f, acts = new List<int> { 1, 4, 5 },
+                followUps = new List<string> { PunkRatBoss.CheapShot, PunkRatBoss.LidToss },
+                windows = new List<BossHitWindow> { Window(PunkRatBoss.SmokeSlam, PunkRatBoss.SmokeSlam + 0.13f, 0f, 0.7f, 3f, 1.5f) }
+            });
+            d.FindAttack(PunkRatBoss.Gnaw).followUps.Add(PunkRatBoss.SmokeOut);
+        }
+
         private static BossHitWindow Window(float start, float end, float x, float y, float width, float height, float share = 1f) =>
             new BossHitWindow { start = start, end = end, offset = new Vector2(x, y), size = new Vector2(width, height), damageScale = share };
     }

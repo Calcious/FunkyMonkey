@@ -66,6 +66,7 @@ namespace FunkyMonkey
         public static string BossOf(string id)
         {
             if (id == null) return null;
+            if (id.StartsWith("hand.", System.StringComparison.Ordinal)) return OffHands.Find(id)?.Boss;
             if (id.StartsWith("goat_remix.", System.StringComparison.Ordinal) || id == MoveTechIds.IronGuard) return BossIds.MetalGoat;
             if (id.StartsWith("crow_remix.", System.StringComparison.Ordinal) || id == MoveTechIds.ShoulderRush) return BossIds.KurtCrowbain;
             if (id.StartsWith("dub_remix.", System.StringComparison.Ordinal) || id == MoveTechIds.BassLeap) return BossIds.BassPeacock;

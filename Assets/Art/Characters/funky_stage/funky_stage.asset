@@ -1348,3 +1348,55 @@ MonoBehaviour:
     - {fileID: 7822997363776020052, guid: 45161d1cd9e542447add3993b91965ae, type: 3}
     fps: 14
     loop: 0
+  - name: wall_hang
+    frames:
+    - {fileID: -198364914, guid: d7a8fbeecfc3ad84b944ec495ad274f2, type: 3}
+    - {fileID: 1120013381, guid: d7a8fbeecfc3ad84b944ec495ad274f2, type: 3}
+    - {fileID: 1615308153, guid: d7a8fbeecfc3ad84b944ec495ad274f2, type: 3}
+    - {fileID: -1355100360, guid: d7a8fbeecfc3ad84b944ec495ad274f2, type: 3}
+    - {fileID: -930744233, guid: d7a8fbeecfc3ad84b944ec495ad274f2, type: 3}
+    - {fileID: 1964654209, guid: d7a8fbeecfc3ad84b944ec495ad274f2, type: 3}
+    fps: 8
+    loop: 1
+  - name: wall_slide
+    frames:
+    - {fileID: 1383183541, guid: a141c20641189bb479028dbc66b6529d, type: 3}
+    - {fileID: 947454039, guid: a141c20641189bb479028dbc66b6529d, type: 3}
+    - {fileID: 1967477725, guid: a141c20641189bb479028dbc66b6529d, type: 3}
+    - {fileID: 1006955415, guid: a141c20641189bb479028dbc66b6529d, type: 3}
+    fps: 12
+    loop: 1
+  - name: wall_jump
+    frames:
+    - {fileID: -285908844, guid: 827529c9ddd9a1840b30e81bf1979ca3, type: 3}
+    - {fileID: 1964733292, guid: 827529c9ddd9a1840b30e81bf1979ca3, type: 3}
+    - {fileID: -1558793339, guid: 827529c9ddd9a1840b30e81bf1979ca3, type: 3}
+    - {fileID: 1714781344, guid: 827529c9ddd9a1840b30e81bf1979ca3, type: 3}
+    - {fileID: -315493365, guid: 827529c9ddd9a1840b30e81bf1979ca3, type: 3}
+    - {fileID: -877816598, guid: 827529c9ddd9a1840b30e81bf1979ca3, type: 3}
+    fps: 20
+    loop: 0
+  - name: throw
+    frames:
+    - {fileID: 1384452311, guid: b142c64157d7a7e4babc80de9cce839a, type: 3}
+    - {fileID: 1852875426, guid: b142c64157d7a7e4babc80de9cce839a, type: 3}
+    - {fileID: 781859558, guid: b142c64157d7a7e4babc80de9cce839a, type: 3}
+    - {fileID: -2130633943, guid: b142c64157d7a7e4babc80de9cce839a, type: 3}
+    fps: 20
+    loop: 0
+  - name: throw_air
+    frames:
+    - {fileID: -254664055, guid: 17b3e1938dfd1614b9717cd3f31c6838, type: 3}
+    - {fileID: -352685427, guid: 17b3e1938dfd1614b9717cd3f31c6838, type: 3}
+    - {fileID: -1720577693, guid: 17b3e1938dfd1614b9717cd3f31c6838, type: 3}
+    - {fileID: 2081497538, guid: 17b3e1938dfd1614b9717cd3f31c6838, type: 3}
+    fps: 20
+    loop: 0
+  - name: wall_throw
+    frames:
+    - {fileID: -221737304, guid: 3d93e277a568d9c4c8a854c4758fc36c, type: 3}
+    - {fileID: 625461009, guid: 3d93e277a568d9c4c8a854c4758fc36c, type: 3}
+    - {fileID: -615443169, guid: 3d93e277a568d9c4c8a854c4758fc36c, type: 3}
+    - {fileID: 596629621, guid: 3d93e277a568d9c4c8a854c4758fc36c, type: 3}
+    fps: 20
+    loop: 0

@@ -9,7 +9,7 @@ namespace FunkyMonkey
     /// </summary>
     [DefaultExecutionOrder(-50)]
     [DisallowMultipleComponent]
-    public class PresentationRoot : MonoBehaviour
+    public partial class PresentationRoot : MonoBehaviour
     {
         [Header("Found automatically when empty")]
         public ArenaCamera arenaCamera;
@@ -157,6 +157,7 @@ namespace FunkyMonkey
             GameEvents.FlaskTaken += OnFlaskTaken;
             GameEvents.FlaskDrunk += OnFlaskDrunk;
             GameEvents.EncounterStateChanged += OnEncounterStateChanged;
+            HookOffHand();
             PresentationSettings.Refresh();
             HookHazards();
         }
@@ -198,6 +199,7 @@ namespace FunkyMonkey
             GameEvents.FlaskTaken -= OnFlaskTaken;
             GameEvents.FlaskDrunk -= OnFlaskDrunk;
             GameEvents.EncounterStateChanged -= OnEncounterStateChanged;
+            UnhookOffHand();
             UnhookHazards();
             burstsLeft = 0;
             telegraphs.CancelAll();
@@ -244,6 +246,7 @@ namespace FunkyMonkey
             player = fighter;
             playerController = fighter.GetComponent<PlayerController>();
             playerVitals = fighter.GetComponent<PlayerVitals>();
+            playerBody = fighter.GetComponent<Rigidbody2D>();
             SpriteRenderer picture = playerController != null ? playerController.spriteRenderer : null;
             playerFlash = FighterFlash.For(fighter, picture);
             playerReact = HitReact.For(picture, fighter);
@@ -256,6 +259,7 @@ namespace FunkyMonkey
         {
             if (fighter == null || fighter == boss) return;
             UnhookHazards();
+            EndEcho();
             boss = fighter;
             bossController = fighter.GetComponent<BossController>();
             SpriteRenderer picture = bossController != null ? bossController.spriteRenderer : null;
@@ -300,6 +304,7 @@ namespace FunkyMonkey
             }
 
             ShowMoveBrand();
+            TickOffHand();
             if (phasing) ShowArrival();
             if (bossController != null && bossController.IsPoisoned) poisonAura.Show(Vfx.RelicPoison, boss.transform, BossCenter() - (Vector2)boss.transform.position, FxOrder.Shield);
             else poisonAura.Hide();
@@ -532,10 +537,17 @@ namespace FunkyMonkey
                 case HitOutcome.Hit:
                 case HitOutcome.Killed:
                     if (onPlayer) PlayerStruck(hit, direction);
+                    else if (hit.Thrown) { ThrownStruck(hit, direction); break; }
                     else BossStruck(hit, direction, outcome == HitOutcome.Killed);
                     HitstopController.Request(hit.Hitstop);
                     break;
                 case HitOutcome.Guarded:
+                    if (hit.Thrown && !onPlayer)
+                    {
+                        if (shield.Active) shield.Deflect(hit.Point, -direction);
+                        else if (!IsGrunge) fx.Play(Vfx.HandHit, hit.Point, -direction, FxOrder.Spark, null, fx.CalmStart(Vfx.HandHit));
+                        break;
+                    }
                     if (onPlayer)
                     {
                         fx.Play(Vfx.IronGuardHit, (Vector2)player.transform.position + new Vector2(0f, 0.9f), -direction);
@@ -947,6 +959,7 @@ namespace FunkyMonkey
                     Shake(swingShake + 0.08f);
                     break;
                 case "hellgate":
+                case MetalGoatBoss.WallOfDeath:
                     fx.Play(Vfx.DustSlam, ground, facing, FxOrder.Dust);
                     fx.Play(Vfx.EmberBurst, ground, facing);
                     Shake(slamShake);
@@ -999,6 +1012,7 @@ namespace FunkyMonkey
                 case "bleeding_chorus":
                 case "falling_beam":
                 case "murder":
+                case KurtCrowbainBoss.Static:
                     fx.Play(Vfx.HitRing, center, facing, FxOrder.Behind);
                     Shake(swingShake);
                     break;
@@ -1029,6 +1043,11 @@ namespace FunkyMonkey
                 case "the_drop":
                     fx.Play(Vfx.DropHush, center, facing, FxOrder.Behind);
                     fx.Play(Vfx.DustJump, ground, facing, FxOrder.Dust);
+                    break;
+                case BassPeacockBoss.PlumeHalo:
+                    fx.Play(Vfx.PlumeBurst, center, facing, FxOrder.Behind);
+                    fx.Play(Vfx.HitRing, center, facing, FxOrder.Behind);
+                    Shake(swingShake);
                     break;
                 case "plume_volley":
                 case "bass_line":
@@ -1074,6 +1093,7 @@ namespace FunkyMonkey
                 case McBambooBoss.MuralFist:
                 case McBambooBoss.Scratch:
                 case McBambooBoss.SpitBars:
+                case McBambooBoss.DoubleTime:
                     fx.Play(Vfx.HitRing, center, facing, FxOrder.Behind);
                     Shake(swingShake);
                     break;
@@ -1107,6 +1127,7 @@ namespace FunkyMonkey
                     Shake(swingShake);
                     break;
                 case PunkRatBoss.DumpsterDive:
+                case PunkRatBoss.SmokeOut:
                 case PunkRatBoss.Anarchy:
                     bool last = attackId == PunkRatBoss.Anarchy;
                     fx.Play(Vfx.RatSlam, feet, facing, FxOrder.BossSlash, null, flashes.Allow(Time.unscaledTime) ? 0 : fx.CalmStart(Vfx.RatSlam));
@@ -1134,6 +1155,7 @@ namespace FunkyMonkey
                 // Synth Hawk
                 case "laser_draw":
                 case "afterimage_array":
+                case SynthHawkBoss.Hologram:
                     if (bossFlash != null) bossFlash.Trail(0.25f);
                     fx.Play(Vfx.DustDodge, ground, facing, FxOrder.Dust);
                     Shake(swingShake);
@@ -1381,6 +1403,14 @@ namespace FunkyMonkey
         {
             SetBoss(source);
             if (IsRap) { Bright(Vfx.FlowCaught, BossCenter(), FxOrder.Spark); Shake(guardShake); return; }
+            if (IsMetal)
+            {
+                // Nothing goes in at all: it rings on him like on plate.
+                bool fromLeft = at.x <= source.transform.position.x;
+                fx.Play(Vfx.IronHide, at, fromLeft ? 1f : -1f, FxOrder.Spark, null, fx.CalmStart(Vfx.IronHide));
+                fx.Play(Vfx.ChipsMetal, at, fromLeft ? -1f : 1f);
+                return;
+            }
             fx.Play(Vfx.Absorb, BossCenter(), 1f, FxOrder.Spark, source.transform);
         }
 

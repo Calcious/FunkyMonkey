@@ -192,6 +192,15 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                     ""initialStateCheck"": false
                 },
                 {
+                    ""name"": ""Offhand"",
+                    ""type"": ""Button"",
+                    ""id"": ""a94c1e37-5d20-4b8e-8f13-6c2b7e90d451"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
                     ""name"": ""Dash"",
                     ""type"": ""Button"",
                     ""id"": ""ed7648f9-dbe8-4512-aa4e-b9e9c8f75e62"",
@@ -659,6 +668,39 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""groups"": ""Keyboard&Mouse"",
                     ""action"": ""Remix"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""d216f8ca-63e9-47b0-a5c4-1b9e7f402d68"",
+                    ""path"": ""<Gamepad>/rightTrigger"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Gamepad"",
+                    ""action"": ""Offhand"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""7be05a94-41c3-4d6f-92ab-0f3d8e1c5b72"",
+                    ""path"": ""<Keyboard>/l"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard&Mouse"",
+                    ""action"": ""Offhand"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""3f7d2b18-9c64-4a5e-b1d0-e58a7c6f2093"",
+                    ""path"": ""<Mouse>/rightButton"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": ""Keyboard&Mouse"",
+                    ""action"": ""Offhand"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -1312,6 +1354,7 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         m_Player_Sprint = m_Player.FindAction("Sprint", throwIfNotFound: true);
         m_Player_Heal = m_Player.FindAction("Heal", throwIfNotFound: true);
         m_Player_Remix = m_Player.FindAction("Remix", throwIfNotFound: true);
+        m_Player_Offhand = m_Player.FindAction("Offhand", throwIfNotFound: true);
         m_Player_Dash = m_Player.FindAction("Dash", throwIfNotFound: true);
         m_Player_Pause = m_Player.FindAction("Pause", throwIfNotFound: true);
         // UI
@@ -1418,6 +1461,7 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
     private readonly InputAction m_Player_Sprint;
     private readonly InputAction m_Player_Heal;
     private readonly InputAction m_Player_Remix;
+    private readonly InputAction m_Player_Offhand;
     private readonly InputAction m_Player_Dash;
     private readonly InputAction m_Player_Pause;
     /// <summary>
@@ -1475,6 +1519,10 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         /// Provides access to the underlying input action "Player/Remix".
         /// </summary>
         public InputAction @Remix => m_Wrapper.m_Player_Remix;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/Offhand".
+        /// </summary>
+        public InputAction @Offhand => m_Wrapper.m_Player_Offhand;
         /// <summary>
         /// Provides access to the underlying input action "Player/Dash".
         /// </summary>
@@ -1542,6 +1590,9 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
             @Remix.started += instance.OnRemix;
             @Remix.performed += instance.OnRemix;
             @Remix.canceled += instance.OnRemix;
+            @Offhand.started += instance.OnOffhand;
+            @Offhand.performed += instance.OnOffhand;
+            @Offhand.canceled += instance.OnOffhand;
             @Dash.started += instance.OnDash;
             @Dash.performed += instance.OnDash;
             @Dash.canceled += instance.OnDash;
@@ -1592,6 +1643,9 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
             @Remix.started -= instance.OnRemix;
             @Remix.performed -= instance.OnRemix;
             @Remix.canceled -= instance.OnRemix;
+            @Offhand.started -= instance.OnOffhand;
+            @Offhand.performed -= instance.OnOffhand;
+            @Offhand.canceled -= instance.OnOffhand;
             @Dash.started -= instance.OnDash;
             @Dash.performed -= instance.OnDash;
             @Dash.canceled -= instance.OnDash;
@@ -1975,6 +2029,13 @@ public partial class @PlayerControls: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnRemix(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "Offhand" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnOffhand(InputAction.CallbackContext context);
         /// <summary>
         /// Method invoked when associated input action "Dash" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>

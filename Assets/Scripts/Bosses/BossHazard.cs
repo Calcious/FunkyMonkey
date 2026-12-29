@@ -65,7 +65,7 @@ namespace FunkyMonkey
         bool IDamageable.IsAlive => CanReturn;
         HitOutcome IDamageable.ReceiveHit(in DamageInfo hit)
         {
-            if (CanReturn && hit.Team == Team.Player) Return(hit.Source, hit.StaggerTimes);
+            if (CanReturn && hit.Team == Team.Player && !hit.Thrown) Return(hit.Source, hit.StaggerTimes);
             return HitOutcome.Ignored;   // it is an answer, not a wound
         }
 

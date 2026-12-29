@@ -49,6 +49,9 @@ namespace FunkyMonkey.Tests
         [UnityTest, Timeout(280000)] public IEnumerator PeacockSet() => Duel("set_peacock", 0.65f, scene: "Grunge", set: MoveIds.BassPeacock);
         [UnityTest, Timeout(280000)] public IEnumerator CrowSet() => Duel("set_crow", 0.65f, scene: "Grunge", set: MoveIds.KurtCrowbain);
 
+        /// <summary>Four and six rivals beaten: every boss has grown. Funky still fights with his first five moves.</summary>
+        [UnityTest, Timeout(280000)] public IEnumerator Grown([Values("Metal", "Synth", "Grunge", "Dub", "Rap", "Punk")] string scene, [Values(4, 6)] int rivals) => Duel($"grown{rivals}_{scene.ToLowerInvariant()}", 0.9f, scene: scene, rivals: rivals);
+
         /// <summary>Act 2: stand where no skull is falling, hop over rollers, sidestep shots, drink when hurt.</summary>
         private static void Survive(PlayerController player, BossController goat, ScriptedPlayerInput input, float skill)
         {
@@ -93,13 +96,15 @@ namespace FunkyMonkey.Tests
             }
         }
 
-        private static IEnumerator Duel(string label, float dodgeChance, bool goatMoves = false, string scene = "Metal", string[] set = null)
+        private static IEnumerator Duel(string label, float dodgeChance, bool goatMoves = false, string scene = "Metal", string[] set = null, int rivals = 0)
         {
             string save = Path.Combine(Application.temporaryCachePath, "duel.json");
             GameProgress.UseStore(new ProgressStore(save, save + ".none"));
             GameProgress.NewGame();
             if (goatMoves) { GameProgress.RecordVictory(BossIds.MetalGoat); GameProgress.SetLoadout(MoveIds.MetalGoat); }
             if (set != null) { GameProgress.RecordVictory(MoveIds.BossOf(set[0])); GameProgress.SetLoadout(set); }
+            foreach (string id in new[] { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain, BossIds.BassPeacock, BossIds.McBamboo, BossIds.PunkRat, BossIds.EmoOwl })
+                if (id != scene && GameProgress.Rivals(scene) < rivals) GameProgress.RecordVictory(id);
             SceneManager.LoadScene(scene);
             yield return null;
             yield return null;
@@ -166,6 +171,7 @@ namespace FunkyMonkey.Tests
                 }
                 if (dodgeAt > 0f && Time.time >= dodgeAt) { dodgeAt = -1f; input.Move = new Vector2(Mathf.Sign(gap), 0f); input.PressMoveTech(); }
                 else if (player.Vitals.Health < 50f && player.Vitals.Flasks > 0 && opening) { input.Move = Vector2.zero; input.PressHeal(); }
+                else if (!goat.IsInvulnerable && !holdBack && player.OffHandCharges > 0 && Mathf.Abs(gap) > 2.2f && Mathf.Abs(gap) < 8f) { player.Face(gap); input.PressOffHand(); }
                 else if (!(pilot && goat.IsInvulnerable) && !holdBack && Mathf.Abs(gap) < 2.2f && Time.time >= nextPress) { input.PressAttack(); nextPress = Time.time + 0.14f; }
                 if (pilot)
                 {

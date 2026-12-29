@@ -57,6 +57,13 @@ namespace FunkyMonkey.UI
         private float remixShare, remixShown, deniedLeft, balance, offBalance, discordAge;
         private bool hasRemix, discord;
 
+        private OffHandMeter hand;
+        private int handLeft, handMax;
+        private float handNext;
+        private bool handKnown;
+        /// <summary>Null until the HUD was first shown.</summary>
+        public OffHandMeter Hand => hand;
+
         /// <summary>The Remix Meter is up only while a Remix Attack is equipped.</summary>
         public bool ShowsRemixMeter => remixGroup != null && remixGroup.gameObject.activeSelf;
 
@@ -86,6 +93,8 @@ namespace FunkyMonkey.UI
             GameEvents.PlayerBalanceChanged += OnBalance;
             GameEvents.PlayerStaggered += OnLostBalance;
             GameEvents.DiscordChanged += OnDiscord;
+            GameEvents.OffHandChanged += OnOffHand;
+            GameEvents.OffHandDenied += OnOffHandDenied;
             UiSignals.LoadoutChanged += RefreshBrands;
             UiInput.KindChanged += DrawTechPlate;
         }
@@ -109,6 +118,8 @@ namespace FunkyMonkey.UI
             GameEvents.PlayerBalanceChanged -= OnBalance;
             GameEvents.PlayerStaggered -= OnLostBalance;
             GameEvents.DiscordChanged -= OnDiscord;
+            GameEvents.OffHandChanged -= OnOffHand;
+            GameEvents.OffHandDenied -= OnOffHandDenied;
             UiSignals.LoadoutChanged -= RefreshBrands;
             UiInput.KindChanged -= DrawTechPlate;
         }
@@ -129,6 +140,8 @@ namespace FunkyMonkey.UI
             techBar = bar.gameObject;
             UiKit.Img(bar, "track", new UiRect(-1, -1, t.W + 2, t.H + 2));
             techFill = UiKit.Img(bar, "track_fill", new UiRect(1, 1, t.W - 2, 4));
+
+            hand = new OffHandMeter(playerGroup);
 
             lights = new Image[BuildBonuses.ShowtimeSteps];
             for (int i = 0; i < lights.Length; i++) lights[i] = UiKit.Img(playerGroup, "act_off", UiLayout.Hud.Showtime.Column(i, UiLayout.Hud.ShowtimeStep));
@@ -178,6 +191,11 @@ namespace FunkyMonkey.UI
             for (int i = 0; i < brands.Length; i++) brands[i] = MoveBrand.Of(loadout.MoveIn((ComboSlot)i));
             if (tabs != null) DrawCombo();
             SetTech(loadout.EquippedTech);
+            if (hand != null)
+            {
+                hand.Equip(loadout.EquippedOffHand);
+                if (handKnown) hand.Set(handLeft, handMax, handNext, false);
+            }
             RemixAttack attack = RemixAttacks.Find(loadout.EquippedRemix);
             if (remixIcon != null && attack != null) remixIcon.sprite = UiTheme.Get(attack.Icon);
         }
@@ -196,7 +214,9 @@ namespace FunkyMonkey.UI
         {
             if (techPlate == null) return;
             UiRect plate = UiLayout.Hud.TechPlate;
-            UiKit.Place(techPlate, new UiRect(plate.X, plate.Y, UiLayout.Hud.TechKey.X + UiPrompts.GlyphWidth(PromptAction.Dash) + 10 - plate.X, plate.H));
+            int right = UiLayout.Hud.TechKey.X + UiPrompts.GlyphWidth(PromptAction.Dash) + 10;
+            UiKit.Place(techPlate, new UiRect(plate.X, plate.Y, right - plate.X, plate.H));
+            hand?.Follow(right);
             techPlate.color = UiTheme.Rgb(techBrand.Color);
         }
 
@@ -257,6 +277,14 @@ namespace FunkyMonkey.UI
             DrawRemix();
             if (appeared) DrawShowtime();
         }
+
+        private void OnOffHand(int left, int max, float progress)
+        {
+            hand?.Set(left, max, progress, handKnown);
+            handLeft = left; handMax = max; handNext = progress; handKnown = true;
+        }
+
+        private void OnOffHandDenied(GameObject player) => hand?.Deny();
 
         private void OnRemixDenied(GameObject player) => deniedLeft = DeniedTime;
 
@@ -403,6 +431,7 @@ namespace FunkyMonkey.UI
                 PoseFlasks();
             }
             UpdateTech();
+            hand.Tick(Time.deltaTime);
             if (hasRemix)
             {
                 remixShown = Mathf.MoveTowards(remixShown, remixShare, MeterSpeed * Time.deltaTime);

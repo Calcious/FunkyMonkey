@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace FunkyMonkey
@@ -10,7 +11,7 @@ namespace FunkyMonkey
     public class PunkRatBoss : StagedBoss
     {
         public const string CheapShot = "cheap_shot", Gnaw = "gnaw", LidToss = "lid_toss", CherryBomb = "cherry_bomb", DumpsterDive = "dumpster_dive", StreetRiot = "street_riot",
-            HideAndSeek = "hide_and_seek", PipeRun = "pipe_run", BottleStorm = "bottle_storm", AnarchyCrash = "anarchy_crash", Billboard = "billboard", Anarchy = "anarchy";
+            HideAndSeek = "hide_and_seek", PipeRun = "pipe_run", BottleStorm = "bottle_storm", AnarchyCrash = "anarchy_crash", Billboard = "billboard", Anarchy = "anarchy", SmokeOut = "smoke_out";
         /// <summary>Warning ids for the spots where he comes down.</summary>
         public const string DiveLanding = "dumpster_dive_land", AnarchyLanding = "anarchy_land";
         public const int DuelAct = 1, BinsAct = 2, SewerAct = 3, PitAct = 4, RiotAct = 5;
@@ -55,6 +56,17 @@ namespace FunkyMonkey
         public float billboardWarning = 1.3f, billboardDamage = 22f;
         [Tooltip("It reaches past where he can stand, so the corner is no shelter.")] public float billboardOverhang = 1.7f;
         public Vector2 billboardSize = new Vector2(15.1f, 5.5f);
+
+        /// <summary>Smoke Out: when he leaps out of his trail and when he lands.</summary>
+        public const float SmokeSeconds = 1.1f, SmokeSlam = 1.62f;
+        [Header("Growth")]
+        [Tooltip("How fast the crackers roll while they fizz.")] public float crackerRoll = 2.2f;
+        [Tooltip("The two trails end this far left and right of Funky.")] public float trailReach = 5f;
+        [Tooltip("The furthest he leaps out of the smoke, and how high.")] public float smokeLeap = 9f, smokeHeight = 2.8f;
+        [Tooltip("Damage gained when he is almost beaten.")] public float underdogMost = 0.25f;
+
+        /// <summary>How far his health has fallen, 0 to 1.</summary>
+        public float Underdog => definition != null && definition.maxHealth > 0f ? Mathf.Clamp01(1f - Health / definition.maxHealth) : 0f;
 
         /// <summary>Times he was caught in a bin.</summary>
         public int Catches { get; private set; }
@@ -107,6 +119,10 @@ namespace FunkyMonkey
 
         protected override void Play(string clip, float duration = 0f)
         {
+            // Until the smoke has pictures of its own he fumbles for it as for a cracker, and then there is nothing of him to see.
+            bool drawn = animator != null && animator.set != null && animator.set.Find(clip) != null;
+            if (!drawn && clip == "telegraph_" + SmokeOut) clip = "telegraph_" + CherryBomb;
+            else if (clip == "attack_" + SmokeOut) clip = "hidden";
             IsHidden = clip == "hidden" || clip == "attack_" + HideAndSeek;
             if (body == null) body = GetComponent<Collider2D>();
             if (body != null) body.enabled = !IsHidden;
@@ -170,10 +186,161 @@ namespace FunkyMonkey
             GameEvents.FlaskDrunk?.Invoke(gameObject);
         }
 
+        /// <summary>Among the bins only the sword catches him. Something thrown bounces off the lid.</summary>
+        protected override float DamageShare(in DamageInfo hit) => Act == BinsAct && hit.Thrown ? 0f : 1f;
+
+        // ---------------------------------------------------------------- growth
+
+        private struct Fizz { public float x, left, fuse; }
+        private readonly List<Fizz> landingCrackers = new List<Fizz>();
+        private Sprite tail;
+        private AuraFx aura;
+
+        protected override void OnGrown(int level) => PunkRatContent.Learn(definition, level);
+
+        protected override float PassiveDamage => 1f + underdogMost * Underdog;
+
+        /// <summary>A cracker that has landed picks its way once: to where Funky is now, never past him. It goes off where the ring shows.</summary>
+        private void TickCrackers(float dt)
+        {
+            if (GrowthLevel < BossGrowth.Twist) return;
+            if (IsStaggered || !CanAct)
+            {
+                landingCrackers.Clear();
+                if (IsStaggered) DropFizzing();
+                return;
+            }
+            for (int i = landingCrackers.Count - 1; i >= 0; i--)
+            {
+                Fizz fizz = landingCrackers[i];
+                fizz.left -= dt;
+                landingCrackers[i] = fizz;
+                if (fizz.left > 0f) continue;
+                landingCrackers.RemoveAt(i);
+                Roll(definition.FindAttack(CherryBomb), fizz);
+            }
+        }
+
+        private void Roll(BossAttackDefinition attack, Fizz fizz)
+        {
+            float most = crackerRoll * fizz.fuse, to = Mathf.Clamp(fizz.x + Mathf.Clamp(TargetPosition.x - fizz.x, -most, most), MinX, MaxX);
+            BossHazard cracker = Hazard(BossHazardKind.Cracker, attack, 0f, new Vector2(to, FloorY + 0.4f), Vector2.zero, Vector2.one * 0.5f, fizz.fuse, 0.02f, harmless: true);
+            if (cracker != null) cracker.Lob(new Vector2(fizz.x, FloorY + 0.4f), fizz.fuse, 0f);
+            Explosion(attack, to, fizz.fuse);
+        }
+
+        private void DropFizzing()
+        {
+            for (int i = 0; i < hazards.All.Count; i++)
+            {
+                BossHazard h = hazards.All[i];
+                if (h.InUse && !h.Launched && (h.Spec.Kind == BossHazardKind.Cracker || h.Spec.Kind == BossHazardKind.Blast)) hazards.Release(h);
+            }
+        }
+
+        /// <summary>He is gone. Two trails scuffle off to both sides of Funky; the tail sticks out of only one.</summary>
+        private void Vanish(BossAttackDefinition attack)
+        {
+            float funky = TargetPosition.x, left = Mathf.Max(MinX, funky - trailReach), right = Mathf.Min(MaxX, funky + trailReach);
+            // With a wall behind Funky both come from the open side, one closer than the other.
+            if (funky - left < trailReach * 0.5f) left = Mathf.Min(MaxX, funky + trailReach * 0.5f);
+            else if (right - funky < trailReach * 0.5f) right = Mathf.Max(MinX, funky - trailReach * 0.5f);
+            bool goesLeft = Rng.Next(2) == 0;
+            dashFrom = Position;
+            dashTo = new Vector2(goesLeft ? left : right, FloorY);
+            Puff(attack);
+            Trail(attack, dashTo.x, true);
+            Trail(attack, goesLeft ? right : left, false);
+        }
+
+        private void TickSmoke(float time)
+        {
+            if (time < SmokeSeconds)
+            {
+                Position = Vector2.Lerp(dashFrom, dashTo, time / SmokeSeconds);
+                return;
+            }
+            if (fired == 0)
+            {
+                fired++;
+                Position = dashFrom = dashTo;
+                FaceTarget();
+                landing = Clamped(Mathf.Clamp(TargetPosition.x, Position.x - smokeLeap, Position.x + smokeLeap), LandingHeight());
+                Play("attack_" + PipeRun);
+                GameEvents.BossTelegraph?.Invoke(gameObject, DiveLanding, SmokeSlam - time);
+            }
+            Position = time >= SmokeSlam ? landing : Arc(dashFrom, landing, smokeHeight, (time - SmokeSeconds) / (SmokeSlam - SmokeSeconds));
+        }
+
+        private void Puff(BossAttackDefinition attack)
+        {
+            VfxClip cloud = Drawn(Vfx.DustSlam);
+            if (cloud != null) Dress(Hazard(BossHazardKind.Cracker, attack, 0f, new Vector2(Position.x, FloorY), Vector2.zero, Vector2.one, 0f, cloud.frames.Length / cloud.fps - 0.03f, lead: 0.01f, harmless: true), cloud.frames, cloud.fps);
+        }
+
+        /// <summary>Only a picture, but a hazard, so it goes when everything else does.</summary>
+        private void Trail(BossAttackDefinition attack, float to, bool his)
+        {
+            var speed = new Vector2((to - Position.x) / SmokeSeconds, 0f);
+            VfxClip dust = Drawn(Vfx.DustDodge);
+            Sprite[] loop = null;
+            if (dust != null && dust.frames.Length > 3) loop = new[] { dust.frames[0], dust.frames[1], dust.frames[2], dust.frames[3] };   // after these it settles
+            Dress(Hazard(BossHazardKind.Cracker, attack, 0f, new Vector2(Position.x, FloorY), speed, Vector2.one, 0f, SmokeSeconds, lead: 0.01f, harmless: true), loop, 14f);
+            if (!his || Tail() == null) return;
+            BossHazard end = Hazard(BossHazardKind.Cracker, attack, 0f, new Vector2(Mathf.Clamp(Position.x - Mathf.Sign(speed.x) * 1.2f, MinX - EdgeReach, MaxX + EdgeReach), FloorY + 0.75f), speed, Vector2.one, 0f, SmokeSeconds, lead: 0.01f, harmless: true);
+            Dress(end, new[] { Tail() }, 1f);
+            if (end != null) end.spriteRenderer.sortingOrder++;
+        }
+
+        private static VfxClip Drawn(string effect)
+        {
+            VfxLibrary library = VfxLibrary.Load();
+            return library != null ? library.Find(effect) : null;
+        }
+
+        /// <summary>Gives a harmless hazard another picture. The pool puts its own back the next time it is used.</summary>
+        private static void Dress(BossHazard hazard, Sprite[] frames, float fps)
+        {
+            if (hazard == null || frames == null) return;
+            hazard.transform.localScale = Vector3.one;
+            hazard.spriteRenderer.color = Color.white;
+            hazard.spriteRenderer.sprite = frames[0];
+            var strip = hazard.GetComponent<LoopingStrip>();
+            strip.fps = fps;
+            strip.Play(frames);
+        }
+
+        /// <summary>His own tail, cut out of the picture in which he gets up from a dive. It is held at its root.</summary>
+        private Sprite Tail()
+        {
+            if (tail != null) return tail;
+            SpriteClip dive = animator != null && animator.set != null ? animator.set.Find("attack_" + DumpsterDive) : null;
+            if (dive == null || dive.frames == null || dive.frames.Length < 21) return null;
+            Sprite whole = dive.frames[20];
+            if (whole == null || whole.rect.width < 192f || whole.rect.height < 144f) return null;
+            tail = Sprite.Create(whole.texture, new Rect(whole.rect.x + 30f, whole.rect.y + 20f, 47f, 10f), new Vector2(1f, 0.5f), whole.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            return tail;
+        }
+
+        private void OnDestroy()
+        {
+            if (tail != null && Application.isPlaying) Destroy(tail);
+        }
+
+        /// <summary>The purple blaze of the Underdog, stronger the closer he is to losing.</summary>
+        private void Update()
+        {
+            if (GrowthLevel < BossGrowth.Passive) return;
+            if (aura == null) aura = AuraFx.Create(transform, "Underdog");
+            if (IsFighting && !IsHidden && Act != BinsAct && Underdog >= 0.2f) aura.Show(Vfx.UnderdogAura, transform, Vector2.zero, FxOrder.UnderFunky, 0.15f + 0.7f * Underdog);
+            else aura.Hide();
+        }
+
         // ---------------------------------------------------------------- every step
 
         protected override void OnTick(float dt)
         {
+            TickCrackers(dt);
             bool lid = HasLid;
             if (lid != lidSeen)
             {
@@ -213,6 +380,7 @@ namespace FunkyMonkey
             fired = 0;
             base.OnAttackStarted(attack);
             if (attack.id == HideAndSeek) Rest(0.3f);
+            if (attack.id == SmokeOut) Vanish(attack);
             if (attack.id != PipeRun) return;
             pipeSide = Position.x > Middle ? 1 : -1;
             pipeOut = false;
@@ -248,6 +416,9 @@ namespace FunkyMonkey
                 case DumpsterDive:
                     Drop(attack, time, DiveLanding);
                     return false;
+                case SmokeOut:
+                    TickSmoke(time);
+                    return false;
                 case StreetRiot:
                     Riot(attack, time);
                     return false;
@@ -278,6 +449,7 @@ namespace FunkyMonkey
         protected override void OnHitWindowOpened(BossAttackDefinition attack, int index)
         {
             if (attack.id == DumpsterDive) Scraps(attack, 2);
+            if (attack.id == SmokeOut) Play("recover");
             if (attack.id == Anarchy && index == 4) Scraps(attack, 3);
         }
 
@@ -337,10 +509,15 @@ namespace FunkyMonkey
         private void Bomb(BossAttackDefinition attack, float x, int index)
         {
             float at = Mathf.Clamp(x, MinX, MaxX), delay = bombFlight + bombFuse + (index + 1) * 0.12f;
-            BossHazard cracker = Hazard(BossHazardKind.Cracker, attack, 0f, new Vector2(at, FloorY + 0.4f), Vector2.zero, Vector2.one * 0.5f, delay, 0.02f, harmless: true);
+            bool rolls = GrowthLevel >= BossGrowth.Twist;
+            BossHazard cracker = Hazard(BossHazardKind.Cracker, attack, 0f, new Vector2(at, FloorY + 0.4f), Vector2.zero, Vector2.one * 0.5f, rolls ? bombFlight : delay, 0.02f, harmless: true);
             if (cracker != null) cracker.Lob(Position + new Vector2(Facing * 0.7f, 1.4f), bombFlight, 2.4f);
-            Hazard(BossHazardKind.Blast, attack, bombDamage, new Vector2(at, FloorY + 1.5f), Vector2.zero, bombSize, delay, 0.16f, 0.2f, new Vector2(0f, bombSize.y * 0.5f - 1.5f));
+            if (rolls) landingCrackers.Add(new Fizz { x = at, left = bombFlight, fuse = delay - bombFlight });
+            else Explosion(attack, at, delay);
         }
+
+        private void Explosion(BossAttackDefinition attack, float x, float delay) =>
+            Hazard(BossHazardKind.Blast, attack, bombDamage, new Vector2(x, FloorY + 1.5f), Vector2.zero, bombSize, delay, 0.16f, 0.2f, new Vector2(0f, bombSize.y * 0.5f - 1.5f));
 
         private void Scraps(BossAttackDefinition attack, int each)
         {
@@ -468,6 +645,7 @@ namespace FunkyMonkey
         {
             base.OnTransitionStarted();
             GiveBack();
+            landingCrackers.Clear();
             hunt = Hunt.None;
             if (Act == BinsAct) Catches = 0;
             nextGeyserAt = 2.6f;

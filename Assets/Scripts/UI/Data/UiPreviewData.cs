@@ -66,6 +66,13 @@ namespace FunkyMonkey.UI
         public void Assign(ComboSlot slot, string moveId) => slots[(int)slot] = moveId;
         public void EquipTech(string techId) => EquippedTech = techId;
 
+        /// <summary>Sample growth for every boss, 0 to 3. Null is level 1.</summary>
+        public System.Func<string, int> GrowthOf { get; set; }
+        public int Growth(string bossId) => !samples ? 0 : GrowthOf != null ? GrowthOf(bossId) : 1;
+        public IReadOnlyList<MoveView> OwnedOffHands => System.Array.ConvertAll(System.Array.FindAll(OffHands.All, h => samples || h.Boss == null), h => new MoveView(h.Id, h.Name, h.Text));
+        public IReadOnlyList<LockedView> LockedOffHands { get; } = System.Array.ConvertAll(BossCatalog.Bosses, b => new LockedView(b.Id, OffHands.OfBoss(b.Id)?.Name ?? "Something to throw", "Beat " + b.Name + " to learn it."));
+        public string EquippedOffHand { get; private set; } = OffHands.Kunai;
+        public void EquipOffHand(string offHandId) => EquippedOffHand = offHandId;
         public IReadOnlyList<MoveView> OwnedRemixes => samples ? new[] { new MoveView(RemixAttacks.HellOfASolo, "Hell of a Solo", RemixAttacks.Find(RemixAttacks.HellOfASolo).Text) } : new MoveView[0];
         public IReadOnlyList<LockedView> LockedRemixes { get; } = System.Array.ConvertAll(BossCatalog.Bosses, b => new LockedView(b.Id, RemixAttacks.OfBoss(b.Id)?.Name ?? "A Remix Attack", "Beat " + b.Name + " to learn it."));
         public string EquippedRemix { get; private set; }
@@ -76,11 +83,12 @@ namespace FunkyMonkey.UI
             for (int i = 0; i < slots.Length; i++) slots[i] = OwnedMoves[Random.Range(0, OwnedMoves.Count)].Id;
             if (slots[0] == first) slots[0] = first == MoveIds.Rake ? MoveIds.QuickDraw : MoveIds.Rake; // always a change, like the game
             EquippedTech = OwnedTechs[Random.Range(0, OwnedTechs.Count)].Id;
+            EquippedOffHand = OwnedOffHands[Random.Range(0, OwnedOffHands.Count)].Id;
         }
         private readonly SavedLoadout[] saved = new SavedLoadout[ProgressData.MaxSaved];
         public int SavedSlots => saved.Length;
         public SavedLoadout Saved(int slot) => saved[slot];
-        public void SaveTo(int slot) => saved[slot] = new SavedLoadout { slot = slot, moves = (string[])slots.Clone(), moveTech = EquippedTech, remixAttack = EquippedRemix };
+        public void SaveTo(int slot) => saved[slot] = new SavedLoadout { slot = slot, moves = (string[])slots.Clone(), moveTech = EquippedTech, remixAttack = EquippedRemix, offHand = EquippedOffHand };
         public void Delete(int slot) => saved[slot] = null;
         public bool LoadFrom(int slot)
         {
@@ -88,6 +96,7 @@ namespace FunkyMonkey.UI
             saved[slot].moves.CopyTo(slots, 0);
             EquippedTech = saved[slot].moveTech;
             EquippedRemix = saved[slot].remixAttack;
+            if (!string.IsNullOrEmpty(saved[slot].offHand)) EquippedOffHand = saved[slot].offHand;
             return true;
         }
 

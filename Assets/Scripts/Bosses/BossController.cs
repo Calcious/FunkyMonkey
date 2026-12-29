@@ -114,6 +114,29 @@ namespace FunkyMonkey
             ApplyFacing();
         }
 
+        /// <summary>0 to 3. See BossGrowth.</summary>
+        public int GrowthLevel { get; private set; }
+
+        /// <summary>He has heard about the others. Call once, before the fight; the shared definition stays as it is.</summary>
+        public void Grow(int rivals)
+        {
+            Initialize();
+            if (rivals <= 0 || IsFighting || GrowthLevel > 0) return;
+            GrowthLevel = BossGrowth.Level(rivals);
+            definition = Instantiate(definition);
+            definition.maxHealth = Mathf.Round(definition.maxHealth * BossGrowth.HealthTimes(rivals));
+            Health = definition.maxHealth;
+            if (GrowthLevel > 0) OnGrown(GrowthLevel);
+        }
+
+        /// <summary>His own passive, from growth level 3: what is left of a blow, and what his own blows gain. 1 changes nothing.</summary>
+        protected virtual float PassiveHide => 1f;
+        protected virtual float PassiveDamage => 1f;
+        protected virtual float PassiveStagger => 1f;
+
+        /// <summary>A boss adds what it has learned to its own copy of the definition here.</summary>
+        protected virtual void OnGrown(int level) { }
+
         /// <summary>Puts the boss somewhere else, for example when the fight moves to another place.</summary>
         public void MoveTo(Vector2 position, BossArena where)
         {
@@ -152,6 +175,7 @@ namespace FunkyMonkey
             IsFighting = true;
             RaiseHealth();
             GameEvents.BossPhaseChanged?.Invoke(definition.id, Act);
+            if (GrowthLevel > 0) GameEvents.BossGrown?.Invoke(gameObject, GrowthLevel);
             EnterIdle(definition.idleSeconds);
         }
 
@@ -188,7 +212,7 @@ namespace FunkyMonkey
             if (IsInvulnerable) return HitOutcome.Guarded;
 
             float share = hit.Remix ? 1f : DamageShare(hit);
-            HitOutcome outcome = Lose(hit.Amount * share, out bool actEnded);
+            HitOutcome outcome = Lose(hit.Amount * share * (GrowthLevel >= BossGrowth.Passive ? PassiveHide : 1f), out bool actEnded);
             if (share < 1f && outcome == HitOutcome.Hit)
             {
                 if (!actEnded) OnAbsorbed(hit);
@@ -197,7 +221,7 @@ namespace FunkyMonkey
             if (outcome == HitOutcome.Hit && !actEnded)
             {
                 if (CanStagger) AddStagger(hit.Stagger);
-                if (State == BossState.Recovering && !hit.Echo && (hit.AttackId != lastBlow || StateTime - lastBlowAt > 0.5f))
+                if (State == BossState.Recovering && !hit.Echo && !hit.Thrown && (hit.AttackId != lastBlow || StateTime - lastBlowAt > 0.5f))
                 {
                     blowsTaken++;
                     lastBlow = hit.AttackId;
@@ -583,8 +607,8 @@ namespace FunkyMonkey
 
         protected DamageInfo MakeHit(BossAttackDefinition attack, float damage) => new DamageInfo
         {
-            Stagger = BossBlows.Stagger(definition.id, damage, attack.heavy),
-            AttackId = attack.id, Team = Team.Boss, Amount = damage, Knockback = attack.knockback,
+            Stagger = BossBlows.Stagger(definition.id, damage, attack.heavy) * (GrowthLevel >= BossGrowth.Passive ? PassiveStagger : 1f),
+            AttackId = attack.id, Team = Team.Boss, Amount = damage * (GrowthLevel >= BossGrowth.Passive ? PassiveDamage : 1f), Knockback = attack.knockback,
             Hitstop = attack.hitstop, Heavy = attack.heavy, Source = gameObject
         };
 

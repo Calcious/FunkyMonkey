@@ -76,6 +76,7 @@ namespace FunkyMonkey
         public bool IsCleared(string bossId) => GameProgress.IsCleared(bossId);
         public DuelRecord Record(string bossId) => GameProgress.Record(bossId);
         public bool IsAvailable(string bossId) => Array.IndexOf(Playable, bossId) >= 0;
+        public int Growth(string bossId) => BossGrowth.Level(GameProgress.Rivals(bossId));
         public Sprite Portrait(string id, int size)
         {
             if (portraits == null) return null;
@@ -83,7 +84,7 @@ namespace FunkyMonkey
             return dressed != null ? dressed : portraits.Find(id, size);
         }
         public string RewardText(string bossId) =>
-            Array.IndexOf(Playable, bossId) < 0 ? "" : "Learned five remixed moves, " + RemixNames.Tech(bossId) + " and the Remix Attack " + RemixAttacks.OfBoss(bossId)?.Name + ".";
+            Array.IndexOf(Playable, bossId) < 0 ? "" : "Learned five remixed moves, " + RemixNames.Tech(bossId) + ", the Remix Attack " + RemixAttacks.OfBoss(bossId)?.Name + " and a new throw, " + OffHands.OfBoss(bossId)?.Name + ".";
 
         // ---------------------------------------------------------------- loadout
 
@@ -141,6 +142,15 @@ namespace FunkyMonkey
             if (EquippedRemix != remixId && GameProgress.SetRemixAttack(remixId)) Announce();
         }
 
+        public IReadOnlyList<MoveView> OwnedOffHands => Array.ConvertAll(Array.FindAll(OffHands.All, h => GameProgress.OwnsOffHand(h.Id)), h => new MoveView(h.Id, h.Name, h.Text));
+        public IReadOnlyList<LockedView> LockedOffHands => Lessons(id => OffHands.OfBoss(id)?.Name ?? "Something to throw");
+        public string EquippedOffHand => GameProgress.OffHand;
+
+        public void EquipOffHand(string offHandId)
+        {
+            if (EquippedOffHand != offHandId && GameProgress.SetOffHand(offHandId)) Announce();
+        }
+
         /// <summary>0 up to 1. Tests replace it.</summary>
         public static Func<float> Dice = () => UnityEngine.Random.value;
 
@@ -156,6 +166,7 @@ namespace FunkyMonkey
             GameProgress.SetMoveTech(Pick(OwnedTechs.Select(t => t.Id).ToList(), EquippedTech));
             string remix = Pick(OwnedRemixes.Select(r => r.Id).ToList(), null);
             if (remix != null) GameProgress.SetRemixAttack(remix);
+            GameProgress.SetOffHand(Pick(OwnedOffHands.Select(h => h.Id).ToList(), EquippedOffHand));
             Announce();
         }
 

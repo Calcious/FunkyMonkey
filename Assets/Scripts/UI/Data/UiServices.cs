@@ -14,6 +14,8 @@ namespace FunkyMonkey.UI
         Sprite Portrait(string id, int size);
         /// <summary>Fights with a boss so far. Null when there were none.</summary>
         DuelRecord Record(string bossId);
+        /// <summary>How far a boss has grown because rivals were beaten, 0 to 3.</summary>
+        int Growth(string bossId);
         /// <summary>What a first clear granted, in player words. Empty shows nothing.</summary>
         string RewardText(string bossId);
     }
@@ -50,6 +52,12 @@ namespace FunkyMonkey.UI
         /// <summary>Null when there is none.</summary>
         string EquippedRemix { get; }
         void EquipRemix(string remixId);
+
+        /// <summary>What Funky can throw. He always has his kunai.</summary>
+        IReadOnlyList<MoveView> OwnedOffHands { get; }
+        IReadOnlyList<LockedView> LockedOffHands { get; }
+        string EquippedOffHand { get; }
+        void EquipOffHand(string offHandId);
 
         /// <summary>Five random moves he knows, a random Move Tech and a random Remix Attack, never the combo he already has if there is another.</summary>
         void Randomize();

@@ -24,7 +24,7 @@ namespace FunkyMonkey.UI
             for (int i = 0; i < ControlsGuide.Rows.Length; i++)
             {
                 ControlRow row = ControlsGuide.Rows[i];
-                if (i > 0) UiKit.Img(Frame, "white", new UiRect(name.X, name.Y + i * UiLayout.Controls.Step - 6, UiLayout.Controls.Panel.W - 36, 1), Palette.Midnight);
+                if (i > 0) UiKit.Img(Frame, "white", new UiRect(name.X, name.Y + i * UiLayout.Controls.Step - UiLayout.Controls.LineUp - 1, UiLayout.Controls.Panel.W - 36, 1), Palette.Midnight);
                 UiKit.Label(Frame, row.Name, name.Row(i, UiLayout.Controls.Step), Palette.Cream);
                 Draw(Frame, row.Keyboard, InputKind.KeyboardMouse, keys.Row(i, UiLayout.Controls.Step));
             }

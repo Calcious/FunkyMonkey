@@ -55,7 +55,17 @@ namespace FunkyMonkey
 
         public bool Busy { get; private set; }
         /// <summary>The passage the fight is going through right now, or null.</summary>
-        public Passage Under { get; private set; }
+        public Passage Under
+        {
+            get => under;
+            private set
+            {
+                under = value;
+                PlayerController funky = Funky();
+                if (funky != null) funky.Travelling = value != null;
+            }
+        }
+        private Passage under;
 
         private GameObject currentRoot;
 

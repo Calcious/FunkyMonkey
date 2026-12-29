@@ -106,6 +106,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "Offhand",
+                    "type": "Button",
+                    "id": "a94c1e37-5d20-4b8e-8f13-6c2b7e90d451",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "Dash",
                     "type": "Button",
                     "id": "ed7648f9-dbe8-4512-aa4e-b9e9c8f75e62",
@@ -573,6 +582,39 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Remix",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "d216f8ca-63e9-47b0-a5c4-1b9e7f402d68",
+                    "path": "<Gamepad>/rightTrigger",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "Offhand",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "7be05a94-41c3-4d6f-92ab-0f3d8e1c5b72",
+                    "path": "<Keyboard>/l",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Offhand",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "3f7d2b18-9c64-4a5e-b1d0-e58a7c6f2093",
+                    "path": "<Mouse>/rightButton",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Offhand",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

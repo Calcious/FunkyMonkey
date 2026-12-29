@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace FunkyMonkey
@@ -11,7 +12,7 @@ namespace FunkyMonkey
     public class BassPeacockBoss : StagedBoss
     {
         public const string FanCut = "fan_cut", PlumeVolley = "plume_volley", PeacockDrop = "peacock_drop", BassLine = "bass_line", FreezeFrame = "freeze_frame",
-            WubDisplay = "wub_display", MirrorMatch = "mirror_match", GlassRain = "glass_rain", Resonance = "resonance", TheDrop = "the_drop";
+            WubDisplay = "wub_display", MirrorMatch = "mirror_match", GlassRain = "glass_rain", Resonance = "resonance", TheDrop = "the_drop", PlumeHalo = "plume_halo";
         /// <summary>Warning id for the spot where he will come down.</summary>
         public const string DropLanding = "peacock_drop_land";
         public const int DuelAct = 1, DisplayAct = 2, MirrorAct = 3, FestivalAct = 4, HeadlineAct = 5;
@@ -58,14 +59,29 @@ namespace FunkyMonkey
         public float[] beats = { 0.9f, 1.68f, 2.46f };
         public float beatWarning = 0.68f, dropHeight = 4.2f, dropDamage = 14f;
 
+        /// <summary>Freeze Frame, once he has practiced: when he poses again after the first dash, and how long the second one takes.</summary>
+        public const float BackAt = 1.62f, BackSeconds = 1.25f;
+        [Header("Growth")]
+        [Tooltip("Seconds from the second pose to the second gleam.")] public float backGleam = 0.25f;
+        public int plumes = 7;
+        public float haloRadius = 1.8f, haloHeight = 2.2f, haloFirst = 0.35f, haloEvery = 0.3f, haloSpeed = 11f, haloDamage = 7f;
+        [Tooltip("A feather turns to Funky this long before it leaves.")] public float haloAim = 0.35f;
+        [Tooltip("Damage gained for every second nobody touched him.")] public float showtimeStep = 0.04f;
+        public int showtimeSteps = 5;
+
         public int PatternsFired { get; private set; }
+        /// <summary>Seconds in a row without a blow, as steps of his own Showtime.</summary>
+        public int Showtime => Mathf.Min(showtimeSteps, Mathf.FloorToInt(untouched));
 
         protected override int ShowAct => DisplayAct;
         protected override string ShowAttack => WubDisplay;
 
         private int fired;
         private float nextPatternAt, dashStart, dashEnd;
-        private bool gleamed;
+        private bool gleamed, posedAgain, launchHeard;
+        private float untouched, freezeSeconds;
+        private AuraFx glow;
+        private readonly List<BossHazard> halo = new List<BossHazard>();
 
         private int Columns => Mathf.Max(1, Mathf.FloorToInt((MaxX - MinX + 2f * EdgeReach) / barWidth));
         private float ColumnX(int index) => (MinX + MaxX) * 0.5f + (index - (Columns - 1) * 0.5f) * barWidth;
@@ -80,6 +96,7 @@ namespace FunkyMonkey
         protected override void OnTelegraphStarted(BossAttackDefinition attack, float seconds)
         {
             base.OnTelegraphStarted(attack, seconds);
+            if (attack.id == PlumeHalo) Halo(attack, seconds);
             if (attack.id != MirrorMatch) return;
             // He steps out of a mirror on one side of Funky, his reflection out of one on the other.
             float mine = Room(CommittedTarget.x, Rng.Next(2) == 0 ? 1 : -1), other = CommittedTarget.x - (mine - CommittedTarget.x);
@@ -109,8 +126,10 @@ namespace FunkyMonkey
         {
             nextPatternAt = 0f;
             fired = PatternsFired = 0;
-            gleamed = false;
+            gleamed = posedAgain = false;
             base.OnAttackStarted(attack);
+            // The picture keeps the pace of the first dash; the second one has its own.
+            if (attack.id == FreezeFrame && GrowthLevel >= BossGrowth.Twist) Play(AttackClip(attack), freezeSeconds);
         }
 
         protected override bool OnAttackTick(BossAttackDefinition attack, float time, float dt)
@@ -136,6 +155,9 @@ namespace FunkyMonkey
                     return false;
                 case FreezeFrame:
                     TickFreeze(attack, time);
+                    return GrowthLevel >= BossGrowth.Twist && !CrossesBack && time >= freezeSeconds;
+                case PlumeHalo:
+                    AimHalo();
                     return false;
                 case MirrorMatch:
                     if (fired == 0 && time >= 0.05f)
@@ -177,7 +199,15 @@ namespace FunkyMonkey
 
         private void TickFreeze(BossAttackDefinition attack, float time)
         {
-            float gleam = attack.active * gleamAt, from = attack.active * dashFrom, to = attack.active * dashTo;
+            bool again = CrossesBack && time >= BackAt;
+            if (again && !posedAgain)
+            {
+                posedAgain = true;
+                gleamed = false;
+                Play(AttackClip(attack), BackSeconds);
+            }
+            float start = again ? BackAt : 0f, length = again ? BackSeconds : GrowthLevel >= BossGrowth.Twist ? freezeSeconds : attack.active;
+            float gleam = start + (again ? backGleam : length * gleamAt), from = start + length * dashFrom, to = start + length * dashTo;
             if (time < gleam) return;
             if (!gleamed)
             {
@@ -229,6 +259,95 @@ namespace FunkyMonkey
             Vector2 hit = low ? lowHit : tallHit;
             Hazard(low ? BossHazardKind.BarLow : BossHazardKind.BarTall, attack, damage > 0f ? damage : low ? lowDamage : tallDamage, new Vector2(ColumnX(column), FloorY + height * 0.5f), Vector2.zero, hit, warning, barLife,
                 hitOffset: new Vector2(0f, (hit.y - height) * 0.5f));
+        }
+
+        // ---------------------------------------------------------------- growth
+
+        protected override void OnGrown(int level)
+        {
+            freezeSeconds = definition.FindAttack(FreezeFrame).active;
+            BassPeacockContent.Learn(definition, level);
+            if (level < BossGrowth.Ability || hazards == null || launchHeard) return;
+            hazards.Launched += PointWhereItFlies;
+            launchHeard = true;
+        }
+
+        private void OnDestroy()
+        {
+            if (launchHeard && hazards != null) hazards.Launched -= PointWhereItFlies;
+        }
+
+        /// <summary>Among his mirrors there is enough to watch already.</summary>
+        private bool CrossesBack => GrowthLevel >= BossGrowth.Twist && Act != MirrorAct;
+
+        /// <summary>The feathers open around him with his warning, and wait there. They leave one after another.</summary>
+        private void Halo(BossAttackDefinition attack, float seconds)
+        {
+            halo.Clear();
+            float x = Mathf.Clamp(Position.x, MinX + haloRadius - EdgeReach, MaxX - haloRadius + EdgeReach);
+            for (int i = 0; i < plumes; i++)
+            {
+                float a = (90f + i * 360f / plumes) * Mathf.Deg2Rad;
+                var way = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                BossHazard plume = Hazard(BossHazardKind.Feather, attack, haloDamage, new Vector2(x, FloorY + haloHeight) + way * haloRadius, way * haloSpeed, new Vector2(0.8f, 0.3f), seconds + haloFirst + i * haloEvery, 4f);
+                if (plume == null) continue;
+                plume.AimAt(target, new Vector2(0f, 0.8f), haloSpeed);
+                halo.Add(plume);
+            }
+        }
+
+        /// <summary>The next to leave turns its tip to Funky first.</summary>
+        private void AimHalo()
+        {
+            foreach (BossHazard plume in halo)
+                if (plume.InUse && !plume.Launched && plume.Spec.Kind == BossHazardKind.Feather && plume.SecondsToLaunch <= haloAim) Point(plume, TargetPosition + new Vector2(0f, 0.8f) - plume.Position);
+        }
+
+        private static void PointWhereItFlies(BossHazard hazard)
+        {
+            if (hazard.Spec.Kind == BossHazardKind.Feather) Point(hazard, hazard.Spec.Velocity);
+        }
+
+        private static void Point(BossHazard feather, Vector2 way)
+        {
+            feather.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg);
+            feather.spriteRenderer.flipX = false;
+            feather.spriteRenderer.flipY = way.x < 0f;
+        }
+
+        protected override float PassiveDamage => 1f + Showtime * showtimeStep;
+
+        /// <summary>Time in which nobody could touch him does not count.</summary>
+        protected override void OnTick(float dt)
+        {
+            if (GrowthLevel >= BossGrowth.Passive && CanAct && !IsInvulnerable && !IsStaggered) untouched += dt;
+        }
+
+        protected override void OnStruck(in DamageInfo hit) => untouched = 0f;
+
+        protected override void OnTransitionStarted()
+        {
+            base.OnTransitionStarted();
+            untouched = 0f;
+            halo.Clear();
+        }
+
+        /// <summary>His Showtime can be seen: the lights go round him, brighter with every step.</summary>
+        private void Update()
+        {
+            if (GrowthLevel < BossGrowth.Passive) return;
+            if (glow == null) glow = AuraFx.Create(transform, "Showtime");
+            if (IsFighting && Showtime > 0) glow.Show(Vfx.ShowtimeFull, transform, Vector2.zero, FxOrder.UnderFunky, 0.25f + 0.75f * Showtime / Mathf.Max(1, showtimeSteps));
+            else glow.Hide();
+        }
+
+        /// <summary>Until the halo has pictures of its own it borrows the ring of fans, which looks just like it.</summary>
+        protected override void Play(string clip, float duration = 0f)
+        {
+            bool drawn = animator != null && animator.set != null && animator.set.Find(clip) != null;
+            if (!drawn && clip == "telegraph_" + PlumeHalo) clip = "telegraph_" + Resonance;
+            else if (!drawn && clip == "attack_" + PlumeHalo) clip = "attack_" + Resonance;
+            base.Play(clip, duration);
         }
 
         // ---------------------------------------------------------------- Wub Display

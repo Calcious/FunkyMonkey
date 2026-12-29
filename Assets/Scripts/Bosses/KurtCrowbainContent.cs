@@ -135,6 +135,19 @@ namespace FunkyMonkey
             d.playerLostLines = new List<BossDialogueLine> { new BossDialogueLine(crow, "And so another song fades out. Mind the puddles.") };
         }
 
+        /// <summary>What he has practiced since the others fell. Only for his own copy of the definition.</summary>
+        public static void Grow(BossDefinition d, int level)
+        {
+            if (level >= BossGrowth.Twist) d.FindAttack(KurtCrowbainBoss.BrokenChord).active = 2.5f;   // room for the fourth strum
+            if (level < BossGrowth.Ability) return;
+            GrownAttacks.Learn(d, new BossAttackDefinition
+            {
+                // He plays until the walls are nearly gone, so they do not mix with what comes next.
+                id = KurtCrowbainBoss.Static, telegraph = 0.85f, active = 2.4f, recovery = 1.1f, cooldown = 11f,
+                damage = 10f, knockback = 5f, hitstop = 0.05f, minRange = 0f, maxRange = 30f, weight = 1.4f, acts = new List<int> { 1, 3, 4, 5 }
+            });
+        }
+
         private static BossHitWindow Window(float start, float end, float x, float y, float width, float height) =>
             new BossHitWindow { start = start, end = end, offset = new Vector2(x, y), size = new Vector2(width, height) };
     }

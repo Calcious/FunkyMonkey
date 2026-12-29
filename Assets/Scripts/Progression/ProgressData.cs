@@ -9,7 +9,7 @@ namespace FunkyMonkey
     {
         public int slot;
         public string[] moves;
-        public string moveTech, remixAttack;
+        public string moveTech, remixAttack, offHand;
     }
 
     /// <summary>
@@ -19,7 +19,7 @@ namespace FunkyMonkey
     [Serializable]
     public class ProgressData
     {
-        public const int CurrentVersion = 5;
+        public const int CurrentVersion = 6;
 
         public int version;                                   // 0 when read from a prototype save
         public List<string> completedLevels = new List<string>();
@@ -37,6 +37,16 @@ namespace FunkyMonkey
         public string remixAttack = "";                       // empty until a boss is beaten
         public List<SavedLoadout> savedLoadouts = new List<SavedLoadout>();   // at most MaxSaved, each in a slot of its own
         public const int MaxSaved = 10;
+
+        // Since version 6.
+        public string offHand = OffHands.Kunai;
+
+        /// <summary>His kunai are his own; everything else belongs to a beaten boss.</summary>
+        public bool OwnsOffHand(string offHandId)
+        {
+            OffHand hand = OffHands.Find(offHandId);
+            return hand != null && (hand.Boss == null || completedLevels.Contains(hand.Boss));
+        }
 
         /// <summary>A Remix Attack belongs to a beaten boss.</summary>
         public bool OwnsRemix(string remixId)
@@ -91,6 +101,8 @@ namespace FunkyMonkey
                 remixAttack = "";
                 foreach (RemixAttack attack in RemixAttacks.All) if (remixAttack == "" && OwnsRemix(attack.Id)) remixAttack = attack.Id;
             }
+
+            if (!OwnsOffHand(offHand)) offHand = OffHands.Kunai;
 
             var saved = new List<SavedLoadout>();
             if (savedLoadouts != null)

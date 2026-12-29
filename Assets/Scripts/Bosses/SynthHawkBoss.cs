@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace FunkyMonkey
@@ -11,7 +12,7 @@ namespace FunkyMonkey
     {
         public const string LaserDraw = "laser_draw", NeonCross = "neon_cross", AfterimageArray = "afterimage_array",
             PrismSpiral = "prism_spiral", NeonDivebomb = "neon_divebomb", NeonGrid = "neon_grid", SkylineStrafe = "skyline_strafe",
-            Arpeggio = "arpeggio", ThunderChord = "thunder_chord", FinalTransmission = "final_transmission";
+            Arpeggio = "arpeggio", ThunderChord = "thunder_chord", FinalTransmission = "final_transmission", Hologram = "hologram";
         /// <summary>Warning id for the spot where the divebomb will land.</summary>
         public const string DivebombLanding = "neon_divebomb_land";
         public const int DuelAct = 1, GridAct = 2, LiftAct = 3, SpireAct = 4, OverloadAct = 5;
@@ -61,6 +62,14 @@ namespace FunkyMonkey
         [Tooltip("From the spire on a line keeps falling on Funky while they fight.")] public float sequencerEvery = 5.2f, sequencerLast = 4.2f, sequencerWarning = 1.1f;
         [Tooltip("How far behind Funky he appears when he has taken enough.")] public float blinkReach = 2.6f;
 
+        [Header("Growth")]
+        [Tooltip("The line of the Laser Draw stays lit this long, then he comes back along it.")] public float lineLag = 0.45f;
+        [Tooltip("Seconds the picture of one Laser Draw takes.")] public float lineClip = 0.35f;
+        [Tooltip("A shorter line than this is not worth coming back for.")] public float shortestLine = 2f;
+        [Tooltip("Hologram: seconds until the first shift and between them.")] public float hologramStart = 0.1f, hologramBeat = 0.5f;
+        public float hologramReach = 2f, hologramWarning = 0.7f, hologramLife = 0.3f;
+        [Tooltip("Tempo: every attack of a chain is wound up this much faster than the last, up to the most.")] public float tempoStep = 0.1f, tempoMost = 0.3f;
+
         public int PatternsFired { get; private set; }
 
         public override bool IsInvulnerable => base.IsInvulnerable || Act == GridAct;
@@ -79,9 +88,10 @@ namespace FunkyMonkey
 
         protected override void OnTick(float dt)
         {
+            if (GrowthLevel >= BossGrowth.Ability && IsStaggered) GrownAttacks.Drop(hazards, Hologram);
             if (Act < SpireAct || !CanAct || State == BossState.Staggered) return;
             // His attacks made of light are puzzles of their own.
-            if ((State == BossState.Telegraph || State == BossState.Attacking) && (CurrentAttackId == Arpeggio || CurrentAttackId == ThunderChord || CurrentAttackId == SkylineStrafe || CurrentAttackId == FinalTransmission)) return;
+            if ((State == BossState.Telegraph || State == BossState.Attacking) && (CurrentAttackId == Arpeggio || CurrentAttackId == ThunderChord || CurrentAttackId == SkylineStrafe || CurrentAttackId == FinalTransmission || CurrentAttackId == Hologram)) return;
             nextLineAt -= dt;
             BossAttackDefinition source = definition.FindAttack(NeonGrid);
             if (nextLineAt > 0f || source == null || TargetIsDown) return;
@@ -92,12 +102,74 @@ namespace FunkyMonkey
         /// <summary>Phase Shift, used the way Funky uses it: he is suddenly on the other side.</summary>
         protected override void OnAnswering()
         {
-            Vector2 from = Position;
-            float side = TargetPosition.x >= from.x ? 1f : -1f, x = TargetPosition.x + side * blinkReach;
+            float side = TargetPosition.x >= Position.x ? 1f : -1f, x = TargetPosition.x + side * blinkReach;
             if (x < MinX || x > MaxX) x = TargetPosition.x - side * blinkReach;
+            Shift(x);
+        }
+
+        private void Shift(float x)
+        {
+            Vector2 from = Position;
             Position = Spot(x);
             transform.position = Position;
             GameEvents.BossBlinked?.Invoke(gameObject, from, Position);
+        }
+
+        // ---------------------------------------------------------------- growth
+
+        private readonly HashSet<IDamageable> struckBack = new HashSet<IDamageable>();
+        private float returnAt;
+
+        protected override void OnGrown(int level) => SynthHawkContent.Grow(definition, level);
+
+        /// <summary>How much faster this attack is wound up than the first of its chain, 0 to tempoMost.</summary>
+        public float Tempo => GrowthLevel < BossGrowth.Passive || Act == GridAct ? 0f : Mathf.Clamp(tempoStep * (ChainLength - 1), 0f, tempoMost);
+
+        protected override float TelegraphSeconds(BossAttackDefinition attack, float usual) =>
+            Tempo <= 0f ? usual : Mathf.Max(definition.minTelegraphSeconds, usual * (1f - Tempo));
+
+        protected override void Play(string clip, float duration = 0f) => base.Play(GrownAttacks.Clip(animator, clip, Hologram, AfterimageArray), duration);
+
+        /// <summary>The line stays lit, and he comes back along it.</summary>
+        /// <returns>True when he is back.</returns>
+        private bool TickReturn(BossAttackDefinition attack, float time, float dt)
+        {
+            BossHitWindow blade = attack.windows[0];
+            if (time <= blade.end) return false;
+            if (fired == 0)
+            {
+                fired = 1;
+                landing = moveFrom;
+                returnAt = time + lineLag;
+                if (Mathf.Abs(landing.x - Position.x) < shortestLine) returnAt = float.MaxValue;
+                else GameEvents.BossDashMarked?.Invoke(gameObject, Position, landing, lineLag);
+            }
+            if (returnAt == float.MaxValue) return time >= lineClip;
+            if (time < returnAt) return false;
+            if (fired == 1)
+            {
+                fired = 2;
+                struckBack.Clear();
+                Face(landing.x >= Position.x ? 1 : -1);
+                Play(AttackClip(attack), lineClip);
+                GameEvents.AttackActive?.Invoke(gameObject, attack.id, WorldPoint(blade.offset), Facing);
+            }
+            float left = Mathf.Abs(landing.x - Position.x), step = attack.moveSpeed * dt;
+            Advance(Mathf.Min(left, step));
+            BossHits.Strike(WorldPoint(blade.offset), blade.size, MakeHit(attack, attack.damage * blade.damageScale), Position, struckBack);
+            return State == BossState.Attacking && left <= step;   // the blow may have ended the fight
+        }
+
+        /// <summary>He is gone, and light goes off where he was. The last time he stands beside Funky, on the far side of it.</summary>
+        private void Vanish(BossAttackDefinition attack, int index)
+        {
+            Column(attack, Position.x, attack.damage, hologramWarning, hologramLife);
+            bool last = index == 2;
+            float side = TargetPosition.x >= Position.x ? 1f : -1f, reach = last ? blinkReach : hologramReach, x = TargetPosition.x + side * reach;
+            // At a wall he stays on the open side, but never twice on the same spot.
+            if (x < MinX || x > MaxX) x = TargetPosition.x - side * (last ? reach : reach + 1f + index * 1.2f);
+            Shift(x);
+            FaceTarget();
         }
 
         // ---------------------------------------------------------------- telegraphs
@@ -149,6 +221,7 @@ namespace FunkyMonkey
             if (attack.windows.Count == 0 && attack.id != NeonGrid)
                 GameEvents.AttackActive?.Invoke(gameObject, attack.id, Position + new Vector2(Facing * 0.8f, 1.2f), Facing);
             if (attack.id == Arpeggio) PlanNotes();
+            else if (attack.id == LaserDraw && GrowthLevel >= BossGrowth.Twist) Play(AttackClip(attack), lineClip);   // not stretched over the way back
         }
 
         protected override bool OnAttackTick(BossAttackDefinition attack, float time, float dt)
@@ -157,6 +230,9 @@ namespace FunkyMonkey
             {
                 case LaserDraw:
                     if (time <= attack.windows[0].end) Advance(attack.moveSpeed * dt);
+                    return GrowthLevel >= BossGrowth.Twist && TickReturn(attack, time, dt);
+                case Hologram:
+                    if (fired < 3 && time >= hologramStart + fired * hologramBeat) Vanish(attack, fired++);
                     return false;
                 case AfterimageArray:
                     float beat = Mathf.Max(0f, time - imageStart);

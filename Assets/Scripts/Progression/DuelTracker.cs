@@ -85,6 +85,7 @@ namespace FunkyMonkey
                     if (!hit.Echo) stats.remixes++;
                     return;
                 }
+                if (hit.Thrown) return;   // the challenges are about the sword
                 if (hit.Airborne) stats.airHits++;
                 if (hit.OnStaggered) stats.staggeredHits++;
                 if (!closerPending || hit.Echo || hit.AttackId == McBambooBoss.WordReturn) return;

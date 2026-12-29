@@ -19,6 +19,8 @@ namespace FunkyMonkey.Tests.BossEdit
     {
         public readonly List<string> Victories = new List<string>();
         public int Exits;
+        public int RivalsBeaten;
+        public int Rivals(string bossId) => RivalsBeaten;
         public void RecordVictory(string bossId) => Victories.Add(bossId);
         public void ReturnToShrine() => Exits++;
     }

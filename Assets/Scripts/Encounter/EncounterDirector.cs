@@ -71,6 +71,8 @@ namespace FunkyMonkey
                 return;
             }
             FindPlayer();
+            FindSinks();
+            if (rewards != null) boss.Grow(rewards.Rivals(BossId));
             if (StartInArena) BeginIntro(); else Enter(EncounterState.OuterArea);
         }
 

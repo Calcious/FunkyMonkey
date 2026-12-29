@@ -65,6 +65,7 @@ namespace FunkyMonkey
             if (!player.SetLoadout(saved, out string error)) Debug.LogWarning("Saved combo not used: " + error, this);
             player.EquipMoveTech(GameProgress.EquippedMoveTech);
             player.EquipRemixAttack(GameProgress.RemixAttack);
+            player.EquipOffHand(GameProgress.OffHand);
             player.ApplyRelics(Relics.Total(GameProgress.EquippedRelics));
         }
 

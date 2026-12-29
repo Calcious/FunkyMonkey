@@ -62,6 +62,18 @@ namespace FunkyMonkey.UI
             public static readonly UiRect Place = new UiRect(360, 234, 66, 12);
             public static readonly UiRect PlaceName = new UiRect(428, 234, 184, 12);
             public static readonly UiRect State = new UiRect(360, 292, 246, 16);
+            /// <summary>The one line that says bosses have grown. Never what about them.</summary>
+            public static readonly UiRect Rumor = new UiRect(344, 28, 280, 14);
+            /// <summary>Inside a cell: where its fire stands, and the dark strips that keep the words readable in front of it.</summary>
+            public static readonly UiRect Fire = new UiRect(3, 0, Flames.Width, 86);
+            public const int WordsPad = 5;
+        }
+
+        /// <summary>Fire at the lower edge of a boss who has grown, higher for each level. Drawn by Tools/UiForge from the same numbers.</summary>
+        public static class Flames
+        {
+            public const int Levels = 3, Frames = 6, Width = 94;
+            public static int Height(int level) => level <= 1 ? 30 : level == 2 ? 54 : 78;
         }
 
         public static class Hud
@@ -79,6 +91,20 @@ namespace FunkyMonkey.UI
             public static readonly UiRect Combo = new UiRect(150, 338, 71, 16);
             /// <summary>Inside a combo tab.</summary>
             public static readonly UiRect ComboEmblem = new UiRect(4, 0, 15, 16), ComboName = new UiRect(20, 0, 45, 16);
+            /// <summary>Right of the Move Tech, on a plate of its own. Everything after the plate is inside it; the button follows the last charge.</summary>
+            public static readonly UiRect HandPlate = new UiRect(-2, 27, 0, 20);
+            public static readonly UiRect HandIcon = new UiRect(9, 2, 16, 16), HandCharge = new UiRect(28, 4, 11, 12);
+            public const int HandStep = 9, HandRows = 10;
+            private const int HandGap = 5, HandEnd = 9;
+            public static int HandKeyX(int charges) => HandCharge.X + (charges - 1) * HandStep + HandCharge.W + HandGap;
+            /// <param name="techRight">Right edge of the Move Tech plate.</param>
+            public static UiRect HandPlateFor(int techRight, int charges, int keyWidth) => new UiRect(techRight + HandPlate.X, HandPlate.Y, HandKeyX(charges) + keyWidth + HandEnd, HandPlate.H);
+            /// <summary>Pixel rows of light in a charge that is on its way back. Only a charge that is really there is full.</summary>
+            public static int HandFill(float progress)
+            {
+                int rows = (int)(HandRows * progress + .5f);
+                return progress <= 0f ? 0 : rows < 1 ? 1 : rows > HandRows - 1 ? HandRows - 1 : rows;
+            }
             public const int FlaskStep = 15, ComboStep = 67, ComboLift = 5;
             private const int FlaskFloor = 2, FlaskLiquid = 8;
             /// <summary>Pixel rows of gold in a flask that is being earned back, counted from its bottom edge.</summary>
@@ -150,9 +176,9 @@ namespace FunkyMonkey.UI
 
         public static class Loadout
         {
-            public static readonly UiRect Slots = new UiRect(16, 46, 280, 21);
-            /// <summary>The five steps, then the Move Tech and the Remix Attack a little apart.</summary>
-            public const int SlotStep = 22, TechGap = 4;
+            public static readonly UiRect Slots = new UiRect(16, 46, 280, 19);
+            /// <summary>The five steps, then the Move Tech, the Remix Attack and the off-hand a little apart.</summary>
+            public const int SlotStep = 20, TechGap = 3;
             public static UiRect Slot(int index) => new UiRect(Slots.X, Slots.Y + index * SlotStep + (index >= 5 ? TechGap : 0), Slots.W, Slots.H);
             public static readonly UiRect Dice = new UiRect(392, 15, 92, 22), Saves = new UiRect(496, 15, 116, 22), ReadOnly = new UiRect(340, 12, 146, 28);
             public static readonly UiRect ListPanel = new UiRect(316, 46, 308, 144);
@@ -164,11 +190,11 @@ namespace FunkyMonkey.UI
             public const int TextLines = 2;
             public static readonly UiRect InfoName = new UiRect(14, 7, 284, 20), InfoOwner = new UiRect(14, 29, 284, 12), InfoText = new UiRect(14, 44, 284, 24),
                 TraitName = new UiRect(14, 70, 284, 12), TraitText = new UiRect(14, 84, 284, 24), InfoBonus = new UiRect(14, 111, 284, 12);
-            /// <summary>A Remix Attack has a picture and a long name, so it is headed differently.</summary>
+            /// <summary>A Remix Attack or an off-hand has a picture and a long name, so it is headed differently.</summary>
             public static readonly UiRect RemixIcon = new UiRect(14, 7, 32, 32), RemixName = new UiRect(54, 9, 244, 14), RemixOwner = new UiRect(54, 25, 244, 12);
 
             /// <summary>Build bonuses, under the slots. The pie stands on the left. Three owners get an emblem and two lines each; up to five share the same space in one line each.</summary>
-            public static readonly UiRect Bonus = new UiRect(16, 207, 280, 119);
+            public static readonly UiRect Bonus = new UiRect(16, 210, 280, 116);
             public static readonly UiRect BonusTitle = new UiRect(8, 6, 264, 12), ConfigText = new UiRect(8, 19, 268, 12); // inside Bonus; the configuration is named at the right end of the title line
             public const int BonusTop = 36, RoomyRows = 3, RoomyStep = 25, TightStep = 12, BonusRows = 6;
             public static readonly UiRect BonusEmblem = new UiRect(80, 1, 15, 22), BonusCount = new UiRect(98, 0, 16, 24), BonusFirst = new UiRect(117, 0, 161, 12), BonusSecond = new UiRect(117, 12, 161, 12);
@@ -182,14 +208,14 @@ namespace FunkyMonkey.UI
             public static readonly UiRect Row = new UiRect(16, 46, 296, 26);
             public const int RowStep = 28;
             // Inside a row:
-            public static readonly UiRect Number = new UiRect(8, 0, 20, 26), Emblem = new UiRect(34, 0, 15, 26), Set = new UiRect(134, 0, 90, 26), Tech = new UiRect(232, 0, 16, 26), Remix = new UiRect(254, 0, 16, 26), Mark = new UiRect(276, 0, 12, 26);
+            public static readonly UiRect Number = new UiRect(8, 0, 20, 26), Emblem = new UiRect(34, 0, 15, 26), Set = new UiRect(132, 0, 80, 26), Tech = new UiRect(213, 0, 16, 26), Remix = new UiRect(234, 0, 16, 26), Hand = new UiRect(255, 0, 16, 26), Mark = new UiRect(276, 0, 12, 26);
             public const int EmblemStep = 19;
             public static readonly UiRect Panel = new UiRect(328, 46, 296, 278);
             // Inside the panel:
             public static readonly UiRect Name = new UiRect(16, 9, 266, 20), SetName = new UiRect(16, 32, 266, 12), SetText = new UiRect(16, 45, 270, 12);
             public static readonly UiRect Step = new UiRect(16, 65, 66, 16), StepEmblem = new UiRect(84, 65, 15, 16), StepName = new UiRect(104, 65, 180, 16);
-            public const int StepStep = 18;
-            public static readonly UiRect Note = new UiRect(16, 200, 266, 24), Load = new UiRect(14, 238, 70, 22), Save = new UiRect(98, 238, 92, 22), Delete = new UiRect(204, 238, 72, 22);
+            public const int StepStep = 17;
+            public static readonly UiRect Note = new UiRect(16, 207, 266, 24), Load = new UiRect(14, 238, 70, 22), Save = new UiRect(98, 238, 92, 22), Delete = new UiRect(204, 238, 72, 22);
         }
 
         public static class Relics
@@ -212,11 +238,11 @@ namespace FunkyMonkey.UI
         public static class Controls
         {
             public static readonly UiRect Panel = new UiRect(16, 48, 608, 280);
-            public static readonly UiRect Name = new UiRect(34, 80, 150, 16);
-            public static readonly UiRect Keyboard = new UiRect(190, 80, 214, 16);
-            public static readonly UiRect Gamepad = new UiRect(424, 80, 186, 16);
-            public const int HeaderY = 56, Step = 23, Gap = 5;
-            public static readonly UiRect Back = new UiRect(240, 294, 160, 22);
+            public static readonly UiRect Name = new UiRect(34, 74, 150, 16);
+            public static readonly UiRect Keyboard = new UiRect(190, 74, 214, 16);
+            public static readonly UiRect Gamepad = new UiRect(424, 74, 186, 16);
+            public const int HeaderY = 54, Step = 20, Gap = 5, LineUp = 2;
+            public static readonly UiRect Back = new UiRect(240, 298, 160, 22);
         }
 
         public static class Patch
@@ -238,6 +264,9 @@ namespace FunkyMonkey.UI
 
             public static readonly UiRect Sleeve = new UiRect(40, 70, 150, 150);
             public static readonly UiRect Portrait = new UiRect(27, 16, 96, 96), SleeveName = new UiRect(8, 111, 134, 22); // inside the sleeve
+            /// <summary>Inside the sleeve: two fires side by side, standing on the name.</summary>
+            public static readonly UiRect Fire = new UiRect(2, 0, Flames.Width, 111);
+            public const int FireStep = 52, FrontFire = 1;
             public static readonly UiRect Record = new UiRect(151, 74, 142, 142);
             public static readonly UiRect Label = new UiRect(47, 47, 48, 48);  // inside the record
             public const int SlideFrom = -107;                                // record offset while still in its sleeve

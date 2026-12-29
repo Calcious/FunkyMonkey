@@ -73,6 +73,12 @@ namespace FunkyMonkey.EditorTools
             else if (Is("sfx.dialogue.")) { e.pitchVariation = 0.06f; e.maxSimultaneous = 2; e.volume = 0.8f; e.minInterval = 0.055f; }
             else if (Is("sfx.goat.") || Is("sfx.hawk.") || Is("sfx.crow.") || Is("sfx.dub.") || Is("sfx.rap.") || Is("sfx.punk.")) { e.maxSimultaneous = 2; e.minInterval = 0.06f; e.pitchVariation = id.EndsWith(".telegraph") ? 0f : 0.03f; }
             else if (Is("sfx.player.footstep")) { e.pitchVariation = 0.08f; e.volume = 0.7f; }
+            else if (Is("sfx.hand."))
+            { // often and close together: softer than the sword, never more than two of a kind
+                if (id.EndsWith(".throw")) Set(0.75f, 0.1f, 2, 0.04f);
+                else if (id.EndsWith(".hit")) Set(0.75f, 0.05f, 2, 0.04f);
+                else Set(0.75f, 0.1f, 2, 0.03f);
+            }
             else if (Is("sfx.gate.")) e.pitchVariation = 0f;
 
             switch (id)
@@ -254,6 +260,27 @@ namespace FunkyMonkey.EditorTools
                 case "sfx.player.critical": Set(0.8f, 0.12f, 2, 0f); break;
                 case "sfx.player.relic": Set(0.85f, 0.5f, 1, 0f); break;
                 case "sfx.player.iron_guard_release": Set(0.9f, 0.5f, 1, 0f); break;
+                case "sfx.hawk.hologram.impact":
+                case "sfx.crow.static.impact":
+                case "sfx.dub.plume_halo.impact":
+                case "sfx.rap.double_time.impact":
+                case "sfx.goat.wall_of_death.impact": Set(0.85f, 1f, 1, 0f); break;   // one file for the whole attack
+                case "sfx.goat.absorb": Set(0.8f, 0.2f, 2, 0.04f); break;
+                case "sfx.goat.hammer_answer": Set(0.75f, 0.3f, 1, 0.03f); break;
+                case "sfx.punk.smoke": Set(0.85f, 1f, 1, 0f); break;   // the cloud and both trails appear together
+                case "sfx.hand.cowbell.bounce": Set(0.75f, 0.1f, 2, 0.015f); break;
+                case "sfx.hand.cowbell.hit": Set(0.75f, 0.05f, 2, 0.015f); break;   // it is always the same bell
+                case "sfx.hand.guitar_pick.hit":
+                case "sfx.hand.guitar_pick.burst": Set(0.75f, 0.05f, 3, 0f); break;   // in tune; three can stick at once
+                case "sfx.hand.mirror_ball.burst": Set(0.7f, 0.2f, 1, 0f); break;
+                case "sfx.hand.cherry_bomb.burst": Set(0.8f, 0.08f, 2, 0.05f); break;
+                case "sfx.hand.charge": Set(0.6f, 0.1f, 1, 0.04f); break;
+                case "sfx.hand.denied": Set(0.7f, 0.15f, 1, 0.03f); break;
+                case "sfx.player.wall_grab": Set(0.8f, 0.12f, 1, 0.05f); break;
+                case "sfx.player.wall_slide": Set(0.6f, 0.15f, 3, 0.06f); break;   // the interval makes the swells overlap by half
+                case "sfx.player.wall_jump": Set(0.8f, 0.1f, 1, 0.04f); break;
+                case "sfx.boss.grown": Set(0.8f, 2f, 1, 0f); break;
+                case "sfx.boss.echoed": Set(0.9f, 0.3f, 1, 0f); break;
                 case "sfx.ambience.sea":
                 case "sfx.ambience.rain": e.volume = 0.6f; break;
                 case "sfx.player.flask_regained": e.maxSimultaneous = 1; e.minInterval = 0.5f; e.pitchVariation = 0f; break;

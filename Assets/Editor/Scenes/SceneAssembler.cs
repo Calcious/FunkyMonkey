@@ -329,9 +329,9 @@ namespace FunkyMonkey.EditorTools
             GateFrames(gateObject, gate, lounge, gateProp);
             var blocker = new GameObject("GateBlocker") { layer = 8 };
             blocker.transform.SetParent(gateObject.transform, false);
-            blocker.transform.position = new Vector3(gateProp.x - 0.6f, 3f, 0f);
+            blocker.transform.position = new Vector3(gateProp.x - 0.6f, 9f, 0f);
             var blockerBox = blocker.AddComponent<BoxCollider2D>();
-            blockerBox.size = new Vector2(0.4f, 12f);
+            blockerBox.size = new Vector2(0.4f, 24f);
             gate.blocker = blockerBox;
 
             var entry = new GameObject("ArenaEntry").transform;
@@ -346,7 +346,7 @@ namespace FunkyMonkey.EditorTools
             director.rewardsSource = session;
             director.exitSource = session;
 
-            Trigger("GateTrigger", lounge.At(lounge.Data.spawns.gateTrigger), new Vector2(1f, 6f)).AddComponent<EncounterTrigger>().director = director;
+            Trigger("GateTrigger", lounge.At(lounge.Data.spawns.gateTrigger), new Vector2(1f, 24f)).AddComponent<EncounterTrigger>().director = director;
 
             GameObject portalObject = Trigger("GatePortal", new Vector3(gateProp.x + 0.6f, 0f, 0f), new Vector2(1.2f, 6f));
             var portal = portalObject.AddComponent<AreaPortal>();

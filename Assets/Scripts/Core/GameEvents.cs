@@ -47,7 +47,21 @@ namespace FunkyMonkey
         public static Action PlayerDied;
         public static Action<GameObject> PlayerRegenerated;                        // a relic restored some health
 
+        // Off-hand and walls
+        public static Action<GameObject, string, Vector2, float> OffHandThrown;    // player, off-hand id, from where, facing
+        /// <summary>It did something of its own on the way: burst, pulsed or struck a second time. Hits come through HitResolved with Thrown set.</summary>
+        public static Action<string, Vector2> OffHandBurst;
+        public static Action<string, Vector2> OffHandBounced;
+        /// <summary>Charges left, how many there can be, and the way to the next one, 0 to 1.</summary>
+        public static Action<int, int, float> OffHandChanged;
+        public static Action<GameObject> OffHandDenied, OffHandCaught;             // no charge left; the record is back in his hand
+        public static Action<GameObject, float> WallGrabbed;                       // player, side of the wall
+        public static Action<GameObject, Vector2, float> WallJumped;               // player, where on the wall, direction he leaves in
+
         // Boss
+        /// <summary>He has been practicing: boss, growth level from 1. At the start of a fight.</summary>
+        public static Action<GameObject, int> BossGrown;
+        public static Action<GameObject, string> BossEchoed;                       // he is about to do an attack again: boss, attack id
         public static Action<GameObject, string, float> BossTelegraph;             // boss, attack id, seconds until active
         public static Action<string, float, float> BossHealthChanged;              // boss id, current, max
         public static Action<string, int> BossPhaseChanged;                        // boss id, act, from 1
@@ -91,6 +105,7 @@ namespace FunkyMonkey
             BossTelegraph = null; BossHealthChanged = null; BossPhaseChanged = null; BossDashMarked = null; BossBlinked = null; PadBounced = null; BossDied = null; BossStaggered = null; BossAbsorbed = null; SceneryBroken = null; TravelStarted = null; TravelEnded = null; RunSignal = null;
             EncounterStateChanged = null; DialogueLine = null; VictoryRecorded = null; DuelFinished = null; LocationEntered = null; RelicUnlocked = null; PlayerRegenerated = null;
             ComboFlowChanged = null; TraitFired = null; ComboRefrained = null; DiscordChanged = null; RemixMeterChanged = null; RemixAttackStarted = null; RemixAttackImpact = null; RemixAttackEnded = null; RemixAttackDenied = null; PlayerBalanceChanged = null; PlayerStaggered = null;
+            OffHandThrown = null; OffHandBurst = null; OffHandBounced = null; OffHandChanged = null; OffHandDenied = OffHandCaught = null; WallGrabbed = null; WallJumped = null; BossGrown = null; BossEchoed = null;
             ShowtimeChanged = null; AttackEchoed = null; EchoBegan = null; MoveTechStruck = null; WordReturned = null; WordAnswered = null; VinylTurned = null; SignalWarned = null; BossWinded = null; LidBounced = null; BossCaught = null; PipeWarned = null; FlaskTaken = null; FlaskRefilled = null; FlaskDrunk = null;
         }
     }

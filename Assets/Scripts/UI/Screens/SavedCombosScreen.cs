@@ -4,10 +4,10 @@ using UnityEngine.UI;
 
 namespace FunkyMonkey.UI
 {
-    /// <summary>Ten places to keep a combo with its Move Tech and Remix Attack. Outside the Shrine they can only be looked at.</summary>
+    /// <summary>Ten places to keep a combo with its Move Tech, Remix Attack and off-hand. Outside the Shrine they can only be looked at.</summary>
     public sealed class SavedCombosScreen : UiScreen
     {
-        private const int Steps = LoadoutList.RemixSlot + 1;
+        private const int Steps = LoadoutList.OffHandSlot + 1;
         private readonly List<UiControl> rows = new List<UiControl>();
         private readonly Image[] emblems = new Image[Steps];
         private readonly PixelText[] stepNames = new PixelText[Steps];
@@ -105,7 +105,7 @@ namespace FunkyMonkey.UI
                 MoveBrand brand = MoveBrand.Of(id);
                 emblems[i].enabled = move != null;
                 emblems[i].sprite = UiTheme.Emblem(brand);
-                stepNames[i].Text = move != null ? move.Name : any ? "No longer known" : saved != null ? "None" : "";
+                stepNames[i].Text = move != null ? move.Name : any ? "No longer known" : saved != null && i != LoadoutList.OffHandSlot ? "None" : "";
                 stepNames[i].color = move != null ? UiTheme.Rgb(brand.TextColor) : any ? Palette.Ember : UiTheme.Dim;
             }
             bool lost = saved != null && HasUnknown(saved);
@@ -131,7 +131,7 @@ namespace FunkyMonkey.UI
         }
 
         private static string IdOf(SavedLoadout saved, int step) =>
-            saved == null ? null : step == LoadoutList.TechSlot ? saved.moveTech : step == LoadoutList.RemixSlot ? saved.remixAttack : saved.moves[step];
+            saved == null ? null : step == LoadoutList.TechSlot ? saved.moveTech : step == LoadoutList.RemixSlot ? saved.remixAttack : step == LoadoutList.OffHandSlot ? saved.offHand : saved.moves[step];
 
         private static MoveView Find(int step, string id)
         {
@@ -180,11 +180,11 @@ namespace FunkyMonkey.UI
             if (picked) Focus(rows[current]); else Close();
         }
 
-        /// <summary>One slot: whose moves the five steps are, the set they make, the Move Tech and the Remix Attack.</summary>
+        /// <summary>One slot: whose moves the five steps are, the set they make, the Move Tech, the Remix Attack and the off-hand.</summary>
         private sealed class SavedRow : UiControl
         {
             private readonly Image[] steps = new Image[5];
-            private Image body, tech, remix;
+            private Image body, tech, remix, hand;
             private PixelText set, mark;
             private UiRect size;
             private bool lit;
@@ -200,6 +200,7 @@ namespace FunkyMonkey.UI
                 for (int i = 0; i < steps.Length; i++) steps[i] = UiKit.Icon(transform, MoveBrand.Funky.Emblem, UiLayout.Saves.Emblem.Column(i, UiLayout.Saves.EmblemStep));
                 tech = UiKit.Icon(transform, "tech_dodge", UiLayout.Saves.Tech);
                 remix = UiKit.Icon(transform, "remix_goat_16", UiLayout.Saves.Remix);
+                hand = UiKit.Icon(transform, "hand_kunai_16", UiLayout.Saves.Hand);
                 mark = UiKit.Label(transform, "!", UiLayout.Saves.Mark, Palette.Ember, TextAlign.Center);
                 set = UiKit.Label(transform, "", UiLayout.Saves.Set, UiTheme.Dim);
                 Refresh();
@@ -215,6 +216,8 @@ namespace FunkyMonkey.UI
                 RemixAttack attack = saved != null ? RemixAttacks.Find(saved.remixAttack) : null;
                 UiKit.SetIcon(tech, saved != null ? UiTheme.Tech(saved.moveTech) : null, UiLayout.Saves.Tech);
                 UiKit.SetIcon(remix, attack != null ? UiTheme.Get(attack.Icon + "_16") : null, UiLayout.Saves.Remix);
+                OffHand thrown = saved != null ? OffHands.Find(saved.offHand) : null; // combos saved before there were off-hands have none
+                UiKit.SetIcon(hand, thrown != null ? UiTheme.Get(thrown.Icon + "_16") : null, UiLayout.Saves.Hand);
                 mark.enabled = saved != null && HasUnknown(saved);
                 set.Text = saved != null ? BuildConfigs.Name(BuildConfigs.Of(saved.moves)) : "Empty";
                 UiKit.Place(set, saved != null ? UiLayout.Saves.Set : new UiRect(UiLayout.Saves.Emblem.X, 0, 90, size.H));

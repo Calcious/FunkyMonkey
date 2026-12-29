@@ -17,8 +17,12 @@ if (args.Length > 0 && args[0] == "rap") { Mock.Rap(root, args[1], [.. Rap.All()
 // And for the punk set: punk <folder> [scenes, or part of an effect name].
 if (args.Length > 0 && args[0] == "punk") { Mock.Punk(root, args[1], [.. Punk.All()], args.Length > 2 ? args[2] : ""); return; }
 
-List<Effect> all = [.. Slashes.All(), .. Impacts.All(), .. Dust.All(), .. Telegraphs.All(), .. Axe.All(), .. Shield.All(), .. Hurt.All(), .. Metal.All(), .. Funk.All(), .. Neon.All(), .. Metal.Charged(), .. Relics.All(), .. Grunge.All(), .. Grunge.Wrecks(), .. Dub.All(), .. Grunge.Echo(), .. Rap.All(), .. Punk.All()];
-foreach (Effect e in all) PixelCanvas.Strip(e.Frames).SavePng(Path.Combine(outDir, e.Name + ".png"));
+// Off-hand and walls: "hands <folder>" only looks, "hands_save" writes these pictures and the list, and leaves all others alone.
+if (args.Length > 1 && args[0] == "hands") { OffHand.Look(args[1]); return; }
+bool handsOnly = args.Length > 0 && args[0] == "hands_save";
+
+List<Effect> all = [.. Slashes.All(), .. Impacts.All(), .. Dust.All(), .. Telegraphs.All(), .. Axe.All(), .. Shield.All(), .. Hurt.All(), .. Metal.All(), .. Funk.All(), .. Neon.All(), .. Metal.Charged(), .. Relics.All(), .. Grunge.All(), .. Grunge.Wrecks(), .. Dub.All(), .. Grunge.Echo(), .. Rap.All(), .. Punk.All(), .. OffHand.All()];
+foreach (Effect e in handsOnly ? OffHand.All() : all) PixelCanvas.Strip(e.Frames).SavePng(Path.Combine(outDir, e.Name + ".png"));
 
 File.WriteAllText(Path.Combine(outDir, "vfx.json"), JsonSerializer.Serialize(new
 {
@@ -31,6 +35,7 @@ File.WriteAllText(Path.Combine(outDir, "vfx.json"), JsonSerializer.Serialize(new
     })
 }, new JsonSerializerOptions { WriteIndented = true }));
 Console.WriteLine($"{all.Count} effects written to {outDir}");
+if (handsOnly) return;
 
 if (args.Length > 0 && args[0] == "mock") { Mock.Run(root, args[1], all); return; }
 if (args.Length > 0 && args[0] == "neon") { Mock.Neon(root, args[1], all); return; }

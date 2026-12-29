@@ -11,7 +11,7 @@ namespace FunkyMonkey
     public class KurtCrowbainBoss : StagedBoss
     {
         public const string RustCut = "rust_cut", Feedback = "feedback", BrokenChord = "broken_chord", CarrionDrop = "carrion_drop",
-            BleedingChorus = "bleeding_chorus", Undertow = "undertow", FallingBeam = "falling_beam", Murder = "murder", Meltdown = "meltdown", LastEncore = "last_encore";
+            BleedingChorus = "bleeding_chorus", Undertow = "undertow", FallingBeam = "falling_beam", Murder = "murder", Meltdown = "meltdown", LastEncore = "last_encore", Static = "static";
         /// <summary>Warning ids for the spots where he will come down.</summary>
         public const string DropLanding = "carrion_drop_land", EncoreLanding = "last_encore_land";
         public const int DuelAct = 1, ChorusAct = 2, UndertowAct = 3, DockAct = 4, EncoreAct = 5;
@@ -58,6 +58,15 @@ namespace FunkyMonkey
         [Header("Last Encore")]
         public float encoreFirst = 0.85f, encoreInterval = 0.45f, encoreRest = 0.6f;
 
+        [Header("Growth")]
+        [Tooltip("Broken Chord: when the fourth, high wave leaves, and how long it hangs in the air before that.")] public float lastStrum = 2.2f;
+        public float lastStrumWarning = 0.3f;
+        [Tooltip("Seconds the picture of the usual three strums takes.")] public float chordClip = 1.5f;
+        [Tooltip("Static: the low wall is faster and leaves first, so it is always the first to reach Funky where he stands.")] public float staticLowSpeed = 10f;
+        public float staticHighSpeed = 8f, staticWarning = 0.6f, staticHighLater = 0.4f;
+        [Range(0f, 1f), Tooltip("Share of his attacks that he does again at once.")] public float repeatChance = 0.2f;
+        public float repeatWarning = 0.55f;
+
         public int PatternsFired { get; private set; }
         /// <summary>Damage he has swallowed in the stance he is in.</summary>
         public float Swallowed { get; private set; }
@@ -85,11 +94,81 @@ namespace FunkyMonkey
         private float RingRadius => Mathf.Min(ringRadiusMax, ringRadius + Swallowed * ringRadiusPerDamage);
         private float RingDamage => Mathf.Min(ringDamageMax, ringDamage + Swallowed * ringDamagePerDamage);
 
+        // ---------------------------------------------------------------- growth
+
+        private bool willRepeat, chordAgain;
+        /// <summary>True while he does an attack a second time.</summary>
+        public bool IsRepeating { get; private set; }
+
+        protected override void OnGrown(int level) => KurtCrowbainContent.Grow(definition, level);
+
+        protected override void OnTick(float dt)
+        {
+            if (GrowthLevel < BossGrowth.Ability || !IsStaggered) return;
+            IsRepeating = false;
+            GrownAttacks.Drop(hazards, Static + "_");
+        }
+
+        protected override float TelegraphSeconds(BossAttackDefinition attack, float usual) =>
+            willRepeat ? Mathf.Max(definition.minTelegraphSeconds, repeatWarning) : usual;
+
+        /// <summary>The stance needs its time, and two shows or four walls at once would leave no way out.</summary>
+        private static bool CanRepeat(string attackId) => attackId != Feedback && attackId != BleedingChorus && attackId != Static;
+
+        protected override bool OnAttackEnded(BossAttackDefinition attack)
+        {
+            if (base.OnAttackEnded(attack)) return true;
+            bool again = IsRepeating;
+            IsRepeating = false;
+            // A full stagger bar goes first.
+            if (GrowthLevel < BossGrowth.Passive || again || !CanRepeat(attack.id) || !CanAct || StaggerShare >= 1f || Rng.NextDouble() >= repeatChance) return false;
+            GameEvents.BossEchoed?.Invoke(gameObject, attack.id);
+            willRepeat = true;
+            BeginTelegraph(attack);
+            return true;
+        }
+
+        protected override void OnTransitionStarted()
+        {
+            base.OnTransitionStarted();
+            IsRepeating = false;
+        }
+
+        protected override bool LoopsWhileActive(BossAttackDefinition attack) => base.LoopsWhileActive(attack) || attack.id == Static;
+
+        protected override void Play(string clip, float duration = 0f) => base.Play(GrownAttacks.Clip(animator, clip, Static, BleedingChorus), duration);
+
+        /// <summary>After the third strum the picture runs once more: its high strum is the fourth wave.</summary>
+        private void LastStrum(BossAttackDefinition attack, float time)
+        {
+            if (!chordAgain && time >= chordClip)
+            {
+                chordAgain = true;
+                Play(AttackClip(attack), chordClip);
+            }
+            if (fired != strums.Length || time < lastStrum - lastStrumWarning) return;
+            fired++;
+            Wave(attack, true, Position.x + Facing * 1.4f, Facing, waveSpeed, waveDamage, lastStrumWarning);
+            if (Act >= DockAct) Wave(attack, true, Position.x - Facing * 1.4f, -Facing, waveSpeed, waveDamage, lastStrumWarning);
+        }
+
+        /// <summary>From both ends at once. The low one starts at the end that is nearer to Funky.</summary>
+        private void Walls(BossAttackDefinition attack)
+        {
+            int side = TargetPosition.x <= (MinX + MaxX) * 0.5f ? 1 : -1;
+            float near = side > 0 ? MinX - EdgeReach : MaxX + EdgeReach, far = side > 0 ? MaxX + EdgeReach : MinX - EdgeReach;
+            Wave(attack, false, near, side, staticLowSpeed, attack.damage, staticWarning);
+            Wave(attack, true, far, -side, staticHighSpeed, attack.damage, staticWarning + staticHighLater);
+        }
+
         // ---------------------------------------------------------------- telegraphs
+
 
         protected override void OnTelegraphStarted(BossAttackDefinition attack, float seconds)
         {
             base.OnTelegraphStarted(attack, seconds);
+            IsRepeating = willRepeat;
+            willRepeat = false;
             switch (attack.id)
             {
                 case Feedback:
@@ -128,7 +207,10 @@ namespace FunkyMonkey
             fired = 0;
             echoed = false;
             PatternsFired = 0;
+            chordAgain = false;
             base.OnAttackStarted(attack);
+            if (attack.id == Static) Walls(attack);
+            else if (attack.id == BrokenChord && GrowthLevel >= BossGrowth.Twist) Play(AttackClip(attack), chordClip);   // not stretched over the fourth
         }
 
         protected override bool OnAttackTick(BossAttackDefinition attack, float time, float dt)
@@ -145,6 +227,7 @@ namespace FunkyMonkey
                     }
                     return false;
                 case BrokenChord:
+                    if (fired >= strums.Length && GrowthLevel >= BossGrowth.Twist) LastStrum(attack, time);
                     if (fired >= strums.Length || time < strums[fired]) return false;
                     Wave(attack, fired == 1, Position.x + Facing * 1.4f, Facing, waveSpeed, waveDamage, 0f);
                     // On the big stage the other side of the hall rings along.

@@ -21,7 +21,7 @@ namespace FunkyMonkey.Tests
         [Test]
         public void LoadoutPartsStayInsideTheCanvasAndApart()
         {
-            UiRect last = UiLayout.Loadout.Slot(LoadoutList.RemixSlot);
+            UiRect last = UiLayout.Loadout.Slot(LoadoutList.OffHandSlot);
             Assert.LessOrEqual(last.Y + last.H, UiLayout.Loadout.Bonus.Y);
             foreach (UiRect r in new[] { last, UiLayout.Loadout.Bonus, UiLayout.Loadout.ListPanel, UiLayout.Loadout.Info, UiLayout.Loadout.Dice, UiLayout.Loadout.Saves }) Assert.IsTrue(Inside(r, UiLayout.Full));
             Assert.LessOrEqual(UiLayout.Loadout.ListPanel.Y + UiLayout.Loadout.ListPanel.H, UiLayout.Loadout.Info.Y);

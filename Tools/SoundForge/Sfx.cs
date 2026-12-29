@@ -235,6 +235,8 @@ public static partial class Sfx
         Rats(); // Sfx.Punk.cs, likewise, with the returned flask and the sewer
         Remixes(); // Sfx.Remix.cs, likewise: Remix Attacks, the meter, stagger, combo effects, dice
         Travel(); // Sfx.Travel.cs, likewise: boss showcase stingers and the passages between two places
+        OffHand(); // Sfx.OffHand.cs, likewise: what he throws, walls, and bosses that have been practicing
+        Grown(); // Sfx.Grown.cs, likewise: the new ability of every boss, the goat's hide and his hammer's answer
     }
     /// <summary>A crowd roaring: a swell of breathy noise with separate voices inside it. peak = loudest point, 0..1.</summary>
     static void Cheer(S s, double t, double dur, int voices, double g, double peak)
