@@ -126,7 +126,7 @@ public sealed partial class FunkyRig
         });
         g.Stamp(far ? Look.FootFar : Look.Foot, ankle, rot, Mat.Skin, Ink);
         if (p.Held == Grip.Foot && p.Drawn && !far) Katana(ankle + Dir(rot, 5) + Dir(rot + 90, 2), p.Sword);
-        if (Look.Disco) { Flare(far, r, hip, knee, ankle); return; }
+        if (Look.Disco) { Flare(far, r, hip, knee, ankle); return; } if (Look.Golden) { Wide(far, r, hip, knee, ankle); return; }
         g.Add(far ? Mat.Leather : Mat.Pants, r.Line, t =>
         {
             Pt sag = new Pt(-1 - p.Drag * .2, 1 - p.Lift * .25), k1 = knee + sag * .6;
@@ -182,7 +182,7 @@ public sealed partial class FunkyRig
     {
         double d = p.Drag, l = p.Lift; Pt G(double x, double y, double k) => T(x, Math.Min(0, y)) + (new Pt(-d * k, Math.Max(0, y) - l * k)).Rotate(p.Roll);
         if (Look.Flannel) { Tails(far, G); return; }
-        if (Look.Stage) { ShortSkirt(far, G); return; }
+        if (Look.Stage) { ShortSkirt(far, G); return; } if (Look.Golden) { GoldenTails(far, G); return; }
         if (far) g.Add(Mat.Cloth, HaoriFar.Line, t => { t.Shape(new[] { G(3, -3, 0), G(6, -3, 0), G(8, 4, .5), G(8.5, 10, 1), G(5, 8, 1) }).Form(HaoriFar, 0, 2); t.Free(Look.TrimFar, G(8, 9.5, 1), G(5, 7.5, 1)); });
         else if (Look.Tour) g.Add(Mat.Cloth, Haori.Line, t =>
         {
@@ -202,7 +202,7 @@ public sealed partial class FunkyRig
     {
         if (p.Back)
         {
-            if (Look.Flannel) FlannelBack(); else if (Look.Stage) StageBack(); else
+            if (Look.Flannel) FlannelBack(); else if (Look.Stage) StageBack(); else if (Look.Golden) GoldenBack(); else
             g.Add(Mat.Cloth, Haori.Line, t =>
             {
                 t.Shape(new[] { T(-5.5, -16), T(0, -18), T(5.5, -16), T(5, -8), T(4.5, 1), T(-4.5, 1), T(-5, -8) }).Form(Haori, 1, 2);
@@ -213,7 +213,7 @@ public sealed partial class FunkyRig
             if (Look.Tour) g.Stamp(Look.Skull, T(0, -8), Math.Round(Turn / 15) * 15, Mat.Cloth, Rgba.Clear);
             g.Add(Mat.Cloth, Obi.Line, t => t.Shape(new[] { T(-4.6, -3.5), T(4.6, -3.5), T(4.6, 0), T(-4.6, 0) }).Form(Obi, 1, 1)); if (Look.Stage) Collar(true); return;
         }
-        if (Look.Stage) { StageKimono(); return; } if (Look.Flannel) { FlannelShirt(); return; } if (Look.Tour) { BandShirt(); return; } if (Look.Neon) { Jacket(); return; }
+        if (Look.Stage) { StageKimono(); return; } if (Look.Golden) { GoldenHaori(); return; } if (Look.Flannel) { FlannelShirt(); return; } if (Look.Tour) { BandShirt(); return; } if (Look.Neon) { Jacket(); return; }
         double open = Look.Disco ? 2.2 : 0; // how far the robe falls open over the shirt
         g.Add(Mat.Fur, Fur.Line, t => t.Shape(new[] { T(-2, -18), T(4, -20), T(7, -16.5), T(7.5, -10), T(5.5, 0), T(-3, 0) }).Form(Fur, 1, 2));
         if (Look.Disco) g.Add(Mat.Leather, Rgba.Clear, t => { t.Shape(new[] { T(-1, -18), T(4, -12.5), T(7.4, -17), T(8, -10), T(6, 0), T(-3, 0) }).Form(Look.Shirt, 1, 1); });
@@ -274,7 +274,7 @@ public sealed partial class FunkyRig
     {
         Ramp r = far ? HaoriFar : Haori;
         if (Look.Flannel) { RolledSleeve(s, e, h, far, r); if (fist) Fist(h, far); return; }
-        if (Look.Stage) { StageSleeve(s, e, h, far, r); if (fist) Fist(h, far); return; }
+        if (Look.Stage) { StageSleeve(s, e, h, far, r); if (fist) Fist(h, far); return; } if (Look.Golden) { GoldenSleeve(s, e, h, far, r); if (fist) Fist(h, far); return; }
         if (Look.Tour) { BareArm(s, e, h, far); if (fist) Fist(h, far); return; } if (Look.Neon) { RacingSleeve(s, e, h, far, r); if (fist) Fist(h, far); return; }
         g.Add(Mat.Fur, Fur.Line, t => t.Ribbon(new[] { e, h }, 2, 1.7).Form(Fur, 1, 1));
         Pt u = (h - e) * (1 / Math.Max(1, (h - e).Length)), n = new Pt(-u.Y, u.X);

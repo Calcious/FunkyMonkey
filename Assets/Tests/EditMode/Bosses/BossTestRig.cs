@@ -7,9 +7,11 @@ namespace FunkyMonkey.Tests.BossEdit
     {
         public bool alive = true;
         public bool controlled = true;
+        public HitOutcome answer = HitOutcome.Hit;
+        public int struck;
         public Team Team => Team.Player;
         public bool IsAlive => alive;
-        public HitOutcome ReceiveHit(in DamageInfo hit) => HitOutcome.Hit;
+        public HitOutcome ReceiveHit(in DamageInfo hit) { struck++; return answer; }
         public void SetControlEnabled(bool enabled) => controlled = enabled;
     }
 

@@ -30,7 +30,7 @@ namespace FunkyMonkey.EditorTools
                 {
                     string path = file.Replace('\\', '/'), name = Path.GetFileNameWithoutExtension(path);
                     ConfigureImport(path, name);
-                    string id = Variation.Replace(name, "");
+                    string id = name.StartsWith("sfx.remix.rap.freestyle", StringComparison.Ordinal) ? name : Variation.Replace(name, ""); // freestyle_2 and _3 are routines of their own
                     if (!byId.TryGetValue(id, out List<AudioClip> clips)) byId[id] = clips = new List<AudioClip>();
                     clips.Add(AssetDatabase.LoadAssetAtPath<AudioClip>(path));
                 }
@@ -63,7 +63,7 @@ namespace FunkyMonkey.EditorTools
             if (Is("sfx.ambience.")) { e.loop = true; e.pitchVariation = 0f; e.maxSimultaneous = 1; }
             else if (Is("sfx.ui.")) { e.pitchVariation = 0f; e.maxSimultaneous = 2; e.volume = 0.8f; }
             else if (Is("sfx.dialogue.")) { e.pitchVariation = 0.06f; e.maxSimultaneous = 2; e.volume = 0.8f; e.minInterval = 0.055f; }
-            else if (Is("sfx.goat.") || Is("sfx.hawk.") || Is("sfx.crow.") || Is("sfx.dub.")) { e.maxSimultaneous = 2; e.minInterval = 0.06f; e.pitchVariation = id.EndsWith(".telegraph") ? 0f : 0.03f; }
+            else if (Is("sfx.goat.") || Is("sfx.hawk.") || Is("sfx.crow.") || Is("sfx.dub.") || Is("sfx.rap.")) { e.maxSimultaneous = 2; e.minInterval = 0.06f; e.pitchVariation = id.EndsWith(".telegraph") ? 0f : 0.03f; }
             else if (Is("sfx.player.footstep")) { e.pitchVariation = 0.08f; e.volume = 0.7f; }
             else if (Is("sfx.gate.")) e.pitchVariation = 0f;
 
@@ -148,6 +148,39 @@ namespace FunkyMonkey.EditorTools
                 case "sfx.player.echo": Set(0.7f, 0.3f, 1, 0f); break;
                 case "sfx.boss.stagger_break": Set(1f, 0.5f, 1, 0f); break;
                 case "sfx.boss.stagger_ready": Set(0.6f, 1f, 1, 0f); break;
+                case "sfx.rap.mic_drop.telegraph": Set(0.85f, 1.5f, 1, 0f); break;
+                case "sfx.rap.mic_drop.impact": Set(0.8f, 1f, 1, 0f); break;
+                case "sfx.rap.flow_state.impact":
+                case "sfx.rap.headspin.impact":
+                case "sfx.rap.last_train.impact":
+                case "sfx.rap.spit_bars.impact":
+                case "sfx.rap.tag_wall.impact": Set(0.8f, 1f, 1, 0f); break;   // one file for the whole attack
+                case "sfx.rap.final_verse.telegraph": Set(0.85f, 1f, 1, 0f); break;
+                case "sfx.rap.final_verse.impact": Set(0.85f, 0.25f, 2, 0f); break;
+                case "sfx.rap.act_change":
+                case "sfx.rap.defeat": Set(0.9f, 1f, 1, 0f); break;
+                case "sfx.rap.word": Set(0.75f, 0.1f, 2, 0.03f); break;
+                case "sfx.rap.wave": Set(0.75f, 0.12f, 2, 0f); break;
+                case "sfx.rap.vinyl": Set(0.65f, 0.12f, 2, 0f); break;
+                case "sfx.rap.scratchback": Set(0.85f, 0.12f, 2, 0f); break;
+                case "sfx.rap.ring": Set(0.75f, 0.09f, 3, 0f); break;
+                case "sfx.rap.pillar": Set(0.85f, 0.15f, 2, 0.03f); break;
+                case "sfx.rap.lane": Set(0.85f, 1f, 1, 0f); break;
+                case "sfx.rap.signal": Set(0.75f, 0.2f, 2, 0.03f); break;
+                case "sfx.rap.signal_warn": Set(0.95f, 0.3f, 1, 0f); break;
+                case "sfx.rap.guard": Set(0.75f, 0.12f, 2, 0f); break;
+                case "sfx.rap.crash": Set(0.75f, 0.15f, 2, 0.06f); break;
+                case "sfx.remix.rap.mic_check":
+                case "sfx.remix.rap.flow_state": Set(0.75f, 0.3f, 1, 0f); break;
+                case "sfx.remix.rap.bar_breaker":
+                case "sfx.remix.rap.freestyle":
+                case "sfx.remix.rap.freestyle_2":
+                case "sfx.remix.rap.freestyle_3": Set(0.75f, 0.6f, 1, 0f); break;
+                case "sfx.remix.rap.final_verse": Set(0.8f, 0.7f, 1, 0f); break;
+                case "sfx.remix.rap.parry": Set(0.7f, 0.15f, 1, 0f); break;
+                case "sfx.remix.rap.parry_hit": Set(1f, 0.1f, 2, 0f); break;   // the proudest sound he owns
+                case "sfx.player.word_return": Set(1f, 0.08f, 2, 0f); break;
+                case "sfx.ambience.train": e.volume = 0.6f; break;
                 case "sfx.remix.crow.rust_cut":
                 case "sfx.remix.crow.shoulder_rush": Set(0.75f, 0.3f, 1, 0f); break;
                 case "sfx.remix.crow.feedback":

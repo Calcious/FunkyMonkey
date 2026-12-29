@@ -19,6 +19,9 @@ namespace FunkyMonkey
         // Bass Peacock
         public static readonly Color Aqua = Hex(0x4FE8E0), Ultraviolet = Hex(0xA45CFF), Emerald = Hex(0x1FC98B), Pearl = Hex(0xF3ECFF);
 
+        // MC Bamboo
+        public static readonly Color Lime = Hex(0xB6E34A), Bamboo = Hex(0x7FB03A), SpraySky = Hex(0x4FB8F0), Brass = Hex(0xB07A24);
+
         public static Color Alpha(Color c, float a) { c.a = a; return c; }
 
         private static Color Hex(int v) => new Color32((byte)(v >> 16), (byte)(v >> 8), (byte)v, 255);

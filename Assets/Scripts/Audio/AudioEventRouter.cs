@@ -51,9 +51,13 @@ namespace FunkyMonkey
             GameEvents.AttackEchoed += OnEcho;
             GameEvents.MoveTechStruck += OnTechStruck;
             GameEvents.PadBounced += OnPad;
+            GameEvents.WordReturned += OnWordReturned;
+            GameEvents.VinylTurned += OnVinylTurned;
+            GameEvents.SignalWarned += OnSignal;
             GameEvents.EncounterStateChanged += OnEncounter;
             GameEvents.DialogueLine += OnDialogue;
             UiSignals.SoundRequested += OnUiSound;
+            UiSignals.MusicRequested += OnMusicRequested;
             UiSignals.GameSaved += OnSaved;
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
@@ -81,9 +85,13 @@ namespace FunkyMonkey
             GameEvents.AttackEchoed -= OnEcho;
             GameEvents.MoveTechStruck -= OnTechStruck;
             GameEvents.PadBounced -= OnPad;
+            GameEvents.WordReturned -= OnWordReturned;
+            GameEvents.VinylTurned -= OnVinylTurned;
+            GameEvents.SignalWarned -= OnSignal;
             GameEvents.EncounterStateChanged -= OnEncounter;
             GameEvents.DialogueLine -= OnDialogue;
             UiSignals.SoundRequested -= OnUiSound;
+            UiSignals.MusicRequested -= OnMusicRequested;
             UiSignals.GameSaved -= OnSaved;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             WatchHazards(null);
@@ -155,6 +163,12 @@ namespace FunkyMonkey
 
         private void OnHit(DamageInfo hit, HitOutcome outcome, GameObject target)
         {
+            if (outcome == HitOutcome.Parried)
+            {
+                director.PlayOneShot(AudioRoutes.Remix(MoveTechIds.Parry) + "_hit");
+                director.Duck();
+                return;
+            }
             string id = outcome == HitOutcome.Guarded && hit.Team == Team.Boss ? AudioRoutes.Remix(MoveTechIds.IronGuard) + "_hit" : AudioRoutes.Contact(outcome, hit.Heavy || hit.Critical);
             if (id == null) return;
             director.PlayOneShot(id);
@@ -184,7 +198,7 @@ namespace FunkyMonkey
             if (attackId == BassPeacockBoss.FreezeFrame) director.Duck(0.15f, 0.6f, 0.3f); // the record stops
         }
 
-        private void OnBossAbsorbed(GameObject boss, Vector2 at) => director.PlayOneShot(AudioRoutes.BossSound(bossVoice, "absorb"));
+        private void OnBossAbsorbed(GameObject boss, Vector2 at) => director.PlayOneShot(AudioRoutes.BossSound(bossVoice, bossVoice == AudioRoutes.BossVoice(BossIds.McBamboo) ? "guard" : "absorb"));
 
         /// <summary>The peacock stands still for as long as he likes; this is the sound that gives him away.</summary>
         private void OnDashMarked(GameObject boss, Vector2 from, Vector2 to, float seconds)
@@ -209,6 +223,9 @@ namespace FunkyMonkey
 
         private void OnEcho(GameObject player, string moveId, Vector2 center, float facing) => director.PlayOneShot(AudioRoutes.Echo);
         private void OnTechStruck(GameObject player, Vector2 at, float facing) => director.PlayOneShot(AudioRoutes.Remix(MoveTechIds.BassLeap) + "_land");
+        private void OnWordReturned(GameObject player, Vector2 at, float facing) => director.PlayOneShot(AudioRoutes.WordReturn);
+        private void OnVinylTurned(Vector2 at) => director.PlayOneShot(AudioRoutes.BossSound(bossVoice, "scratchback"));
+        private void OnSignal(Vector2 at, bool high) => director.PlayOneShot(AudioRoutes.BossSound(bossVoice, "signal_warn"));
         private void OnPad(Vector2 at) => director.PlayOneShot(AudioRoutes.BassPad);
 
         private void OnHazardLaunched(BossHazard hazard)
@@ -227,7 +244,8 @@ namespace FunkyMonkey
             if (ambience != null)
             {
                 director.PlayAmbience(ambience);
-                director.PlayOneShot(AudioRoutes.CrowdCheer, 1.6f);
+                // Nobody cheers on the roof of a train.
+                if (ambience != AudioRoutes.TrainAmbience) director.PlayOneShot(AudioRoutes.CrowdCheer, 1.6f);
             }
             director.PlayOneShot(AudioRoutes.BossSound(AudioRoutes.BossVoice(bossId), "act_change"));
             director.Duck(0.35f, 1f, 1.2f);
@@ -242,7 +260,8 @@ namespace FunkyMonkey
         {
             remixPlaying = null;
             criticalHeard = chargeHeard = false;
-            if (MoveIds.BossOf(moveId) != BossIds.BassPeacock) return;
+            string teacher = MoveIds.BossOf(moveId);
+            if (teacher != BossIds.BassPeacock && teacher != BossIds.McBamboo) return;
             // His sounds are timed from the start of the move, silences included.
             director.PlayOneShot(AudioRoutes.Remix(moveId));
             remixPlaying = moveId;
@@ -261,6 +280,7 @@ namespace FunkyMonkey
             lastFlasks = left;
         }
 
+        private void OnMusicRequested(string id) => director.PlayMusic(id ?? AudioRoutes.SceneMusic(SceneManager.GetActiveScene().name), 0.6f);
         private void OnSaved() => director.PlayOneShot(AudioRoutes.UiSave);
 
         private void OnUiSound(string id)

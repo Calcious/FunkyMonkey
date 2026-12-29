@@ -113,7 +113,7 @@ static partial class Mocks
 
     static void JukeboxBase()
     {
-        Picture("bg_jukebox"); for (int i = 0; i < 14; i++) Img("bubble", L.Rematch.Bubble(i, 40)); Text("Boss Select", L.Rematch.Sign, Gold, A.Center, big: true);
+        Picture("bg_jukebox"); for (int i = 0; i < 14; i++) Img("bubble", L.Rematch.Bubble(i, 40)); Text("Jukebox", L.Rematch.Sign, Gold, A.Center, big: true);
     }
 
     static void Rematch(int count, int index, string name)
@@ -126,11 +126,11 @@ static partial class Mocks
         void T(string t, UiRect r, Rgba kk) => Text(t, Off(r, k), kk, shadow: false); var h = L.Rematch.CardHead; T("Best run", new(L.Rematch.BestLabel.X, h.Y, 120, h.H), Cream); T("All fights", new(L.Rematch.AllLabel.X, h.Y, 120, h.H), Cream);
         string[] rows = ["Time", "4:23", "Fastest win", "4:02", "Hits taken", "12", "Won", "14", "Flasks", "3", "Lost", "27"];
         for (int i = 0; i < 3; i++) { int st = L.Rematch.RowStep; T(rows[i * 4], L.Rematch.BestLabel.Row(i, st), Plum); T(rows[i * 4 + 1], L.Rematch.BestValue.Row(i, st), Ink); T(rows[i * 4 + 2], L.Rematch.AllLabel.Row(i, st), Plum); T(rows[i * 4 + 3], L.Rematch.AllValue.Row(i, st), Ink); }
-        Button("Rematch", L.Rematch.Play, 1); Text(count == 1 ? "1 record so far" : $"Record {index + 1} of {count}", L.Rematch.Caption, Dim);
+        Button("Rematch", L.Rematch.Play, 1); Button("Listen", L.Rematch.Listen, 0); Text(count == 1 ? "1 record so far" : $"Record {index + 1} of {count}", L.Rematch.Caption, Dim);
         var shelf = L.Rematch.Shelf(count);
-        for (int i = 0; i < count; i++) { var r = L.Rematch.RackSleeve(i, count); bool on = i == index; if (on) r = new(r.X, r.Y - L.Rematch.RackLift, r.W, r.H); var o = BossCatalog.Bosses[i]; c.Rect(r.X + 2, r.Y + 2, r.W - 4, r.H - 4, Rgba.Lerp(Hex(o.Color), Ink, .45)); Icon(o.Icon + "_32", r); Img(on ? "sleeve_gold" : "sleeve_frame", r); if (on) Icon("arrow_down", new(r.X, r.Y - 10, r.W, 7)); }
+        for (int i = 0; i < count; i++) { var r = L.Rematch.RackSleeve(i, count); bool on = i == index; if (on) r = new(r.X, r.Y - L.Rematch.RackLift, r.W, r.H); var o = BossCatalog.Bosses[i]; c.Rect(r.X + 2, r.Y + 2, r.W - 4, r.H - 4, Rgba.Lerp(Hex(o.Color), Ink, .45)); Icon(o.Icon + "_32", r); Img(on ? "sleeve_gold" : "sleeve_frame", r); }
         Img("shelf", shelf); if (count > 1) { Icon("arrow_left", new(shelf.X - 34, L.Rematch.RackY, 28, 48)); Icon("arrow_right", new(shelf.Right + 6, L.Rematch.RackY, 28, 48)); }
-        footer = L.Rematch.Hints; if (count > 1) Prompts(("WASD", "Browse"), ("Enter", "Rematch"), ("Esc", "Back")); else Prompts(("Enter", "Rematch"), ("Esc", "Back")); Save(name); footer = L.Footer;
+        footer = L.Rematch.Hints; if (count > 1) Prompts(("WASD", "Browse"), ("Enter", "Select"), ("Esc", "Back")); else Prompts(("Enter", "Select"), ("Esc", "Back")); Save(name); footer = L.Footer;
     }
 
     static void RematchEmpty()

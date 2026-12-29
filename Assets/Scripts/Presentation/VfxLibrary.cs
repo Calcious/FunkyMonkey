@@ -102,5 +102,12 @@ namespace FunkyMonkey
             SlashSubRise = "slash_sub_rise", SlashSubDive = "slash_sub_dive", WubWave = "wub_wave", ResonanceDisc = "resonance_disc", Earthshaker = "earthshaker", DropHush = "drop_hush",
             LeapTrail = "leap_trail", LeapSlam = "leap_slam", GlassBurst = "glass_burst", PlumeBurst = "plume_burst", PadBounce = "pad_bounce", ConfettiPop = "confetti_pop",
             ShowtimeTick = "showtime_tick", ShowtimeFull = "showtime_full", ShowtimeLost = "showtime_lost", EchoPuff = "echo_puff", StaggerBreak = "stagger_break", StaggerStars = "stagger_stars";
+
+        /// <summary>MC Bamboo, the moves Funky remixed from him, and words that go back and forth (Tools/VfxForge/Rap.cs).</summary>
+        public const string MarkMcBamboo = "mark_mc_bamboo", HitRap = "hit_rap", MicOut = "mic_out", MicBack = "mic_back", FlowLean = "flow_lean", FlowPalm = "flow_palm", FlowCut = "flow_cut",
+            VaultArc = "vault_arc", VaultSmash = "vault_smash", FreeWindmill = "free_windmill", FreeSwingA = "free_swing_a", FreeSwingB = "free_swing_b", FreeFlare = "free_flare", FreeFreeze = "free_freeze",
+            DropBoom1 = "drop_boom_1", DropBoom2 = "drop_boom_2", DropBoom3 = "drop_boom_3", ParryReady = "parry_ready", ParryBurst = "parry_burst", WordReturn = "word_return", WordBreak = "word_break",
+            FlowGuard = "flow_guard", FlowCaught = "flow_caught", StaffSweep = "staff_sweep", StaffSlam = "staff_slam", PaintBurst = "paint_burst", VinylScratch = "vinyl_scratch", SpinWake = "spin_wake",
+            WreckTrain = "wreck_train";
     }
 }

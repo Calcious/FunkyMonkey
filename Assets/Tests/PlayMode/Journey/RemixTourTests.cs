@@ -60,9 +60,11 @@ namespace FunkyMonkey.Tests
             int swings = 0;
             GameEvents.PlayerAttackStarted += (p, id, slot) => { started = id; swings = 0; };
             GameEvents.AttackActive += (who, id, at, facing) => { if (player != null && who == player.gameObject) swings++; };
-            for (int pass = 0; pass < 5; pass++)
+            for (int pass = 0; pass < 8; pass++)
             {
-                if (pass > 0) Assert.That(player.SetLoadout(new ComboLoadout { moveIds = (string[])(pass == 1 ? MoveIds.MetalGoat : pass == 2 ? MoveIds.SynthHawk : pass == 3 ? MoveIds.KurtCrowbain : MoveIds.BassPeacock).Clone() }, out _));
+                if (pass > 0) Assert.That(player.SetLoadout(new ComboLoadout { moveIds = (string[])(pass == 1 ? MoveIds.MetalGoat : pass == 2 ? MoveIds.SynthHawk : pass == 3 ? MoveIds.KurtCrowbain : pass == 4 ? MoveIds.BassPeacock : MoveIds.McBamboo).Clone() }, out _));
+                float roll = pass == 7 ? 0.99f : 0f;   // each of the last three passes improvises something else
+                player.RoutineRoll = () => roll;
                 Vector3 spot = goat.transform.position + Vector3.left * 3f;
                 player.transform.position = spot;
                 player.GetComponent<Rigidbody2D>().position = spot;
@@ -72,16 +74,17 @@ namespace FunkyMonkey.Tests
                 {
                     string expected = player.Loadout[(ComboSlot)slot];
                     started = null;
-                    for (float t = 0f; t < 2.5f && started != expected; t += Time.deltaTime) { input.PressAttack(); yield return null; }
-                    Assert.That(started, Is.EqualTo(expected));
-                    int hits = player.library.Find(expected).hits.Count;
+                    for (float t = 0f; t < 2.5f && MoveIds.Shown(started) != expected; t += Time.deltaTime) { input.PressAttack(); yield return null; }
+                    Assert.That(MoveIds.Shown(started), Is.EqualTo(expected));
+                    if (expected == MoveIds.FreestyleRemix) Assert.That(started, Is.EqualTo(pass == 5 ? expected : MoveIds.Routines[pass - 6]));
+                    int hits = player.library.Find(started).hits.Count;
                     for (int h = 1; h <= hits; h++)
                     {
                         for (float t = 0f; t < 2f && swings < h; t += Time.deltaTime) yield return null;
                         yield return null;
                         yield return null;
                         Time.timeScale = 0f;
-                        yield return JourneyTests.Capture($"{(pass == 4 ? "D" : pass == 3 ? "9" : pass == 2 ? "6" : "5" + pass)}_{slot}_{h}");
+                        yield return JourneyTests.Capture($"{(pass > 4 ? "R" + (pass - 5) : pass == 4 ? "D" : pass == 3 ? "9" : pass == 2 ? "6" : "5" + pass)}_{slot}_{h}");
                         Time.timeScale = 1f;
                     }
                 }

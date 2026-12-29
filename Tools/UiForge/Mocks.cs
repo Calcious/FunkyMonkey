@@ -46,15 +46,16 @@ static partial class Mocks
             foreach (string place in new[] { b.LeisureArea, b.Arena, "Funky Shrine" }) if (L.Overlay.Location.X + 9 + body.Measure(place) > L.Hud.Combo.X - 2) throw new InvalidOperationException("Place name runs into the combo: " + place);
         }
         Fits(body, "Beat a boss on a Venture first. Their record lands right here, ready for a rematch whenever you like.", L.Rematch.EmptyText, true); Fits(display, "No records yet", L.Rematch.EmptyTitle, false);
+        foreach (var b in BossCatalog.Bosses) foreach (var t in TrackCatalog.Of(b.Id)) { Fits(body, t.Name, new(0, 0, L.Rematch.Tracks.W - 24, 16), false); Fits(body, "Playing: " + t.Name, L.Rematch.Playing, false); }
         Fits(body, "Beaten before records were kept", L.Rematch.CardHead, false); Fits(body, "A rematch sets your first grade and best time.", L.Rematch.CardNote, true);
         foreach (string s in new[] { "Hits taken", "Flasks", "Time" }) Fits(body, s, L.Rematch.BestLabel, false); foreach (string s in new[] { "Fastest win", "Won", "Lost" }) Fits(body, s, L.Rematch.AllLabel, false); Fits(body, "59:59", L.Rematch.BestValue, false);
         foreach (string s in new[] { "Classic Funk", "Saturday Night" }) Fits(display, s, L.Closet.Name, false);
         foreach (string s in new[] { "Teal, maroon and a straw hat. The look that started it all.", "Wide lapels, wider flares. Ivory and gold, ready for the dance floor." }) Fits(body, s, L.Closet.Blurb, true);
         foreach (string s in new[] { "Perfect dodges", "Flasks regained", "Phase reached" }) Fits(body, s, L.Result.Stat, false);
         foreach (string s in new[] { "Horn Rush Remix", "Iron Cleave Remix", "Forge Hammer Remix", "Steel Tempest Remix", "Apocalypse Remix", "Iron Guard", "Funky Cyclone", "Unknown remix", "Spotlight Step" }) Fits(display, MoveBrand.Headline(s), L.Loadout.InfoName, false);
-        foreach (var line in BonusText.Lines([.. MoveIds.Starting, .. MoveIds.MetalGoat, .. MoveIds.SynthHawk, .. MoveIds.KurtCrowbain, .. MoveIds.BassPeacock])) { Fits(body, line.First, L.Loadout.BonusFirst, false); Fits(body, line.Second, L.Loadout.BonusSecond, false); }
+        foreach (var line in BonusText.Lines([.. MoveIds.Starting, .. MoveIds.MetalGoat, .. MoveIds.SynthHawk, .. MoveIds.KurtCrowbain, .. MoveIds.BassPeacock, .. MoveIds.McBamboo])) { Fits(body, line.First, L.Loadout.BonusFirst, false); Fits(body, line.Second, L.Loadout.BonusSecond, false); }
         // One line each is only used from four owners up, so nobody has more than two moves then.
-        foreach (var line in BonusText.Lines([MoveIds.QuickDraw, .. MoveIds.MetalGoat[..1], .. MoveIds.SynthHawk[..1], .. MoveIds.KurtCrowbain[..1], .. MoveIds.BassPeacock[..1]])) Fits(body, line.Short, L.Loadout.TightText, false);
+        foreach (var line in BonusText.Lines([MoveIds.QuickDraw, .. MoveIds.MetalGoat[..1], .. MoveIds.SynthHawk[..1], .. MoveIds.KurtCrowbain[..1], .. MoveIds.BassPeacock[..1], .. MoveIds.McBamboo[..1]])) Fits(body, line.Short, L.Loadout.TightText, false);
         foreach (var b in BossCatalog.Bosses) { Fits(body, BonusText.PerMove(b.Id), L.Loadout.InfoBonus, false); }
         Fits(body, RewardLine, L.Result.Line, true); Fits(body, "12:34   15 hits   3 flasks   1 regained   22 perfect dodges", L.Records.Best, false);
         Fits(body, "Hold the button to run your whole combo", L.Options.Note, false); Fits(body, "Staggered", L.Hud.StaggerWord, false); Fits(body, "+25% damage", L.Hud.ShowtimeText, false); Fits(display, "Staggered!", new(0, 0, 220, 28), false); Fits(body, "UNTOUCHABLE", new(0, 0, L.Hud.Untouchable.W - 40, 16), false);

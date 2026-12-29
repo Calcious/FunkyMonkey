@@ -207,9 +207,14 @@ namespace FunkyMonkey.UI
             public static readonly UiRect AllLabel = new UiRect(144, 26, 72, 12), AllValue = new UiRect(222, 26, 44, 12);
             public static readonly UiRect CardNote = new UiRect(14, 26, 246, 40);
             public const int RowStep = 16;
-            public static readonly UiRect Play = new UiRect(326, 224, 180, 22);
+            public static readonly UiRect Play = new UiRect(326, 219, 180, 19), Listen = new UiRect(326, 239, 180, 19);
 
-            public static readonly UiRect Caption = new UiRect(40, 238, 200, 12);
+            // The track list takes the place of the card and both buttons. Six songs and one line to stop them.
+            public static readonly UiRect Tracks = new UiRect(326, 138, 274, 120);
+            public const int TrackStep = 17;
+            public static UiRect TrackRow(int index) => new UiRect(Tracks.X, Tracks.Y + index * TrackStep, Tracks.W, TrackStep);
+
+            public static readonly UiRect Caption = new UiRect(40, 226, 240, 12), Playing = new UiRect(40, 241, 270, 12);
             public static readonly UiRect Hints = new UiRect(-6, 335, 608, 16); // the footer, moved in from the neon tubes
             public const int RackY = 264, RackSize = 48, RackStep = 54, RackLift = 5, RackPad = 8;
             public static UiRect RackSleeve(int index, int count) => new UiRect((Width - (count * RackStep - RackStep + RackSize)) / 2 + index * RackStep, RackY, RackSize, RackSize);

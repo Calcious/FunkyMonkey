@@ -53,6 +53,10 @@ namespace FunkyMonkey
         public float FlaskHeal => relics.FlaskHeal > 0f ? relics.FlaskHeal : flaskHealFraction;
         /// <summary>Added to damage taken for what Funky is doing at that moment. Set by the controller.</summary>
         public System.Func<float> ExtraDamageTaken;
+        /// <summary>Asked before a blow lands. True means it was stopped. Set by the controller.</summary>
+        public System.Func<DamageInfo, bool> TryParry;
+        /// <summary>No damage for this long, counted from now.</summary>
+        public void GrantSafety(float seconds) => invulnerableLeft = Mathf.Max(invulnerableLeft, seconds);
         /// <summary>Set by the controller while the encounter has taken control away, so an unavoidable hit cannot land.</summary>
         public bool IsProtected { get; set; }
         public bool CanDrink => IsAlive && Flasks > 0 && Health < maxHealth;
@@ -95,6 +99,7 @@ namespace FunkyMonkey
         public HitOutcome ReceiveHit(in DamageInfo hit)
         {
             if (!IsAlive || IsProtected || hit.Team == Team.Player) return HitOutcome.Ignored;
+            if (TryParry != null && TryParry(hit)) return HitOutcome.Parried;
             if (IsEvading) return HitOutcome.Evaded;
             if (IsInvulnerable) return HitOutcome.Ignored;
 

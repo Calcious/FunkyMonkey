@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace FunkyMonkey
 {
-    public enum BonusStat { CriticalChance, BossDamage, StageDamage, TechRecharge, AttackSpeed, Echo, Showtime }
+    public enum BonusStat { CriticalChance, BossDamage, StageDamage, TechRecharge, AttackSpeed, Echo, Showtime, Stagger }
 
     /// <summary>What one owner's moves are worth. Boss is null for Funky's own. Percent is per equipped combo move.</summary>
     public sealed class BuildBonusRule
@@ -35,7 +35,8 @@ namespace FunkyMonkey
             new BuildBonusRule(BossIds.MetalGoat, (BonusStat.BossDamage, 5), (BonusStat.StageDamage, 10)),
             new BuildBonusRule(BossIds.SynthHawk, (BonusStat.AttackSpeed, 2)),
             new BuildBonusRule(BossIds.KurtCrowbain, (BonusStat.Echo, 2)),
-            new BuildBonusRule(BossIds.BassPeacock, (BonusStat.Showtime, 1))
+            new BuildBonusRule(BossIds.BassPeacock, (BonusStat.Showtime, 1)),
+            new BuildBonusRule(BossIds.McBamboo, (BonusStat.Stagger, 8))
         };
 
         /// <summary>Attack speed builds up along the combo: each step adds the total once more, so the Closer is the fastest.</summary>

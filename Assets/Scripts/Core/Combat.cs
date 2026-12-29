@@ -3,7 +3,7 @@ using UnityEngine;
 namespace FunkyMonkey
 {
     public enum Team { Player, Boss }
-    public enum HitOutcome { Ignored, Hit, Guarded, Evaded, Killed }
+    public enum HitOutcome { Ignored, Hit, Guarded, Evaded, Killed, Parried }
 
     public struct DamageInfo
     {
@@ -11,6 +11,7 @@ namespace FunkyMonkey
         public Team Team;
         public float Amount;
         public float Stagger;
+        public float StaggerTimes; // what already multiplied Stagger, for anything this blow sets off; zero means one
         public Vector2 Point;      // world position of contact, used by effects
         public Vector2 Direction;  // normalized, away from the attacker
         public float Knockback;
@@ -52,6 +53,8 @@ namespace FunkyMonkey
     public interface IStaggerable
     {
         bool IsStaggered { get; }
+        /// <summary>Knocks him off balance without hurting him.</summary>
+        void Unbalance(float amount);
     }
 
     /// <summary>Can take damage over time.</summary>

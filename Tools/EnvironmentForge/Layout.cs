@@ -5,7 +5,9 @@ namespace EnvironmentForge;
 // Serialized 1:1 to layout.json. Units are world units (32 px), y up, floor top y = 0, left edge x = 0.
 public record LayerDef(string id, string file, double parallax, double x, double y, double width, double height, int order,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] double scrollY = 0,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] double tileHeight = 0);
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] double tileHeight = 0,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] double scrollX = 0,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] double tileWidth = 0);
 public record SliceDef(string left, string middle, string right, double tileWidth, double height);
 public record PlatformDef(string id, double x, double y, double width, string collision, string sprite, int order);
 public record PropDef(string id, string file, double x, double y, string pivot, int order, int frames, double fps, bool loop, bool autoplay, double parallax, bool flipX, double width, double height, string interact, string idleFile, int idleFrames, double idleFps);
@@ -64,6 +66,12 @@ public sealed class Location
     {
         Save(id + ".png", tile); Doc.layers.Add(new(id, id + ".png", 0, -1, Bottom, tile.Width / 32.0, tile.Height / 32.0, order, speed, tile.Height / 32.0));
     }
+    /// <summary>Tile without a seam from left to right that the game moves to the left at speed units per second. The game stacks two copies, so the tile must be wider than everything the camera can show.</summary>
+    public void SideScrollLayer(string id, int order, PixelCanvas tile, double speed)
+    {
+        double w = tile.Width / 32.0; if (w < Doc.widthUnits + 2) throw new Exception($"{Doc.id}/{id}: tile of {w} units is too short for the camera travel");
+        Save(id + ".png", tile); Doc.layers.Add(new(id, id + ".png", 0, -1, Bottom, w, tile.Height / 32.0, order, scrollX: speed, tileWidth: w));
+    }
     /// <summary>Repeats one seamless tile across the whole camera travel: one file, layers id_0, id_1, ... The tile must wrap at its edges.</summary>
     public void TiledLayer(string id, double parallax, int order, PixelCanvas tile, double y = Bottom, double startX = -1)
     {
@@ -107,7 +115,8 @@ public sealed class Location
         int Sy(double wy) => (int)Math.Round((top - wy) * 32);
         var draws = new List<(int order, int seq, Action run)>(); int n = 0;
         foreach (var l in Doc.layers.Where(l => l.tileHeight > 0)) for (int k = 0; k < 3; k++) { double ly = l.y - l.scrollY * tick / 60.0 % l.tileHeight + k * l.tileHeight; draws.Add((l.order, n++, () => s.Blit(art[l.file], Sx(l.x, l.parallax), Sy(ly + l.height)))); }
-        foreach (var l in Doc.layers.Where(l => l.tileHeight == 0)) { int lx = Sx(l.x, l.parallax); if (lx < 640 && lx + art[l.file].Width > 0) draws.Add((l.order, n++, () => s.Blit(art[l.file], lx, Sy(l.y + l.height)))); }
+        foreach (var l in Doc.layers.Where(l => l.tileWidth > 0)) for (int k = 0; k < 2; k++) { double lx = l.x - l.scrollX * tick / 60.0 % l.tileWidth + k * l.tileWidth; draws.Add((l.order, n++, () => s.Blit(art[l.file], Sx(lx, l.parallax), Sy(l.y + l.height)))); }
+        foreach (var l in Doc.layers.Where(l => l.tileHeight == 0 && l.tileWidth == 0)) { int lx = Sx(l.x, l.parallax); if (lx < 640 && lx + art[l.file].Width > 0) draws.Add((l.order, n++, () => s.Blit(art[l.file], lx, Sy(l.y + l.height)))); }
         foreach (var p in Doc.platforms.Where(p => p.sprite != null)) draws.Add((p.order, n++, () =>
         {
             var d = Doc.platformSprites[p.sprite]; int k = (int)p.width;
@@ -116,7 +125,7 @@ public sealed class Location
         foreach (var p in Doc.props) draws.Add((p.order, n++, () =>
         {
             var a = art[p.file]; int fw = a.Width / p.frames, f = frameOf?.Invoke(p) ?? (p.autoplay ? (int)(tick / 60.0 * p.fps) % p.frames : 0);
-            int x0 = Sx(p.x, p.parallax) - fw / 2, y0 = p.pivot switch { "top-center" => Sy(p.y), "center" => Sy(p.y) - a.Height / 2, _ => Sy(p.y) - a.Height };
+            int x0 = Sx(p.x, p.parallax) - (p.pivot.EndsWith("left") ? 0 : fw / 2), y0 = p.pivot switch { "top-center" => Sy(p.y), "center" => Sy(p.y) - a.Height / 2, _ => Sy(p.y) - a.Height };
             if (x0 >= 640 || x0 + fw <= 0) return;
             for (int y = 0; y < a.Height; y++) for (int x = 0; x < fw; x++) s.Set(x0 + x, y0 + y, a.Get(f * fw + (p.flipX ? fw - 1 - x : x), y));
         }));

@@ -25,11 +25,17 @@ MonoBehaviour:
   forwardDistance: 2
   travelSeconds: 0
   leapVelocity: 0
+  travelFrom: 0
+  vaults: 0
+  turnTime: 0
   returns: 0
   flies: 0
   diveTime: 0
   diveSpeed: 0
   fallGravity: 1
+  evadeFrom: 0
+  evadeTo: 0
+  routines: []
   hits:
   - time: 0.1
     duration: 0.06

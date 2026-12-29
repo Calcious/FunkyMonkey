@@ -15,7 +15,7 @@ namespace FunkyMonkey
         public static MoveLibrary CreateStarting()
         {
             var library = CreateInstance<MoveLibrary>();
-            foreach (string id in MoveIds.All)
+            foreach (string id in System.Linq.Enumerable.Concat(MoveIds.All, MoveIds.Routines))
             {
                 var move = CreateInstance<MoveDefinition>();
                 move.name = id;

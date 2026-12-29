@@ -35,6 +35,11 @@ namespace FunkyMonkey.Tests
         [UnityTest, Timeout(280000)] public IEnumerator DubAverage() => Duel("dub_average", 0.65f, scene: "Dub");
         [UnityTest, Timeout(280000)] public IEnumerator DubRemixed() => Duel("dub_remixed", 0.65f, true, "Dub");
         [UnityTest, Timeout(280000)] public IEnumerator DubCareless() => Duel("dub_careless", 0.25f, scene: "Dub");
+        [UnityTest, Timeout(280000)] public IEnumerator RapCareful() => Duel("rap_careful", 0.9f, scene: "Rap");
+        [UnityTest, Timeout(280000)] public IEnumerator RapAverage() => Duel("rap_average", 0.65f, scene: "Rap");
+        [UnityTest, Timeout(280000)] public IEnumerator RapRemixed() => Duel("rap_remixed", 0.65f, true, "Rap");
+        [UnityTest, Timeout(280000)] public IEnumerator RapCareless() => Duel("rap_careless", 0.25f, scene: "Rap");
+        [UnityTest, Timeout(280000)] public IEnumerator BambooSet() => Duel("set_bamboo", 0.65f, scene: "Grunge", set: MoveIds.McBamboo);
         /// <summary>Two full sets against the same boss, to compare them.</summary>
         [UnityTest, Timeout(280000)] public IEnumerator PeacockSet() => Duel("set_peacock", 0.65f, scene: "Grunge", set: MoveIds.BassPeacock);
         [UnityTest, Timeout(280000)] public IEnumerator CrowSet() => Duel("set_crow", 0.65f, scene: "Grunge", set: MoveIds.KurtCrowbain);
@@ -107,7 +112,11 @@ namespace FunkyMonkey.Tests
             while (director.State == EncounterState.Intro) { director.SkipDialogue(); yield return null; }
 
             var hurt = new Dictionary<string, float>();
-            int telegraphs = 0;
+            int telegraphs = 0, staggers = 0, answers = 0;
+            void Dazed(GameObject who) => staggers++;
+            void Answered(Vector2 at) => answers++;
+            GameEvents.BossStaggered += Dazed;
+            GameEvents.WordAnswered += Answered;
             float dodgeAt = -1f, start = Time.time;
             var acts = new List<string>();
             int act = 0;
@@ -127,7 +136,8 @@ namespace FunkyMonkey.Tests
             HawkPilot hawkPilot = goat is SynthHawkBoss ? new HawkPilot(dodgeChance) : null;
             CrowPilot crowPilot = goat is KurtCrowbainBoss ? new CrowPilot(dodgeChance) : null;
             PeacockPilot peacockPilot = goat is BassPeacockBoss ? new PeacockPilot(dodgeChance) : null;
-            bool pilot = hawkPilot != null || crowPilot != null || peacockPilot != null;
+            BambooPilot bambooPilot = goat is McBambooBoss ? new BambooPilot(dodgeChance) : null;
+            bool pilot = hawkPilot != null || crowPilot != null || peacockPilot != null || bambooPilot != null;
             while ((director.State == EncounterState.Fighting || director.State == EncounterState.PhaseTransition) && Time.time - start < 420f)
             {
                 if (goat.Act != act)
@@ -137,7 +147,8 @@ namespace FunkyMonkey.Tests
                 }
                 float gap = goat.transform.position.x - player.transform.position.x;
                 bool opening = goat.State == BossState.Recovering || goat.State == BossState.Staggered || goat.State == BossState.Idle;
-                bool holdBack = crowPilot != null && goat.State == BossState.Telegraph && goat.CurrentAttackId == KurtCrowbainBoss.Feedback && dodgeChance > 0.5f;
+                bool holdBack = crowPilot != null && goat.State == BossState.Telegraph && goat.CurrentAttackId == KurtCrowbainBoss.Feedback && dodgeChance > 0.5f
+                    || goat is McBambooBoss listener && (listener.IsListening || goat.State == BossState.Telegraph && goat.CurrentAttackId == McBambooBoss.FlowState) && dodgeChance > 0.5f;
                 input.Move = Mathf.Abs(gap) > 1.7f ? new Vector2(Mathf.Sign(gap), 0f) : Vector2.zero;
                 if (pilot && goat.Act == SynthHawkBoss.GridAct) dodgeAt = -1f;
                 if (!pilot && goat.Act == 3) dodgeAt = -1f;
@@ -146,7 +157,7 @@ namespace FunkyMonkey.Tests
                 else if (!(pilot && goat.IsInvulnerable) && !holdBack && Mathf.Abs(gap) < 2.2f && Time.time >= nextPress) { input.PressAttack(); nextPress = Time.time + 0.14f; }
                 if (pilot)
                 {
-                    bool busy = hawkPilot != null ? hawkPilot.Step(player, goat, input) : crowPilot != null ? crowPilot.Step(player, goat, input) : peacockPilot.Step(player, goat, input);
+                    bool busy = hawkPilot != null ? hawkPilot.Step(player, goat, input) : crowPilot != null ? crowPilot.Step(player, goat, input) : peacockPilot != null ? peacockPilot.Step(player, goat, input) : bambooPilot.Step(player, (McBambooBoss)goat, input);
                     if (!busy && goat.Act == SynthHawkBoss.GridAct && player.Vitals.Health < 60f && player.Vitals.Flasks > 0 && !goat.hazards.All.Any(h => h != null && h.InUse)) { input.Move = Vector2.zero; input.PressHeal(); }
                     yield return null;
                     continue;
@@ -159,8 +170,10 @@ namespace FunkyMonkey.Tests
             Time.captureDeltaTime = 0f;
             GameEvents.BossTelegraph -= Tell;
             GameEvents.HitResolved -= Hit;
+            GameEvents.BossStaggered -= Dazed;
+            GameEvents.WordAnswered -= Answered;
 
-            string report = $"{label}: {director.State} after {Time.time - start:0}s, boss {goat.Health:0}, Funky {player.Vitals.Health:0}, flasks left {player.Vitals.Flasks}, tells {telegraphs}\n"
+            string report = $"{label}: {director.State} after {Time.time - start:0}s, boss {goat.Health:0}, Funky {player.Vitals.Health:0}, flasks left {player.Vitals.Flasks}, tells {telegraphs}, staggers {staggers}, words answered {answers}\n"
                 + "  " + string.Join("; ", acts) + "\n"
                 + "  damage taken: " + string.Join(", ", hurt.OrderByDescending(p => p.Value).Select(p => $"{p.Key} {p.Value:0}")) + "\n"
                 + "  contacts: " + string.Join(", ", outcomes.OrderBy(p => p.Key).Select(p => $"{p.Key} x{p.Value}"));

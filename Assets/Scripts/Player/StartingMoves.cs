@@ -74,6 +74,9 @@ namespace FunkyMonkey
             m.fallGravity = 1f;
             m.returns = m.flies = false;
             m.diveTime = m.diveSpeed = 0f;
+            m.travelFrom = m.turnTime = m.evadeFrom = m.evadeTo = 0f;
+            m.vaults = false;
+            m.routines = new List<string>();
         }
 
         internal static HitWindow Hit(float time, float duration, float x, float y, float w, float h, float damage, float stagger, float knockback, float hitstop)

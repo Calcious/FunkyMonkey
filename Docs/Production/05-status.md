@@ -1,9 +1,23 @@
-# Status: four complete bosses (Metal Goat, Synth Hawk, Kurt Crowbain, Bass Peacock)
+# Status: five bosses (Metal Goat, Synth Hawk, Kurt Crowbain, Bass Peacock, MC Bamboo)
 
 ## Play it
 - Built game: `Builds/Windows/FunkyMonkey.exe` (not in git; rebuild with menu Funky Monkey > Build Windows Player).
 - In Unity: open `Assets/Scenes/MainMenu.unity` and press Play.
 - The button list lives in `Assets/Scripts/UI/Shared/ControlsGuide.cs` and feeds the Controls screen and every on-screen hint. A test checks it against the real bindings.
+
+## Added in 0.9 (owner requests, 2026-12-29)
+- MC Bamboo, five acts. Spec: `11-mc-bamboo.md`. Rules: `McBambooBoss`, numbers: `McBambooContent`. Scene `Rap`, built by `SceneAssembler.BuildRap`.
+  - Words are hazards that can be struck (`BossHazardKind.Word`): they fly back, hurt him and unbalance him. Six answers in the Cypher (act 2) end it early and he starts act 3 staggered.
+  - Flow State: he listens (`IsListening`). Striking him then does nothing and brings `flow_answer`; leaving him alone opens him.
+  - Night Express (act 3): signals come at low or high height, announced by a bell and an outline at the screen edge.
+  - `LivingWall` (graffiti that lights up) and `PassingTrain` are scenery only.
+- Bonus (owner decision: stagger): each Bamboo move adds 8% stagger to every attack. The amount is provisional. The Move Tech does not count.
+- His remixes: Flow State evades, Bar Breaker vaults over the boss and strikes from behind, Freestyle picks one of three routines and never the same twice in a row (`MoveDefinition.routines`; routines are never offered in the loadout, `MoveIds.Shown` maps them back).
+- Difficulty (owner decision): bosses can be fought in any order, so none is meant to be harder because it came later. Aim for the same level; the owner revisits this once all fights exist. He finds all of them a bit too easy for now, partly because of the three flasks, and plans to raise them together. Nothing is changed for that yet.
+- `ParryTech`: 0.2 s window. Success stops the blow, unbalances the boss, and the next attack within 1.4 s staggers twice as much. No Groove gain: that part of the design is not approved.
+- Shrine jukebox (was "Boss Select"): Rematch or Listen. `TrackCatalog` lists the songs of each boss; a new boss needs an entry. Only beaten bosses are shown.
+- Outfit: Golden Era.
+- Tests: `McBambooRulesTests`, `McBambooTests`, `BotDuel.Rap*`.
 
 ## Added in 0.8 (owner requests, 2026-12-29)
 - Bass Peacock, five acts. Spec: `10-bass-peacock.md`. Rules: `BassPeacockBoss`, numbers: `BassPeacockContent`. Scene `Dub`, built by `SceneAssembler.BuildDub`.

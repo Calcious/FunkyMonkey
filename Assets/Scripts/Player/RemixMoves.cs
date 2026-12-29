@@ -203,6 +203,85 @@ namespace FunkyMonkey
                     drop.heavy = true;
                     m.hits = new List<HitWindow> { drop };
                     return true;
+                // MC Bamboo: reach, a built-in dodge, a vault, an improvised solo and three booms. Less damage, more stagger.
+                case MoveIds.MicCheckRemix:
+                    StartingMoves.Describe(m, "Mic Check Remix", "Swing the sword on its cord like a microphone. It flies out, snaps back and pulls you in.", "remix_mic_check", ComboSlot.Opener);
+                    StartingMoves.Time(m, 0.14f, 0.32f, 0.14f, 0.12f, 0.6f, 2.5f);
+                    m.travelFrom = 0.32f;
+                    m.travelSeconds = 0.14f;
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.14f, 0.1f, 3.3f, 0.9f, 5.8f, 1.2f, 6f, 9f, 1f, 0.04f),
+                        StartingMoves.Hit(0.32f, 0.1f, 3.3f, 0.9f, 5.8f, 1.2f, 6f, 9f, 0f, 0.05f)
+                    };
+                    return true;
+                case MoveIds.FlowStateRemix:
+                    StartingMoves.Describe(m, "Flow State Remix", "Lean back under anything they throw. Nothing touches you. Then answer.", "remix_flow_state", ComboSlot.Groove);
+                    StartingMoves.Time(m, 0.28f, 0.2f, 0.08f, 0.08f, 0.55f, 1.2f);
+                    m.evadeTo = 0.26f;
+                    m.travelFrom = 0.24f;
+                    m.travelSeconds = 0.16f;
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.28f, 0.08f, 1.1f, 0.95f, 2.4f, 1.8f, 10f, 14f, 2f, 0.06f),
+                        StartingMoves.Hit(0.42f, 0.06f, 0.6f, 0.95f, 3f, 1.8f, 7f, 8f, 2f, 0.04f)
+                    };
+                    return true;
+                case MoveIds.BarBreakerRemix:
+                    StartingMoves.Describe(m, "Bar Breaker Remix", "Pole-vault right over the boss, turn in the air and crack them from behind.", "remix_bar_breaker", ComboSlot.Chorus);
+                    StartingMoves.Time(m, 0.48f, 0.12f, 0.18f, 0.14f, 0.6f, 4.6f);
+                    m.travelSeconds = 0.4f;
+                    m.leapVelocity = 15f;
+                    m.vaults = true;
+                    m.turnTime = 0.42f;
+                    m.diveTime = 0.4f;
+                    m.diveSpeed = 24f;
+                    HitWindow crack = StartingMoves.Hit(0.48f, 0.12f, 0.9f, 1f, 3.6f, 2.6f, 17f, 28f, 4f, 0.1f);
+                    m.hits = new List<HitWindow> { crack };
+                    return true;
+                case MoveIds.FreestyleRemix:
+                    StartingMoves.Describe(m, "Freestyle Remix", "Make it up as you go: windmill, toprock or airflare. Never the same one twice.", "remix_freestyle", ComboSlot.Solo);
+                    StartingMoves.Time(m, 0.1f, 0.66f, 0.1f, 0.1f, 0.6f, 1.8f);
+                    m.routines = new List<string>(MoveIds.Routines);
+                    m.hits = new List<HitWindow>();
+                    float[] mill = { 0.1f, 0.24f, 0.38f, 0.52f, 0.68f };
+                    for (int i = 0; i < mill.Length; i++)
+                        m.hits.Add(StartingMoves.Hit(mill[i], 0.07f, 0f, 0.7f, 3.8f, 1.5f, i == 4 ? 8f : 5f, i == 4 ? 8f : 4f, i == 4 ? 3f : 0f, i == 4 ? 0.06f : 0.02f));
+                    return true;
+                case MoveIds.FreestyleToprock:
+                    StartingMoves.Describe(m, "Freestyle Remix", "Toprock: strut in with three big swings.", "remix_freestyle_2", ComboSlot.Solo);
+                    StartingMoves.Time(m, 0.14f, 0.62f, 0.1f, 0.1f, 0.6f, 2.6f);
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.14f, 0.08f, 0.9f, 1f, 3.2f, 2f, 8f, 7f, 1f, 0.04f),
+                        StartingMoves.Hit(0.4f, 0.08f, 0f, 1f, 5f, 2f, 8f, 7f, 1f, 0.04f),   // all the way round, his back included
+                        StartingMoves.Hit(0.66f, 0.09f, 1f, 1f, 3.6f, 2.2f, 12f, 10f, 3f, 0.07f)
+                    };
+                    return true;
+                case MoveIds.FreestyleAirflare:
+                    StartingMoves.Describe(m, "Freestyle Remix", "Airflare: spring off one hand, flip twice, land in a freeze.", "remix_freestyle_3", ComboSlot.Solo);
+                    StartingMoves.Time(m, 0.12f, 0.66f, 0.08f, 0.08f, 0.6f, 1.2f);
+                    m.leapVelocity = 14f;
+                    m.fallGravity = 0.75f;
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.12f, 0.08f, 0.3f, 1f, 3.2f, 2.8f, 6f, 5f, 0f, 0.03f),
+                        StartingMoves.Hit(0.32f, 0.08f, 0.3f, 0.4f, 3.2f, 3.4f, 6f, 5f, 0f, 0.03f),
+                        StartingMoves.Hit(0.5f, 0.08f, 0.3f, 0.5f, 3.2f, 3.2f, 6f, 5f, 0f, 0.03f),
+                        StartingMoves.Hit(0.7f, 0.08f, 0f, 0.8f, 3.8f, 1.8f, 10f, 9f, 3f, 0.06f)
+                    };
+                    return true;
+                case MoveIds.FinalVerseRemix:
+                    StartingMoves.Describe(m, "Final Verse Remix", "Hold the sword out. Let go. Three booms roll outward, each wider than the last.", "remix_final_verse", ComboSlot.Closer);
+                    StartingMoves.Time(m, 0.42f, 0.44f, 0.14f, 0.06f, 0f, 0f);
+                    m.diveSpeed = 34f;
+                    HitWindow boom = StartingMoves.Hit(0.42f, 0.09f, 0f, 1f, 3.6f, 2.4f, 16f, 22f, 2f, 0.1f);
+                    boom.heavy = true;
+                    m.hits = new List<HitWindow>
+                    {
+                        boom, StartingMoves.Hit(0.58f, 0.09f, 0f, 1f, 6.4f, 2.4f, 9f, 12f, 2f, 0.05f), StartingMoves.Hit(0.76f, 0.1f, 0f, 1f, 9.6f, 2.4f, 8f, 10f, 6f, 0.07f)
+                    };
+                    return true;
                 default: return false;
             }
         }

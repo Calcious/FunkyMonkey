@@ -23,6 +23,10 @@ namespace FunkyMonkey
 
         public override bool IsInvulnerable => base.IsInvulnerable || Act == ShowAct;
 
+        /// <summary>Where his leap comes down: the floor, or for some what Funky stands on.</summary>
+        protected virtual float LandingHeight() => FloorY;
+        public override float LandingY => Mathf.Max(FloorY, landing.y);
+
         protected Vector2 moveFrom, landing;
         private bool aimed, stageAsked;
 
@@ -60,14 +64,14 @@ namespace FunkyMonkey
         {
             float slam = attack.windows[0].start;
             if (time > slam) { Position = landing; return; }
-            float top = FloorY + hangHeight;
+            float top = (aimed ? landing.y : LandingHeight()) + hangHeight;
             if (!aimed)
             {
                 float t = Mathf.Clamp01(time / riseSeconds);
                 Position = Vector2.Lerp(moveFrom, Clamped(TargetPosition.x, top), Mathf.SmoothStep(0f, 1f, t));
                 if (time < aimAt) return;
                 aimed = true;
-                landing = Clamped(TargetPosition.x, FloorY);
+                landing = Clamped(TargetPosition.x, LandingHeight());
                 GameEvents.BossTelegraph?.Invoke(gameObject, warning, slam - time);
                 return;
             }

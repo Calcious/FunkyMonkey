@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c43f7d8669cc8194c979743fdc8ad3d6, type: 3}
+  m_Name: rap_remix_freestyle
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.MoveDefinition
+  id: rap_remix.freestyle
+  displayName: Freestyle Remix
+  description: 'Make it up as you go: windmill, toprock or airflare. Never the same
+    one twice.'
+  clip: remix_freestyle
+  eligibleSlots: 03000000
+  startup: 0.1
+  active: 0.66
+  recovery: 0.1
+  cancelWindow: 0.1
+  comboContinueWindow: 0.6
+  forwardDistance: 1.8
+  travelSeconds: 0
+  leapVelocity: 0
+  travelFrom: 0
+  vaults: 0
+  turnTime: 0
+  returns: 0
+  flies: 0
+  diveTime: 0
+  diveSpeed: 0
+  fallGravity: 1
+  evadeFrom: 0
+  evadeTo: 0
+  routines:
+  - rap_remix.freestyle_2
+  - rap_remix.freestyle_3
+  hits:
+  - time: 0.1
+    duration: 0.07
+    offset: {x: 0, y: 0.7}
+    size: {x: 3.8, y: 1.5}
+    damage: 5
+    stagger: 4
+    knockback: 0
+    hitstop: 0.02
+    heavy: 0
+  - time: 0.24
+    duration: 0.07
+    offset: {x: 0, y: 0.7}
+    size: {x: 3.8, y: 1.5}
+    damage: 5
+    stagger: 4
+    knockback: 0
+    hitstop: 0.02
+    heavy: 0
+  - time: 0.38
+    duration: 0.07
+    offset: {x: 0, y: 0.7}
+    size: {x: 3.8, y: 1.5}
+    damage: 5
+    stagger: 4
+    knockback: 0
+    hitstop: 0.02
+    heavy: 0
+  - time: 0.52
+    duration: 0.07
+    offset: {x: 0, y: 0.7}
+    size: {x: 3.8, y: 1.5}
+    damage: 5
+    stagger: 4
+    knockback: 0
+    hitstop: 0.02
+    heavy: 0
+  - time: 0.68
+    duration: 0.07
+    offset: {x: 0, y: 0.7}
+    size: {x: 3.8, y: 1.5}
+    damage: 8
+    stagger: 8
+    knockback: 3
+    hitstop: 0.06
+    heavy: 0

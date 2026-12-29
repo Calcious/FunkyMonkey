@@ -6,7 +6,7 @@ namespace FunkyMonkey
 {
     public enum ShrineSpotKind { Loadout, Venture, Rematch, Closet }
 
-    /// <summary>A place in the Shrine where Interact does something: the loadout altar, the Venture gate, the Boss Select jukebox or the closet.</summary>
+    /// <summary>A place in the Shrine where Interact does something: the loadout altar, the Venture gate, the jukebox or the closet.</summary>
     [RequireComponent(typeof(Collider2D))]
     public class ShrineSpot : MonoBehaviour
     {

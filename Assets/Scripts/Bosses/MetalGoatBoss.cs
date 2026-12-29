@@ -285,7 +285,7 @@ namespace FunkyMonkey
                 // It reaches back to the wall behind him, so there is no safe spot at his heels.
                 var center = new Vector2(Position.x + chase.direction * 0.05f, FloorY + 4f);
                 HitOutcome outcome = BossHits.Strike(center, new Vector2(3.1f, 8f), MakeHit(attack, chaseDamage), Position - new Vector2(chase.direction * 100f, 0f), trampled);
-                if (outcome == HitOutcome.Hit || outcome == HitOutcome.Guarded) pauseLeft = chaseHitPause;
+                if (outcome == HitOutcome.Hit || outcome == HitOutcome.Guarded || outcome == HitOutcome.Parried) pauseLeft = chaseHitPause;
             }
 
             if (dropIndex < chase.skullDrops.Count && ahead >= chase.skullDrops[dropIndex])

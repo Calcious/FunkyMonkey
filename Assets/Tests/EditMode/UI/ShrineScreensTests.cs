@@ -130,6 +130,31 @@ namespace FunkyMonkey.Tests
         }
 
         [Test]
+        public void JukeboxPlaysTheSongsOfBeatenBosses()
+        {
+            var asked = new System.Collections.Generic.List<string>();
+            UiSignals.MusicRequested = id => asked.Add(id ?? "shrine");
+            RematchScreen screen = OpenRematch(new[] { BossIds.MetalGoat, BossIds.McBamboo }, new[] { BossIds.MetalGoat, BossIds.McBamboo });
+            Assert.IsFalse(screen.Listening);
+            screen.Listen();
+            Assert.IsTrue(screen.Listening);
+            CollectionAssert.AreEqual(new[] { "music.metal.lounge" }, asked);
+            CollectionAssert.AreEqual(TrackCatalog.Of(BossIds.MetalGoat).Select(t => t.Name).Append(RematchScreen.ShrineLine), screen.TrackRows.Select(r => r.Text));
+            Assert.IsTrue(screen.TrackRows[0].Playing);
+            screen.PlayTrack("music.metal.inferno");
+            Assert.IsTrue(screen.TrackRows[4].Playing && !screen.TrackRows[0].Playing);
+            screen.Browse(1);
+            Assert.AreEqual(2, asked.Count, "browsing does not change the song");
+            Assert.AreEqual("music.metal.inferno", screen.PlayingTrack);
+            Assert.AreEqual(6 + 1, screen.TrackRows.Count);
+            screen.StopTrack();
+            Assert.IsNull(screen.PlayingTrack);
+            Assert.AreEqual("shrine", asked.Last());
+            Assert.IsNull(data.LastRequest, "listening starts no fight");
+            UiSignals.MusicRequested = null;
+        }
+
+        [Test]
         public void EmptyJukeboxExplainsItselfAndStartsNothing()
         {
             RematchScreen screen = OpenRematch(new string[0], new[] { BossIds.MetalGoat });

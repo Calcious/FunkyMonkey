@@ -12,7 +12,7 @@ namespace FunkyMonkey
         public const string TitleScene = "MainMenu", BossSelectScene = "LevelSelect";
 
         /// <summary>Bosses whose encounter is finished and playable. The rest show as not ready.</summary>
-        private static readonly string[] Playable = { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain, BossIds.BassPeacock };
+        private static readonly string[] Playable = { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain, BossIds.BassPeacock, BossIds.McBamboo };
 
         public static event Action LoadoutChanged, ControlsChanged, OutfitChanged;
 
@@ -25,7 +25,8 @@ namespace FunkyMonkey
             new MoveView(MoveTechIds.IronGuard, "Iron Guard", "Stand firm and turn to iron. Hits barely hurt, and your next attack staggers far more."),
             new MoveView(MoveTechIds.PhaseShift, "Phase Shift", "Blink a short way in any direction you hold, even up. Nothing can touch you on the way."),
             new MoveView(MoveTechIds.ShoulderRush, "Shoulder Rush", "Barge ahead shoulder first. Hits hurt far less and cannot stop you. Attack right out of it."),
-            new MoveView(MoveTechIds.BassLeap, "Bass Drop", "Leap high out of reach, steer, and crash back down. The landing sends out a shockwave.")
+            new MoveView(MoveTechIds.BassLeap, "Bass Drop", "Leap high out of reach, steer, and crash back down. The landing sends out a shockwave."),
+            new MoveView(MoveTechIds.Parry, "Parry", "Flick the blade just as a hit lands. It stops cold, staggers the boss and powers up your next attack.")
         };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -140,7 +141,8 @@ namespace FunkyMonkey
             Dress(OutfitIds.TourShirt, "Tour Shirt", "Ripped sleeves, studs and a hat the goat signed himself. Front row, every night."),
             Dress(OutfitIds.NeonRider, "Neon Rider", "Midnight leather, chrome shades and a cyan stripe that never quite cools down."),
             Dress(OutfitIds.FlannelDrifter, "Flannel Drifter", "Soft flannel, torn denim and one borrowed feather. Smells faintly of rain."),
-            Dress(OutfitIds.MainStage, "Main Stage", "Midnight violet, a collar of teal feathers and a hat that lights up. Doors open at nine.")
+            Dress(OutfitIds.MainStage, "Main Stage", "Midnight violet, a collar of teal feathers and a hat that lights up. Doors open at nine."),
+            Dress(OutfitIds.GoldenEra, "Golden Era", "Black haori, gold brocade and a rope of beads as thick as a wrist. Never out of style.")
         };
 
         private static OutfitView Dress(string id, string name, string description)

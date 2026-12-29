@@ -44,6 +44,8 @@ namespace FunkyMonkey.Tests
             BonusLine show = BonusText.Lines(MoveIds.BassPeacock)[0];
             Assert.AreEqual("5% damage a second", show.First);
             Assert.AreEqual("Without being hit, to 25%", show.Second);
+            Assert.AreEqual(40, BuildBonuses.Total(MoveIds.McBamboo, BonusStat.Stagger));
+            Assert.AreEqual("40% more stagger", BonusText.Lines(MoveIds.McBamboo)[0].First);
         }
 
         [Test]

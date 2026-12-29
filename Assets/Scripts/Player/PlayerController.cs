@@ -23,6 +23,7 @@ namespace FunkyMonkey
         public PhaseShiftTech phaseShift = new PhaseShiftTech();
         public ShoulderRushTech shoulderRush = new ShoulderRushTech();
         public BassLeapTech bassLeap = new BassLeapTech();
+        public ParryTech parry = new ParryTech();
         public MoveLibrary library;
         [SerializeField] private ComboLoadout loadout = new ComboLoadout();
         [Tooltip("The body collider. Its bottom edge is at the feet.")] public Collider2D bodyCollider;
@@ -78,7 +79,10 @@ namespace FunkyMonkey
         private int showtimePercent, showtimeStep;
         private float unhitSeconds;
         private bool wasFlying;
+        private float vaultLength;
         private float flightStart;                // x where a move that comes back took off
+        private float staggerBonus = 1f;          // from the combo, for everything that staggers
+        private string lastRoutine;
         private MoveDefinition move;
         private float staggerScale = 1f;
         private bool critical;
@@ -112,8 +116,10 @@ namespace FunkyMonkey
         /// <summary>Seconds without being hit that count for Showtime, and the extra damage they give in percent.</summary>
         public int ShowtimeStep => showtimeStep;
         public int ShowtimeBonus => showtimePercent * showtimeStep;
+        /// <summary>What his combo and relics make of any stagger. 1 is normal.</summary>
+        public float StaggerTimes => staggerBonus * (1f + relics.Stagger);
         /// <summary>0 up to 1. Tests replace them.</summary>
-        public System.Func<float> CriticalRoll = () => UnityEngine.Random.value, EchoRoll = () => UnityEngine.Random.value;
+        public System.Func<float> CriticalRoll = () => UnityEngine.Random.value, EchoRoll = () => UnityEngine.Random.value, RoutineRoll = () => UnityEngine.Random.value;
 
         public IPlayerInputSource Input
         {
@@ -139,7 +145,7 @@ namespace FunkyMonkey
 
         /// <summary>Equips a Move Tech by id. An unknown id gives the Dodge.</summary>
         public void EquipMoveTech(string id) => MoveTech = id == MoveTechIds.IronGuard ? ironGuard : id == MoveTechIds.PhaseShift ? phaseShift
-            : id == MoveTechIds.ShoulderRush ? shoulderRush : id == MoveTechIds.BassLeap ? bassLeap : (IMoveTech)dodge;
+            : id == MoveTechIds.ShoulderRush ? shoulderRush : id == MoveTechIds.BassLeap ? bassLeap : id == MoveTechIds.Parry ? parry : (IMoveTech)dodge;
 
         Vector2 IMoveTechUser.Velocity { get => velocity; set => velocity = value; }
         Vector2 IMoveTechUser.Aim => moveInput;
@@ -158,7 +164,22 @@ namespace FunkyMonkey
                 ArmorHeld = swinging && relics.DamageTakenAttacking < 0f;
                 return (swinging ? relics.DamageTakenAttacking : relics.DamageTakenIdle) + (IsGrounded ? 0f : relics.AirDamageTaken);
             };
+            vitals.TryParry = Parry;
             ConfigureBody(body);
+        }
+
+        /// <summary>A blow arrives while the blade is up: it is stopped, and whoever struck pays for it.</summary>
+        private bool Parry(DamageInfo hit)
+        {
+            if (State != PlayerState.MoveTech || moveTech != parry || !parry.IsReady) return false;
+            bool first = !parry.Succeeded;
+            parry.Succeed();
+            vitals.GrantSafety(parry.safeSeconds);
+            if (hit.Direction.x != 0f) Face(-hit.Direction.x);
+            if (first || !hit.FromStage) Play(ParryTech.SuccessClip, parry.successSeconds);
+            if (hit.Source != null && hit.Source.TryGetComponent(out IStaggerable foe))
+                foe.Unbalance((hit.FromStage ? parry.thrownStagger : parry.bossStagger) * StaggerTimes);
+            return true;
         }
 
         private void Start()
@@ -256,6 +277,7 @@ namespace FunkyMonkey
             techRecharge = 1f + BuildBonuses.Total(loadout.moveIds, BonusStat.TechRecharge) * 0.01f;
             EchoChance = BuildBonuses.Total(loadout.moveIds, BonusStat.Echo);
             showtimePercent = BuildBonuses.Total(loadout.moveIds, BonusStat.Showtime);
+            staggerBonus = 1f + BuildBonuses.Total(loadout.moveIds, BonusStat.Stagger) * 0.01f;
             RestartShowtime();
             speedPerStep = BuildBonuses.Total(loadout.moveIds, BonusStat.AttackSpeed);
             if (vitals == null) return;
@@ -383,7 +405,8 @@ namespace FunkyMonkey
                     break;
             }
 
-            vitals.IsEvading = State == PlayerState.MoveTech && moveTech.IsEvading;
+            vitals.IsEvading = State == PlayerState.MoveTech && moveTech.IsEvading
+                || State == PlayerState.Attacking && moveTime >= move.evadeFrom && moveTime < move.evadeTo;
             vitals.DamageTaken = State == PlayerState.MoveTech ? moveTech.DamageTaken : 1f;
             if (!(State == PlayerState.MoveTech && moveTech.HoldsAltitude) && !Flying) ApplyGravity(dt);
             body.linearVelocity = velocity;
@@ -598,7 +621,7 @@ namespace FunkyMonkey
         {
             attackQueued = false;
             moveSlot = sequencer.Advance();
-            move = library.Find(loadout[moveSlot]);
+            move = Improvise(library.Find(loadout[moveSlot]));
             staggerScale = moveTech.ClaimStagger();
             critical = CriticalRoll() * 100f < CriticalChance; // one roll per move, for all of its hits
             if (echo != null) echo.StopRecording();
@@ -617,10 +640,25 @@ namespace FunkyMonkey
             stateTime = moveTime = 0f;
             moveSpeed = BuildBonuses.SpeedAt(speedPerStep, moveSlot);
             flightStart = body.position.x;
+            vaultLength = move.vaults ? VaultLength() : 0f;
             wasFlying = !IsGrounded;
             if (IsGrounded && move.leapVelocity > 0f) velocity.y = move.leapVelocity;
             Play(move.clip, move.Duration / moveSpeed);
             GameEvents.PlayerAttackStarted?.Invoke(gameObject, move.id, moveSlot);
+        }
+
+        /// <summary>A move with routines plays any of them or itself, but never the one it played last.</summary>
+        private MoveDefinition Improvise(MoveDefinition known)
+        {
+            if (known.routines == null || known.routines.Count == 0) return known;
+            int count = known.routines.Count + 1, last = lastRoutine == null ? -1 : lastRoutine == known.id ? 0 : known.routines.IndexOf(lastRoutine) + 1;
+            if (last == 0 && lastRoutine != known.id) last = -1;
+            int pick = Mathf.Min(count - 1, Mathf.FloorToInt(RoutineRoll() * (last < 0 ? count : count - 1)));
+            if (last >= 0 && pick >= last) pick++;
+            pick = Mathf.Min(pick, count - 1);
+            MoveDefinition next = pick == 0 ? known : library.Find(known.routines[pick - 1]) ?? known;
+            lastRoutine = next.id;
+            return next;
         }
 
         private void TickAttack(float dt)
@@ -672,6 +710,7 @@ namespace FunkyMonkey
 
         private void MoveInAttack(float dt)
         {
+            if (move.turnTime > 0f && moveTime >= move.turnTime && moveTime - dt * moveSpeed < move.turnTime) FaceNearestBoss();
             if (move.diveSpeed > 0f && !IsGrounded && moveTime >= move.diveTime) velocity.y = -move.diveSpeed;
             if (Flying)
             {
@@ -694,8 +733,8 @@ namespace FunkyMonkey
             }
 
             float window = move.travelSeconds > 0f ? move.travelSeconds : move.startup + move.active;
-            bool driving = moveTime < window && (move.forwardDistance < 0f || !BossAhead());
-            velocity.x = driving ? Facing * move.forwardDistance / window * moveSpeed : 0f;
+            bool driving = moveTime >= move.travelFrom && moveTime < move.travelFrom + window && (move.vaults || move.forwardDistance < 0f || !BossAhead());
+            velocity.x = driving ? Facing * (move.vaults ? vaultLength : move.forwardDistance) / window * moveSpeed : 0f;
         }
 
         private const float FlightLift = 7f, FlightLiftSeconds = 0.09f;
@@ -704,7 +743,38 @@ namespace FunkyMonkey
         private bool BossAhead()
         {
             var filter = Filter(tuning.hitMask, true);
-            return bodyCollider.Cast(new Vector2(Facing, 0f), filter, castHits, tuning.attackStopDistance) > 0;
+            int count = bodyCollider.Cast(new Vector2(Facing, 0f), filter, castHits, tuning.attackStopDistance);
+            // A word in the air is no reason to stop.
+            for (int i = 0; i < count; i++) if (castHits[i].collider.GetComponentInParent<BossHazard>() == null) return true;
+            return false;
+        }
+
+        private const float FoeSearchWidth = 24f, FoeSearchHeight = 12f;
+
+        private void FaceNearestBoss() => Face(NearestBoss());
+
+        /// <summary>How far away the nearest boss stands, with a sign for the side. 0 if there is none.</summary>
+        private float NearestBoss()
+        {
+            Physics2D.OverlapBox(body.position, new Vector2(FoeSearchWidth, FoeSearchHeight), 0f, Filter(tuning.hitMask, true), overlaps);
+            float nearest = float.MaxValue, side = 0f;
+            foreach (Collider2D foe in overlaps)
+            {
+                float away = foe.bounds.center.x - body.position.x;
+                if (Mathf.Abs(away) >= nearest || foe.GetComponentInParent<BossHazard>() != null) continue;
+                nearest = Mathf.Abs(away);
+                side = away;
+            }
+            return side;
+        }
+
+        private const float LandsBehind = 1.8f, LongestVault = 6.5f;
+
+        /// <summary>A vault comes down right behind the boss, however close he stood. With nobody in front it keeps its own length.</summary>
+        private float VaultLength()
+        {
+            float ahead = NearestBoss() * Facing;
+            return ahead > 0f && ahead + LandsBehind <= LongestVault ? ahead + LandsBehind : move.forwardDistance;
         }
 
         private void ResolveHits()
@@ -751,7 +821,8 @@ namespace FunkyMonkey
                     Charged = charged,
                     Echo = repeated,
                     OnStaggered = damageable is IStaggerable dazed && dazed.IsStaggered,
-                    Stagger = window.stagger * staggerTimes * (1f + relics.Stagger),
+                    Stagger = window.stagger * staggerTimes * StaggerTimes,
+                    StaggerTimes = StaggerTimes,
                     Point = target.ClosestPoint(center),
                     Direction = new Vector2(facing, 0f),
                     Knockback = window.knockback,

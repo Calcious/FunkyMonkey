@@ -246,6 +246,22 @@ namespace FunkyMonkey.Tests.BossEdit
         }
 
         [Test]
+        public void AParryInTheStampedeHoldsHimBackLikeAnyBlow()
+        {
+            ChaseCourse course = Course(-1);
+            ReachChase();
+            rig.Boss.MoveTo(new Vector2(course.WorldX(-6f), 0f), rig.Arena);
+            rig.Player.gameObject.layer = BossHits.PlayerLayer;
+            rig.Player.gameObject.AddComponent<BoxCollider2D>();
+            rig.Player.answer = HitOutcome.Parried;
+            rig.Player.transform.position = new Vector3(course.WorldX(5f), 0.5f);
+            Physics2D.SyncTransforms();
+            Assert.IsTrue(rig.RunUntil(() => rig.Player.struck > 0, 10f));
+            rig.Run(0.3f);
+            Assert.AreEqual(1, rig.Player.struck, "one parry, not one every step");
+        }
+
+        [Test]
         public void HidingBehindTheGoatIsNoSafeSpot()
         {
             ChaseCourse course = Course(-1);

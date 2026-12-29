@@ -107,10 +107,13 @@ static partial class Icons
 
     static void Panda(Pen p)
     {
-        p.Dot(.28, .27, .11, .11, Rgba.Hex("2B2A33")); p.Dot(.72, .27, .11, .11, Rgba.Hex("2B2A33")); p.Dot(.5, .48, .31, .28, Cream);
-        p.Dot(.36, .48, .085, .1, Rgba.Hex("2B2A33"), 25); p.Dot(.64, .48, .085, .1, Rgba.Hex("2B2A33"), -25); p.Dot(.37, .47, .025, .025, Cream); p.Dot(.63, .47, .025, .025, Cream);
-        p.Dot(.5, .59, .045, .03, Ink); p.Shape(p.Main, .2, .28, .8, .28, .77, .38, .23, .38); p.Shape(p.Shade, .76, .3, .92, .38, .76, .4);
-        p.Bar(.34, .9, .62, .76, .035, .035, Gold); p.Dot(.67, .73, .08, .08, CorePalette.Steel);
+        // Small round ears, heavy lids in black patches, a smile in one corner, the golden microphone under his chin. The same face is the sticker mark_mc_bamboo (Tools/VfxForge/Rap.cs).
+        Rgba fur = Rgba.Hex("2B2A33"), lid = Rgba.Hex("4A4A58");
+        foreach (int q in new[] { -1, 1 }) { p.Dot(.5 + q * .27, .23, .12, .12, fur); p.Dot(.5 + q * .27, .24, .06, .06, p.Main); }
+        p.Dot(.5, .5, .36, .31, Rgba.Hex("D9C9A4")); p.Dot(.49, .475, .345, .285, Cream);
+        foreach (int q in new[] { -1, 1 }) { double x = .5 + q * .165; p.Dot(x, .48, .1, .13, fur, q * -28); p.Dot(x - q * .008, .495, .05, .043, Cream); p.Dot(x - q * .012, .505, .026, .03, Ink); p.Shape(lid, .5 + q * .07, .455, .5 + q * .245, .435, .5 + q * .245, .485, .5 + q * .07, .497); }
+        p.Dot(.5, .6, .055, .038, Ink); p.Line(.5, .62, .5, .665, .009, Ink); p.Line(.5, .665, .44, .678, .009, Ink); p.Line(.5, .665, .58, .688, .009, Ink); p.Line(.58, .688, .645, .645, .01, Ink);
+        p.Bar(.22, .92, .44, .835, .045, .045, Ink); p.Bar(.22, .92, .44, .835, .03, .03, Gold); p.Dot(.51, .81, .1, .092, Ink); p.Dot(.51, .81, .08, .072, Gold); p.Dot(.49, .797, .038, .03, Cream);
     }
 
     static void Crow(Pen p)

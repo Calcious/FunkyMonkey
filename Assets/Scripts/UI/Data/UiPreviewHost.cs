@@ -39,7 +39,7 @@ namespace FunkyMonkey.UI
                 case Screen.Closet: gameObject.AddComponent<ClosetScreen>().Open(); break;
                 case Screen.Rematch:
                     var data = (UiPreviewData)UiServices.Progress;
-                    data.Cleared = data.Playable = new[] { BossIds.MetalGoat, BossIds.ElectroPopFlamingo, BossIds.McBamboo, BossIds.SynthHawk };
+                    data.Cleared = data.Playable = new[] { BossIds.MetalGoat, BossIds.BassPeacock, BossIds.McBamboo, BossIds.SynthHawk };
                     gameObject.AddComponent<RematchScreen>().Open();
                     break;
                 case Screen.Shrine: gameObject.AddComponent<ShrineUi>(); UiSignals.InteractionPrompt?.Invoke("Open the duel board"); break;

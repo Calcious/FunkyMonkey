@@ -72,6 +72,7 @@ namespace FunkyMonkey.UI
             if (second == "" && rule.Percent(BonusStat.Echo) > 0) second = "The echo hits just as hard";
             if (second == "" && rule.Percent(BonusStat.Showtime) > 0)
                 second = "Without being hit, to " + rule.Percent(BonusStat.Showtime) * moves * BuildBonuses.ShowtimeSteps + "%";
+            if (second == "" && rule.Percent(BonusStat.Stagger) > 0) second = "Bosses lose balance sooner";
             if (second == "" && rule.Percent(BonusStat.CriticalChance) > 0) second = "Criticals hit twice as hard";
         }
 
@@ -84,6 +85,7 @@ namespace FunkyMonkey.UI
                 case BonusStat.TechRecharge: return percent + "% faster tech recharge";
                 case BonusStat.Echo: return percent + "% chance to echo";
                 case BonusStat.Showtime: return percent + "% damage a second";
+                case BonusStat.Stagger: return percent + "% more stagger";
                 case BonusStat.AttackSpeed: return "Each step " + percent + "% faster";
                 default: return "Fire and traps " + percent + "% less";
             }
@@ -98,6 +100,7 @@ namespace FunkyMonkey.UI
                 case BonusStat.TechRecharge: return percent + "% recharge";
                 case BonusStat.Echo: return percent + "% echo";
                 case BonusStat.Showtime: return percent + "% a second unhit";
+                case BonusStat.Stagger: return percent + "% stagger";
                 case BonusStat.AttackSpeed: return percent + "% speed a step";
                 default: return "-" + percent + "% traps";
             }

@@ -27,6 +27,8 @@ namespace FunkyMonkey
         public static Action<GameObject, string, Vector2, float> AttackEchoed;
         public static Action<GameObject> EchoBegan;                                // the attack in progress will be repeated
         public static Action<GameObject, Vector2, float> MoveTechStruck;           // a Move Tech hit the ground: player, where, facing
+        public static Action<GameObject, Vector2, float> WordReturned;             // Funky knocked a word back: player, where, facing
+        public static Action<Vector2> WordAnswered;                                // it reached the boss
         public static Action PlayerDied;
         public static Action<GameObject> PlayerRegenerated;                        // a relic restored some health
 
@@ -41,6 +43,8 @@ namespace FunkyMonkey
         public static Action<string> BossDied;
         public static Action<GameObject, Vector2> BossAbsorbed;                    // he swallowed a blow, and where
         public static Action<GameObject> BossStaggered;                            // he is open
+        public static Action<Vector2> VinylTurned;                                 // a record scratches and rolls back
+        public static Action<Vector2, bool> SignalWarned;                          // something races towards the roof of the train: where, high
         public static Action<Vector2> SceneryBroken;                               // where something was smashed
 
         // Encounter
@@ -58,7 +62,7 @@ namespace FunkyMonkey
             PlayerJumped = PlayerAirJumped = PlayerLanded = Footstep = null; PlayerHealthChanged = null; FlasksChanged = null; FlaskCharge = null; PlayerDied = null;
             BossTelegraph = null; BossHealthChanged = null; BossPhaseChanged = null; BossDashMarked = null; BossBlinked = null; PadBounced = null; BossDied = null; BossStaggered = null; BossAbsorbed = null; SceneryBroken = null;
             EncounterStateChanged = null; DialogueLine = null; VictoryRecorded = null; DuelFinished = null; LocationEntered = null; RelicUnlocked = null; PlayerRegenerated = null;
-            ShowtimeChanged = null; AttackEchoed = null; EchoBegan = null; MoveTechStruck = null;
+            ShowtimeChanged = null; AttackEchoed = null; EchoBegan = null; MoveTechStruck = null; WordReturned = null; WordAnswered = null; VinylTurned = null; SignalWarned = null;
         }
     }
 }

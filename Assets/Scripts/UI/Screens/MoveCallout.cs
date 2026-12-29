@@ -140,7 +140,7 @@ namespace FunkyMonkey.UI
 
         private static string NameOf(string moveId)
         {
-            foreach (MoveView m in UiServices.Loadout.OwnedMoves) if (m.Id == moveId) return m.Name;
+            foreach (MoveView m in UiServices.Loadout.OwnedMoves) if (m.Id == MoveIds.Shown(moveId)) return m.Name;
             return "";
         }
 

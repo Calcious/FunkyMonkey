@@ -40,6 +40,7 @@ namespace FunkyMonkey.EditorTools
             BuildSynth();
             BuildGrunge();
             BuildDub();
+            BuildRap();
             UpdateBuildList();
             AssetDatabase.SaveAssets();
         }
@@ -73,7 +74,7 @@ namespace FunkyMonkey.EditorTools
             EnvironmentBuilder.Prop jukebox = area.FindProp("rematch");
             ShrineSpot rematch = Trigger("RematchSpot", new Vector3(jukebox.x, 0f, 0f), new Vector2(3f, 3f)).AddComponent<ShrineSpot>();
             rematch.kind = ShrineSpotKind.Rematch;
-            rematch.prompt = "Boss Select";
+            rematch.prompt = "Rematch or listen";
             rematch.ui = ui;
             ShrineSpot closet = Trigger("ClosetSpot", new Vector3(area.FindProp("closet").x, 0f, 0f), new Vector2(3f, 3f)).AddComponent<ShrineSpot>();
             closet.kind = ShrineSpotKind.Closet;
@@ -143,6 +144,42 @@ namespace FunkyMonkey.EditorTools
             stages.stages.Add(Stage(KurtCrowbainBoss.EncoreAct, "Last Encore", encore, show, StageEntrance.Ignite));
             duel.Boss.stages = stages;
             Save("Grunge");
+        }
+
+        private static void BuildRap()
+        {
+            Duel duel = BuildDuel("rap_alley", "rap_dojo", BossContentBuilder.McBambooPath, "rap",
+                Hazard(BossHazardKind.Word, "rap_word", 8, 64, 40, 0), Hazard(BossHazardKind.WaveLow, "rap_pulse", 4, 48, 40, 0),
+                Hazard(BossHazardKind.Vinyl, "rap_vinyl", 4, 48, 48, 0), Hazard(BossHazardKind.Tag, "rap_tag", 8, 128, 128, 4),
+                Hazard(BossHazardKind.Fist, "rap_fist", 8, 96, 192, 4), Hazard(BossHazardKind.Train, "rap_train_ghost", 8, 960, 72, 4),
+                Hazard(BossHazardKind.SignalLow, "rap_signal_low", 2, 40, 48, 0), Hazard(BossHazardKind.SignalHigh, "rap_signal_high", 2, 96, 64, 0));
+            duel.Boss.hazards.returnedWord = Hazard(BossHazardKind.Word, "rap_word_back", 4, 64, 40, 0).frames;
+            var cypher = new EnvironmentBuilder("rap_cypher", ArenaOffset);
+            var train = new EnvironmentBuilder("rap_train", ChaseOffset);
+            var ring = new EnvironmentBuilder("rap_ring", ConcertOffset);
+            var verse = new EnvironmentBuilder("rap_final", ConcertOffset);
+            foreach (EnvironmentBuilder place in new[] { duel.Arena, cypher, train, ring, verse })
+                foreach (EnvironmentBuilder.Prop prop in place.Data.props)
+                {
+                    if (prop.id == "wall_glow") place.FindObject(prop.id).AddComponent<LivingWall>().rest = place == verse ? 0.35f : 0.06f;
+                    if (prop.id != "pass_train") continue;
+                    var passing = place.FindObject(prop.id).AddComponent<PassingTrain>();
+                    passing.left = place.Offset - 4f;
+                    passing.right = place.Offset + place.Data.widthUnits + 4f;
+                    passing.view = duel.View;
+                }
+            BossArena show = Limits(ring);
+            var stages = duel.Encounter.AddComponent<BossStages>();
+            stages.firstRoot = duel.Arena.Root;
+            stages.view = duel.View;
+            stages.curtain = duel.Curtain;
+            stages.wreckage = Wreckage(duel.View.transform, Vfx.WreckTrain);
+            stages.stages.Add(Stage(McBambooBoss.CypherAct, "", cypher, Limits(cypher), StageEntrance.Drain));
+            stages.stages.Add(Stage(McBambooBoss.TrainAct, "The Night Express", train, Limits(train), StageEntrance.Wreckage));
+            stages.stages.Add(Stage(McBambooBoss.RingAct, "The Ring", ring, show, StageEntrance.Wreckage));
+            stages.stages.Add(Stage(McBambooBoss.VerseAct, "Final Verse", verse, show, StageEntrance.Ignite));
+            duel.Boss.stages = stages;
+            Save("Rap");
         }
 
         private static void BuildDub()
@@ -327,7 +364,7 @@ namespace FunkyMonkey.EditorTools
 
         /// <summary>The player build holds only finished scenes. Prototype scenes stay in the project.</summary>
         private static void UpdateBuildList() => EditorBuildSettings.scenes =
-            new[] { "MainMenu", "Hub", "LevelSelect", "Metal", "Synth", "Grunge", "Dub" }.Select(n => new EditorBuildSettingsScene($"Assets/Scenes/{n}.unity", true)).ToArray();
+            new[] { "MainMenu", "Hub", "LevelSelect", "Metal", "Synth", "Grunge", "Dub", "Rap" }.Select(n => new EditorBuildSettingsScene($"Assets/Scenes/{n}.unity", true)).ToArray();
 
         /// <summary>Data the menus look up at runtime.</summary>
         private static void BuildResources()
@@ -335,7 +372,7 @@ namespace FunkyMonkey.EditorTools
             var portraits = ScriptableObject.CreateInstance<PortraitLibrary>();
             var files = new (string id, string file)[]
             {
-                (UI.BossCatalog.FunkyId, "funky"), (UI.BossCatalog.FunkyId + "." + OutfitIds.SaturdayNight, "funky_saturday"), (UI.BossCatalog.FunkyId + "." + OutfitIds.TourShirt, "funky_tour"), (UI.BossCatalog.FunkyId + "." + OutfitIds.NeonRider, "funky_neon"), (UI.BossCatalog.FunkyId + "." + OutfitIds.FlannelDrifter, "funky_flannel"), (UI.BossCatalog.FunkyId + "." + OutfitIds.MainStage, "funky_stage"), (BossIds.MetalGoat, "metal_goat"), (BossIds.ElectroPopFlamingo, "electro_flamingo"),
+                (UI.BossCatalog.FunkyId, "funky"), (UI.BossCatalog.FunkyId + "." + OutfitIds.SaturdayNight, "funky_saturday"), (UI.BossCatalog.FunkyId + "." + OutfitIds.TourShirt, "funky_tour"), (UI.BossCatalog.FunkyId + "." + OutfitIds.NeonRider, "funky_neon"), (UI.BossCatalog.FunkyId + "." + OutfitIds.FlannelDrifter, "funky_flannel"), (UI.BossCatalog.FunkyId + "." + OutfitIds.MainStage, "funky_stage"), (UI.BossCatalog.FunkyId + "." + OutfitIds.GoldenEra, "funky_golden"), (BossIds.MetalGoat, "metal_goat"), (BossIds.ElectroPopFlamingo, "electro_flamingo"),
                 (BossIds.BassPeacock, "bass_peacock"), (BossIds.McBamboo, "mc_bamboo"), (BossIds.KurtCrowbain, "kurt_crowbain"),
                 (BossIds.SynthHawk, "synth_hawk"), (BossIds.EmoOwl, "emo_owl"), (BossIds.PunkRat, "punk_rat")
             };
@@ -353,6 +390,7 @@ namespace FunkyMonkey.EditorTools
             outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.NeonRider, animations = Anims("funky_neon") });
             outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.FlannelDrifter, animations = Anims("funky_flannel") });
             outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.MainStage, animations = Anims("funky_stage") });
+            outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.GoldenEra, animations = Anims("funky_golden") });
             AssetDatabase.CreateAsset(outfits, "Assets/Resources/OutfitLibrary.asset");
         }
 

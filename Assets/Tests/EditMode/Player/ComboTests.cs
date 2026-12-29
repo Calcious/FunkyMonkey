@@ -13,7 +13,7 @@ namespace FunkyMonkey.Tests
         [Test]
         public void EveryMoveIsValid()
         {
-            Assert.AreEqual(MoveIds.All.Length, library.moves.Count);
+            Assert.AreEqual(MoveIds.All.Length + MoveIds.Routines.Length, library.moves.Count);
             foreach (MoveDefinition move in library.moves) Assert.IsTrue(move.Validate(out string error), error);
         }
 
@@ -39,6 +39,11 @@ namespace FunkyMonkey.Tests
             Assert.IsTrue(bird.Validate(library, out error), error);
             foreach (string id in MoveIds.BassPeacock) Assert.AreEqual(BossIds.BassPeacock, MoveIds.BossOf(id));
             Assert.AreEqual(BossIds.BassPeacock, MoveIds.BossOf(MoveTechIds.BassLeap));
+            var panda = new ComboLoadout { moveIds = (string[])MoveIds.McBamboo.Clone() };
+            Assert.IsTrue(panda.Validate(library, out error), error);
+            foreach (string id in MoveIds.McBamboo) Assert.AreEqual(BossIds.McBamboo, MoveIds.BossOf(id));
+            foreach (string id in library.Find(MoveIds.FreestyleRemix).routines) { Assert.IsNotNull(library.Find(id), id); Assert.AreEqual(MoveIds.FreestyleRemix, MoveIds.Shown(id)); CollectionAssert.DoesNotContain(MoveIds.All, id); }
+            Assert.AreEqual(BossIds.McBamboo, MoveIds.BossOf(MoveTechIds.Parry));
         }
 
         [Test]

@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c43f7d8669cc8194c979743fdc8ad3d6, type: 3}
+  m_Name: rap_remix_final_verse
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.MoveDefinition
+  id: rap_remix.final_verse
+  displayName: Final Verse Remix
+  description: Hold the sword out. Let go. Three booms roll outward, each wider than
+    the last.
+  clip: remix_final_verse
+  eligibleSlots: 04000000
+  startup: 0.42
+  active: 0.44
+  recovery: 0.14
+  cancelWindow: 0.06
+  comboContinueWindow: 0
+  forwardDistance: 0
+  travelSeconds: 0
+  leapVelocity: 0
+  travelFrom: 0
+  vaults: 0
+  turnTime: 0
+  returns: 0
+  flies: 0
+  diveTime: 0
+  diveSpeed: 34
+  fallGravity: 1
+  evadeFrom: 0
+  evadeTo: 0
+  routines: []
+  hits:
+  - time: 0.42
+    duration: 0.09
+    offset: {x: 0, y: 1}
+    size: {x: 3.6, y: 2.4}
+    damage: 16
+    stagger: 22
+    knockback: 2
+    hitstop: 0.1
+    heavy: 1
+  - time: 0.58
+    duration: 0.09
+    offset: {x: 0, y: 1}
+    size: {x: 6.4, y: 2.4}
+    damage: 9
+    stagger: 12
+    knockback: 2
+    hitstop: 0.05
+    heavy: 0
+  - time: 0.76
+    duration: 0.1
+    offset: {x: 0, y: 1}
+    size: {x: 9.6, y: 2.4}
+    damage: 8
+    stagger: 10
+    knockback: 6
+    hitstop: 0.07
+    heavy: 0

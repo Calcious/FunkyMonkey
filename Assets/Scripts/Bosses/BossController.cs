@@ -29,8 +29,12 @@ namespace FunkyMonkey
         public float StaggerBuildup { get; private set; }
         public bool IsStaggered => State == BossState.Staggered;
         /// <summary>How full his stagger bar is, 0 to 1. While he is staggered: how much of the opening is left.</summary>
-        public float StaggerShare => IsStaggered ? Mathf.Clamp01(1f - StateTime / Mathf.Max(0.01f, StateDuration)) : pendingStagger ? 1f
+        public virtual float StaggerShare => IsStaggered ? Mathf.Clamp01(1f - StateTime / Mathf.Max(0.01f, StateDuration)) : pendingStagger ? 1f
             : definition == null || definition.staggerMax <= 0f ? 0f : Mathf.Clamp01(StaggerBuildup / definition.staggerMax);
+        /// <summary>False hides the stagger bar.</summary>
+        public virtual bool ShowsStagger => !IsInvulnerable;
+        /// <summary>Height at which an attack from above comes down.</summary>
+        public virtual float LandingY => FloorY;
         public int Facing { get; private set; } = -1;
         public Vector2 Position { get; protected set; }
         public string CurrentAttackId => current != null ? current.id : "";
@@ -44,7 +48,7 @@ namespace FunkyMonkey
         public virtual bool IsInvulnerable =>
             !IsFighting || State == BossState.Dormant || State == BossState.Intro || State == BossState.PhaseTransition || State == BossState.Defeated;
 
-        protected float StateTime { get; private set; }
+        public float StateTime { get; private set; }
         protected float StateDuration { get; private set; }
         protected System.Random Rng { get; private set; }
         /// <summary>Where the target stood when the current telegraph committed.</summary>
@@ -234,6 +238,11 @@ namespace FunkyMonkey
             GameEvents.BossDied?.Invoke(definition.id);
         }
 
+        public void Unbalance(float amount)
+        {
+            if (IsFighting && IsAlive && !IsInvulnerable) AddStagger(amount);
+        }
+
         private void AddStagger(float amount)
         {
             if (amount <= 0f || definition.staggerMax <= 0f || pendingStagger || State == BossState.Staggered) return;
@@ -255,6 +264,7 @@ namespace FunkyMonkey
             clock += dt;
             StateTime += dt;
             TickPoison(dt);
+            if (IsFighting && State != BossState.PhaseTransition) OnTick(dt);
             if (!pendingStagger && State != BossState.Staggered)
                 StaggerBuildup = Mathf.Max(0f, StaggerBuildup - definition.staggerDecayPerSecond * dt);
 
@@ -463,6 +473,8 @@ namespace FunkyMonkey
 
         // ---------------------------------------------------------------- hooks for each boss
 
+        /// <summary>Every step of the fight, whatever he is doing, but not while the place changes.</summary>
+        protected virtual void OnTick(float dt) { }
         protected virtual float TelegraphSeconds(BossAttackDefinition attack, float usual) => usual;
         /// <summary>Below 1 the blow is swallowed: it counts as guarded, and OnAbsorbed follows.</summary>
         protected virtual float DamageShare(in DamageInfo hit) => 1f;

@@ -103,7 +103,20 @@ namespace FunkyMonkey
             new TelegraphEntry("mirror_match", TelegraphShape.Arc, 1.6f, 3.6f),
             new TelegraphEntry("glass_rain", TelegraphShape.Glint, 0f, 0f),
             new TelegraphEntry("resonance", TelegraphShape.Glint, 0f, 0f),
-            new TelegraphEntry("the_drop", TelegraphShape.Glint, 0f, 0f)
+            new TelegraphEntry("the_drop", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("mic_check", TelegraphShape.Lane, 1.9f, 3.2f, 2.4f),
+            new TelegraphEntry("spit_bars", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("bar_breaker", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("bar_breaker_land", TelegraphShape.Landing, 0f, 3.4f),
+            new TelegraphEntry("flow_state", TelegraphShape.Glint, 0f, 0f),   // no red: he only listens
+            new TelegraphEntry("flow_answer", TelegraphShape.Zone, 0.6f, 5.8f, 1.1f),
+            new TelegraphEntry("scratch", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("mic_drop", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("headspin", TelegraphShape.Lane, 0f, 2.6f, 12f),
+            new TelegraphEntry("tag_wall", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("last_train", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("mural_fist", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("final_verse", TelegraphShape.Glint, 0f, 0f)
         };
         [Min(1)] public int prewarm = 18;
         [Tooltip("Longest a landing marker waits for the boss to come down.")] public float maxLandingHold = 1.5f;
@@ -173,7 +186,7 @@ namespace FunkyMonkey
             }
 
             TelegraphMath.Span(entry.shape, at.x, facing, offset, width, travel, minX, maxX, targetX, out float from, out float to);
-            float y = entry.shape == TelegraphShape.Stage ? at.y : boss != null ? boss.FloorY : GroundBelow(at);
+            float y = entry.shape == TelegraphShape.Stage ? at.y : boss != null ? entry.shape == TelegraphShape.Landing ? boss.LandingY : boss.FloorY : GroundBelow(at);
 
             Marker m = Rent();
             m.boss = boss;

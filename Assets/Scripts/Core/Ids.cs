@@ -32,10 +32,19 @@ namespace FunkyMonkey
             ResonanceSpinRemix = "dub_remix.resonance_spin", EarthshakerRemix = "dub_remix.earthshaker";
 
         public static readonly string[] Starting = { QuickDraw, Rake, BananaBoogie, FunkyCyclone, Execution };
+        // What Funky learned from MC Bamboo. Freestyle is improvised: it plays as itself or as one of the other routines.
+        public const string MicCheckRemix = "rap_remix.mic_check", FlowStateRemix = "rap_remix.flow_state", BarBreakerRemix = "rap_remix.bar_breaker",
+            FreestyleRemix = "rap_remix.freestyle", FinalVerseRemix = "rap_remix.final_verse", FreestyleToprock = "rap_remix.freestyle_2", FreestyleAirflare = "rap_remix.freestyle_3";
+        /// <summary>Moves that only exist as a variation of another one. They cannot be equipped and menus never list them.</summary>
+        public static readonly string[] Routines = { FreestyleToprock, FreestyleAirflare };
+        /// <summary>The move a player knows this one as.</summary>
+        public static string Shown(string id) => id == FreestyleToprock || id == FreestyleAirflare ? FreestyleRemix : id;
+
         public static readonly string[] All = { QuickDraw, Rake, BananaBoogie, FunkyCyclone, Execution, HornRushRemix, IronCleaveRemix, ForgeHammerRemix, SteelTempestRemix, ApocalypseRemix,
             LaserDrawRemix, NeonCrossRemix, AfterimageArrayRemix, PrismSpiralRemix, FinalTransmissionRemix,
             RustCutRemix, FeedbackRemix, BrokenChordRemix, MeltdownRemix, LastEncoreRemix,
-            BassDropRemix, SubwooferSwingRemix, WubWubWaltzRemix, ResonanceSpinRemix, EarthshakerRemix };
+            BassDropRemix, SubwooferSwingRemix, WubWubWaltzRemix, ResonanceSpinRemix, EarthshakerRemix,
+            MicCheckRemix, FlowStateRemix, BarBreakerRemix, FreestyleRemix, FinalVerseRemix };
         public static readonly string[] MetalGoat = { HornRushRemix, IronCleaveRemix, ForgeHammerRemix, SteelTempestRemix, ApocalypseRemix };
 
         public static readonly string[] SynthHawk = { LaserDrawRemix, NeonCrossRemix, AfterimageArrayRemix, PrismSpiralRemix, FinalTransmissionRemix };
@@ -44,6 +53,8 @@ namespace FunkyMonkey
 
         public static readonly string[] BassPeacock = { BassDropRemix, SubwooferSwingRemix, WubWubWaltzRemix, ResonanceSpinRemix, EarthshakerRemix };
 
+        public static readonly string[] McBamboo = { MicCheckRemix, FlowStateRemix, BarBreakerRemix, FreestyleRemix, FinalVerseRemix };
+
         /// <summary>The boss a move or Move Tech was learned from, or null for Funky's own.</summary>
         public static string BossOf(string id)
         {
@@ -51,6 +62,7 @@ namespace FunkyMonkey
             if (id.StartsWith("goat_remix.", System.StringComparison.Ordinal) || id == MoveTechIds.IronGuard) return BossIds.MetalGoat;
             if (id.StartsWith("crow_remix.", System.StringComparison.Ordinal) || id == MoveTechIds.ShoulderRush) return BossIds.KurtCrowbain;
             if (id.StartsWith("dub_remix.", System.StringComparison.Ordinal) || id == MoveTechIds.BassLeap) return BossIds.BassPeacock;
+            if (id.StartsWith("rap_remix.", System.StringComparison.Ordinal) || id == MoveTechIds.Parry) return BossIds.McBamboo;
             return id.StartsWith("hawk_remix.", System.StringComparison.Ordinal) || id == MoveTechIds.PhaseShift ? BossIds.SynthHawk : null;
         }
     }
@@ -59,7 +71,7 @@ namespace FunkyMonkey
     {
         // "tech." prefix keeps Bass Drop / Spotlight Step distinct from the attacks of the same name.
         public const string Dodge = "tech.dodge", IronGuard = "tech.iron_guard", PhaseShift = "tech.phase_shift", ShoulderRush = "tech.shoulder_rush",
-            BassLeap = "tech.bass_leap";   // shown to players as Bass Drop, like the move
+            Parry = "tech.parry", BassLeap = "tech.bass_leap";   // shown to players as Bass Drop, like the move
     }
 
     public static class RelicIds
@@ -71,11 +83,11 @@ namespace FunkyMonkey
     /// <summary>Funky's clothes. They only change how he looks.</summary>
     public static class OutfitIds
     {
-        public const string Classic = "classic", SaturdayNight = "saturday_night", TourShirt = "tour_shirt", NeonRider = "neon_rider", FlannelDrifter = "flannel_drifter", MainStage = "main_stage";
-        public static readonly string[] All = { Classic, SaturdayNight, TourShirt, NeonRider, FlannelDrifter, MainStage };
+        public const string Classic = "classic", SaturdayNight = "saturday_night", TourShirt = "tour_shirt", NeonRider = "neon_rider", FlannelDrifter = "flannel_drifter", MainStage = "main_stage", GoldenEra = "golden_era";
+        public static readonly string[] All = { Classic, SaturdayNight, TourShirt, NeonRider, FlannelDrifter, MainStage, GoldenEra };
 
         /// <summary>The boss who has to be beaten to earn it, or null for clothes Funky already owns.</summary>
-        public static string BossOf(string id) => id == TourShirt ? BossIds.MetalGoat : id == NeonRider ? BossIds.SynthHawk : id == FlannelDrifter ? BossIds.KurtCrowbain : id == MainStage ? BossIds.BassPeacock : null;
+        public static string BossOf(string id) => id == TourShirt ? BossIds.MetalGoat : id == NeonRider ? BossIds.SynthHawk : id == FlannelDrifter ? BossIds.KurtCrowbain : id == MainStage ? BossIds.BassPeacock : id == GoldenEra ? BossIds.McBamboo : null;
     }
 
     public enum ComboSlot { Opener, Groove, Chorus, Solo, Closer }

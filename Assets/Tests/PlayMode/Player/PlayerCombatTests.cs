@@ -634,6 +634,89 @@ namespace FunkyMonkey.Tests
             Assert.AreEqual(MoveTechIds.BassLeap, dummy.Hits[0].AttackId);
         }
 
+        private HitOutcome Blow(GameObject source, bool fromStage = false) => player.Vitals.ReceiveHit(new DamageInfo
+        {
+            AttackId = "blow", Team = Team.Boss, Amount = 20f, Direction = Vector2.left, Point = player.transform.position, Source = source, FromStage = fromStage
+        });
+
+        private sealed class Balance : MonoBehaviour, IStaggerable { public float Got; public bool IsStaggered => false; public void Unbalance(float amount) => Got += amount; }
+
+        [UnityTest]
+        public IEnumerator AParryInTimeStopsTheBlowAndPaysBack()
+        {
+            Assert.IsTrue(player.SetLoadout(new ComboLoadout { moveIds = (string[])MoveIds.McBamboo.Clone() }, out _));
+            player.EquipMoveTech(MoveTechIds.Parry);
+            var foe = Dummy(1.6f).gameObject.AddComponent<Balance>();
+            float health = player.Vitals.Health;
+            input.PressMoveTech();
+            yield return Until(() => player.State == PlayerState.MoveTech, 0.5f);
+            Assert.AreEqual(HitOutcome.Parried, Blow(foe.gameObject));
+            Assert.AreEqual(health, player.Vitals.Health);
+            Assert.AreEqual(player.parry.bossStagger * 1.4f, foe.Got, 0.01f, "his bonus counts here too");
+            input.PressAttack();
+            TargetDummy dummy = foe.GetComponent<TargetDummy>();
+            yield return Until(() => dummy.Hits.Count > 0, 1f);
+            HitWindow first = player.library.Find(MoveIds.MicCheckRemix).hits[0];
+            Assert.AreEqual(first.stagger * 1.4f * player.parry.staggerMultiplier, dummy.Hits[0].Stagger, 0.01f);
+        }
+
+        [UnityTest]
+        public IEnumerator AParryTooEarlyOrTooLateDoesNothing()
+        {
+            player.EquipMoveTech(MoveTechIds.Parry);
+            float health = player.Vitals.Health;
+            input.PressMoveTech();
+            yield return Until(() => player.State == PlayerState.MoveTech, 0.5f);
+            yield return new WaitForSeconds(player.parry.window + 0.06f);
+            Assert.AreEqual(PlayerState.MoveTech, player.State, "still committed");
+            Assert.AreEqual(HitOutcome.Hit, Blow(null));
+            Assert.Less(player.Vitals.Health, health);
+        }
+
+        [UnityTest]
+        public IEnumerator FlowStateLeansUnderBlows()
+        {
+            var combo = new ComboLoadout();
+            combo[ComboSlot.Groove] = MoveIds.FlowStateRemix;
+            Assert.IsTrue(player.SetLoadout(combo, out _));
+            while (player.CurrentMoveId != MoveIds.FlowStateRemix) { input.PressAttack(); yield return null; }
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(HitOutcome.Evaded, Blow(null));
+        }
+
+        [UnityTest]
+        public IEnumerator BarBreakerVaultsOverTheBossAndStrikesFromBehind()
+        {
+            var combo = new ComboLoadout();
+            combo[ComboSlot.Chorus] = MoveIds.BarBreakerRemix;
+            Assert.IsTrue(player.SetLoadout(combo, out _));
+            while (player.CurrentMoveId != MoveIds.BarBreakerRemix) { input.PressAttack(); yield return null; }
+            float from = player.transform.position.x;
+            TargetDummy dummy = Dummy(from + 1.8f);
+            while (player.CurrentMoveId == MoveIds.BarBreakerRemix) yield return null;
+            Assert.Greater(player.transform.position.x, dummy.transform.position.x, "he is on the other side");
+            Assert.AreEqual(-1f, Mathf.Sign(player.Facing), "and faces back");
+            Assert.AreEqual(1, dummy.Hits.FindAll(h => h.AttackId == MoveIds.BarBreakerRemix).Count);
+        }
+
+        [UnityTest]
+        public IEnumerator BambooComboLandsAndFreestyleNeverRepeats()
+        {
+            Assert.IsTrue(player.SetLoadout(new ComboLoadout { moveIds = (string[])MoveIds.McBamboo.Clone() }, out string error), error);
+            TargetDummy dummy = Dummy(2.2f);
+            float end = Time.time + 24f;
+            while (attacks.Count < 20 && Time.time < end) { input.PressAttack(); yield return null; }
+            yield return new WaitForSeconds(1f);
+            Assert.GreaterOrEqual(attacks.Count, 20);
+            CollectionAssert.AreEqual(MoveIds.McBamboo, attacks.GetRange(0, 5).ConvertAll(MoveIds.Shown));
+            List<string> solos = attacks.FindAll(id => MoveIds.Shown(id) == MoveIds.FreestyleRemix);
+            for (int i = 1; i < solos.Count; i++) Assert.AreNotEqual(solos[i - 1], solos[i]);
+            foreach (string id in new[] { MoveIds.MicCheckRemix, MoveIds.FlowStateRemix, MoveIds.BarBreakerRemix, MoveIds.FinalVerseRemix })
+                Assert.GreaterOrEqual(dummy.Hits.FindAll(h => h.AttackId == id).Count, 3 * player.library.Find(id).hits.Count, id);
+            foreach (string id in new HashSet<string>(solos)) Assert.GreaterOrEqual(dummy.Hits.FindAll(h => h.AttackId == id).Count, player.library.Find(id).hits.Count - 1, id);
+        }
+
         [UnityTest]
         public IEnumerator ABassPadThrowsHimHighAndThenRests()
         {

@@ -26,6 +26,12 @@ namespace FunkyMonkey
         public int sortingOrder = 20;
 
         public Action<BossHazard> Spawned, Launched, Ended;
+        /// <summary>A word that was knocked back reached the boss.</summary>
+        public Action<BossHazard> Answered;
+        [Tooltip("What a word looks like on its way back.")] public Sprite[] returnedWord = new Sprite[0];
+        [Tooltip("Where words come home to, from his feet.")] public Vector2 mouth = new Vector2(0f, 1.6f);
+        internal Vector2 Mouth => (Vector2)transform.position + mouth;
+        private int wordsSpoken;
 
         public bool Paused { get; set; }
         /// <summary>True while everything is being removed at once, so nothing should leave a trace behind.</summary>
@@ -50,15 +56,18 @@ namespace FunkyMonkey
             sr.color = drawn ? Color.white : Palette.Ember;
             // A feather points where it flies; everything else is only mirrored.
             bool aims = spec.Kind == BossHazardKind.Feather;
-            sr.flipX = !aims && (spec.Flip || spec.Velocity.x < 0f);
+            sr.flipX = !aims && spec.Kind != BossHazardKind.Word && (spec.Flip || spec.Velocity.x < 0f);
             sr.flipY = aims && spec.Velocity.x < 0f;
             hazard.transform.rotation = aims ? Quaternion.Euler(0f, 0f, Mathf.Atan2(spec.Velocity.y, spec.Velocity.x) * Mathf.Rad2Deg) : Quaternion.identity;
             hazard.transform.localScale = drawn ? Vector3.one : new Vector3(spec.Size.x, spec.Size.y, 1f);
             // Light that fills the screen stays behind the fighters, so nobody disappears in it.
             bool wide = spec.Kind == BossHazardKind.Column || spec.Kind == BossHazardKind.Lane || spec.Kind == BossHazardKind.Thunder || spec.Kind == BossHazardKind.Beam
-                || spec.Kind == BossHazardKind.Ring || spec.Kind == BossHazardKind.Surge || spec.Kind == BossHazardKind.BarTall || spec.Kind == BossHazardKind.BarLow;
+                || spec.Kind == BossHazardKind.Ring || spec.Kind == BossHazardKind.Surge || spec.Kind == BossHazardKind.BarTall || spec.Kind == BossHazardKind.BarLow
+                || spec.Kind == BossHazardKind.Tag || spec.Kind == BossHazardKind.Fist || spec.Kind == BossHazardKind.Train;
             sr.sortingOrder = wide ? 6 : sortingOrder;
-            Show(hazard, look, spec.ArmDelay > 0f);
+            if (spec.Kind == BossHazardKind.Word) Speak(hazard, look);
+            else Show(hazard, look, spec.ArmDelay > 0f);
+            hazard.SetSolid(spec.Kind == BossHazardKind.Word);
 
             hazard.Begin(this, in spec);
             Fit(hazard);
@@ -71,7 +80,7 @@ namespace FunkyMonkey
         /// <summary>A ring is drawn as large as it reaches. Everything else has a fixed picture.</summary>
         internal void Fit(BossHazard hazard)
         {
-            if (hazard.Spec.Kind != BossHazardKind.Ring || hazard.spriteRenderer.sprite == null) return;
+            if (hazard.Spec.Kind != BossHazardKind.Ring && hazard.Spec.Kind != BossHazardKind.Tag || hazard.spriteRenderer.sprite == null) return;
             hazard.transform.localScale = Vector3.one * (hazard.Spec.Size.x / Mathf.Max(0.01f, hazard.spriteRenderer.sprite.bounds.size.x));
         }
 
@@ -85,11 +94,40 @@ namespace FunkyMonkey
             strip.Play(look == null ? null : warning && look.warning.Length > 0 ? look.warning : look.frames);
         }
 
+        /// <summary>The strip holds several words, two pictures each. They take turns.</summary>
+        private void Speak(BossHazard hazard, HazardArt look)
+        {
+            int words = look != null ? look.frames.Length / 2 : 0;
+            if (words == 0) { Show(hazard, look, false); return; }
+            int first = wordsSpoken++ % words * 2;
+            Strip(hazard, new[] { look.frames[first], look.frames[first + 1] }, look.fps);
+        }
+
+        private static void Strip(BossHazard hazard, Sprite[] frames, float fps)
+        {
+            var strip = hazard.GetComponent<LoopingStrip>();
+            strip.fps = fps;
+            strip.Play(frames);
+        }
+
+        internal void NotifyReturned(BossHazard hazard, GameObject by)
+        {
+            hazard.SetSolid(false);
+            if (returnedWord.Length > 0) Strip(hazard, returnedWord, 14f);
+            GameEvents.WordReturned?.Invoke(by, hazard.Position, Mouth.x >= hazard.Position.x ? 1f : -1f);
+        }
+
+        internal void NotifyAnswered(BossHazard hazard)
+        {
+            GameEvents.WordAnswered?.Invoke(hazard.Position);
+            Answered?.Invoke(hazard);
+        }
+
         internal void ShowStrike(BossHazard hazard) => Show(hazard, Look(hazard.Spec.Kind), false);
 
         internal void NotifyLaunched(BossHazard hazard)
         {
-            if (hazard.Spec.Lead <= 0f) ShowStrike(hazard);
+            if (hazard.Spec.Lead <= 0f && hazard.Spec.Kind != BossHazardKind.Word) ShowStrike(hazard);
             Launched?.Invoke(hazard);
         }
 

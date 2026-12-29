@@ -13,7 +13,7 @@ namespace FunkyMonkey.EditorTools
         [Serializable] public class Layout { public string id; public float widthUnits, parallaxOriginX; public Bounds2 cameraBounds; public Spawns spawns; public Layer[] layers; public Platform[] platforms; public Prop[] props; public LightHint[] lights; }
         [Serializable] public class Bounds2 { public float minX, minY, maxX, maxY; }
         [Serializable] public class Spawns { public Vector2 player, boss, bossStage, gate, gateTrigger, exit, loadout, venture, returnFromBoss; }
-        [Serializable] public class Layer { public string id, file; public float parallax, x, y, width, height, scrollY, tileHeight; public int order; }
+        [Serializable] public class Layer { public string id, file; public float parallax, x, y, width, height, scrollY, tileHeight, scrollX, tileWidth; public int order; }
         [Serializable] public class Platform { public string id, collision, sprite; public float x, y, width; public int order; }
         [Serializable] public class Prop { public string id, file, pivot, interact, idleFile; public float x, y, fps, parallax, width, height, idleFps; public int order, frames, idleFrames; public bool loop, autoplay, flipX; }
         [Serializable] public class LightHint { public float x, y, radius, intensity; public string color; }
@@ -38,7 +38,7 @@ namespace FunkyMonkey.EditorTools
 
             foreach (Layer layer in Data.layers)
             {
-                if (layer.scrollY > 0f && layer.tileHeight > 0f) { BuildScrolling(layer, back); continue; }
+                if (layer.scrollX > 0f && layer.tileWidth > 0f || layer.scrollY > 0f && layer.tileHeight > 0f) { BuildScrolling(layer, back); continue; }
                 SpriteRenderer r = Sprite(layer.id, back, layer.file, 1, layer.width, layer.height, Vector2.zero, layer.x, layer.y, layer.order);
                 AddParallax(r.gameObject, layer.parallax);
             }
@@ -90,9 +90,12 @@ namespace FunkyMonkey.EditorTools
             holder.transform.SetParent(parent, false);
             holder.transform.position = At(Vector2.zero);
             var scroll = holder.AddComponent<ScrollingLayer>();
-            scroll.speed = layer.scrollY;
-            scroll.tileHeight = layer.tileHeight;
-            for (int i = 0; i < 2; i++) Sprite("Tile" + i, holder.transform, layer.file, 1, layer.width, layer.height, Vector2.zero, layer.x, layer.y + i * layer.tileHeight, layer.order);
+            bool sideways = layer.scrollX > 0f;
+            scroll.speed = sideways ? layer.scrollX : layer.scrollY;
+            scroll.tileHeight = sideways ? layer.tileWidth : layer.tileHeight;
+            scroll.sideways = sideways;
+            for (int i = 0; i < 2; i++)
+                Sprite("Tile" + i, holder.transform, layer.file, 1, layer.width, layer.height, Vector2.zero, layer.x + (sideways ? i * layer.tileWidth : 0f), layer.y + (sideways ? 0f : i * layer.tileHeight), layer.order);
         }
 
         private void AddParallax(GameObject go, float factor)

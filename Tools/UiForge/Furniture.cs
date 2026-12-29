@@ -223,6 +223,7 @@ static class Closet
         Sprites.Add("robe_flannel_drifter", Robe(r.W, r.H, Rgba.Hex("9A3B2E"), Rgba.Hex("5E2420"), Rgba.Hex("C98A4B"), Rgba.Hex("E4DCC4"), Rgba.Hex("5E6B3A"), Rgba.Hex("3B4A63"), false));
         Sprites.Add("robe_main_stage", Robe(r.W, r.H, Rgba.Hex("3A2468"), Rgba.Hex("211341"), Rgba.Hex("6B35C9"), Rgba.Hex("4FE8E0"), Rgba.Hex("F2B63C"), Rgba.Hex("0E7C86"), true));
         Sprites.Add("robe_neon_rider", Robe(r.W, r.H, Rgba.Hex("1E2147"), Rgba.Hex("12142E"), Rgba.Hex("3B3F7C"), Rgba.Hex("FF4FA3"), Rgba.Hex("3FE6F2"), Rgba.Hex("E8F4FF"), true));
+        Sprites.Add("robe_golden_era", Robe(r.W, r.H, Rgba.Hex("24212B"), Rgba.Hex("14110F"), Rgba.Hex("453F50"), Rgba.Hex("F2B63C"), Rgba.Hex("FFF3D6"), Rgba.Hex("7FB03A"), true));
         var glow = new PixelCanvas(68, 90); glow.Ellipse(new(34, 45), 33, 44, (u, v) => u * u + v * v < 1 - PixelCanvas.Bayer((int)((u + 1) * 33), (int)((v + 1) * 44)) * .75 ? Gold.WithAlpha(70) : Rgba.Clear); Sprites.Add("hanger_glow", glow);
     }
 

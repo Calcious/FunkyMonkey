@@ -77,6 +77,8 @@ public sealed partial class FunkyLook
         Lens = Rgba.Hex("BC5A0A"), LensSheen = Rgba.Hex("803406"), LensGlint = Rgba.Hex("FFE09A"), LensLow = Rgba.Hex("DC7A18"), LensLowest = Rgba.Hex("F6A03A"), LensEdge = Rgba.Hex("FFD27A"), Buckle = Rgba.Hex("BE1E38"), BuckleFar = Rgba.Hex("7E1220"),
     }.Cut();
 
+    public static readonly FunkyLook GoldenEra = MakeGolden(); // here and not in its own file: static fields start in the order they are written
+
     public Stamp Sly, Smirk, Fierce, Hurt, HeadBack, Foot, FootFar, Horns, Palm, Skull;
     Dictionary<char, Rgba> K;
     /// <summary>Places the pieces once the colors are known.</summary>
@@ -252,7 +254,7 @@ public sealed partial class FunkyLook
                 t.Paint(new[] { H(-7, -5.6), H(-2, -4.6), H(2, -4.6), H(7, -5.6), H(10.5, -3), H(4, -1.6), H(-4, -1.6), H(-10.5, -3) }, Accent); t.Stroke(AccentHi, H(-8, -4.2), H(-3, -3.2), H(3, -3.2), H(8, -4.2));
                 t.Stroke(Accent, H(18, 2.6), H(13, 3.8), H(5, 4.8), H(-5, 4.8), H(-13, 3.8), H(-17.5, 2.6)); return;
             }
-            if (Stage) { StageHat(t, H, k); return; }
+            if (Stage) { StageHat(t, H, k); return; } if (Golden) { GoldenHat(t, H); return; }
             t.Stroke(Accent, H(-7, -3.8), H(-3, -2.8), H(3, -2.8), H(7.5, -3.8)); t.Stroke(AccentDark, H(-8, -2.8), H(-3, -1.8), H(3, -1.8), H(8.5, -2.8));
             t.Stroke(Accent, H(18, 2.6), H(13, 3.8), H(5, 4.8), H(-5, 4.8), H(-13, 3.8), H(-17.5, 2.6));
         });

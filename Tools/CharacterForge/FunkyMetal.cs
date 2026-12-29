@@ -19,6 +19,7 @@ public static partial class FunkyClips
         ["remix_laser_draw"] = new[] { 3 }, ["remix_neon_cross"] = new[] { 6, 9 }, ["remix_afterimage_array"] = new[] { 4, 9, 14 }, ["remix_prism_spiral"] = new[] { 3, 7, 11 }, ["remix_final_transmission"] = new[] { 12 }, ["phase_shift"] = new[] { 3 },
         ["remix_rust_cut"] = new[] { 7 }, ["remix_feedback"] = new[] { 5, 12 }, ["remix_broken_chord"] = new[] { 5, 10, 19 }, ["remix_meltdown"] = new[] { 3, 6, 10, 13, 17, 21 }, ["remix_last_encore"] = new[] { 13 }, ["shoulder_rush"] = new[] { 1 },
         ["remix_bass_drop"] = new[] { 4, 10, 15, 19, 23, 26, 29, 31 }, ["remix_subwoofer_swing"] = new[] { 7, 23 }, ["remix_wub_wub_waltz"] = new[] { 8, 18, 29 }, ["remix_resonance_spin"] = new[] { 3, 8, 13, 19, 24 }, ["remix_earthshaker"] = new[] { 2 }, ["bass_leap"] = new[] { 14 },
+        ["remix_mic_check"] = new[] { 5, 11 }, ["remix_flow_state"] = new[] { 14, 21 }, ["remix_bar_breaker"] = new[] { 18 }, ["remix_freestyle"] = new[] { 4, 10, 16, 22, 29 }, ["remix_freestyle_2"] = new[] { 6, 17, 28 }, ["remix_freestyle_3"] = new[] { 6, 16, 25, 35 }, ["remix_final_verse"] = new[] { 11, 15, 20 }, ["parry"] = new[] { 1 }, ["parry_hit"] = new[] { 0 },
     };
 
     public static IEnumerable<Clip> Metal(FunkyLook look)

@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c43f7d8669cc8194c979743fdc8ad3d6, type: 3}
+  m_Name: rap_remix_flow_state
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.MoveDefinition
+  id: rap_remix.flow_state
+  displayName: Flow State Remix
+  description: Lean back under anything they throw. Nothing touches you. Then answer.
+  clip: remix_flow_state
+  eligibleSlots: 01000000
+  startup: 0.28
+  active: 0.2
+  recovery: 0.08
+  cancelWindow: 0.08
+  comboContinueWindow: 0.55
+  forwardDistance: 1.2
+  travelSeconds: 0.16
+  leapVelocity: 0
+  travelFrom: 0.24
+  vaults: 0
+  turnTime: 0
+  returns: 0
+  flies: 0
+  diveTime: 0
+  diveSpeed: 0
+  fallGravity: 1
+  evadeFrom: 0
+  evadeTo: 0.26
+  routines: []
+  hits:
+  - time: 0.28
+    duration: 0.08
+    offset: {x: 1.1, y: 0.95}
+    size: {x: 2.4, y: 1.8}
+    damage: 10
+    stagger: 14
+    knockback: 2
+    hitstop: 0.06
+    heavy: 0
+  - time: 0.42
+    duration: 0.06
+    offset: {x: 0.6, y: 0.95}
+    size: {x: 3, y: 1.8}
+    damage: 7
+    stagger: 8
+    knockback: 2
+    hitstop: 0.04
+    heavy: 0

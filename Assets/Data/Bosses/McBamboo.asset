@@ -1,0 +1,334 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 998f13f8f3d0c774aa4bfef2390b5d5c, type: 3}
+  m_Name: McBamboo
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.BossDefinition
+  id: Rap
+  displayName: MC Bamboo
+  titleLine: The Answer
+  sceneName: Rap
+  moveTechRewardId: tech.parry
+  outerMusicId: music.rap.lounge
+  duelMusicId: music.rap.duel
+  targetSeconds: 290
+  maxHealth: 1900
+  actThresholds:
+  - 0.8
+  - 0
+  - 0.6
+  - 0.38
+  actTuning:
+  - telegraphScale: 1
+    recoveryScale: 1
+    idleScale: 1
+    moveScale: 1
+    comboChance: 0
+  - telegraphScale: 1
+    recoveryScale: 1
+    idleScale: 1
+    moveScale: 1
+    comboChance: 0
+  - telegraphScale: 1
+    recoveryScale: 1
+    idleScale: 0.9
+    moveScale: 1.1
+    comboChance: 0.15
+  - telegraphScale: 0.95
+    recoveryScale: 0.95
+    idleScale: 0.8
+    moveScale: 1.2
+    comboChance: 0.35
+  - telegraphScale: 0.88
+    recoveryScale: 0.9
+    idleScale: 0.6
+    moveScale: 1.4
+    comboChance: 0.45
+  transitionSeconds: 1.4
+  staggerMax: 125
+  staggerSeconds: 2.6
+  staggerDecayPerSecond: 3
+  staggerInterruptsAttacks: 0
+  bodySize: {x: 1.8, y: 2.9}
+  moveSpeed: 2.6
+  stopDistance: 2.1
+  idleSeconds: 0.7
+  maxApproachSeconds: 2
+  minTelegraphSeconds: 0.5
+  minRecoverySeconds: 0.5
+  maxComboLength: 2
+  contact:
+    enabled: 0
+    damage: 5
+    knockback: 5
+    interval: 1
+  attacks:
+  - id: mic_check
+    telegraph: 0.65
+    active: 1.15
+    recovery: 0.95
+    cooldown: 1.5
+    windows:
+    - start: 0.08
+      end: 0.2
+      offset: {x: 1.9, y: 1.3}
+      size: {x: 3.2, y: 1.4}
+      damageScale: 1
+    - start: 0.38
+      end: 0.5
+      offset: {x: 1.9, y: 1.3}
+      size: {x: 3.2, y: 1.4}
+      damageScale: 1
+    - start: 0.85
+      end: 1
+      offset: {x: 1.6, y: 1.2}
+      size: {x: 4.8, y: 2.4}
+      damageScale: 1.4
+    damage: 18
+    knockback: 6
+    hitstop: 0.07
+    heavy: 0
+    minRange: 0
+    maxRange: 5.5
+    weight: 1.6
+    acts: 01000000030000000400000005000000
+    followUps:
+    - spit_bars
+    - bar_breaker
+    moveSpeed: 2.6
+  - id: spit_bars
+    telegraph: 0.6
+    active: 1.5
+    recovery: 0.9
+    cooldown: 6
+    windows: []
+    damage: 10
+    knockback: 4
+    hitstop: 0.05
+    heavy: 0
+    minRange: 3
+    maxRange: 30
+    weight: 1.2
+    acts: 010000000400000005000000
+    followUps:
+    - bar_breaker
+    moveSpeed: 0
+  - id: bar_breaker
+    telegraph: 0.8
+    active: 1.2
+    recovery: 1.1
+    cooldown: 6
+    windows:
+    - start: 0.79
+      end: 0.92
+      offset: {x: 0, y: 0.8}
+      size: {x: 3.4, y: 1.6}
+      damageScale: 1
+    damage: 28
+    knockback: 9
+    hitstop: 0.12
+    heavy: 1
+    minRange: 0
+    maxRange: 30
+    weight: 1.1
+    acts: 010000000400000005000000
+    followUps: []
+    moveSpeed: 0
+  - id: flow_state
+    telegraph: 0.5
+    active: 1.7
+    recovery: 1.5
+    cooldown: 10
+    windows: []
+    damage: 0
+    knockback: 0
+    hitstop: 0
+    heavy: 0
+    minRange: 0
+    maxRange: 6
+    weight: 0.9
+    acts: 01000000030000000400000005000000
+    followUps: []
+    moveSpeed: 0
+  - id: flow_answer
+    telegraph: 0.5
+    active: 0.45
+    recovery: 0.9
+    cooldown: 0
+    windows:
+    - start: 0.07
+      end: 0.2
+      offset: {x: 0.6, y: 1.3}
+      size: {x: 5.8, y: 2.6}
+      damageScale: 1
+    damage: 26
+    knockback: 10
+    hitstop: 0.12
+    heavy: 1
+    minRange: 0
+    maxRange: 4
+    weight: 0
+    acts: 01000000030000000400000005000000
+    followUps: []
+    moveSpeed: 7
+  - id: scratch
+    telegraph: 0.7
+    active: 2
+    recovery: 0.8
+    cooldown: 9
+    windows: []
+    damage: 11
+    knockback: 5
+    hitstop: 0.05
+    heavy: 0
+    minRange: 2
+    maxRange: 30
+    weight: 1
+    acts: 010000000400000005000000
+    followUps:
+    - mic_check
+    moveSpeed: 0
+  - id: mic_drop
+    telegraph: 1.2
+    active: 18
+    recovery: 1
+    cooldown: 18
+    windows: []
+    damage: 10
+    knockback: 5
+    hitstop: 0.05
+    heavy: 0
+    minRange: 4
+    maxRange: 30
+    weight: 0.7
+    acts: 0200000005000000
+    followUps: []
+    moveSpeed: 0
+  - id: headspin
+    telegraph: 0.7
+    active: 1.8
+    recovery: 1.3
+    cooldown: 8
+    windows:
+    - start: 0.1
+      end: 0.86
+      offset: {x: 0, y: 0.6}
+      size: {x: 2.6, y: 1.2}
+      damageScale: 1
+    - start: 0.9
+      end: 1.68
+      offset: {x: 0, y: 0.6}
+      size: {x: 2.6, y: 1.2}
+      damageScale: 1
+    damage: 20
+    knockback: 8
+    hitstop: 0.09
+    heavy: 0
+    minRange: 0
+    maxRange: 14
+    weight: 1.1
+    acts: 0400000005000000
+    followUps: []
+    moveSpeed: 15
+  - id: tag_wall
+    telegraph: 0.7
+    active: 1.7
+    recovery: 0.9
+    cooldown: 7
+    windows: []
+    damage: 11
+    knockback: 5
+    hitstop: 0.06
+    heavy: 0
+    minRange: 0
+    maxRange: 30
+    weight: 1.1
+    acts: 030000000400000005000000
+    followUps: []
+    moveSpeed: 0
+  - id: last_train
+    telegraph: 1
+    active: 1.7
+    recovery: 1
+    cooldown: 13
+    windows: []
+    damage: 18
+    knockback: 8
+    hitstop: 0.1
+    heavy: 0
+    minRange: 0
+    maxRange: 30
+    weight: 0.9
+    acts: 0400000005000000
+    followUps: []
+    moveSpeed: 0
+  - id: mural_fist
+    telegraph: 0.9
+    active: 1.8
+    recovery: 1
+    cooldown: 9
+    windows: []
+    damage: 16
+    knockback: 6
+    hitstop: 0.08
+    heavy: 0
+    minRange: 0
+    maxRange: 30
+    weight: 1.1
+    acts: 05000000
+    followUps: []
+    moveSpeed: 0
+  - id: final_verse
+    telegraph: 1.3
+    active: 3.4
+    recovery: 2.1
+    cooldown: 15
+    windows:
+    - start: 2.62
+      end: 2.78
+      offset: {x: 0.6, y: 1}
+      size: {x: 6, y: 2.4}
+      damageScale: 1
+    damage: 34
+    knockback: 12
+    hitstop: 0.15
+    heavy: 1
+    minRange: 0
+    maxRange: 30
+    weight: 0.9
+    acts: 05000000
+    followUps: []
+    moveSpeed: 0
+  introLines:
+  - speaker: MC Bamboo
+    text: One, two. One, two. ...Is this thing awake?
+  - speaker: Funky
+    text: Is he?
+  - speaker: MC Bamboo
+    text: Oh, I heard you two stops ago. You walk on the one. Nobody walks on the
+      one anymore.
+  - speaker: Funky
+    text: That's where the funk lives, big man.
+  - speaker: MC Bamboo
+    text: Then here's the rule down here. I say something, you say something back.
+      Try to make it good.
+  defeatLines:
+  - speaker: MC Bamboo
+    text: Heh. Hah! Haven't sat down this hard since the nineties.
+  - speaker: Funky
+    text: You left me room in every bar. You could've closed it any time.
+  - speaker: MC Bamboo
+    text: Then it's just a fella talking to himself. Here. Mic's yours. Say something
+      worth answering.
+  playerLostLines:
+  - speaker: MC Bamboo
+    text: No hurry, little brother. Beat's not going anywhere. Come back when you've
+      got a reply.

@@ -24,7 +24,7 @@ namespace FunkyMonkey.EditorTools
 
             var library = LoadOrCreate<MoveLibrary>(LibraryPath, out _);
             library.moves.RemoveAll(m => m == null);
-            foreach (string id in MoveIds.All)
+            foreach (string id in System.Linq.Enumerable.Concat(MoveIds.All, MoveIds.Routines))
             {
                 string path = $"{Folder}/{id.Replace('.', '_')}.asset";
                 var move = LoadOrCreate<MoveDefinition>(path, out bool created);

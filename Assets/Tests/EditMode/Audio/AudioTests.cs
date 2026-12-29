@@ -11,7 +11,8 @@ namespace FunkyMonkey.Tests
     {
         private static HashSet<string> RenderedIds() => new HashSet<string>(
             Directory.GetFiles(Path.Combine(Application.dataPath, "Audio"), "*.wav", SearchOption.AllDirectories)
-                .Select(f => Regex.Replace(Path.GetFileNameWithoutExtension(f), @"_\d+$", "")));
+                .Select(Path.GetFileNameWithoutExtension)
+                .SelectMany(f => new[] { f, Regex.Replace(f, @"_\d+$", "") }));   // variations share an id, routines have their own
 
         [Test]
         public void EveryNamedRouteHasARenderedSound()
@@ -94,6 +95,41 @@ namespace FunkyMonkey.Tests
             foreach (string id in new[] { AudioRoutes.Dialogue(voice), bird.outerMusicId, bird.duelMusicId, AudioRoutes.Remix(MoveTechIds.BassLeap) + "_land" }) Assert.That(ids, Does.Contain(id));
             foreach (string id in MoveIds.BassPeacock.Append(MoveTechIds.BassLeap)) Assert.That(ids, Does.Contain(AudioRoutes.Remix(id)), id);
             UnityEngine.Object.DestroyImmediate(bird);
+        }
+
+        [Test]
+        public void EveryBambooAttackActAndHazardHasASound()
+        {
+            HashSet<string> ids = RenderedIds();
+            string voice = AudioRoutes.BossVoice(BossIds.McBamboo);
+            var panda = UnityEngine.ScriptableObject.CreateInstance<BossDefinition>();
+            McBambooContent.Fill(panda);
+            foreach (BossAttackDefinition a in panda.attacks)
+            {
+                Assert.That(ids, Does.Contain(AudioRoutes.BossAttack(voice, a.id, true)));
+                Assert.That(ids, Does.Contain(AudioRoutes.BossAttack(voice, a.id, false)));
+            }
+            foreach (BossHazardKind kind in new[] { BossHazardKind.Word, BossHazardKind.WaveLow, BossHazardKind.Vinyl, BossHazardKind.Tag, BossHazardKind.Fist, BossHazardKind.Train, BossHazardKind.SignalLow, BossHazardKind.SignalHigh })
+                Assert.That(ids, Does.Contain(AudioRoutes.Hazard(voice, kind)));
+            foreach (string name in new[] { "act_change", "defeat", "guard", "scratchback", "signal_warn", "crash" }) Assert.That(ids, Does.Contain(AudioRoutes.BossSound(voice, name)));
+            foreach (string id in new[] { AudioRoutes.Dialogue(voice), panda.outerMusicId, panda.duelMusicId, AudioRoutes.WordReturn, AudioRoutes.TrainAmbience, AudioRoutes.SubwayAmbience, AudioRoutes.Remix(MoveTechIds.Parry) + "_hit" }) Assert.That(ids, Does.Contain(id));
+            foreach (string id in MoveIds.McBamboo.Concat(MoveIds.Routines).Append(MoveTechIds.Parry)) Assert.That(ids, Does.Contain(AudioRoutes.Remix(id)), id);
+            UnityEngine.Object.DestroyImmediate(panda);
+        }
+
+        /// <summary>The jukebox lists every song a fight plays, and nothing that does not exist.</summary>
+        [Test]
+        public void EveryBossRecordIsComplete()
+        {
+            HashSet<string> ids = RenderedIds();
+            foreach (string boss in new[] { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain, BossIds.BassPeacock, BossIds.McBamboo })
+            {
+                string[] songs = UI.TrackCatalog.Of(boss).Select(t => t.Id).ToArray();
+                foreach (string song in songs) Assert.That(ids, Does.Contain(song));
+                Assert.That(songs, Does.Contain(AudioRoutes.LoungeMusic(boss)));
+                for (int act = 1; act <= 5; act++) Assert.That(songs, Does.Contain(AudioRoutes.ActMusic(boss, act)));
+                Assert.That(songs, Is.Unique);
+            }
         }
 
         [Test]

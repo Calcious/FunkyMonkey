@@ -14,6 +14,8 @@ namespace FunkyMonkey.UI
         public Func<bool> BossUntouchable { get; set; }
         /// <summary>Supplied by the scene: his stagger bar, 0 to 1, and whether he is staggered right now.</summary>
         public Func<float> BossStagger { get; set; }
+        /// <summary>Whether the stagger bar is up. Some bosses use it while they cannot be hurt.</summary>
+        public Func<bool> BossShowsStagger { get; set; }
         public Func<bool> BossDazed { get; set; }
         /// <summary>From here on the bar glows: one or two more good hits.</summary>
         public const float NearlyStaggered = .75f;
@@ -219,7 +221,7 @@ namespace FunkyMonkey.UI
             staggerReady = near;
             int width = Mathf.RoundToInt((UiLayout.Hud.Stagger.W - 2) * share);
             // Nothing to fill while he cannot be hurt.
-            staggerWord.enabled = staggerTrack.enabled = !(BossUntouchable != null && BossUntouchable());
+            staggerWord.enabled = staggerTrack.enabled = BossShowsStagger != null ? BossShowsStagger() : !(BossUntouchable != null && BossUntouchable());
             staggerFill.enabled = width > 0 && staggerTrack.enabled;
             staggerFill.rectTransform.sizeDelta = new Vector2(width, UiLayout.Hud.Stagger.H - 2);
             bool beat = !calm && Mathf.Repeat(Time.time, .3f) < .15f;
@@ -249,7 +251,7 @@ namespace FunkyMonkey.UI
 
         private void OnTech(GameObject player, string techId) => SetTech(techId);
 
-        private static Sprite TechSprite(string id) => UiTheme.Get(id == MoveTechIds.Dodge ? "tech_dodge" : id == MoveTechIds.IronGuard ? "tech_guard" : id == MoveTechIds.PhaseShift ? "tech_shift" : id == MoveTechIds.ShoulderRush ? "tech_rush" : id == MoveTechIds.BassLeap ? "tech_leap" : "tech_other");
+        private static Sprite TechSprite(string id) => UiTheme.Get(id == MoveTechIds.Dodge ? "tech_dodge" : id == MoveTechIds.IronGuard ? "tech_guard" : id == MoveTechIds.PhaseShift ? "tech_shift" : id == MoveTechIds.ShoulderRush ? "tech_rush" : id == MoveTechIds.BassLeap ? "tech_leap" : id == MoveTechIds.Parry ? "tech_parry" : "tech_other");
 
         private void OnEncounter(string bossId, EncounterState state)
         {
