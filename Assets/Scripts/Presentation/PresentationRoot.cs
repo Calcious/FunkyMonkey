@@ -39,6 +39,7 @@ namespace FunkyMonkey
 
         [Header("Other feel")]
         public float dodgeTrailSeconds = 0.28f;
+        [Tooltip("Attack speed at which Funky starts to leave images behind.")] public float speedTrailFrom = 1.12f;
         public float evadeEffectGap = 0.3f;
         public float killHitstop = 0.12f;
 
@@ -52,7 +53,7 @@ namespace FunkyMonkey
         private ScreenEdgeFx screenEdge;
         private ConfettiFx confetti;
         private ImageFx images;
-        private AuraFx chargeAura, poisonAura;
+        private AuraFx chargeAura, poisonAura, rushPlate;
         private bool phasing;   // waiting for the end of a Phase Shift
         private bool criticalShown, chargeShown;   // for the move in progress
         private readonly FlashBudget flashes = new FlashBudget();
@@ -73,7 +74,7 @@ namespace FunkyMonkey
 
         private Vector2 crossAt;          // where the last neon X hangs
         private MoveStyle style;          // of the move Funky is using; null for his own
-        private float untilReadyGlow;
+        private float untilReadyGlow, lastStar = -1f;
         private int swing;
         private ComboSlot comboSlot;
         private int lastFlasks = -1;
@@ -96,6 +97,7 @@ namespace FunkyMonkey
             images = Child<ImageFx>("Images");
             chargeAura = AuraFx.Create(transform, "Charge Aura");
             poisonAura = AuraFx.Create(transform, "Poison Aura");
+            rushPlate = AuraFx.Create(transform, "Shoulder Plate");
             onHazardSpawned = OnHazardSpawned;
         }
 
@@ -127,6 +129,7 @@ namespace FunkyMonkey
             GameEvents.BossDashMarked += OnBossDashMarked;
             GameEvents.BossPhaseChanged += OnBossPhaseChanged;
             GameEvents.BossDied += OnBossDied;
+            GameEvents.BossAbsorbed += OnBossAbsorbed;
             GameEvents.EncounterStateChanged += OnEncounterStateChanged;
             PresentationSettings.Refresh();
             HookHazards();
@@ -151,6 +154,7 @@ namespace FunkyMonkey
             GameEvents.BossDashMarked -= OnBossDashMarked;
             GameEvents.BossPhaseChanged -= OnBossPhaseChanged;
             GameEvents.BossDied -= OnBossDied;
+            GameEvents.BossAbsorbed -= OnBossAbsorbed;
             GameEvents.EncounterStateChanged -= OnEncounterStateChanged;
             UnhookHazards();
             burstsLeft = 0;
@@ -161,6 +165,7 @@ namespace FunkyMonkey
             images.Clear();
             chargeAura.Hide();
             poisonAura.Hide();
+            rushPlate.Hide();
             fx.StopAll();
         }
 
@@ -281,6 +286,9 @@ namespace FunkyMonkey
             if (spending || charged) chargeAura.Show(Vfx.IronGuardAura, player.transform, Vector2.zero, FxOrder.UnderFunky, blink ? 0.35f : 1f);
             else chargeAura.Hide();
 
+            if (tech is ShoulderRushTech && tech.IsActive) rushPlate.Show(Vfx.RushArmor, player.transform, new Vector2(playerController.Facing * 0.55f, 0.95f), FxOrder.Spark, 1f, playerController.Facing < 0f);
+            else rushPlate.Hide();
+
             untilReadyGlow -= Time.deltaTime;
             if (!charged || playerController.State == PlayerState.MoveTech || untilReadyGlow > 0f) return;
             untilReadyGlow = ReadyGlowInterval;
@@ -322,7 +330,7 @@ namespace FunkyMonkey
                         shield.Deflect(hit.Point, -direction);
                         Shake(deflectShake);
                     }
-                    else
+                    else if (!IsGrunge)
                     {
                         fx.Play(Vfx.Guard, hit.Point, -direction); // the guard's face points back at the attacker
                         Shake(guardShake);
@@ -344,9 +352,12 @@ namespace FunkyMonkey
             int step = Mathf.Clamp((int)comboSlot, 0, 4);
             bool closer = hit.Heavy || killed;
             if (closer) step = 4;
+            if (hit.Airborne && playerController != null && playerController.HasAirPower) fx.Play(Vfx.RelicAir, player.transform.position, direction, FxOrder.UnderFunky, player.transform);
 
             bool bright = flashes.Allow(Time.unscaledTime);
-            string star = style != null ? style.HitStar : closer ? Vfx.HitHeavy : Vfx.HitLight;
+            bool crowded = style != null && !closer && Time.time - lastStar < style.StarGap;
+            if (!crowded) lastStar = Time.time;
+            string star = crowded ? Vfx.HitLight : style != null ? style.HitStar : closer ? Vfx.HitHeavy : Vfx.HitLight;
             fx.Play(star, hit.Point, direction, FxOrder.Spark, null, bright ? 0 : fx.CalmStart(star));
             fx.Play(Vfx.HitSparks, hit.Point, direction);
             if (step >= 1 && IsMetal) fx.Play(Vfx.ChipsMetal, hit.Point, direction);
@@ -360,7 +371,7 @@ namespace FunkyMonkey
                 if (arenaCamera != null) arenaCamera.PunchIn(closerPunch);
             }
 
-            if (bossFlash != null) bossFlash.Flash(Palette.Cream, style != null ? style.AfterFlash : IsNeon ? Palette.NeonPink : bossAfterFlash, bright);
+            if (bossFlash != null) bossFlash.Flash(Palette.Cream, style != null ? style.AfterFlash : IsNeon ? Palette.NeonPink : IsGrunge ? Palette.Rust : bossAfterFlash, bright);
             if (bossReact != null) bossReact.Hit(direction, Step(comboRecoil, step));
             Shake(Step(comboHitShake, step));
             if (!closer || killed) return; // a kill has its own, larger finish
@@ -384,6 +395,7 @@ namespace FunkyMonkey
             if (player == null) return;
             Vector2 body = (Vector2)player.transform.position + new Vector2(0f, 0.9f);
             bool bright = flashes.Allow(Time.unscaledTime, true);
+            if (playerController != null && playerController.ArmorHeld) fx.Play(Vfx.RelicShell, body, direction, FxOrder.Spark, player.transform);
             fx.Play(Vfx.HurtBurst, body, direction, FxOrder.Spark, null, bright ? 0 : fx.CalmStart(Vfx.HurtBurst));
             fx.Play(Vfx.HurtBits, body, direction);
             if (playerFlash != null) playerFlash.Flash(Color.white, hurtColor, bright);
@@ -407,6 +419,8 @@ namespace FunkyMonkey
 
         private bool IsMetal => bossController != null && bossController.definition != null && bossController.definition.id == BossIds.MetalGoat;
 
+        private bool IsGrunge => bossController != null && bossController.definition != null && bossController.definition.id == BossIds.KurtCrowbain;
+
         private bool IsNeon => bossController != null && bossController.definition != null && bossController.definition.id == BossIds.SynthHawk;
 
         private void OnPlayerAttackStarted(GameObject attacker, string moveId, ComboSlot slot)
@@ -417,9 +431,11 @@ namespace FunkyMonkey
             comboSlot = slot;
             style = MoveStyles.For(moveId);
             // The leap starts now, long before the blade comes down.
-            if (attacker != null && (moveId == MoveIds.BananaBoogie || moveId == MoveIds.ForgeHammerRemix || moveId == MoveIds.PrismSpiralRemix || moveId == MoveIds.FinalTransmissionRemix)) FootDust(attacker, Vfx.DustJump);
+            if (attacker != null && (moveId == MoveIds.BananaBoogie || moveId == MoveIds.ForgeHammerRemix || moveId == MoveIds.PrismSpiralRemix || moveId == MoveIds.FinalTransmissionRemix || moveId == MoveIds.LastEncoreRemix)) FootDust(attacker, Vfx.DustJump);
             if (attacker != null) StampMark(attacker.transform, moveId);
             if (moveId == MoveIds.LaserDrawRemix && playerFlash != null) playerFlash.Trail(0.14f);
+            // Attack speed shows: from the second step on he leaves images of himself, longer ones the faster he gets.
+            else if (playerFlash != null && playerController != null && playerController.AttackSpeed >= speedTrailFrom) playerFlash.Trail(0.12f + (playerController.AttackSpeed - 1f) * 0.4f);
         }
 
         /// <summary>The emblem of whoever this move came from, behind Funky.</summary>
@@ -518,6 +534,31 @@ namespace FunkyMonkey
                     if (hitNumber == 0) fx.Play(Vfx.PrismSpiral, side, facing, FxOrder.UnderFunky, attacker);
                     if (hitNumber == 3) fx.Play(Vfx.HitRing, side, facing, FxOrder.Dust, attacker);
                     break;
+                case MoveIds.RustCutRemix:
+                    if (hitNumber == 0) { fx.Play(Vfx.SlashRustCut, side, facing, FxOrder.Slash, attacker, 1); fx.Play(Vfx.DustDodge, feet, facing, FxOrder.Dust); break; }
+                    fx.Play(Vfx.SlashRustEcho, side - new Vector2(facing * 0.6f, 0f), facing, FxOrder.UnderFunky, null, 1);
+                    if (playerController != null) images.Show(playerController.spriteRenderer, feet, feet - new Vector2(facing * 0.9f, 0f), facing, Palette.Bone, 0.12f);
+                    break;
+                case MoveIds.FeedbackRemix:
+                    fx.Play(hitNumber == 0 ? Vfx.FeedbackRing : Vfx.FeedbackRingBig, side, facing, FxOrder.UnderFunky, attacker);
+                    Shake(remixSlamShake * (hitNumber == 0 ? 0.4f : 0.9f));
+                    break;
+                case MoveIds.BrokenChordRemix:
+                    fx.Play(Vfx.ChordSlab, new Vector2(center.x, feet.y), facing, FxOrder.UnderFunky);
+                    fx.Play(Vfx.DustKick, feet, facing, FxOrder.Dust);
+                    Shake(remixSlamShake * (hitNumber < 2 ? 0.4f : 1f));
+                    break;
+                case MoveIds.MeltdownRemix:
+                    fx.Play(hitNumber % 3 == 0 ? Vfx.SlashMeltdown1 : hitNumber % 3 == 1 ? Vfx.SlashMeltdown2 : Vfx.SlashMeltdown3, feet + new Vector2(0f, hitNumber % 3 == 2 ? 1.25f : 1.06f), hitNumber % 2 == 0 ? facing : -facing, FxOrder.Slash, attacker, 1);
+                    if (hitNumber == 5) Shake(remixSlamShake);
+                    break;
+                case MoveIds.LastEncoreRemix:
+                    var spot = new Vector2(center.x, feet.y);
+                    fx.Play(hitNumber == 0 ? Vfx.EncoreSmash : Vfx.EncoreEcho, spot, facing, hitNumber == 0 ? FxOrder.Slash : FxOrder.UnderFunky, null, 1);
+                    if (hitNumber == 0) fx.Play(Vfx.DustSlam, spot, facing, FxOrder.Dust);
+                    else if (playerController != null) images.Show(playerController.spriteRenderer, feet, new Vector2(center.x - facing, feet.y), facing, Palette.Bone, 0.12f);
+                    Shake(remixSlamShake * (hitNumber == 0 ? 1.5f : 0.7f));
+                    break;
                 case MoveIds.FinalTransmissionRemix:
                     if (hitNumber == 0) { Shake(remixSlamShake * 0.5f); break; }
                     var tip = feet + new Vector2(facing * 1.22f, 0.91f);
@@ -581,6 +622,40 @@ namespace FunkyMonkey
                     Shake(swingShake);
                     break;
 
+                // Kurt Crowbain
+                case "rust_cut":
+                    fx.Play(Vfx.DustDodge, ground, facing, FxOrder.Dust);
+                    Shake(swingShake + 0.08f);
+                    break;
+                case "meltdown":
+                    fx.Play(Vfx.FeatherBurst, center, facing, FxOrder.Behind);
+                    fx.Play(Vfx.DustKick, ground, facing, FxOrder.Dust);
+                    Shake(swingShake + 0.1f);
+                    break;
+                case "feedback":
+                    fx.Play(Vfx.FeatherBurst, center, facing, FxOrder.Behind);
+                    Shake(slamShake);
+                    break;
+                case "carrion_drop":
+                case "last_encore":
+                    var landed = new Vector2(center.x, floor);
+                    fx.Play(Vfx.DustSlam, landed, facing, FxOrder.Dust);
+                    fx.Play(Vfx.FeatherBurst, landed + new Vector2(0f, 1f), facing, FxOrder.Behind);
+                    if (attackId == "last_encore") fx.Play(Vfx.EncoreEcho, landed, facing, FxOrder.BossSlash);
+                    Shake(attackId == "last_encore" ? slamShake + 0.3f : slamShake + 0.1f);
+                    break;
+                case "undertow":
+                    fx.Play(Vfx.WaterSplash, ground, facing, FxOrder.Dust);
+                    Shake(slamShake);
+                    break;
+                case "broken_chord":
+                case "bleeding_chorus":
+                case "falling_beam":
+                case "murder":
+                    fx.Play(Vfx.HitRing, center, facing, FxOrder.Behind);
+                    Shake(swingShake);
+                    break;
+
                 // Synth Hawk
                 case "laser_draw":
                 case "afterimage_array":
@@ -638,6 +713,16 @@ namespace FunkyMonkey
                 phasing = true;
                 return;
             }
+            if (techId == MoveTechIds.ShoulderRush)
+            {
+                float way = playerController != null ? playerController.Facing : 1f;
+                style = MoveStyles.For(techId);
+                StampMark(user.transform, techId);
+                fx.Play(Vfx.RushTrail, user.transform.position, way, FxOrder.UnderFunky, user.transform);
+                fx.Play(Vfx.DustDodge, user.transform.position, way, FxOrder.Dust);
+                Shake(guardShake);
+                return;
+            }
             if (techId != MoveTechIds.Dodge) return;
             float facing = playerController != null ? playerController.Facing : 1f;
             fx.Play(Vfx.DustDodge, user.transform.position, facing, FxOrder.Dust);
@@ -663,12 +748,17 @@ namespace FunkyMonkey
         private void OnSceneryBroken(Vector2 at)
         {
             if (IsNeon) fx.Play(Vfx.NeonBlast, at, 1f, FxOrder.Dust, null, fx.CalmStart(Vfx.NeonBlast));
+            else if (IsGrunge)
+            {
+                fx.Play(Vfx.BeamDust, at, 1f, FxOrder.Dust);
+                fx.Play(Vfx.DustSlam, at, 1f, FxOrder.Dust);
+            }
             else
             {
                 fx.Play(Vfx.DustSlam, at, 1f, FxOrder.Dust);
                 fx.Play(Vfx.EmberBurst, at, 1f);
             }
-            if (!IsNeon)
+            if (!IsNeon && !IsGrunge)
             {
                 fx.Play(Vfx.ChipsMetal, at, 1f);
                 fx.Play(Vfx.ChipsMetal, at, -1f);
@@ -697,7 +787,7 @@ namespace FunkyMonkey
 
         private void OnFlasksChanged(int left, int max)
         {
-            bool drank = lastFlasks > left && left >= 0, regained = lastFlasks == 0 && left == 1;
+            bool drank = lastFlasks > left && left >= 0, regained = lastFlasks >= 0 && left == lastFlasks + 1 && left < max;
             lastFlasks = left;
             if (regained && player != null)
             {
@@ -748,6 +838,13 @@ namespace FunkyMonkey
             Shake(actChangeShake);
             HitstopController.Request(killHitstop);
             if (arenaCamera != null) arenaCamera.PunchIn();
+        }
+
+        /// <summary>The blow goes in and does not come out: noise runs towards him instead of away.</summary>
+        private void OnBossAbsorbed(GameObject source, Vector2 at)
+        {
+            SetBoss(source);
+            fx.Play(Vfx.Absorb, BossCenter(), 1f, FxOrder.Spark, source.transform);
         }
 
         private void OnBossDied(string bossId)

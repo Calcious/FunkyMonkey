@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c43f7d8669cc8194c979743fdc8ad3d6, type: 3}
+  m_Name: crow_remix_feedback
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.MoveDefinition
+  id: crow_remix.feedback
+  displayName: Feedback Remix
+  description: Lean back and strum the blade. Two rings of noise burst around you.
+  clip: remix_feedback
+  eligibleSlots: 01000000
+  startup: 0.16
+  active: 0.32
+  recovery: 0.12
+  cancelWindow: 0.1
+  comboContinueWindow: 0.5
+  forwardDistance: 0.8
+  travelSeconds: 0
+  leapVelocity: 0
+  fallGravity: 1
+  hits:
+  - time: 0.16
+    duration: 0.08
+    offset: {x: 0, y: 0.95}
+    size: {x: 3.4, y: 1.9}
+    damage: 5
+    stagger: 6
+    knockback: 1
+    hitstop: 0.03
+    heavy: 0
+  - time: 0.4
+    duration: 0.08
+    offset: {x: 0, y: 0.95}
+    size: {x: 5.2, y: 2.4}
+    damage: 9
+    stagger: 10
+    knockback: 3
+    hitstop: 0.06
+    heavy: 0

@@ -229,6 +229,7 @@ public static partial class Sfx
             s.Room(0.5, 0.88);
         })));
         Hawk(); // Sfx.Hawk.cs, with its own seeds
+        Crow(); // Sfx.Crow.cs, likewise
     }
     /// <summary>A crowd roaring: a swell of breathy noise with separate voices inside it. peak = loudest point, 0..1.</summary>
     static void Cheer(S s, double t, double dur, int voices, double g, double peak)

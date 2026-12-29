@@ -17,6 +17,7 @@ public static partial class FunkyClips
         ["remix_horn_rush"] = new[] { 3 }, ["remix_iron_cleave"] = new[] { 5, 11 }, ["remix_forge_hammer"] = new[] { 7, 10 },
         ["remix_steel_tempest"] = new[] { 4, 9, 14, 19 }, ["remix_apocalypse"] = new[] { 8, 12 }, ["iron_guard"] = new[] { 2 },
         ["remix_laser_draw"] = new[] { 3 }, ["remix_neon_cross"] = new[] { 6, 9 }, ["remix_afterimage_array"] = new[] { 4, 9, 14 }, ["remix_prism_spiral"] = new[] { 3, 7, 11 }, ["remix_final_transmission"] = new[] { 12 }, ["phase_shift"] = new[] { 3 },
+        ["remix_rust_cut"] = new[] { 7 }, ["remix_feedback"] = new[] { 5, 12 }, ["remix_broken_chord"] = new[] { 5, 10, 19 }, ["remix_meltdown"] = new[] { 3, 6, 10, 13, 17, 21 }, ["remix_last_encore"] = new[] { 13 }, ["shoulder_rush"] = new[] { 1 },
     };
 
     public static IEnumerable<Clip> Metal(FunkyLook look)

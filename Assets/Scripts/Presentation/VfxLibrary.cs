@@ -89,5 +89,12 @@ namespace FunkyMonkey
         public const string MarkSynthHawk = "mark_synth_hawk", HitNeon = "hit_neon", SlashLaserDraw = "slash_laser_draw", SlashNeonCross1 = "slash_neon_cross_1",
             SlashNeonCross2 = "slash_neon_cross_2", CrossPop = "cross_pop", SlashAfterimage = "slash_afterimage", PrismSpiral = "prism_spiral",
             TransmissionBeam = "transmission_beam", BeamMuzzle = "beam_muzzle", PhaseOut = "phase_out", PhaseIn = "phase_in", NeonBlast = "neon_blast", WreckGlass = "wreck_glass";
+
+        /// <summary>Kurt Crowbain and the moves Funky remixed from him (Tools/VfxForge/Grunge.cs).</summary>
+        public const string MarkKurtCrowbain = "mark_kurt_crowbain", HitGrunge = "hit_grunge", SlashRustCut = "slash_rust_cut", SlashRustEcho = "slash_rust_echo",
+            FeedbackRing = "feedback_ring", FeedbackRingBig = "feedback_ring_big", ChordSlab = "chord_slab", SlashMeltdown1 = "slash_meltdown_1",
+            SlashMeltdown2 = "slash_meltdown_2", SlashMeltdown3 = "slash_meltdown_3", EncoreSmash = "encore_smash", EncoreEcho = "encore_echo",
+            RushTrail = "rush_trail", RushArmor = "rush_armor", Absorb = "absorb", FeatherBurst = "feather_burst", BeamDust = "beam_dust", WaterSplash = "water_splash",
+            RelicAir = "relic_air", RelicShell = "relic_shell", WreckRust = "wreck_rust", WreckPlanks = "wreck_planks";
     }
 }

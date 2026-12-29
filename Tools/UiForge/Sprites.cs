@@ -226,6 +226,8 @@ static class Sprites
         var dodge = new PixelCanvas(16, 16); for (int i = 0; i < 3; i++) dodge.Poly([new(1 + i * 4.5, 2), new(4 + i * 4.5, 2), new(8 + i * 4.5, 8), new(4 + i * 4.5, 14), new(1 + i * 4.5, 14), new(5 + i * 4.5, 8)], new[] { DeepTeal, BrightTeal, Cream }[i]); dodge.Outline(Ink); Add("tech_dodge", dodge);
         var guard = new PixelCanvas(16, 16); guard.Poly([new(2, 2), new(14, 2), new(14, 8), new(8, 15), new(2, 8)], (x, y) => x < 8 ? Steel : Rgba.Hex("4C5063")); guard.Poly([new(8, 4), new(11, 7), new(8, 11), new(5, 7)], Ember); guard.Outline(Ink); Add("tech_guard", guard);
         var shift = new PixelCanvas(16, 16); for (int i = 0; i < 3; i++) shift.Poly([new(3 + i * 4, 3 + (2 - i) * 1.5), new(5 + i * 4, 3 + (2 - i) * 1.5), new(5 + i * 4, 13 - (2 - i) * 1.5), new(3 + i * 4, 13 - (2 - i) * 1.5)], new[] { Rgba.Hex("5B2BC4"), Rgba.Hex("FF3DA5"), Rgba.Hex("35E6FF") }[i]); shift.Outline(Ink); Add("tech_shift", shift);
+        // A plated shoulder, leaning in, with speed lines.
+        var rush = new PixelCanvas(16, 16); rush.Poly([new(6, 4), new(11, 3), new(15, 8), new(11, 13), new(6, 12)], Rgba.Hex("B4602D")); rush.Poly([new(8, 5), new(11, 4), new(13, 8), new(9, 7)], Rgba.Hex("E4DCC4")); foreach (int y in new[] { 5, 8, 11 }) rush.Rect(y == 8 ? 0 : 2, y, 4, 1, Rgba.Hex("C98A4B")); rush.Outline(Ink); Add("tech_rush", rush);
         var ring = new PixelCanvas(16, 16); ring.Ellipse(new(8, 8), 6, 6, (u, v) => u * u + v * v > .45 ? Cream : BrightTeal); ring.Outline(Ink); Add("tech_other", ring);
         var px = new PixelCanvas(4, 4); px.Fill(White); Add("white", px);
         // Scan-line fade used for vignettes: repeats across, clamps down.

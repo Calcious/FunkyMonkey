@@ -21,6 +21,7 @@ namespace FunkyMonkey
             GameEvents.BossPhaseChanged += OnAct;
             GameEvents.MoveTechUsed += OnMoveTech;
             GameEvents.PlayerAttackStarted += OnAttack;
+            GameEvents.BossStaggered += OnStagger;
         }
 
         private void OnDisable()
@@ -31,6 +32,7 @@ namespace FunkyMonkey
             GameEvents.BossPhaseChanged -= OnAct;
             GameEvents.MoveTechUsed -= OnMoveTech;
             GameEvents.PlayerAttackStarted -= OnAttack;
+            GameEvents.BossStaggered -= OnStagger;
         }
 
         // Scaled time: a paused game does not cost the player a grade.
@@ -70,7 +72,9 @@ namespace FunkyMonkey
             if (!counting) return;
             if (hit.Team == Team.Player)
             {
-                if (!closerPending || outcome != HitOutcome.Hit && outcome != HitOutcome.Killed) return;
+                if (outcome != HitOutcome.Hit && outcome != HitOutcome.Killed) return;
+                if (hit.Airborne) stats.airHits++;
+                if (!closerPending) return;
                 closerPending = false;
                 stats.closers++;
                 return;
@@ -91,6 +95,8 @@ namespace FunkyMonkey
             if (counting && flasks >= 0 && left > flasks) stats.flasksRegained += left - flasks;
             flasks = left;
         }
+
+        private void OnStagger(GameObject boss) { if (counting) stats.staggers++; }
 
         private void OnAct(string bossId, int act) { if (counting) stats.act = act; }
     }

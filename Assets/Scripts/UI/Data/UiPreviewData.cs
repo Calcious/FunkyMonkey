@@ -71,7 +71,7 @@ namespace FunkyMonkey.UI
 
         private readonly List<string> relicsWorn = new List<string>();
         /// <summary>Sample progress in the order of Relics.All; at or above the target counts as unlocked.</summary>
-        public int[] RelicProgress { get; set; } = { 100, 4, 63 };
+        public int[] RelicProgress { get; set; } = { 100, 4, 63, 30, 9, 80 };
         IReadOnlyList<RelicView> IRelicsView.Relics
         {
             get

@@ -30,6 +30,10 @@ namespace FunkyMonkey.Tests
             Assert.IsTrue(hawk.Validate(library, out error), error);
             foreach (string id in MoveIds.SynthHawk) Assert.AreEqual(BossIds.SynthHawk, MoveIds.BossOf(id));
             Assert.AreEqual(BossIds.SynthHawk, MoveIds.BossOf(MoveTechIds.PhaseShift));
+            var crow = new ComboLoadout { moveIds = (string[])MoveIds.KurtCrowbain.Clone() };
+            Assert.IsTrue(crow.Validate(library, out error), error);
+            foreach (string id in MoveIds.KurtCrowbain) Assert.AreEqual(BossIds.KurtCrowbain, MoveIds.BossOf(id));
+            Assert.AreEqual(BossIds.KurtCrowbain, MoveIds.BossOf(MoveTechIds.ShoulderRush));
 
             var mixed = new ComboLoadout();
             mixed[ComboSlot.Chorus] = MoveIds.ForgeHammerRemix;

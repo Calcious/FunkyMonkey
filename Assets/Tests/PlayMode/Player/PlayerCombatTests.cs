@@ -458,21 +458,133 @@ namespace FunkyMonkey.Tests
             Assert.AreEqual(PlayerState.Grounded, player.State);
         }
 
-        [UnityTest]
-        public IEnumerator DownAndJumpDropsThroughAOneWayPlatform()
+        private void Platform(float top)
         {
-            GameObject platform = Block("Platform", 11, new Vector2(0f, 2.9f), new Vector2(4f, 0.2f));
+            GameObject platform = Block("Platform", 11, new Vector2(0f, top - 0.1f), new Vector2(4f, 0.2f));
             platform.GetComponent<BoxCollider2D>().usedByEffector = true;
             platform.AddComponent<PlatformEffector2D>().useOneWay = true;
-            player.GetComponent<Rigidbody2D>().position = new Vector2(0f, 3.05f);
+        }
+
+        private IEnumerator StandAt(float y)
+        {
+            player.GetComponent<Rigidbody2D>().position = new Vector2(0f, y + 0.05f);
             yield return new WaitForSeconds(0.3f);
             Assert.AreEqual(PlayerState.Grounded, player.State);
-            Assert.Greater(player.transform.position.y, 2.8f);
+            Assert.AreEqual(y, player.transform.position.y, 0.1f);
+        }
 
+        [UnityTest]
+        public IEnumerator DownDropsOnePlatformPerPressAndNeverTheGround()
+        {
+            Platform(3f);
+            Platform(6f);
+            yield return StandAt(6f);
             input.Move = Vector2.down;
+            yield return new WaitForSeconds(1f);
+            Assert.AreEqual(3f, player.transform.position.y, 0.1f, "a held button stops at the next platform");
+            input.Move = Vector2.zero;
+            yield return new WaitForSeconds(0.1f);
+            input.Move = Vector2.down;
+            yield return new WaitForSeconds(1f);
+            Assert.AreEqual(0f, player.transform.position.y, 0.1f);
+            input.Move = Vector2.zero;
+            yield return new WaitForSeconds(0.1f);
+            input.Move = Vector2.down;
+            yield return new WaitForSeconds(0.4f);
+            Assert.AreEqual(PlayerState.Grounded, player.State);
+            Assert.AreEqual(0f, player.transform.position.y, 0.1f, "solid ground holds");
+        }
+
+        [UnityTest]
+        public IEnumerator DownWithJumpStillOnlyDrops()
+        {
+            int jumps = 0;
+            GameEvents.PlayerJumped += p => jumps++;
+            GameEvents.PlayerAirJumped += p => jumps++;
+            Platform(3f);
+            yield return StandAt(3f);
+            input.Move = Vector2.down;
+            yield return new WaitForSeconds(0.08f);
             input.PressJump();
             yield return new WaitForSeconds(1f);
-            Assert.Less(player.transform.position.y, 0.2f);
+            Assert.AreEqual(0f, player.transform.position.y, 0.1f);
+            Assert.AreEqual(0, jumps);
+        }
+
+        [UnityTest]
+        public IEnumerator DownDuringASwingDropsAfterIt()
+        {
+            Platform(3f);
+            yield return StandAt(3f);
+            input.PressAttack();
+            yield return Until(() => player.State == PlayerState.Attacking, 0.5f);
+            input.Move = Vector2.down;
+            yield return new WaitForSeconds(1.2f);
+            Assert.AreEqual(0f, player.transform.position.y, 0.1f);
+        }
+
+        [UnityTest]
+        public IEnumerator HawkMovesPlayEachStepFasterAndStillLandEveryHit()
+        {
+            player.library = MoveLibrary.CreateStarting();
+            Assert.IsTrue(player.SetLoadout(new ComboLoadout { moveIds = (string[])MoveIds.SynthHawk.Clone() }, out string error), error);
+            var speeds = new List<float>();
+            var starts = new List<float>();
+            GameEvents.PlayerAttackStarted += (p, id, slot) => { speeds.Add(BuildBonuses.SpeedAt(10, slot)); starts.Add(Time.fixedTime); };
+            for (float t = 0f; t < 6f && starts.Count < 5; t += Time.deltaTime) { input.PressAttack(); yield return null; }
+            Assert.AreEqual(5, starts.Count);
+            Assert.AreEqual(1.5f, player.AttackSpeed, 1e-3f);
+            for (int i = 0; i < 4; i++)
+            {
+                MoveDefinition move = player.library.Find(MoveIds.SynthHawk[i]);
+                Assert.AreEqual(move.CancelTime / speeds[i], starts[i + 1] - starts[i], 0.06f, move.id);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator NewRelicsChangeFlasksAndDamage()
+        {
+            PlayerVitals vitals = player.Vitals;
+            player.ApplyRelics(Relics.Total(new[] { RelicIds.ExtraRefill }));
+            Assert.AreEqual(0.5f, vitals.FlaskHeal);
+
+            float Loss()
+            {
+                vitals.RefillForEncounter();
+                float before = vitals.Health;
+                Hurt(20f);
+                return before - vitals.Health;
+            }
+            player.ApplyRelics(Relics.Total(new[] { RelicIds.AttackArmor }));
+            Assert.AreEqual(23f, Loss(), 0.01f, "standing");
+            yield return new WaitForSeconds(1.5f);
+            input.PressAttack();
+            yield return Until(() => player.State == PlayerState.Attacking, 0.5f);
+            Assert.AreEqual(15f, Loss(), 0.01f, "attacking");
+
+            player.ApplyRelics(Relics.Total(new[] { RelicIds.AirPower }));
+            yield return new WaitForSeconds(1.5f);
+            Assert.AreEqual(20f, Loss(), 0.01f, "on the ground");
+            yield return new WaitForSeconds(1.5f);
+            TargetDummy boss = Dummy(1.2f);
+            // The blows above pushed him away.
+            void StepUp() { player.GetComponent<Rigidbody2D>().position = new Vector2(0f, player.transform.position.y); player.Face(1f); }
+            StepUp();
+            yield return new WaitForFixedUpdate();
+            input.PressAttack();
+            yield return Until(() => boss.Hits.Count > 0, 1f);
+            float grounded = boss.Hits[0].Amount;
+            yield return new WaitForSeconds(1.5f);
+            boss.Hits.Clear();
+            StepUp();
+            yield return new WaitForFixedUpdate();
+            input.PressJump();
+            yield return Until(() => player.State == PlayerState.Airborne, 0.5f);
+            input.PressAttack();
+            yield return Until(() => boss.Hits.Count > 0, 1f);
+            Assert.IsTrue(boss.Hits[0].Airborne);
+            Assert.AreEqual(grounded * 1.25f, boss.Hits[0].Amount, 0.01f);
+            Assert.AreEqual(25f, Loss(), 0.01f, "in the air");
         }
     }
 }

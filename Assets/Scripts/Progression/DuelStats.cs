@@ -15,6 +15,8 @@ namespace FunkyMonkey
         public int hitsTaken, flasksUsed, flasksRegained;
         [Tooltip("Dodges that made an attack miss.")] public int perfectDodges;
         [Tooltip("Closers that hit the boss.")] public int closers;
+        [Tooltip("Times the boss was staggered.")] public int staggers;
+        [Tooltip("Hits on the boss while off the ground.")] public int airHits;
         [Tooltip("The act the fight ended in.")] public int act;
     }
 
@@ -22,23 +24,39 @@ namespace FunkyMonkey
     [Serializable]
     public class ChallengeCounts
     {
-        public int perfectDodges, flasksRegained, closers;
+        public int perfectDodges, flasksRegained, closers, flasksDrunk, staggers, airHits;
 
         public void Add(in DuelStats fight)
         {
             perfectDodges += fight.perfectDodges;
             flasksRegained += fight.flasksRegained;
             closers += fight.closers;
+            flasksDrunk += fight.flasksUsed;
+            staggers += fight.staggers;
+            airHits += fight.airHits;
         }
 
-        public int Of(RelicChallenge challenge) =>
-            challenge == RelicChallenge.PerfectDodges ? perfectDodges : challenge == RelicChallenge.FlasksRegained ? flasksRegained : closers;
+        public int Of(RelicChallenge challenge)
+        {
+            switch (challenge)
+            {
+                case RelicChallenge.PerfectDodges: return perfectDodges;
+                case RelicChallenge.FlasksRegained: return flasksRegained;
+                case RelicChallenge.FlasksDrunk: return flasksDrunk;
+                case RelicChallenge.Staggers: return staggers;
+                case RelicChallenge.AirHits: return airHits;
+                default: return closers;
+            }
+        }
 
         public void Sanitize()
         {
             perfectDodges = Mathf.Max(0, perfectDodges);
             flasksRegained = Mathf.Max(0, flasksRegained);
             closers = Mathf.Max(0, closers);
+            flasksDrunk = Mathf.Max(0, flasksDrunk);
+            staggers = Mathf.Max(0, staggers);
+            airHits = Mathf.Max(0, airHits);
         }
     }
 

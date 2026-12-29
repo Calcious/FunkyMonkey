@@ -12,6 +12,7 @@ namespace FunkyMonkey
         public Color flame = Palette.Magenta;
         public Color metal = new Color32(0xC9, 0xD2, 0xE6, 255);
         [Tooltip("Color the boss glows while untouchable.")] public Color body = Palette.Gold;
+        [Range(0f, 1f), Tooltip("How much of that glow. Low keeps his own colors.")] public float glow = 1f;
     }
 
     /// <summary>
@@ -24,6 +25,7 @@ namespace FunkyMonkey
         {
             new ShieldLook { bossId = BossIds.MetalGoat, flame = new Color32(0xFF, 0x9C, 0x2E, 255), body = Palette.Ember },
             new ShieldLook { bossId = BossIds.SynthHawk, flame = Palette.NeonCyan, body = Palette.NeonViolet },
+            new ShieldLook { bossId = BossIds.KurtCrowbain, flame = Palette.Rust, metal = new Color32(0xB9, 0xA6, 0x8E, 255), body = Palette.Bone, glow = 0.35f },
             new ShieldLook()
         };
 
@@ -165,7 +167,7 @@ namespace FunkyMonkey
             transform.position = feet;
 
             float wave = PresentationSettings.ReducedFlashing ? 0.5f : Mathf.Round((Mathf.Sin(time * pulseRate * Mathf.PI * 2f) * 0.5f + 0.5f) * 5f) / 5f;
-            if (bossFlash != null) bossFlash.Steady = Palette.Alpha(look.body, Mathf.Lerp(bodyAlphaMin, bodyAlphaMax, wave));
+            if (bossFlash != null) bossFlash.Steady = Palette.Alpha(look.body, Mathf.Lerp(bodyAlphaMin, bodyAlphaMax, wave) * look.glow);
 
             if (!boss.ShowsBarrier)
             {

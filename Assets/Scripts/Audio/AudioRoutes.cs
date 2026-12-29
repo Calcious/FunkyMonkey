@@ -7,7 +7,7 @@ namespace FunkyMonkey
     {
         public const string TitleMusic = "music.title", ShrineMusic = "music.shrine", SelectMusic = "music.select",
             VictorySting = "sting.victory", DefeatSting = "sting.defeat", GateSting = "sting.gate",
-            GateOpen = "sfx.gate.open", CrowdAmbience = "sfx.ambience.crowd", CrowdCheer = "sfx.crowd.cheer", AirJump = "sfx.player.air_jump", ShrineAmbience = "sfx.ambience.shrine", RainAmbience = "sfx.ambience.rain", LavaAmbience = "sfx.ambience.lava",
+            GateOpen = "sfx.gate.open", CrowdAmbience = "sfx.ambience.crowd", CrowdCheer = "sfx.crowd.cheer", AirJump = "sfx.player.air_jump", ShrineAmbience = "sfx.ambience.shrine", RainAmbience = "sfx.ambience.rain", SeaAmbience = "sfx.ambience.sea", GarageOpen = "sfx.gate.garage", LavaAmbience = "sfx.ambience.lava",
             SwingLight = "sfx.player.swing_light", SwingHeavy = "sfx.player.swing_heavy", Dodge = "sfx.player.dodge",
             Evade = "sfx.player.evade", Jump = "sfx.player.jump", Land = "sfx.player.land", Footstep = "sfx.player.footstep",
             Hurt = "sfx.player.hurt", Flask = "sfx.player.flask", Death = "sfx.player.death",
@@ -31,7 +31,7 @@ namespace FunkyMonkey
         }
 
         public static string SceneAmbience(string scene) =>
-            scene == "Hub" ? ShrineAmbience : scene == BossIds.MetalGoat ? LavaAmbience : scene == BossIds.SynthHawk ? RainAmbience : null;
+            scene == "Hub" ? ShrineAmbience : scene == BossIds.MetalGoat ? LavaAmbience : scene == BossIds.SynthHawk ? RainAmbience : scene == BossIds.KurtCrowbain ? SeaAmbience : null;
 
         public static bool IsBoss(string id) => Array.IndexOf(BossIds.Standard, id) >= 0;
         public static string LoungeMusic(string bossId) => "music." + bossId.ToLowerInvariant() + ".lounge";
@@ -42,6 +42,8 @@ namespace FunkyMonkey
         {
             if (bossId == BossIds.SynthHawk && act >= 2)
                 return "music.synth." + (act == 2 ? "grid" : act == 3 ? "lift" : act == 4 ? "spire" : "overload");
+            if (bossId == BossIds.KurtCrowbain && act >= 2)
+                return "music.grunge." + (act == 2 ? "chorus" : act == 3 ? "undertow" : act == 4 ? "dock" : "encore");
             if (bossId != BossIds.MetalGoat || act < 3) return DuelMusic(bossId);
             return "music.metal." + (act == 3 ? "chase" : act == 4 ? "concert" : "inferno");
         }
@@ -50,7 +52,7 @@ namespace FunkyMonkey
         public static string ActAmbience(string bossId, int act) => (bossId == BossIds.MetalGoat || bossId == BossIds.SynthHawk) && act >= 4 ? CrowdAmbience : null;
 
         /// <summary>The name a boss uses inside sound ids: sfx.goat.*, sfx.dialogue.goat.</summary>
-        public static string BossVoice(string bossId) => bossId == BossIds.MetalGoat ? "goat" : bossId == BossIds.SynthHawk ? "hawk" : (bossId ?? "").ToLowerInvariant();
+        public static string BossVoice(string bossId) => bossId == BossIds.MetalGoat ? "goat" : bossId == BossIds.SynthHawk ? "hawk" : bossId == BossIds.KurtCrowbain ? "crow" : (bossId ?? "").ToLowerInvariant();
 
         public static string BossAttack(string voice, string attackId, bool telegraph) =>
             "sfx." + voice + "." + ShortName(attackId) + (telegraph ? ".telegraph" : ".impact");
@@ -64,6 +66,11 @@ namespace FunkyMonkey
                 case BossHazardKind.Cross:
                 case BossHazardKind.Feather: return BossSound(voice, "bolt");
                 case BossHazardKind.Column: return BossAttack(voice, "neon_grid", false);
+                case BossHazardKind.EchoCut:
+                case BossHazardKind.EchoSlam: return BossSound(voice, "echo");
+                case BossHazardKind.WaveLow:
+                case BossHazardKind.WaveHigh: return BossSound(voice, "wave");
+                case BossHazardKind.Ring: return null;   // the attack itself sounds
                 case BossHazardKind.Lane: return BossSound(voice, "strafe");
                 default: return BossSound(voice, kind.ToString().ToLowerInvariant());
             }

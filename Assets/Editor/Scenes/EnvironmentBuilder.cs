@@ -150,6 +150,7 @@ namespace FunkyMonkey.EditorTools
                 var strip = r.gameObject.AddComponent<LoopingStrip>();
                 strip.frames = MainFrames(p);
                 strip.fps = p.fps;
+                strip.flashes = p.id.StartsWith("bolt_") || p.id == "lightning";
                 strip.randomStart = !p.id.StartsWith("lava");   // tiled surfaces must stay in step
             }
         }

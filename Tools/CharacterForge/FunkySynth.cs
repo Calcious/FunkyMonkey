@@ -21,7 +21,7 @@ public static partial class FunkyClips
     /// <summary>Where the point of the sword is on every frame that starts a cut, in units from the feet.</summary>
     public static IEnumerable<string> Tips()
     {
-        foreach (var c in SynthPoses())
+        foreach (var c in SynthPoses().Concat(GrungePoses()))
         {
             var p = c.Poses.ToArray(); if (!Contacts.TryGetValue(c.Name, out var hits)) continue;
             foreach (int k in hits) { Pt t = FunkyRig.TipOf(p[k]); yield return $"{c.Name} frame {k}/{p.Length} at {(double)k / c.Fps:0.000} s: tip ({(t.X - CX) / 32:0.00}, {(G - t.Y) / 32:0.00})"; }

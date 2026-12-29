@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace FunkyMonkey
 {
     /// <summary>Things counted over every fight, won or lost, that challenges ask for.</summary>
-    public enum RelicChallenge { PerfectDodges, FlasksRegained, ClosersLanded }
+    public enum RelicChallenge { PerfectDodges, FlasksRegained, ClosersLanded, FlasksDrunk, Staggers, AirHits }
 
     /// <summary>What the equipped relics do together. All values are shares of one: 0.05 is 5%.</summary>
     public struct RelicEffects
@@ -16,6 +16,13 @@ namespace FunkyMonkey
         public float Regeneration;
         /// <summary>Added to full health, running speed and damage taken. Negative takes away.</summary>
         public float MaxHealth, Speed, DamageTaken;
+        /// <summary>More flasks that can be won back in a fight, and what one heals instead of the usual share (0 keeps it).</summary>
+        public int ExtraRefills;
+        public float FlaskHeal;
+        /// <summary>Added to damage taken during an attack, and at any other time.</summary>
+        public float DamageTakenAttacking, DamageTakenIdle;
+        /// <summary>Added to damage dealt and taken while off the ground.</summary>
+        public float AirDamage, AirDamageTaken;
 
         public void Add(in RelicEffects other)
         {
@@ -26,6 +33,12 @@ namespace FunkyMonkey
             MaxHealth += other.MaxHealth;
             Speed += other.Speed;
             DamageTaken += other.DamageTaken;
+            ExtraRefills += other.ExtraRefills;
+            if (other.FlaskHeal > 0f) FlaskHeal = FlaskHeal > 0f ? Math.Min(FlaskHeal, other.FlaskHeal) : other.FlaskHeal;
+            DamageTakenAttacking += other.DamageTakenAttacking;
+            DamageTakenIdle += other.DamageTakenIdle;
+            AirDamage += other.AirDamage;
+            AirDamageTaken += other.AirDamageTaken;
         }
     }
 
@@ -71,6 +84,27 @@ namespace FunkyMonkey
                 Gain = "Run 10% faster.", Cost = "You take 10% more damage.",
                 Condition = "Land 100 perfect dodges", Challenge = RelicChallenge.PerfectDodges, Target = 100,
                 Effects = new RelicEffects { Speed = 0.1f, DamageTaken = 0.1f }
+            },
+            new RelicDefinition
+            {
+                Id = RelicIds.ExtraRefill, Name = "Extra Refill", Icon = "relic_refill",
+                Gain = "Refill up to 2 flasks per fight by attacking, not 1.", Cost = "Flasks heal 50% instead of 75%.",
+                Condition = "Drink 30 flasks", Challenge = RelicChallenge.FlasksDrunk, Target = 30,
+                Effects = new RelicEffects { ExtraRefills = 1, FlaskHeal = 0.5f }
+            },
+            new RelicDefinition
+            {
+                Id = RelicIds.AttackArmor, Name = "Attack Armor", Icon = "relic_armor",
+                Gain = "Take 25% less damage while attacking.", Cost = "Take 15% more damage while not attacking.",
+                Condition = "Stagger bosses 25 times", Challenge = RelicChallenge.Staggers, Target = 25,
+                Effects = new RelicEffects { DamageTakenAttacking = -0.25f, DamageTakenIdle = 0.15f }
+            },
+            new RelicDefinition
+            {
+                Id = RelicIds.AirPower, Name = "Air Power", Icon = "relic_air",
+                Gain = "Deal 25% more damage while in the air.", Cost = "Take 25% more damage while in the air.",
+                Condition = "Land 150 hits in the air", Challenge = RelicChallenge.AirHits, Target = 150,
+                Effects = new RelicEffects { AirDamage = 0.25f, AirDamageTaken = 0.25f }
             }
         };
 

@@ -10,6 +10,8 @@ namespace FunkyMonkey
         public float fps = 8f;
         [Tooltip("Starts at a random frame so copies do not move in step.")] public bool randomStart = true;
 
+        [Tooltip("Lightning and the like: not shown with Reduced Flashing.")] public bool flashes;
+
         private SpriteRenderer spriteRenderer;
         private float time;
         private int shown = -1;
@@ -32,6 +34,7 @@ namespace FunkyMonkey
         private void Update()
         {
             if (frames == null || frames.Length == 0) return;
+            if (flashes) spriteRenderer.enabled = !PresentationSettings.ReducedFlashing;
             time += Time.deltaTime;
             int frame = Mathf.FloorToInt(time * fps) % frames.Length;
             if (frame == shown) return;

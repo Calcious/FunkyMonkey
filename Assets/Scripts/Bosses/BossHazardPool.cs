@@ -50,20 +50,29 @@ namespace FunkyMonkey
             sr.color = drawn ? Color.white : Palette.Ember;
             // A feather points where it flies; everything else is only mirrored.
             bool aims = spec.Kind == BossHazardKind.Feather;
-            sr.flipX = !aims && spec.Velocity.x < 0f;
+            sr.flipX = !aims && (spec.Flip || spec.Velocity.x < 0f);
             sr.flipY = aims && spec.Velocity.x < 0f;
             hazard.transform.rotation = aims ? Quaternion.Euler(0f, 0f, Mathf.Atan2(spec.Velocity.y, spec.Velocity.x) * Mathf.Rad2Deg) : Quaternion.identity;
             hazard.transform.localScale = drawn ? Vector3.one : new Vector3(spec.Size.x, spec.Size.y, 1f);
             // Light that fills the screen stays behind the fighters, so nobody disappears in it.
-            bool wide = spec.Kind == BossHazardKind.Column || spec.Kind == BossHazardKind.Lane || spec.Kind == BossHazardKind.Thunder || spec.Kind == BossHazardKind.Beam;
+            bool wide = spec.Kind == BossHazardKind.Column || spec.Kind == BossHazardKind.Lane || spec.Kind == BossHazardKind.Thunder || spec.Kind == BossHazardKind.Beam
+                || spec.Kind == BossHazardKind.Ring || spec.Kind == BossHazardKind.Surge;
             sr.sortingOrder = wide ? 6 : sortingOrder;
             Show(hazard, look, spec.ArmDelay > 0f);
 
             hazard.Begin(this, in spec);
+            Fit(hazard);
             hazard.gameObject.SetActive(true);
             ActiveCount++;
             Spawned?.Invoke(hazard);
             return hazard;
+        }
+
+        /// <summary>A ring is drawn as large as it reaches. Everything else has a fixed picture.</summary>
+        internal void Fit(BossHazard hazard)
+        {
+            if (hazard.Spec.Kind != BossHazardKind.Ring || hazard.spriteRenderer.sprite == null) return;
+            hazard.transform.localScale = Vector3.one * (hazard.Spec.Size.x / Mathf.Max(0.01f, hazard.spriteRenderer.sprite.bounds.size.x));
         }
 
         private HazardArt Look(BossHazardKind kind) => art.Find(a => a.kind == kind);
@@ -76,9 +85,11 @@ namespace FunkyMonkey
             strip.Play(look == null ? null : warning && look.warning.Length > 0 ? look.warning : look.frames);
         }
 
+        internal void ShowStrike(BossHazard hazard) => Show(hazard, Look(hazard.Spec.Kind), false);
+
         internal void NotifyLaunched(BossHazard hazard)
         {
-            Show(hazard, Look(hazard.Spec.Kind), false);
+            if (hazard.Spec.Lead <= 0f) ShowStrike(hazard);
             Launched?.Invoke(hazard);
         }
 

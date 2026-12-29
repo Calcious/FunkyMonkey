@@ -104,6 +104,55 @@ namespace FunkyMonkey
                     beam.heavy = true;
                     m.hits = new List<HitWindow> { StartingMoves.Hit(0.44f, 0.08f, 1.2f, 0.9f, 2f, 1.4f, 5f, 4f, 0f, 0.03f), beam };
                     return true;
+                case MoveIds.RustCutRemix:
+                    StartingMoves.Describe(m, "Rust Cut Remix", "Slide in on your knees and rip upward. An echo of you does it again.", "remix_rust_cut", ComboSlot.Opener);
+                    StartingMoves.Time(m, 0.21f, 0.18f, 0.06f, 0.08f, 0.5f, 3.5f);
+                    m.travelSeconds = 0.2f;
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.21f, 0.08f, 1f, 1f, 2.4f, 1.9f, 6f, 8f, 2f, 0.05f),
+                        StartingMoves.Hit(0.33f, 0.06f, 0.6f, 1f, 3f, 1.9f, 3f, 4f, 1f, 0.03f)
+                    };
+                    return true;
+                case MoveIds.FeedbackRemix:
+                    StartingMoves.Describe(m, "Feedback Remix", "Lean back and strum the blade. Two rings of noise burst around you.", "remix_feedback", ComboSlot.Groove);
+                    StartingMoves.Time(m, 0.16f, 0.32f, 0.12f, 0.1f, 0.5f, 0.8f);
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.16f, 0.08f, 0f, 0.95f, 3.4f, 1.9f, 5f, 6f, 1f, 0.03f),
+                        StartingMoves.Hit(0.4f, 0.08f, 0f, 0.95f, 5.2f, 2.4f, 9f, 10f, 3f, 0.06f)
+                    };
+                    return true;
+                case MoveIds.BrokenChordRemix:
+                    StartingMoves.Describe(m, "Broken Chord Remix", "Windmill your arm through three broken hops. Every landing raises a wall of sound.", "remix_broken_chord", ComboSlot.Chorus);
+                    StartingMoves.Time(m, 0.16f, 0.55f, 0.09f, 0.12f, 0.55f, 2.8f);
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.16f, 0.07f, 1.1f, 1.1f, 1.9f, 2.4f, 5f, 6f, 1f, 0.03f),
+                        StartingMoves.Hit(0.33f, 0.07f, 1.1f, 1.1f, 1.9f, 2.4f, 5f, 6f, 1f, 0.03f),
+                        StartingMoves.Hit(0.63f, 0.08f, 1.2f, 1.2f, 2.5f, 2.6f, 11f, 13f, 3f, 0.07f)
+                    };
+                    return true;
+                case MoveIds.MeltdownRemix:
+                    StartingMoves.Describe(m, "Meltdown Remix", "Lose it completely. Six wild cuts while you stumble, spin and roll.", "remix_meltdown", ComboSlot.Solo);
+                    StartingMoves.Time(m, 0.1f, 0.66f, 0.14f, 0.12f, 0.6f, 2f);
+                    m.hits = new List<HitWindow>();
+                    float[] cuts = { 0.1f, 0.2f, 0.33f, 0.43f, 0.56f, 0.7f };   // the frames where his blade lands
+                    for (int i = 0; i < 6; i++)
+                        m.hits.Add(StartingMoves.Hit(cuts[i], 0.06f, i % 2 == 0 ? 0.9f : 0.3f, 0.95f, 2.8f, 1.8f, i == 5 ? 7f : 3f, i == 5 ? 7f : 4f, i == 5 ? 3f : 0f, i == 5 ? 0.06f : 0.02f));
+                    return true;
+                case MoveIds.LastEncoreRemix:
+                    StartingMoves.Describe(m, "Last Encore Remix", "Leap up and smash the blade down like a guitar. Two echoes smash after you.", "remix_last_encore", ComboSlot.Closer);
+                    StartingMoves.Time(m, 0.49f, 0.46f, 0.2f, 0.08f, 0f, 2.6f);
+                    m.travelSeconds = 0.4f;
+                    m.leapVelocity = 12f;
+                    HitWindow smash = StartingMoves.Hit(0.49f, 0.1f, 1.1f, 0.9f, 3.2f, 2.2f, 18f, 24f, 5f, 0.13f);
+                    smash.heavy = true;
+                    m.hits = new List<HitWindow>
+                    {
+                        smash, StartingMoves.Hit(0.68f, 0.08f, 1.8f, 0.9f, 3f, 2f, 7f, 8f, 1f, 0.05f), StartingMoves.Hit(0.87f, 0.08f, 2.5f, 0.9f, 3f, 2f, 7f, 8f, 3f, 0.06f)
+                    };
+                    return true;
                 default: return false;
             }
         }

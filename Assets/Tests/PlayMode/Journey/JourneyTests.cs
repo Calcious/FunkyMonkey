@@ -145,7 +145,7 @@ namespace FunkyMonkey.Tests
             Assert.That(GameProgress.IsCleared(BossIds.MetalGoat), "Victory should be saved");
             yield return Seconds(1f);
             yield return Shot("13_victory");
-            yield return Until(() => { VictoryScreen v = UnityEngine.Object.FindFirstObjectByType<VictoryScreen>(); return v != null && v.IsOpen; }, 30f, "The victory screen should appear");
+            yield return TapUntil(Key.Enter, () => { VictoryScreen v = UnityEngine.Object.FindFirstObjectByType<VictoryScreen>(); return v != null && v.IsOpen; }, 30f, "The victory screen should appear");
             yield return Seconds(1.6f);
             yield return Shot("14_result");
             yield return TapUntil(Key.Enter, () => Scene("Hub"), 15f, "The result should return to the Shrine");
@@ -175,7 +175,7 @@ namespace FunkyMonkey.Tests
                 yield return Seconds(0.2f);
             }
             Assert.That(director.State, Is.EqualTo(EncounterState.Defeat));
-            yield return Until(() => { DefeatScreen d = UnityEngine.Object.FindFirstObjectByType<DefeatScreen>(); return d != null && d.IsOpen; }, 30f, "The defeat screen should appear");
+            yield return TapUntil(Key.Enter, () => { DefeatScreen d = UnityEngine.Object.FindFirstObjectByType<DefeatScreen>(); return d != null && d.IsOpen; }, 30f, "The defeat screen should appear");
             yield return Seconds(1.2f);
             yield return Shot("16_defeat");
             yield return TapUntil(Key.S, () => UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject.name.Contains("Shrine"), 5f, "Down should reach Return to Shrine");

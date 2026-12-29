@@ -6,6 +6,8 @@ namespace FunkyMonkey
     public sealed class MoveStyle
     {
         /// <summary>The boss emblem that flashes behind Funky, and the star on a landed hit.</summary>
+        /// <summary>Quick hits closer together than this share one big burst.</summary>
+        public float StarGap;
         public string Mark, HitStar;
         /// <summary>Rim around Funky, and the second colour of a struck boss's flash.</summary>
         public Color Rim, AfterFlash;
@@ -23,11 +25,16 @@ namespace FunkyMonkey
             Mark = Vfx.MarkSynthHawk, HitStar = Vfx.HitNeon, Rim = Palette.NeonCyan, AfterFlash = Palette.NeonPink
         };
 
+        private static readonly MoveStyle KurtCrowbain = new MoveStyle
+        {
+            Mark = Vfx.MarkKurtCrowbain, HitStar = Vfx.HitGrunge, StarGap = 0.3f, Rim = Palette.Straw, AfterFlash = Palette.Rust
+        };
+
         /// <returns>Null for Funky's own moves, which need no rim or borrowed star.</returns>
         public static MoveStyle For(string moveOrTechId)
         {
             string boss = MoveIds.BossOf(moveOrTechId);
-            return boss == BossIds.MetalGoat ? MetalGoat : boss == BossIds.SynthHawk ? SynthHawk : null;
+            return boss == BossIds.MetalGoat ? MetalGoat : boss == BossIds.SynthHawk ? SynthHawk : boss == BossIds.KurtCrowbain ? KurtCrowbain : null;
         }
 
         /// <summary>The large emblem for any move: the boss it came from, or Funky's own.</summary>

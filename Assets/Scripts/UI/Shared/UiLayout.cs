@@ -88,6 +88,8 @@ namespace FunkyMonkey.UI
             public static readonly UiRect Name = new UiRect(168, 46, 180, 20);
             public static readonly UiRect Text = new UiRect(176, 76, 390, 44);
             public static readonly UiRect Next = new UiRect(552, 126, 12, 10);
+            /// <summary>The button that turns the page, beside the arrow.</summary>
+            public static readonly UiRect NextButton = new UiRect(530, 121, 16, 16);
         }
 
         public static class Result
@@ -143,8 +145,8 @@ namespace FunkyMonkey.UI
 
         public static class Relics
         {
-            public static readonly UiRect Row = new UiRect(16, 54, 280, 32);
-            public const int RowStep = 36, Rows = 5, RowIcon = 20;
+            public static readonly UiRect Row = new UiRect(16, 52, 280, 28);
+            public const int RowStep = 31, Rows = 6, RowIcon = 20;
             public static readonly UiRect SlotsTitle = new UiRect(16, 244, 280, 14);
             public static readonly UiRect Slot = new UiRect(16, 262, 60, 60);
             public const int SlotStep = 70, SlotIcon = 48;

@@ -17,7 +17,9 @@ namespace FunkyMonkey
         /// <summary>The floor gives way and both fall: broken glass and steel rush up across the screen.</summary>
         Fall,
         /// <summary>The place shoots up and bursts through a roof: the pieces rain down across the screen.</summary>
-        Launch
+        Launch,
+        /// <summary>Same spot: the picture quietly turns into another one, for example without its color.</summary>
+        Drain
     }
 
     /// <summary>One place of a fight and the act that opens it.</summary>
@@ -76,7 +78,7 @@ namespace FunkyMonkey
             if (next == null || Busy) return;
             Busy = true;
             if (currentRoot == null) currentRoot = firstRoot;
-            StartCoroutine(next.entrance == StageEntrance.Ignite ? Ignite(next, boss) : Move(next, boss));
+            StartCoroutine(next.entrance == StageEntrance.Ignite || next.entrance == StageEntrance.Drain ? Ignite(next, boss) : Move(next, boss));
         }
 
         // ---------------------------------------------------------------- to another place
@@ -168,7 +170,7 @@ namespace FunkyMonkey
             {
                 arriving.Set(t / igniteSeconds);
                 leaving?.Set(1f - (t - igniteSeconds) / burnAwaySeconds);
-                if (blast < blasts && t >= blastAt)
+                if (next.entrance == StageEntrance.Ignite && blast < blasts && t >= blastAt)
                 {
                     blastAt += blastInterval;
                     blast++;

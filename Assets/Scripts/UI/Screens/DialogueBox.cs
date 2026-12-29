@@ -10,7 +10,7 @@ namespace FunkyMonkey.UI
     public sealed class DialogueBox : UiScreen
     {
         private const float CharactersPerSecond = 45f;
-        private Image portrait, arrow;
+        private Image portrait, arrow, button;
         private PixelText speaker, line;
         private float shown;
         private int length, startedFrame;
@@ -34,6 +34,7 @@ namespace FunkyMonkey.UI
             speaker.Shadow = false;
             line = UiKit.Label(frame, "", UiLayout.Dialogue.Text, Palette.Cream, TextAlign.Start, TextAlign.Start, wrap: true);
             arrow = UiKit.Icon(frame, "arrow_down", UiLayout.Dialogue.Next);
+            button = UiKit.Icon(frame, "mouse_left", UiLayout.Dialogue.NextButton);
         }
 
         private void OnLine(string who, string text)
@@ -48,7 +49,7 @@ namespace FunkyMonkey.UI
             shown = 0f;
             startedFrame = Time.frameCount;
             line.VisibleCharacters = 0;
-            arrow.enabled = false;
+            arrow.enabled = button.enabled = false;
         }
 
         protected override void Update()
@@ -67,6 +68,10 @@ namespace FunkyMonkey.UI
                 else { UiSignals.DialogueAdvanced?.Invoke(); return; }
             }
             line.VisibleCharacters = (int)shown;
+            // Nothing moves on by itself, so the button to press stays in view while the arrow blinks.
+            button.enabled = shown >= length;
+            if (button.enabled)
+                UiKit.SetIcon(button, UiTheme.Get(UiInput.Kind == InputKind.KeyboardMouse ? "mouse_left" : ControlsGuide.Hint(PromptAction.Confirm, UiInput.Kind).Sprite(UiInput.Kind)), UiLayout.Dialogue.NextButton);
             arrow.enabled = shown >= length && (UiServices.Settings.ReducedFlashing || Mathf.Repeat(Time.unscaledTime, .7f) < .45f);
         }
     }

@@ -13,6 +13,9 @@ namespace FunkyMonkey
         // Synth Hawk
         public static readonly Color NeonCyan = Hex(0x35E6FF), NeonPink = Hex(0xFF3DA5), NeonViolet = Hex(0x5B2BC4);
 
+        // Kurt Crowbain
+        public static readonly Color Straw = Hex(0xC98A4B), Rust = Hex(0xB4602D), Bone = Hex(0xE4DCC4), Moss = Hex(0x5E6B3A);
+
         public static Color Alpha(Color c, float a) { c.a = a; return c; }
 
         private static Color Hex(int v) => new Color32((byte)(v >> 16), (byte)(v >> 8), (byte)v, 255);

@@ -67,6 +67,9 @@ namespace FunkyMonkey.UI
                 else { second = words; brief += ", " + small; }
             }
             if (second == "" && rule.Percent(BonusStat.TechRecharge) > 0) second = "Dodge and other techs";
+            if (second == "" && rule.Percent(BonusStat.AttackSpeed) > 0)
+                second = "Closer: " + (BuildBonuses.SpeedAt(rule.Percent(BonusStat.AttackSpeed) * moves, ComboSlot.Closer) - 1f).ToString("0%", System.Globalization.CultureInfo.InvariantCulture) + " faster";
+            if (second == "" && rule.Percent(BonusStat.Stagger) > 0) second = "Bosses break sooner";
             if (second == "" && rule.Percent(BonusStat.CriticalChance) > 0) second = "Criticals hit twice as hard";
         }
 
@@ -77,6 +80,8 @@ namespace FunkyMonkey.UI
                 case BonusStat.CriticalChance: return percent + "% critical chance";
                 case BonusStat.BossDamage: return "Bosses hurt " + percent + "% less";
                 case BonusStat.TechRecharge: return percent + "% faster tech recharge";
+                case BonusStat.Stagger: return percent + "% more stagger";
+                case BonusStat.AttackSpeed: return "Each step " + percent + "% faster";
                 default: return "Fire and traps " + percent + "% less";
             }
         }
@@ -88,6 +93,8 @@ namespace FunkyMonkey.UI
                 case BonusStat.CriticalChance: return percent + "% critical";
                 case BonusStat.BossDamage: return "-" + percent + "% bosses";
                 case BonusStat.TechRecharge: return percent + "% recharge";
+                case BonusStat.Stagger: return percent + "% stagger";
+                case BonusStat.AttackSpeed: return percent + "% speed a step";
                 default: return "-" + percent + "% traps";
             }
         }

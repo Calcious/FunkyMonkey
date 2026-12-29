@@ -12,7 +12,7 @@ namespace FunkyMonkey
         public const string TitleScene = "MainMenu", BossSelectScene = "LevelSelect";
 
         /// <summary>Bosses whose encounter is finished and playable. The rest show as not ready.</summary>
-        private static readonly string[] Playable = { BossIds.MetalGoat, BossIds.SynthHawk };
+        private static readonly string[] Playable = { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain };
 
         public static event Action LoadoutChanged, ControlsChanged, OutfitChanged;
 
@@ -23,7 +23,8 @@ namespace FunkyMonkey
         {
             new MoveView(MoveTechIds.Dodge, "Dodge", "A low sidestep that slips through attacks. Cancels straight into a slash."),
             new MoveView(MoveTechIds.IronGuard, "Iron Guard", "Stand firm and turn to iron. Hits barely hurt, and your next attack staggers far more."),
-            new MoveView(MoveTechIds.PhaseShift, "Phase Shift", "Blink a short way in any direction you hold, even up. Nothing can touch you on the way.")
+            new MoveView(MoveTechIds.PhaseShift, "Phase Shift", "Blink a short way in any direction you hold, even up. Nothing can touch you on the way."),
+            new MoveView(MoveTechIds.ShoulderRush, "Shoulder Rush", "Barge ahead shoulder first. Hits hurt far less and cannot stop you. Attack right out of it.")
         };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -136,7 +137,8 @@ namespace FunkyMonkey
             Dress(OutfitIds.Classic, "Classic Funk", "Teal, maroon and a straw hat. The look that started it all."),
             Dress(OutfitIds.SaturdayNight, "Saturday Night", "Wide lapels, wider flares. Ivory and gold, ready for the dance floor."),
             Dress(OutfitIds.TourShirt, "Tour Shirt", "Ripped sleeves, studs and a hat the goat signed himself. Front row, every night."),
-            Dress(OutfitIds.NeonRider, "Neon Rider", "Midnight leather, chrome shades and a cyan stripe that never quite cools down.")
+            Dress(OutfitIds.NeonRider, "Neon Rider", "Midnight leather, chrome shades and a cyan stripe that never quite cools down."),
+            Dress(OutfitIds.FlannelDrifter, "Flannel Drifter", "Soft flannel, torn denim and one borrowed feather. Smells faintly of rain.")
         };
 
         private static OutfitView Dress(string id, string name, string description)

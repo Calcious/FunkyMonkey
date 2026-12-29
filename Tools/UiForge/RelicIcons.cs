@@ -5,11 +5,12 @@ namespace UiForge;
 /// <summary>Relic icons on the same record as the emblems, so they belong to the same family.</summary>
 static partial class Icons
 {
-    static readonly Rgba Venom = Rgba.Hex("8FD13A"), Heart = Rgba.Hex("E8435C"), Wind = CorePalette.BrightTeal;
+    static readonly Rgba Venom = Rgba.Hex("8FD13A"), Heart = Rgba.Hex("E8435C"), Wind = CorePalette.BrightTeal, Nectar = Rgba.Hex("F2A93B"), Plate = Rgba.Hex("9FB3C4"), Sky = Rgba.Hex("7FB8FF");
 
     public static readonly Dictionary<string, (Rgba color, Action<Pen> draw)> RelicArt = new()
     {
-        ["relic_poison"] = (Venom, PoisonDrop), ["relic_regen"] = (Heart, GrowingHeart), ["relic_speed"] = (Wind, WingedSandal)
+        ["relic_poison"] = (Venom, PoisonDrop), ["relic_regen"] = (Heart, GrowingHeart), ["relic_speed"] = (Wind, WingedSandal),
+        ["relic_refill"] = (Nectar, TwoGourds), ["relic_armor"] = (Plate, ArmoredFist), ["relic_air"] = (Sky, FeatheredBlade)
     };
 
     public static PixelCanvas DrawRelic(string name, int size) => Draw(RelicArt[name].color, RelicArt[name].draw, size);
@@ -43,5 +44,38 @@ static partial class Icons
         p.Shape(shade, .36, .7, .48, .69, .46, .84, .38, .84); p.Shape(shade, .66, .68, .78, .68, .76, .82, .68, .82);
         p.Line(.6, .58, .76, .42, .022, CorePalette.Magenta); p.Line(.76, .42, .82, .56, .022, CorePalette.Magenta);
         p.Line(.06, .62, .2, .62, .014, Wind); p.Line(.1, .76, .28, .76, .014, Wind);
+    }
+
+    /// <summary>Two gourds, the second one filling up.</summary>
+    static void TwoGourds(Pen p)
+    {
+        Rgba skin = Rgba.Hex("C9742E"), dark = Rgba.Hex("7A3F1C"), light = Rgba.Hex("FFD98A");
+        void Gourd(double x, double y, double s, Rgba body, Rgba shine)
+        {
+            p.Bar(x, y - .34 * s, x, y - .24 * s, .09 * s, .09 * s, dark); p.Dot(x, y - .12 * s, .13 * s, .13 * s, body); p.Dot(x, y + .16 * s, .22 * s, .2 * s, body);
+            p.Line(x - .1 * s, y, x + .1 * s, y, .035 * s, CorePalette.Magenta); p.Dot(x - .1 * s, y + .1 * s, .04 * s, .06 * s, shine);
+        }
+        Gourd(.67, .42, .92, dark, skin); Gourd(.37, .52, 1.15, Nectar, light);
+        p.Dot(.67, .6, .15, .09, skin); p.Line(.84, .84, .84, .62, .035, Cream); p.Shape(Cream, .84, .5, .93, .65, .75, .65);
+    }
+
+    /// <summary>An armored fist closed around a hilt, blade up.</summary>
+    static void ArmoredFist(Pen p)
+    {
+        Rgba deep = Rgba.Hex("4E6070"), light = Rgba.Hex("E6F0F7"), gold = CorePalette.Gold;
+        p.Shape(light, .5, .06, .57, .16, .57, .4, .43, .4, .43, .16); p.Line(.5, .12, .5, .4, .016, deep); p.Bar(.32, .42, .68, .42, .045, .045, gold);
+        p.Shape(Plate, .28, .48, .72, .48, .78, .58, .72, .72, .3, .72, .24, .6); p.Shape(deep, .32, .72, .7, .72, .76, .92, .26, .92);
+        foreach (double x in new[] { .37, .48, .59 }) p.Line(x, .5, x, .64, .018, deep);
+        p.Shape(light, .28, .48, .72, .48, .7, .52, .28, .53); p.Dot(.7, .62, .07, .06, Plate); p.Bar(.3, .79, .72, .79, .03, .03, gold);
+    }
+
+    /// <summary>A blade with a wing, high above a cloud line.</summary>
+    static void FeatheredBlade(Pen p)
+    {
+        Rgba deep = Rgba.Hex("3E68B0"), steel = Rgba.Hex("E6F0F7");
+        p.Shape(Cream, .5, .5, .1, .16, .3, .2, .14, .32, .32, .34, .18, .46, .36, .46, .28, .56, .46, .6); p.Line(.24, .24, .48, .5, .014, Sky); p.Line(.26, .4, .46, .54, .014, Sky);
+        p.Shape(steel, .9, .1, .84, .24, .52, .62, .44, .54, .76, .18); p.Line(.86, .15, .5, .56, .014, deep);
+        p.Line(.38, .5, .56, .68, .04, CorePalette.Gold); p.Line(.45, .61, .32, .74, .05, CorePalette.Magenta);
+        p.Dot(.5, .88, .2, .05, Sky); p.Dot(.32, .85, .1, .05, Sky); p.Dot(.7, .85, .1, .045, Sky);
     }
 }

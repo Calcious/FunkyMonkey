@@ -48,7 +48,11 @@ namespace FunkyMonkey
         /// <summary>Percent less damage from the boss himself, and from fire, traps and projectiles. Set from the combo.</summary>
         public int BossReduction { get; set; }
         public int StageReduction { get; set; }
-        public bool CanEarnFlask => IsAlive && Flasks == 0 && flasksEarned < maxEarnedFlasks;
+        public bool CanEarnFlask => IsAlive && Flasks == 0 && flasksEarned < maxEarnedFlasks + relics.ExtraRefills;
+        /// <summary>Share of full health one flask gives, with relics.</summary>
+        public float FlaskHeal => relics.FlaskHeal > 0f ? relics.FlaskHeal : flaskHealFraction;
+        /// <summary>Added to damage taken for what Funky is doing at that moment. Set by the controller.</summary>
+        public System.Func<float> ExtraDamageTaken;
         /// <summary>Set by the controller while the encounter has taken control away, so an unavoidable hit cannot land.</summary>
         public bool IsProtected { get; set; }
         public bool CanDrink => IsAlive && Flasks > 0 && Health < maxHealth;
@@ -96,7 +100,7 @@ namespace FunkyMonkey
 
             bool guarded = DamageTaken < 1f;
             float share = 1f - (hit.FromStage ? StageReduction : BossReduction) * 0.01f;
-            share *= 1f + relics.DamageTaken;
+            share *= Mathf.Max(0f, 1f + relics.DamageTaken + (ExtraDamageTaken != null ? ExtraDamageTaken() : 0f));
             Health = Mathf.Max(0f, Health - Mathf.Max(0f, hit.Amount * DamageTaken * share));
             IsAlive = Health > 0f;
             GameEvents.PlayerHealthChanged?.Invoke(Health, maxHealth);
@@ -122,7 +126,7 @@ namespace FunkyMonkey
         {
             if (!CanDrink) return false;
             Flasks--;
-            Health = Mathf.Min(maxHealth, Health + maxHealth * flaskHealFraction);
+            Health = Mathf.Min(maxHealth, Health + maxHealth * FlaskHeal);
             Notify();
             return true;
         }

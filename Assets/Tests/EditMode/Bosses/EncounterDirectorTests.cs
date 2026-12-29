@@ -66,13 +66,19 @@ namespace FunkyMonkey.Tests.BossEdit
             Assert.AreEqual(5, rig.Boss.Act);
         }
 
+        /// <summary>Lets time pass with a player who clicks once a second.</summary>
+        private void ClickThrough(float seconds)
+        {
+            for (float t = 0f; t < seconds; t += 1f) { Run(1f); director.AdvanceDialogue(); }
+        }
+
         [Test]
         public void VictoryPath_RewardsOnceAndLeavesOnce()
         {
             ReachFight();
             BeatToFinale();
             rig.Hit(5000f);
-            Run(40f);
+            ClickThrough(40f);
             CollectionAssert.AreEqual(new[] { BossIds.MetalGoat }, sink.Victories);
             Assert.AreEqual(1, sink.Exits);
             CollectionAssert.AreEqual(new[]
@@ -95,7 +101,7 @@ namespace FunkyMonkey.Tests.BossEdit
             director.ResolveOutcome();
             Assert.AreEqual(EncounterState.Defeat, director.State);
             Assert.AreEqual(0, rig.Boss.hazards.ActiveCount);
-            Run(20f);
+            ClickThrough(20f);
             Assert.AreEqual(0, rig.Boss.hazards.ActiveCount);
             Assert.AreEqual(0, sink.Victories.Count);
             Assert.AreEqual(1, sink.Exits);
@@ -144,6 +150,20 @@ namespace FunkyMonkey.Tests.BossEdit
             rig.Player.alive = false;
             Run(0.1f);
             Assert.IsFalse(rig.Player.controlled);
+        }
+
+        [Test]
+        public void Dialogue_WaitsForThePlayer()
+        {
+            int spoken = 0;
+            GameEvents.DialogueLine += (who, text) => spoken++;
+            director.NotifyGateReached();
+            Run(2f);
+            rig.Player.transform.position = new Vector3(-9f, 0f);
+            Run(60f);
+            Assert.AreEqual(1, spoken);
+            Assert.IsTrue(director.IsDialoguePlaying);
+            Assert.AreEqual(EncounterState.Intro, director.State);
         }
 
         [Test]

@@ -44,6 +44,7 @@ namespace FunkyMonkey
             GameEvents.BossTelegraph += OnTelegraph;
             GameEvents.BossPhaseChanged += OnPhase;
             GameEvents.BossDied += OnBossDied;
+            GameEvents.BossAbsorbed += OnBossAbsorbed;
             GameEvents.EncounterStateChanged += OnEncounter;
             GameEvents.DialogueLine += OnDialogue;
             UiSignals.SoundRequested += OnUiSound;
@@ -67,6 +68,7 @@ namespace FunkyMonkey
             GameEvents.BossTelegraph -= OnTelegraph;
             GameEvents.BossPhaseChanged -= OnPhase;
             GameEvents.BossDied -= OnBossDied;
+            GameEvents.BossAbsorbed -= OnBossAbsorbed;
             GameEvents.EncounterStateChanged -= OnEncounter;
             GameEvents.DialogueLine -= OnDialogue;
             UiSignals.SoundRequested -= OnUiSound;
@@ -107,7 +109,7 @@ namespace FunkyMonkey
                     break;
                 case EncounterState.GateOpening:
                     director.StopMusic(0.8f);
-                    director.PlayOneShot(AudioRoutes.GateOpen);
+                    director.PlayOneShot(bossId == BossIds.KurtCrowbain ? AudioRoutes.GarageOpen : AudioRoutes.GateOpen);
                     director.PlayOneShot(AudioRoutes.GateSting, 0.15f);
                     break;
                 case EncounterState.Intro:
@@ -166,6 +168,8 @@ namespace FunkyMonkey
 
         private void OnTelegraph(GameObject boss, string attackId, float seconds) =>
             director.PlayOneShot(AudioRoutes.BossAttack(bossVoice, attackId, true));
+
+        private void OnBossAbsorbed(GameObject boss, Vector2 at) => director.PlayOneShot(AudioRoutes.BossSound(bossVoice, "absorb"));
 
         private void OnHazardLaunched(BossHazard hazard)
         {

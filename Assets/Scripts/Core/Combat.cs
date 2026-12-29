@@ -18,6 +18,7 @@ namespace FunkyMonkey
         public bool Heavy;
         public bool Critical;      // a lucky move: Amount is already doubled
         public bool Charged;       // strengthened by a Move Tech, such as Iron Guard
+        public bool Airborne;      // struck by Funky while off the ground
         public bool FromStage;     // fire, traps and everything thrown, rather than the boss himself
         public GameObject Source;
     }
@@ -28,6 +29,13 @@ namespace FunkyMonkey
         Team Team { get; }
         bool IsAlive { get; }
         HitOutcome ReceiveHit(in DamageInfo hit);
+    }
+
+    /// <summary>Can be made to run slower for a moment.</summary>
+    public interface ISlowable
+    {
+        /// <param name="share">Share of the usual running speed.</param>
+        void Slow(float share, float seconds);
     }
 
     /// <summary>Can take damage over time.</summary>

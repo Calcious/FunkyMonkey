@@ -27,7 +27,7 @@ namespace FunkyMonkey
         }
 
         /// <summary>Call every frame it should be seen; starts on the first call.</summary>
-        public void Show(string effect, Transform target, Vector2 shift, int order, float alpha = 1f)
+        public void Show(string effect, Transform target, Vector2 shift, int order, float alpha = 1f, bool mirrored = false)
         {
             if (shown != effect)
             {
@@ -41,6 +41,7 @@ namespace FunkyMonkey
             follow = target;
             offset = shift;
             picture.enabled = true;
+            picture.flipX = mirrored;
             picture.sortingOrder = order;
             picture.color = new Color(1f, 1f, 1f, alpha);
         }

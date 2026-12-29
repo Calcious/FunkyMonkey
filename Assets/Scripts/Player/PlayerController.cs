@@ -12,7 +12,7 @@ namespace FunkyMonkey
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(PlayerVitals))]
     [DisallowMultipleComponent]
-    public class PlayerController : MonoBehaviour, IControllable, IMoveTechUser
+    public class PlayerController : MonoBehaviour, IControllable, IMoveTechUser, ISlowable
     {
         private const float GroundProbeInset = 0.05f;
         private const float GroundProbeReach = 0.1f;
@@ -21,6 +21,7 @@ namespace FunkyMonkey
         public DodgeTech dodge = new DodgeTech();
         public IronGuardTech ironGuard = new IronGuardTech();
         public PhaseShiftTech phaseShift = new PhaseShiftTech();
+        public ShoulderRushTech shoulderRush = new ShoulderRushTech();
         public MoveLibrary library;
         [SerializeField] private ComboLoadout loadout = new ComboLoadout();
         [Tooltip("The body collider. Its bottom edge is at the feet.")] public Collider2D bodyCollider;
@@ -69,13 +70,19 @@ namespace FunkyMonkey
 
         private RelicEffects relics;
         private float techRecharge = 1f;
+        private int speedPerStep;
+        private float slowTo = 1f, slowLeft;
+        private float staggerBonus = 1f;
         private MoveDefinition move;
         private float staggerScale = 1f;
         private bool critical;
         private ComboSlot moveSlot;
         private int hitIndex;
         private bool hitOpen;
+        private float moveTime, moveSpeed = 1f;   // the move runs on its own clock, so it can play faster
         private bool attackQueued;
+        private PressBuffer dropPress;
+        private bool downHeld, dropQueued;
         private bool jumpQueued, healQueued; // pressed during a held combo, which leaves no gap of its own
 
         public PlayerState State { get; private set; } = PlayerState.Airborne;
@@ -88,6 +95,8 @@ namespace FunkyMonkey
         public bool HoldToAttack { get; set; }
         /// <summary>True while the move in progress carries a bonus claimed from a Move Tech.</summary>
         public bool IsCharged => State == PlayerState.Attacking && staggerScale > 1f;
+        /// <summary>How fast the move in progress plays. 1 is normal.</summary>
+        public float AttackSpeed => State == PlayerState.Attacking ? moveSpeed : 1f;
         /// <summary>A copy, so callers cannot bypass validation.</summary>
         public ComboLoadout Loadout => loadout.Copy();
         /// <summary>Percent chance that a move deals double damage.</summary>
@@ -118,7 +127,8 @@ namespace FunkyMonkey
         }
 
         /// <summary>Equips a Move Tech by id. An unknown id gives the Dodge.</summary>
-        public void EquipMoveTech(string id) => MoveTech = id == MoveTechIds.IronGuard ? ironGuard : id == MoveTechIds.PhaseShift ? phaseShift : (IMoveTech)dodge;
+        public void EquipMoveTech(string id) => MoveTech = id == MoveTechIds.IronGuard ? ironGuard : id == MoveTechIds.PhaseShift ? phaseShift
+            : id == MoveTechIds.ShoulderRush ? shoulderRush : (IMoveTech)dodge;
 
         Vector2 IMoveTechUser.Velocity { get => velocity; set => velocity = value; }
         Vector2 IMoveTechUser.Aim => moveInput;
@@ -131,6 +141,12 @@ namespace FunkyMonkey
             vitals = GetComponent<PlayerVitals>();
             if (bodyCollider == null) bodyCollider = GetComponent<Collider2D>();
             moveTech = dodge;
+            vitals.ExtraDamageTaken = () =>
+            {
+                bool swinging = State == PlayerState.Attacking;
+                ArmorHeld = swinging && relics.DamageTakenAttacking < 0f;
+                return (swinging ? relics.DamageTakenAttacking : relics.DamageTakenIdle) + (IsGrounded ? 0f : relics.AirDamageTaken);
+            };
             ConfigureBody(body);
         }
 
@@ -196,7 +212,20 @@ namespace FunkyMonkey
 
         // ---------- Public requests ----------
 
-        private float RunSpeed => tuning.runSpeed * (1f + relics.Speed);
+        private float RunSpeed => tuning.runSpeed * (1f + relics.Speed) * (slowLeft > 0f ? slowTo : 1f);
+
+        /// <summary>He only runs slower: jumps, attacks and Move Techs keep their timing.</summary>
+        public void Slow(float share, float seconds)
+        {
+            slowTo = Mathf.Clamp01(share);
+            slowLeft = seconds;
+        }
+
+        public bool IsSlowed => slowLeft > 0f;
+        /// <summary>A relic softened the last blow because he was attacking.</summary>
+        public bool ArmorHeld { get; private set; }
+        /// <summary>A relic makes his hits stronger right now because he is off the ground.</summary>
+        public bool HasAirPower => relics.AirDamage > 0f && !IsGrounded;
 
         /// <summary>Global effects of the equipped relics.</summary>
         public void ApplyRelics(in RelicEffects effects)
@@ -210,6 +239,8 @@ namespace FunkyMonkey
         {
             CriticalChance = relics.NoCriticals ? 0 : BuildBonuses.Total(loadout.moveIds, BonusStat.CriticalChance);
             techRecharge = 1f + BuildBonuses.Total(loadout.moveIds, BonusStat.TechRecharge) * 0.01f;
+            staggerBonus = 1f + BuildBonuses.Total(loadout.moveIds, BonusStat.Stagger) * 0.01f;
+            speedPerStep = BuildBonuses.Total(loadout.moveIds, BonusStat.AttackSpeed);
             if (vitals == null) return;
             vitals.BossReduction = BuildBonuses.Total(loadout.moveIds, BonusStat.BossDamage);
             vitals.StageReduction = BuildBonuses.Total(loadout.moveIds, BonusStat.StageDamage);
@@ -268,8 +299,12 @@ namespace FunkyMonkey
             attackPress.Tick(dt);
             techPress.Tick(dt);
             healPress.Tick(dt);
+            dropPress.Tick(dt);
 
             PlayerInputFrame frame = input.Read();
+            // Mostly down: running on a stick must not drop him by accident.
+            bool down = frame.Move.y <= -0.6f && -frame.Move.y >= Mathf.Abs(frame.Move.x) * 0.9f, downPressed = down && !downHeld;
+            downHeld = down;
             if (!frame.AttackHeld || (frame.AttackPressed && Time.frameCount != controlReturnedFrame)) holdReady = true;
             attackHeld = controlEnabled && holdReady && HoldToAttack && frame.AttackHeld;
             if (controlEnabled)
@@ -278,6 +313,7 @@ namespace FunkyMonkey
                 jumpHeld = frame.JumpHeld;
                 // The button that closed the last dialogue line is also jump or attack; it must not do both.
                 if (Time.frameCount == controlReturnedFrame) frame.JumpPressed = frame.AttackPressed = frame.MoveTechPressed = frame.HealPressed = frame.DirectionTapped = false;
+                if (downPressed) dropPress.Press(tuning.jumpBuffer);
                 if (frame.JumpPressed) jumpPress.Press(tuning.jumpBuffer);
                 if (frame.AttackPressed) attackPress.Press(tuning.attackBuffer);
                 if (frame.MoveTechPressed || (frame.DirectionTapped && moveTech.Travels)) techPress.Press(tuning.moveTechBuffer);
@@ -292,6 +328,7 @@ namespace FunkyMonkey
             attackPress.Clear();
             techPress.Clear();
             healPress.Clear();
+            dropPress.Clear();
             moveInput = Vector2.zero;
             jumpHeld = false;
         }
@@ -303,6 +340,8 @@ namespace FunkyMonkey
             float dt = Time.fixedDeltaTime;
             velocity = body.linearVelocity;
             stateTime += dt;
+            if (slowLeft > 0f) slowLeft -= dt;
+            moveTime += dt * moveSpeed;
             RestoreDroppedPlatforms(dt);
             UpdateGround(dt);
             moveTech.TickCooldown(this, dt * techRecharge);
@@ -336,7 +375,7 @@ namespace FunkyMonkey
             SetState(IsGrounded ? PlayerState.Grounded : PlayerState.Airborne);
             if (moveInput.x != 0f) Face(moveInput.x);
 
-            if (TryMoveTech() || TryAttack() || TryJump() || TryHeal()) return;
+            if (TryMoveTech() || TryAttack() || TryDrop() || TryJump() || TryHeal()) return;
 
             Run(dt);
             if (jumpRising && !jumpHeld && velocity.y > 0f)
@@ -368,7 +407,8 @@ namespace FunkyMonkey
         private bool TryJump()
         {
             if (!jumpPress.Pending) return false;
-            if (IsGrounded && moveInput.y < -0.5f && DropThroughPlatform())
+            // Down with jump also drops. The jump belongs to the drop, so it must not become a jump in the air.
+            if (moveInput.y < -0.5f && (droppedPlatforms.Count > 0 && dropLeft > 0f || IsGrounded && DropThroughPlatform()))
             {
                 jumpPress.Clear();
                 return true;
@@ -391,6 +431,14 @@ namespace FunkyMonkey
             }
             else GameEvents.PlayerJumped?.Invoke(gameObject);
             return true;
+        }
+
+        /// <summary>Pressing down falls through what he stands on, unless it is solid ground.</summary>
+        private bool TryDrop()
+        {
+            if (!dropPress.Pending || !IsGrounded) return false;
+            dropPress.Clear();
+            return DropThroughPlatform();
         }
 
         private void LeaveGround()
@@ -473,9 +521,10 @@ namespace FunkyMonkey
             hitOpen = false;
             jumpRising = false;
             SetState(PlayerState.Attacking);
-            stateTime = 0f;
+            stateTime = moveTime = 0f;
+            moveSpeed = BuildBonuses.SpeedAt(speedPerStep, moveSlot);
             if (IsGrounded && move.leapVelocity > 0f) velocity.y = move.leapVelocity;
-            Play(move.clip, move.Duration);
+            Play(move.clip, move.Duration / moveSpeed);
             GameEvents.PlayerAttackStarted?.Invoke(gameObject, move.id, moveSlot);
         }
 
@@ -490,6 +539,8 @@ namespace FunkyMonkey
                 attackPress.Clear();
                 attackQueued = true;
             }
+            // Down pressed during a swing drops him once it can be cancelled, if he still holds it.
+            dropQueued = (dropQueued || dropPress.Pending) && downHeld;
 
             if (attackHeld)
             {
@@ -501,8 +552,9 @@ namespace FunkyMonkey
             ResolveHits();
             if (State != PlayerState.Attacking) return; // a target's reaction ended this attack
 
-            if (stateTime >= move.CancelTime)
+            if (moveTime >= move.CancelTime)
             {
+                if (dropQueued && !attackQueued && IsGrounded && DropThroughPlatform()) return;
                 if (jumpQueued) jumpPress.Press(tuning.jumpBuffer);
                 if (TryJump()) return;
                 if (healQueued && !vitals.CanDrink) healQueued = false;
@@ -520,7 +572,7 @@ namespace FunkyMonkey
                     return;
                 }
             }
-            if (stateTime >= move.Duration) LeaveToNeutral();
+            if (moveTime >= move.Duration) LeaveToNeutral();
         }
 
         private void MoveInAttack(float dt)
@@ -533,8 +585,8 @@ namespace FunkyMonkey
             }
 
             float window = move.travelSeconds > 0f ? move.travelSeconds : move.startup + move.active;
-            bool driving = stateTime < window && (move.forwardDistance < 0f || !BossAhead());
-            velocity.x = driving ? Facing * move.forwardDistance / window : 0f;
+            bool driving = moveTime < window && (move.forwardDistance < 0f || !BossAhead());
+            velocity.x = driving ? Facing * move.forwardDistance / window * moveSpeed : 0f;
         }
 
         private bool BossAhead()
@@ -548,7 +600,7 @@ namespace FunkyMonkey
             while (hitIndex < move.hits.Count)
             {
                 HitWindow window = move.hits[hitIndex];
-                if (stateTime < window.time) return;
+                if (moveTime < window.time) return;
 
                 Vector2 center = body.position + new Vector2(window.offset.x * Facing, window.offset.y);
                 if (!hitOpen)
@@ -559,7 +611,7 @@ namespace FunkyMonkey
                 }
                 Strike(window, center);
                 if (State != PlayerState.Attacking) return;
-                if (stateTime < window.time + window.duration) return;
+                if (moveTime < window.time + window.duration) return;
                 hitIndex++;
                 hitOpen = false;
             }
@@ -578,10 +630,11 @@ namespace FunkyMonkey
                 {
                     AttackId = current.id,
                     Team = Team.Player,
-                    Amount = window.damage * (critical ? BuildBonuses.CriticalMultiplier : 1f),
+                    Amount = window.damage * (critical ? BuildBonuses.CriticalMultiplier : 1f) * (IsGrounded ? 1f : 1f + relics.AirDamage),
+                    Airborne = !IsGrounded,
                     Critical = critical,
                     Charged = IsCharged,
-                    Stagger = window.stagger * staggerScale,
+                    Stagger = window.stagger * staggerScale * staggerBonus,
                     Point = target.ClosestPoint(center),
                     Direction = new Vector2(Facing, 0f),
                     Knockback = window.knockback,
@@ -606,7 +659,7 @@ namespace FunkyMonkey
         /// <summary>Ends whatever Funky is doing without choosing the next state.</summary>
         private void StopAction()
         {
-            attackQueued = jumpQueued = healQueued = false;
+            attackQueued = jumpQueued = healQueued = dropQueued = false;
             if (State == PlayerState.Attacking)
             {
                 // An attack cancelled before its first swing does not count as a combo step.

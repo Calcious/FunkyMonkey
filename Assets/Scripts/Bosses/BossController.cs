@@ -53,7 +53,7 @@ namespace FunkyMonkey
         private readonly List<Dose> doses = new List<Dose>();
         private float poisonOwed, untilPoison;
         private Rigidbody2D body;
-        private Transform target;
+        protected Transform target;
         private IDamageable targetHealth;
         private BossAttackDefinition current;
         private bool[] opened = new bool[0];
@@ -169,7 +169,13 @@ namespace FunkyMonkey
             if (hit.Team == Team.Boss || !IsFighting || !IsAlive) return HitOutcome.Ignored;
             if (IsInvulnerable) return HitOutcome.Guarded;
 
-            HitOutcome outcome = Lose(hit.Amount, out bool actEnded);
+            float share = DamageShare(hit);
+            HitOutcome outcome = Lose(hit.Amount * share, out bool actEnded);
+            if (share < 1f && outcome == HitOutcome.Hit)
+            {
+                if (!actEnded) OnAbsorbed(hit);
+                return HitOutcome.Guarded;
+            }
             if (outcome == HitOutcome.Hit && !actEnded) AddStagger(hit.Stagger);
             return outcome;
         }
@@ -430,6 +436,7 @@ namespace FunkyMonkey
             StaggerBuildup = 0f;
             Enter(BossState.Staggered, seconds);
             Play("stagger");
+            GameEvents.BossStaggered?.Invoke(gameObject);
         }
 
         private void Enter(BossState next, float seconds)
@@ -453,6 +460,9 @@ namespace FunkyMonkey
         // ---------------------------------------------------------------- hooks for each boss
 
         /// <summary>How far he may leave the arena right now, for attacks that fly off the side.</summary>
+        /// <summary>Below 1 the blow is swallowed: it counts as guarded, and OnAbsorbed follows.</summary>
+        protected virtual float DamageShare(in DamageInfo hit) => 1f;
+        protected virtual void OnAbsorbed(in DamageInfo hit) { }
         protected virtual float Overreach => 0f;
         protected virtual void OnTelegraphStarted(BossAttackDefinition attack, float seconds) { }
         protected virtual void OnTelegraphTick(BossAttackDefinition attack, float time, float seconds, float dt) { }

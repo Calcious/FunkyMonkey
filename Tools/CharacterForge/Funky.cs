@@ -40,7 +40,7 @@ public sealed class FunkyPose
 }
 
 /// <summary>Turns a pose into joints, then paints Funky back to front.</summary>
-public sealed class FunkyRig
+public sealed partial class FunkyRig
 {
     public const int Width = 192, Height = 144, Ground = 136, CX = 96;
     const double Thigh = 15, Shin = 16, Upper = 12, Fore = 13, TailLength = 50, BladeLength = 33;
@@ -131,8 +131,8 @@ public sealed class FunkyRig
             t.Ribbon(new[] { hip + (hip - knee) * (1 / Math.Max(1, (hip - knee).Length)), Mix(hip, knee, .5) + sag * .5, k1, cuff }, 3.6, 4.5, 4.4, 2.8).Form(r, 2, 1, 1);
             t.Stroke(r.Dark, Mix(hip, knee, .3) + new Pt(1, 0), Mix(hip, knee, .85) + new Pt(1, 1), Mix(k1, cuff, .7)); t.Stroke(r.Dark, cuff - n * 4 - ax * .04, cuff + n * 4 - ax * .04);
         });
-        if (Look.Tour) Torn(far, r, hip, knee, cuff, n); if (Look.Neon) Grid(far, r, hip, knee, cuff, n);
-        g.Add(Mat.Gold, Rgba.Clear, t => t.Free(Look.Tour ? r.Hi : Look.Neon ? (far ? Look.TrimFar : Look.Glow) : far ? Gold.Dark : Gold.Mid, cuff - n * 2.4, cuff + n * 2.4));
+        if (Look.Flannel && !far) Patch(hip, knee); if (Look.Tour || Look.Flannel) Torn(far, r, hip, knee, cuff, n); if (Look.Neon) Grid(far, r, hip, knee, cuff, n);
+        g.Add(Mat.Gold, Rgba.Clear, t => t.Free(Look.Tour || Look.Flannel ? r.Hi : Look.Neon ? (far ? Look.TrimFar : Look.Glow) : far ? Gold.Dark : Gold.Mid, cuff - n * 2.4, cuff + n * 2.4));
     }
 
     /// <summary>A hole at the knee with threads across it, a smaller one on the thigh, and a frayed cuff.</summary>
@@ -179,6 +179,7 @@ public sealed class FunkyRig
     void Skirt(bool far)
     {
         double d = p.Drag, l = p.Lift; Pt G(double x, double y, double k) => T(x, Math.Min(0, y)) + (new Pt(-d * k, Math.Max(0, y) - l * k)).Rotate(p.Roll);
+        if (Look.Flannel) { Tails(far, G); return; }
         if (far) g.Add(Mat.Cloth, HaoriFar.Line, t => { t.Shape(new[] { G(3, -3, 0), G(6, -3, 0), G(8, 4, .5), G(8.5, 10, 1), G(5, 8, 1) }).Form(HaoriFar, 0, 2); t.Free(Look.TrimFar, G(8, 9.5, 1), G(5, 7.5, 1)); });
         else if (Look.Tour) g.Add(Mat.Cloth, Haori.Line, t =>
         {
@@ -198,6 +199,7 @@ public sealed class FunkyRig
     {
         if (p.Back)
         {
+            if (Look.Flannel) FlannelBack(); else
             g.Add(Mat.Cloth, Haori.Line, t =>
             {
                 t.Shape(new[] { T(-5.5, -16), T(0, -18), T(5.5, -16), T(5, -8), T(4.5, 1), T(-4.5, 1), T(-5, -8) }).Form(Haori, 1, 2);
@@ -208,7 +210,7 @@ public sealed class FunkyRig
             if (Look.Tour) g.Stamp(Look.Skull, T(0, -8), Math.Round(Turn / 15) * 15, Mat.Cloth, Rgba.Clear);
             g.Add(Mat.Cloth, Obi.Line, t => t.Shape(new[] { T(-4.6, -3.5), T(4.6, -3.5), T(4.6, 0), T(-4.6, 0) }).Form(Obi, 1, 1)); return;
         }
-        if (Look.Tour) { BandShirt(); return; } if (Look.Neon) { Jacket(); return; }
+        if (Look.Flannel) { FlannelShirt(); return; } if (Look.Tour) { BandShirt(); return; } if (Look.Neon) { Jacket(); return; }
         double open = Look.Disco ? 2.2 : 0; // how far the robe falls open over the shirt
         g.Add(Mat.Fur, Fur.Line, t => t.Shape(new[] { T(-2, -18), T(4, -20), T(7, -16.5), T(7.5, -10), T(5.5, 0), T(-3, 0) }).Form(Fur, 1, 2));
         if (Look.Disco) g.Add(Mat.Leather, Rgba.Clear, t => { t.Shape(new[] { T(-1, -18), T(4, -12.5), T(7.4, -17), T(8, -10), T(6, 0), T(-3, 0) }).Form(Look.Shirt, 1, 1); });
@@ -268,6 +270,7 @@ public sealed class FunkyRig
     void Arm(Pt s, Pt e, Pt h, bool far, bool fist)
     {
         Ramp r = far ? HaoriFar : Haori;
+        if (Look.Flannel) { RolledSleeve(s, e, h, far, r); if (fist) Fist(h, far); return; }
         if (Look.Tour) { BareArm(s, e, h, far); if (fist) Fist(h, far); return; } if (Look.Neon) { RacingSleeve(s, e, h, far, r); if (fist) Fist(h, far); return; }
         g.Add(Mat.Fur, Fur.Line, t => t.Ribbon(new[] { e, h }, 2, 1.7).Form(Fur, 1, 1));
         Pt u = (h - e) * (1 / Math.Max(1, (h - e).Length)), n = new Pt(-u.Y, u.X);

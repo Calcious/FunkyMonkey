@@ -19,8 +19,6 @@ namespace FunkyMonkey
         public MonoBehaviour exitSource;
 
         [Header("Pacing (seconds)")]
-        public float minLineSeconds = 1.8f;
-        public float secondsPerCharacter = 0.055f;
         public float minIntroSeconds = 1.2f;
         public float victoryPause = 1.8f;
         public float defeatPause = 1.6f;
@@ -42,7 +40,6 @@ namespace FunkyMonkey
         private bool left;
         private List<BossDialogueLine> lines;
         private int lineIndex = -1;
-        private float lineTime;
 
         private string BossId => boss != null && boss.definition != null ? boss.definition.id : "";
 
@@ -102,6 +99,7 @@ namespace FunkyMonkey
             Enter(EncounterState.GateOpening);
         }
 
+        /// <summary>The only way a line ends: a line never leaves by itself, the player decides.</summary>
         public void AdvanceDialogue()
         {
             if (IsDialoguePlaying) ShowLine(lineIndex + 1);
@@ -117,7 +115,6 @@ namespace FunkyMonkey
         public void Tick(float dt)
         {
             stateTime += dt;
-            TickDialogue(dt);
             switch (State)
             {
                 case EncounterState.GateOpening:
@@ -253,7 +250,6 @@ namespace FunkyMonkey
                 return;
             }
             lineIndex = index;
-            lineTime = 0f;
             GameEvents.DialogueLine?.Invoke(lines[index].speaker, lines[index].text);
         }
 
@@ -262,14 +258,6 @@ namespace FunkyMonkey
             bool wasPlaying = IsDialoguePlaying;
             lineIndex = -1;
             if (wasPlaying) GameEvents.DialogueLine?.Invoke("", "");
-        }
-
-        private void TickDialogue(float dt)
-        {
-            if (!IsDialoguePlaying) return;
-            lineTime += dt;
-            string text = lines[lineIndex].text ?? "";
-            if (lineTime >= Mathf.Max(minLineSeconds, text.Length * secondsPerCharacter)) ShowLine(lineIndex + 1);
         }
     }
 }

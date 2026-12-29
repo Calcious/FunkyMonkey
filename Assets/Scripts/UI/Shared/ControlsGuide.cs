@@ -50,7 +50,7 @@ namespace FunkyMonkey.UI
             West = ControlPiece.Pad("pad_x", "ps_square", "Attack", G + "buttonWest"), North = ControlPiece.Pad("pad_y", "ps_triangle", "Interact", G + "buttonNorth"),
             Shoulder = ControlPiece.Pad("pad_lb", "ps_l1", "Heal", G + "leftShoulder"), Start = ControlPiece.Pad("pad_start", "pad_start", "Pause", G + "start"),
             MenuPad = ControlPiece.Pad("pad_dpad", "pad_dpad", "Move", G + "dpad"),
-            Or = ControlPiece.Say("or"), Plus = ControlPiece.Say("+");
+            Or = ControlPiece.Say("or");
 
         private static ControlPiece[] List(params ControlPiece[] pieces) => pieces;
 
@@ -64,7 +64,7 @@ namespace FunkyMonkey.UI
                 ControlPiece.Cap("A", "Move", K + "a"), ControlPiece.Cap("D", "Move", K + "d")), List(East, ControlPiece.Say("or double-tap"), Stick)),
             new ControlRow("Heal", List(QKey), List(Shoulder)),
             new ControlRow("Interact", List(EKey), List(North)),
-            new ControlRow("Drop through platform", List(ControlPiece.Cap("S", "Move", K + "s"), Plus, Space), List(Stick, ControlPiece.Say("down +"), South)),
+            new ControlRow("Drop through platform", List(ControlPiece.Cap("S", "Move", K + "s"), Or, ControlPiece.Cap("Down", "Move", K + "downArrow")), List(Stick, ControlPiece.Say("down"), Or, MenuPad, ControlPiece.Say("down"))),
             new ControlRow("Pause", List(Escape), List(Start))
         };
 

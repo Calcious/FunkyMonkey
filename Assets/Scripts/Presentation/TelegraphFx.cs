@@ -80,7 +80,19 @@ namespace FunkyMonkey
             new TelegraphEntry("skyline_strafe", TelegraphShape.Glint, 0f, 0f),
             new TelegraphEntry("arpeggio", TelegraphShape.Glint, 0f, 0f),
             new TelegraphEntry("thunder_chord", TelegraphShape.Glint, 0f, 0f),
-            new TelegraphEntry("final_transmission", TelegraphShape.Glint, 0f, 0f)
+            new TelegraphEntry("final_transmission", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("rust_cut", TelegraphShape.Lane, 1.5f, 3f, 2.4f),
+            new TelegraphEntry("feedback", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("broken_chord", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("carrion_drop", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("carrion_drop_land", TelegraphShape.Landing, 0f, 3.2f),
+            new TelegraphEntry("bleeding_chorus", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("undertow", TelegraphShape.Lane, 0f, 60f),   // the whole floor
+            new TelegraphEntry("falling_beam", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("murder", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("meltdown", TelegraphShape.Zone, 1.4f, 3.2f, 4.6f),
+            new TelegraphEntry("last_encore", TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry("last_encore_land", TelegraphShape.Landing, 0f, 4f)
         };
         [Min(1)] public int prewarm = 18;
         [Tooltip("Longest a landing marker waits for the boss to come down.")] public float maxLandingHold = 1.5f;
@@ -179,6 +191,12 @@ namespace FunkyMonkey
             Prepare();
             BossHazardSpec spec = hazard.Spec;
             if (library == null || spec.ArmDelay <= 0f) return;
+            // Hovering birds are their own warning.
+            if (spec.Kind == BossHazardKind.Bird)
+            {
+                if (fx != null) fx.Play(Vfx.TelGlint, spec.Position, 1f, FxOrder.Glint);
+                return;
+            }
             bool falling = spec.Velocity.y < -0.1f && Mathf.Abs(spec.Velocity.x) < 0.1f;
             if (falling)
             {
@@ -197,8 +215,8 @@ namespace FunkyMonkey
                 // Spikes, fire lanes and flames strike where they stand.
                 Marker m = Rent();
                 m.hazard = hazard;
-                float half = spec.Size.x * 0.5f;
-                Place(m, spec.Position.x - half, spec.Position.x + half, floorY, spec.ArmDelay, 0f, Fill.EdgesIn, bandSprite);
+                float half = spec.Size.x * 0.5f, middle = spec.Position.x + spec.HitOffset.x;
+                Place(m, middle - half, middle + half, floorY, spec.ArmDelay, 0f, Fill.EdgesIn, bandSprite);
             }
             else if (Mathf.Abs(spec.Velocity.y) < 0.1f && sinceHazardGlint > 0.1f && fx != null)
             {
@@ -241,8 +259,21 @@ namespace FunkyMonkey
                 bool interrupted = m.boss != null && m.boss.State != BossState.Telegraph && m.boss.State != BossState.Attacking;
                 bool hazardGone = !ReferenceEquals(m.hazard, null) && (m.hazard == null || !m.hazard.InUse);
                 if (interrupted || hazardGone || m.time >= m.duration + m.hold) { Hide(m); continue; }
+                if (!ReferenceEquals(m.hazard, null) && m.hazard.Spec.Kind == BossHazardKind.Ring) Widen(m);
                 Draw(m);
             }
+        }
+
+        /// <summary>A ring grows while its warning runs, and its band with it.</summary>
+        private static void Widen(Marker m)
+        {
+            float half = m.hazard.Spec.Size.x * 0.5f, x = m.hazard.Position.x;
+            m.left = PixelMath.Snap(x - half);
+            m.right = PixelMath.Snap(x + half);
+            m.band.transform.position = new Vector3(m.left, m.y, 0f);
+            m.band.size = new Vector2(m.right - m.left, BandHeight);
+            m.postLeft.transform.position = new Vector3(m.left, m.y, 0f);
+            m.postRight.transform.position = new Vector3(m.right, m.y, 0f);
         }
 
         private static void Draw(Marker m)

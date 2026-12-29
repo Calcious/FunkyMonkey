@@ -3,7 +3,7 @@ using static CharacterForge.Geo;
 namespace CharacterForge;
 
 /// <summary>96x96 busts for dialogue and boss select. All face right, lit from the upper left.</summary>
-public static class Portraits
+public static partial class Portraits
 {
     static readonly Rgba Ink = CorePalette.Ink, White = Rgba.Hex("FFF8E6"), None = Rgba.Clear;
     static readonly Ramp Gold = FunkyLook.Gold;
@@ -36,8 +36,9 @@ public static class Portraits
         var all = new (string id, Func<PixelCanvas> draw)[] { ("funky", () => Funky(FunkyLook.Classic)), ("metal_goat", Goat), ("synth_hawk", Hawk), ("bass_peacock", Peacock), ("mc_bamboo", Bamboo), ("kurt_crowbain", Crowbain), ("emo_owl", Owl), ("punk_rat", Rat), ("electro_flamingo", Flamingo) };
         foreach (bool s in new[] { false, true }) { var h = HeadStudy(FunkyLook.Classic, s); h.SavePng(Path.Combine(prev, $"funky_head_{h.Width}.png")); }
         // the boss outfits, same three sizes
-        foreach (var (id, l) in new[] { ("funky_tour", FunkyLook.TourShirt), ("funky_neon", FunkyLook.NeonRider) }) { string at = Path.Combine(art, "Portraits"); Funky(l).SavePng(Path.Combine(at, id + ".png")); HeadStudy(l, false).SavePng(Path.Combine(at, id + "_48.png")); HeadStudy(l, true).SavePng(Path.Combine(at, id + "_32.png")); }
+        foreach (var (id, l) in new[] { ("funky_tour", FunkyLook.TourShirt), ("funky_neon", FunkyLook.NeonRider), ("funky_flannel", FunkyLook.FlannelDrifter) }) { string at = Path.Combine(art, "Portraits"); Funky(l).SavePng(Path.Combine(at, id + ".png")); HeadStudy(l, false).SavePng(Path.Combine(at, id + "_48.png")); HeadStudy(l, true).SavePng(Path.Combine(at, id + "_32.png")); }
         var bosses = new PixelCanvas(176, 192); bosses.Fill(CorePalette.Midnight); foreach (var (l, y) in new[] { (FunkyLook.TourShirt, 0), (FunkyLook.NeonRider, 96) }) { bosses.Blit(Funky(l), 0, y); bosses.Blit(HeadStudy(l, false), 96, y + 24); bosses.Blit(HeadStudy(l, true), 144, y + 32); } bosses.Upscale(6).SavePng(Path.Combine(prev, "funky_boss_outfit_portraits_6x.png"));
+        var drift = new PixelCanvas(176, 96); drift.Fill(CorePalette.Midnight); drift.Blit(Funky(FunkyLook.FlannelDrifter), 0, 0); drift.Blit(HeadStudy(FunkyLook.FlannelDrifter, false), 96, 24); drift.Blit(HeadStudy(FunkyLook.FlannelDrifter, true), 144, 32); drift.Upscale(6).SavePng(Path.Combine(prev, "funky_flannel_portraits_6x.png"));
         // the second outfit: the 96 px bust and the 48 and 32 px heads
         FunkyLook sat = FunkyLook.Saturday; string folder = Path.Combine(art, "Portraits"); Funky(sat).SavePng(Path.Combine(folder, "funky_saturday.png")); HeadStudy(sat, false).SavePng(Path.Combine(folder, "funky_saturday_48.png")); HeadStudy(sat, true).SavePng(Path.Combine(folder, "funky_saturday_32.png"));
         var both = new PixelCanvas(176, 192); both.Fill(CorePalette.Midnight); foreach (var (l, y) in new[] { (FunkyLook.Classic, 0), (sat, 96) }) { both.Blit(Funky(l), 0, y); both.Blit(HeadStudy(l, false), 96, y + 24); both.Blit(HeadStudy(l, true), 144, y + 32); } both.Upscale(6).SavePng(Path.Combine(prev, "funky_outfit_portraits_6x.png"));
@@ -64,9 +65,12 @@ public static class Portraits
             b.Hard(coat, 3, 3, 1, 10, 97, 13, 85, 23, 76, 36, 70, 48, 70, 58, 97).Hard(L.HaoriFar, 0, 3, 0, 58, 97, 64, 70, 74, 74, 82, 82, 86, 97);
             b.Line(L.Glow, 14, 87, 26, 78, 38, 74).Line(L.AccentHi, 15, 86, 26, 77).Line(L.Glow, 24, 82, 29, 97).Line(L.TrimFar, 76, 78, 80, 97);
         }
+        else if (L.Flannel) FlannelCoat(b, L);
         else b.Hard(coat, 3, 3, 1, 12, 97, 15, 85, 24, 77, 36, 71, 48, 70, 56, 97).Hard(L.HaoriFar, 0, 3, 0, 60, 70, 70, 74, 79, 82, 83, 97, 58, 97);
+        if (L.Flannel) b.Hard(fur, 1, 4, 0, 40, 64, 68, 64, 70, 76, 62, 88, 46, 88, 38, 74); else
         if (L.Tour || L.Neon) b.Hard(fur, 1, 4, 0, 40, 64, 68, 64, 70, 76, 62, 88, 46, 88, 38, 74); else
         b.Hard(fur, 1, 4, 0, 40, 64, 64, 64, 67, 74, 63, 97, 48, 97).Line(coat.Dark, 23, 84, 28, 97).Line(coat.Dark, 32, 77, 38, 97).Line(coat.Light, 33, 77, 39, 97);
+        if (L.Flannel) FlannelFront(b, L); else
         if (disco) b.Hard(L.Shirt, 2, 3, 0, 38, 70, 54, 88, 66, 70, 72, 76, 68, 97, 46, 97);
         else if (L.Neon) b.Hard(coat, 2, 2, 1, 33, 66, 41, 64, 57, 88, 57, 97, 45, 97, 34, 76).Line(L.Glow, 42, 65, 58, 88, 58, 97).Hard(L.HaoriFar, 1, 2, 0, 68, 66, 75, 68, 74, 78, 60, 97, 58, 88).Line(L.Glow, 69, 67, 59, 88);
         else if (!L.Tour) b.Hard(L.Obi, 1, 1, 0, 36, 71, 43, 68, 55, 97, 47, 97).Line(Gold.Mid, 41, 71, 51, 96).Hard(L.Obi, 1, 1, 0, 64, 69, 70, 73, 68, 97, 62, 97).Line(Gold.Mid, 67, 74, 65, 96);
@@ -114,9 +118,10 @@ public static class Portraits
         foreach (var l in new[] { new[] { 42, 7, 13, 30 }, new[] { 44, 7, 28, 33 }, new[] { 47, 7, 46, 36 }, new[] { 49, 7, 64, 38 }, new[] { 51, 7, 81, 40 } }) b.Line(straw.Dark, l[0], l[1], l[2], l[3]);
         b.Bend(straw.Dark, 12, 25, 28, 27, 48, 30, 66, 33, 84, 37).Bend(straw.Dark, 31, 13, 39, 13, 48, 14, 57, 13).Bend(straw.Light, 12, 26, 28, 28, 48, 31, 66, 34, 84, 38);
         if (disco) b.Flat(L.Accent, 27, 14, 38, 14, 50, 16, 64, 15, 73, 22, 60, 27, 44, 26, 30, 24, 19, 21);
+        if (L.Flannel) FlannelHat(b, L);
         if (L.Neon) b.Flat(L.AccentDark, 26, 15, 37, 15, 50, 17, 64, 16, 72, 22, 60, 27, 44, 26, 30, 24, 20, 21);
         b.Flat(L.Accent, 25, 17, 36, 18, 50, 20, 64, 19, 69, 23, 58, 25, 44, 24, 30, 22, 21, 21).Line(L.AccentDark, 22, 21, 31, 22, 44, 24, 58, 25, 68, 23).Line(L.AccentHi, 27, 17, 36, 18, 49, 20).Spot(Gold.Mid, 46, 22, 3, 3).Spot(Gold.Hi, 45, 21, 1, 1);
-        b.Bend(disco ? Gold.Mid : L.Accent, 3, 29, 12, 31, 26, 33, 46, 36, 66, 39, 84, 41, 93, 40);
+        if (!L.Flannel) b.Bend(disco ? Gold.Mid : L.Accent, 3, 29, 12, 31, 26, 33, 46, 36, 66, 39, 84, 41, 93, 40);
         return b.Done(L.Rim);
     }
     static void Ball(Bust b, double x, double y, double r, Ramp k) { b.Disc(k, 1, 2, 0, x, y, r, r); b.Dots(k.Hi, (int)(x - r * .4), (int)(y - r * .5), (int)(x - r * .4) + 1, (int)(y - r * .5)); }
@@ -267,14 +272,16 @@ public static class Portraits
         return b.Done(Gold.Mid);
     }
 
-    static PixelCanvas Crowbain()
+    internal static PixelCanvas Crowbain()
     {
-        var b = new Bust(); Ramp skin = Ramp.Of("2E1A22", "7A4A4E", "A9756C", "CDA08C", "E8C8B0"), feather = Ramp.Of("0D1012", "1C2224", "30383A", "4C5856", "74827C"), red = Ramp.Of("240C10", "4E1A1C", "7E2C2A", "A4483A", "C87458"), hair = Ramp.Of("121512", "2A302A", "465044", "6A7662", "98A486"), beak = Ramp.Of("1E1A18", "4A4238", "7E725C", "B0A284", "D8CCA8"), ruff = Ramp.Of("2E2C2E", "7C7870", "ACA694", "D4CDB6", "F0EAD4");
-        // hunched shoulders, worn flannel
-        b.Soft(red, 3, 4, 0, -4, 100, 0, 62, 14, 46, 34, 48, 60, 64, 84, 74, 97, 90, 97, 104);
-        for (int x = 4; x < 92; x += 11) b.F.Add(Mat.Cloth, None, _ => { }); foreach (int x in new[] { 6, 17, 28 }) for (int y = 50; y < 97; y++) { Paint(b, x + (y - 50) / 9, y, red, Rgba.Hex("2C3A2E")); Paint(b, x + 1 + (y - 50) / 9, y, red, Rgba.Hex("2C3A2E")); }
-        foreach (int y in new[] { 58, 70, 82, 94 }) for (int x = 0; x < 96; x++) { Paint(b, x, y + x / 14, red, Rgba.Hex("2C3A2E")); if (y != 58) Paint(b, x, y + 3 + x / 14, red, Rgba.Hex("B89654")); }
-        b.Hard(feather, 1, 3, 0, 44, 76, 70, 76, 74, 97, 42, 97);
+        var b = new Bust(); Ramp skin = Ramp.Of("2E1A22", "7A4A4E", "A9756C", "CDA08C", "E8C8B0"), red = Ramp.Of("240C10", "4E1A1C", "7E2C2A", "A4483A", "C87458"), hair = CrowLook.Hair, wool = CrowLook.Wool, beak = Ramp.Of("1E1A18", "4A4238", "7E725C", "B0A284", "D8CCA8"), ruff = Ramp.Of("2E2C2E", "7C7870", "ACA694", "D4CDB6", "F0EAD4");
+        // hunched shoulders in a worn moss cardigan, ribbed knit, torn shirt under it
+        b.Soft(wool, 3, 4, 0, -4, 100, 0, 62, 14, 46, 34, 48, 60, 64, 84, 74, 97, 90, 97, 104);
+        foreach (int x in new[] { 34, 41, 78, 85, 92 }) for (int y = 50; y < 97; y++) Paint(b, x + (y - 50) / 9, y, wool, wool.Dark);
+        b.Hard(CrowLook.Shirt, 1, 3, 0, 46, 74, 72, 76, 75, 97, 48, 97).Line(red.Light, 48, 90, 75, 91).Line(red.Light, 48, 91, 75, 92).Line(wool.Light, 46, 80, 48, 96);
+        // strap of torn flannel and the one rusted shoulder plate
+        b.Hard(red, 1, 2, 0, 30, 66, 38, 64, 62, 97, 50, 97); for (int y = 64; y < 97; y++) for (int x = 28; x < 64; x++) if ((x + y) % 9 < 2 || ((x - y) % 9 + 9) % 9 < 2) Paint(b, x, y, red, red.Dark);
+        foreach (int i in new[] { 2, 1, 0 }) { double y = 52 + i * 11, w = i * 2; b.Hard(CrowLook.Plate, 2, 3, i == 0 ? 1 : 0, -2, y + 2, 6 - w, y - 5, 22, y - 6, 32 + w, y + 3, 35 + w, y + 11, 20, y + 9, 16, y + 12, -2, y + 9).Line(CrowLook.Steel.Mid, 9 + i * 5, y, 15 + i * 5, y + 1).Line(hair.Mid, 27, y + 3, 28, y + 8).Line(hair.Mid, 6, y + 3, 6, y + 8); }
         // bare looping neck and pale ruff
         b.Tube(skin, new double[] { 9, 8, 8 }, 2, 3, 36, 66, 48, 66, 52, 50).Line(skin.Dark, 40, 60, 46, 73).Line(skin.Dark, 47, 58, 54, 67);
         b.Hard(ruff, 2, 3, 1, 20, 62, 14, 74, 24, 73, 24, 84, 34, 78, 38, 90, 46, 80, 53, 92, 58, 80, 68, 86, 66, 74, 74, 72, 62, 66, 52, 71, 42, 70, 32, 64);

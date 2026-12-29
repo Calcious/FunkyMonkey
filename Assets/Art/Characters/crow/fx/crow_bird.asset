@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c9dcbf2409fb814faa77679cf89223e, type: 3}
+  m_Name: crow_bird
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.SpriteAnimSet
+  clips:
+  - name: loop
+    frames:
+    - {fileID: 1273076056, guid: dcf7637e50cb1844b849de57a15131a6, type: 3}
+    - {fileID: -876931877, guid: dcf7637e50cb1844b849de57a15131a6, type: 3}
+    - {fileID: 1669781526, guid: dcf7637e50cb1844b849de57a15131a6, type: 3}
+    - {fileID: 266733971, guid: dcf7637e50cb1844b849de57a15131a6, type: 3}
+    - {fileID: -616182891, guid: dcf7637e50cb1844b849de57a15131a6, type: 3}
+    - {fileID: -1773167921, guid: dcf7637e50cb1844b849de57a15131a6, type: 3}
+    - {fileID: 533798490, guid: dcf7637e50cb1844b849de57a15131a6, type: 3}
+    - {fileID: -113213211, guid: dcf7637e50cb1844b849de57a15131a6, type: 3}
+    fps: 12
+    loop: 1

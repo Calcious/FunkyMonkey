@@ -20,7 +20,7 @@ static partial class Mocks
         bodyPx = PngReader.Load(Path.Combine(dir, "font_body.png")); displayPx = PngReader.Load(Path.Combine(dir, "font_display.png")); burst = PngReader.Load(Path.Combine(dir, "bg_sunburst.png"));
         art = PngReader.Load(Path.Combine(root, "Assets/Sprites/UI/MainMenuBackground.png"));
         pictures = Path.Combine(root, "Assets/Art");
-        Check(); RelicChecks(); RelicRoom(0, [100, 4, 63], [0], "relics"); RelicRoom(2, [100, 10, 63], [0, 1], "relics_locked"); Title(); Story(); Select(0); Select(1); Hud(); Dialogue(); Result(true); Result(false); Pause(); Options(); Loadout(); Credits(); Area(); Emblems(); LoadoutLocked(); Controls(false); Controls(true); Notes(File.ReadAllText(Path.Combine(root, "Assets/Resources/PatchNotes.txt")), 0, 0, "patch_notes"); Notes(File.ReadAllText(Path.Combine(root, "Assets/Resources/PatchNotes.txt")), 0, 9999, "patch_notes_end"); Notes(ManyVersions(), 3, 40, "patch_notes_many"); Notes("", -1, 0, "patch_notes_missing"); Callouts(); Untouchable();
+        Check(); RelicChecks(); RelicRoom(0, [100, 4, 63, 30, 25, 80], [0, 3, 4], "relics"); RelicRoom(3, [100, 10, 63, 30, 9, 150], [0, 1], "relics_refill"); RelicRoom(4, [100, 10, 63, 30, 9, 150], [0, 1], "relics_locked"); RelicRoom(5, [100, 10, 63, 30, 9, 150], [0, 1], "relics_air"); Title(); Story(); Select(0); Select(1); Hud(); Dialogue(); Result(true); Result(false); Pause(); Options(); Loadout(); Credits(); Area(); Emblems(); LoadoutLocked(); Controls(false); Controls(true); Notes(File.ReadAllText(Path.Combine(root, "Assets/Resources/PatchNotes.txt")), 0, 0, "patch_notes"); Notes(File.ReadAllText(Path.Combine(root, "Assets/Resources/PatchNotes.txt")), 0, 9999, "patch_notes_end"); Notes(ManyVersions(), 3, 40, "patch_notes_many"); Notes("", -1, 0, "patch_notes_missing"); Callouts(); Untouchable();
         Rematch(1, 0, "rematch_one"); Rematch(4, 1, "rematch_four"); Rematch(8, 6, "rematch_eight"); RematchEmpty(); ClosetRoom(2, 1, "closet"); ClosetRoom(4, 0, "closet_four"); HudFlask(); HudEight();
         PngReader.Load(Path.Combine(dir, "ui_atlas.png")).Upscale(2).SavePng(Path.Combine(outDir, "atlas.png"));
     }
@@ -52,9 +52,9 @@ static partial class Mocks
         foreach (string s in new[] { "Teal, maroon and a straw hat. The look that started it all.", "Wide lapels, wider flares. Ivory and gold, ready for the dance floor." }) Fits(body, s, L.Closet.Blurb, true);
         foreach (string s in new[] { "Perfect dodges", "Flasks regained", "Phase reached" }) Fits(body, s, L.Result.Stat, false);
         foreach (string s in new[] { "Horn Rush Remix", "Iron Cleave Remix", "Forge Hammer Remix", "Steel Tempest Remix", "Apocalypse Remix", "Iron Guard", "Funky Cyclone", "Unknown remix", "Spotlight Step" }) Fits(display, MoveBrand.Headline(s), L.Loadout.InfoName, false);
-        foreach (var line in BonusText.Lines([.. MoveIds.Starting, .. MoveIds.MetalGoat, .. MoveIds.SynthHawk])) { Fits(body, line.First, L.Loadout.BonusFirst, false); Fits(body, line.Second, L.Loadout.BonusSecond, false); }
+        foreach (var line in BonusText.Lines([.. MoveIds.Starting, .. MoveIds.MetalGoat, .. MoveIds.SynthHawk, .. MoveIds.KurtCrowbain])) { Fits(body, line.First, L.Loadout.BonusFirst, false); Fits(body, line.Second, L.Loadout.BonusSecond, false); }
         // One line each is only used from four owners up, so nobody has more than two moves then.
-        foreach (var line in BonusText.Lines([MoveIds.QuickDraw, .. MoveIds.MetalGoat[..2], .. MoveIds.SynthHawk[..2]])) Fits(body, line.Short, L.Loadout.TightText, false);
+        foreach (var line in BonusText.Lines([MoveIds.QuickDraw, .. MoveIds.MetalGoat[..1], .. MoveIds.SynthHawk[..2], .. MoveIds.KurtCrowbain[..2]])) Fits(body, line.Short, L.Loadout.TightText, false);
         foreach (var b in BossCatalog.Bosses) { Fits(body, BonusText.PerMove(b.Id), L.Loadout.InfoBonus, false); }
         Fits(body, RewardLine, L.Result.Line, true); Fits(body, "12:34   15 hits   3 flasks   1 regained   22 perfect dodges", L.Records.Best, false);
         Fits(body, "Hold the button to run your whole combo", L.Options.Note, false); Fits(body, "UNTOUCHABLE", new(0, 0, L.Hud.Untouchable.W - 40, 16), false);
@@ -147,7 +147,7 @@ static partial class Mocks
     static void Dialogue()
     {
         Field(); HudParts(); var d = L.Dialogue.Panel; Img("panel_gold", new(d.X, d.Y, d.W + 3, d.H + 3)); Img("portrait_frame", L.Dialogue.Portrait); Icon("icon_metal_48", L.Dialogue.Portrait); Img("tag_gold", L.Dialogue.Name); Text("Metal Goat", new(L.Dialogue.Name.X + 14, L.Dialogue.Name.Y, 160, 20), Ink, shadow: false);
-        Text("You walked all this way to stand in front of my amps? Then I hope your ears are ready, little monkey.", L.Dialogue.Text, Cream, A.Start, A.Start, wrap: true); Img("arrow_down", new(L.Dialogue.Next.X, L.Dialogue.Next.Y, 12, 7)); Save("dialogue");
+        Text("You walked all this way to stand in front of my amps? Then I hope your ears are ready, little monkey.", L.Dialogue.Text, Cream, A.Start, A.Start, wrap: true); Img("arrow_down", new(L.Dialogue.Next.X, L.Dialogue.Next.Y, 12, 7)); Icon("mouse_left", L.Dialogue.NextButton); Save("dialogue");
     }
     static void Result(bool won)
     {

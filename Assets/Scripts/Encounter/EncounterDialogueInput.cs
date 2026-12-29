@@ -17,6 +17,7 @@ namespace FunkyMonkey
             director = GetComponent<EncounterDirector>();
             if (advance.bindings.Count == 0)
             {
+                advance.AddBinding("<Mouse>/leftButton");
                 advance.AddBinding("<Keyboard>/enter");
                 advance.AddBinding("<Keyboard>/space");
                 advance.AddBinding("<Gamepad>/buttonSouth");

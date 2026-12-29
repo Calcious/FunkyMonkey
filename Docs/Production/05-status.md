@@ -1,9 +1,21 @@
-# Status: two complete bosses (Metal Goat, Synth Hawk)
+# Status: three complete bosses (Metal Goat, Synth Hawk, Kurt Crowbain)
 
 ## Play it
 - Built game: `Builds/Windows/FunkyMonkey.exe` (not in git; rebuild with menu Funky Monkey > Build Windows Player).
 - In Unity: open `Assets/Scenes/MainMenu.unity` and press Play.
 - The button list lives in `Assets/Scripts/UI/Shared/ControlsGuide.cs` and feeds the Controls screen and every on-screen hint. A test checks it against the real bindings.
+
+## Added in 0.7 (owner requests, 2026-12-28)
+- Kurt Crowbain, five acts. Spec: `09-kurt-crowbain.md`. Rules: `KurtCrowbainBoss`, numbers: `KurtCrowbainContent`. Scene `Grunge`, built by `SceneAssembler.BuildGrunge`.
+  - Echoes are hazards (`EchoCut`, `EchoSlam`) with a warning, a short strike and a harmless fade (`BossHazardSpec.Fade`).
+  - Feedback: `BossController.DamageShare` lets a boss swallow part of a blow; the ring hazard grows with it.
+  - `CollapsingPlatform`: one-way platform that shakes, falls and returns. `StageEntrance.Drain`: the place turns into another picture without moving anybody. `ISlowable`: run slower for a moment.
+- Crowbain remixes and `ShoulderRushTech` (armor, no evasion, attack straight out of it). Bonus per Crowbain move: 8% more stagger (proposal, not confirmed by the owner). Outfit: Flannel Drifter.
+- Synth Hawk bonus is attack speed now (owner decision): each hawk move adds 2% per combo step, so five give +10, 20, 30, 40 and 50%. `BuildBonuses.SpeedAt`. The recharge bonus is kept in code, unused.
+- Dialogue never advances by itself (owner decision). Click, Enter, Space or gamepad A.
+- Down drops through one-way platforms, one per press, never through the ground (`PlayerController.TryDrop`).
+- Relics: Extra Refill, Attack Armor, Air Power. The owner set the effects; names and challenges (30 flasks drunk, 25 staggers, 150 hits in the air) are provisional.
+- Tests: `KurtCrowbainRulesTests`, `KurtCrowbainTests`, `BotDuel.Crow*`.
 
 ## Added in 0.6 (owner requests, 2026-12-28)
 - Synth Hawk, five acts. Spec: `08-synth-hawk.md`. Rules: `SynthHawkBoss`, numbers: `SynthHawkContent`. Scene `Synth` (replaces the empty prototype scene of that name), built by `SceneAssembler.BuildSynth`; `BuildDuel` holds what every boss scene shares.

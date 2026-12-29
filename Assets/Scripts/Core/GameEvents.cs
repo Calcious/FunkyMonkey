@@ -31,6 +31,8 @@ namespace FunkyMonkey
         /// <summary>A dash he will make later: boss, from, to, seconds until it starts. He leaves an image of himself at the end of it.</summary>
         public static Action<GameObject, Vector2, Vector2, float> BossDashMarked;
         public static Action<string> BossDied;
+        public static Action<GameObject, Vector2> BossAbsorbed;                    // he swallowed a blow, and where
+        public static Action<GameObject> BossStaggered;                            // he is open
         public static Action<Vector2> SceneryBroken;                               // where something was smashed
 
         // Encounter
@@ -46,7 +48,7 @@ namespace FunkyMonkey
         {
             HitResolved = null; PlayerAttackStarted = null; AttackActive = null; MoveTechUsed = null;
             PlayerJumped = PlayerAirJumped = PlayerLanded = Footstep = null; PlayerHealthChanged = null; FlasksChanged = null; FlaskCharge = null; PlayerDied = null;
-            BossTelegraph = null; BossHealthChanged = null; BossPhaseChanged = null; BossDashMarked = null; BossDied = null; SceneryBroken = null;
+            BossTelegraph = null; BossHealthChanged = null; BossPhaseChanged = null; BossDashMarked = null; BossDied = null; BossStaggered = null; BossAbsorbed = null; SceneryBroken = null;
             EncounterStateChanged = null; DialogueLine = null; VictoryRecorded = null; DuelFinished = null; LocationEntered = null; RelicUnlocked = null; PlayerRegenerated = null;
         }
     }

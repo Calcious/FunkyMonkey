@@ -26,6 +26,11 @@ namespace FunkyMonkey.Tests
         [UnityTest, Timeout(280000)] public IEnumerator HawkRemixed() => Duel("hawk_remixed", 0.65f, true, "Synth");
         [UnityTest, Timeout(280000)] public IEnumerator HawkCareless() => Duel("hawk_careless", 0.25f, scene: "Synth");
 
+        [UnityTest, Timeout(280000)] public IEnumerator CrowCareful() => Duel("crow_careful", 0.9f, scene: "Grunge");
+        [UnityTest, Timeout(280000)] public IEnumerator CrowAverage() => Duel("crow_average", 0.65f, scene: "Grunge");
+        [UnityTest, Timeout(280000)] public IEnumerator CrowRemixed() => Duel("crow_remixed", 0.65f, true, "Grunge");
+        [UnityTest, Timeout(280000)] public IEnumerator CrowCareless() => Duel("crow_careless", 0.25f, scene: "Grunge");
+
         /// <summary>Act 2: stand where no skull is falling, hop over rollers, sidestep shots, drink when hurt.</summary>
         private static void Survive(PlayerController player, BossController goat, ScriptedPlayerInput input, float skill)
         {
@@ -110,7 +115,9 @@ namespace FunkyMonkey.Tests
             GameEvents.HitResolved += Hit;
             BossController goat = director.boss;
             float nextPress = 0f;
-            HawkPilot pilot = goat is SynthHawkBoss ? new HawkPilot(dodgeChance) : null;
+            HawkPilot hawkPilot = goat is SynthHawkBoss ? new HawkPilot(dodgeChance) : null;
+            CrowPilot crowPilot = goat is KurtCrowbainBoss ? new CrowPilot(dodgeChance) : null;
+            bool pilot = hawkPilot != null || crowPilot != null;
             while ((director.State == EncounterState.Fighting || director.State == EncounterState.PhaseTransition) && Time.time - start < 420f)
             {
                 if (goat.Act != act)
@@ -120,15 +127,16 @@ namespace FunkyMonkey.Tests
                 }
                 float gap = goat.transform.position.x - player.transform.position.x;
                 bool opening = goat.State == BossState.Recovering || goat.State == BossState.Staggered || goat.State == BossState.Idle;
+                bool holdBack = crowPilot != null && goat.State == BossState.Telegraph && goat.CurrentAttackId == KurtCrowbainBoss.Feedback && dodgeChance > 0.5f;
                 input.Move = Mathf.Abs(gap) > 1.7f ? new Vector2(Mathf.Sign(gap), 0f) : Vector2.zero;
-                if (pilot != null && goat.Act == SynthHawkBoss.GridAct) dodgeAt = -1f;
-                if (pilot == null && goat.Act == 3) dodgeAt = -1f;
+                if (pilot && goat.Act == SynthHawkBoss.GridAct) dodgeAt = -1f;
+                if (!pilot && goat.Act == 3) dodgeAt = -1f;
                 if (dodgeAt > 0f && Time.time >= dodgeAt) { dodgeAt = -1f; input.Move = new Vector2(Mathf.Sign(gap), 0f); input.PressMoveTech(); }
                 else if (player.Vitals.Health < 50f && player.Vitals.Flasks > 0 && opening) { input.Move = Vector2.zero; input.PressHeal(); }
-                else if (!(pilot != null && goat.IsInvulnerable) && Mathf.Abs(gap) < 2.2f && Time.time >= nextPress) { input.PressAttack(); nextPress = Time.time + 0.14f; }
-                if (pilot != null)
+                else if (!(pilot && goat.IsInvulnerable) && !holdBack && Mathf.Abs(gap) < 2.2f && Time.time >= nextPress) { input.PressAttack(); nextPress = Time.time + 0.14f; }
+                if (pilot)
                 {
-                    bool busy = pilot.Step(player, goat, input);
+                    bool busy = hawkPilot != null ? hawkPilot.Step(player, goat, input) : crowPilot.Step(player, goat, input);
                     if (!busy && goat.Act == SynthHawkBoss.GridAct && player.Vitals.Health < 60f && player.Vitals.Flasks > 0 && !goat.hazards.All.Any(h => h != null && h.InUse)) { input.Move = Vector2.zero; input.PressHeal(); }
                     yield return null;
                     continue;

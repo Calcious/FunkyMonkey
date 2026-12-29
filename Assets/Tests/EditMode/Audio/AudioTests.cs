@@ -55,6 +55,27 @@ namespace FunkyMonkey.Tests
         }
 
         [Test]
+        public void EveryKurtAttackActAndEchoHasASound()
+        {
+            HashSet<string> ids = RenderedIds();
+            string voice = AudioRoutes.BossVoice(BossIds.KurtCrowbain);
+            var kurt = UnityEngine.ScriptableObject.CreateInstance<BossDefinition>();
+            KurtCrowbainContent.Fill(kurt);
+            foreach (BossAttackDefinition a in kurt.attacks)
+            {
+                Assert.That(ids, Does.Contain(AudioRoutes.BossAttack(voice, a.id, true)));
+                Assert.That(ids, Does.Contain(AudioRoutes.BossAttack(voice, a.id, false)));
+            }
+            foreach (BossHazardKind kind in new[] { BossHazardKind.EchoCut, BossHazardKind.EchoSlam, BossHazardKind.WaveLow, BossHazardKind.WaveHigh, BossHazardKind.Bird, BossHazardKind.Surge, BossHazardKind.Girder })
+                Assert.That(ids, Does.Contain(AudioRoutes.Hazard(voice, kind)));
+            for (int act = 2; act <= 5; act++) Assert.That(ids, Does.Contain(AudioRoutes.ActMusic(BossIds.KurtCrowbain, act)));
+            foreach (string name in new[] { "act_change", "defeat", "absorb" }) Assert.That(ids, Does.Contain(AudioRoutes.BossSound(voice, name)));
+            foreach (string id in new[] { AudioRoutes.Dialogue(voice), AudioRoutes.SeaAmbience, AudioRoutes.GarageOpen, kurt.outerMusicId, kurt.duelMusicId }) Assert.That(ids, Does.Contain(id));
+            foreach (string id in MoveIds.KurtCrowbain.Append(MoveTechIds.ShoulderRush)) Assert.That(ids, Does.Contain(AudioRoutes.Remix(id)), id);
+            UnityEngine.Object.DestroyImmediate(kurt);
+        }
+
+        [Test]
         public void EveryGoatRemixHasASound()
         {
             HashSet<string> ids = RenderedIds();

@@ -19,6 +19,23 @@ namespace FunkyMonkey.Tests
         }
 
         [Test]
+        public void HawkMovesMakeEachStepOfTheComboFaster()
+        {
+            int full = BuildBonuses.Total(MoveIds.SynthHawk, BonusStat.AttackSpeed);
+            Assert.AreEqual(0, BuildBonuses.Total(MoveIds.SynthHawk, BonusStat.TechRecharge), "set aside for now");
+            float last = 1f;
+            for (ComboSlot step = ComboSlot.Opener; step <= ComboSlot.Closer; step++)
+            {
+                float speed = BuildBonuses.SpeedAt(full, step);
+                Assert.Greater(speed, last);
+                last = speed;
+            }
+            Assert.AreEqual(1.5f, last, 1e-4f);
+            Assert.AreEqual(1f, BuildBonuses.SpeedAt(0, ComboSlot.Closer));
+            Assert.AreEqual("Closer: 50% faster", BonusText.Lines(MoveIds.SynthHawk)[0].Second);
+        }
+
+        [Test]
         public void RulesNameEachOwnerOnce() => Assert.That(BuildBonuses.Rules.Select(r => r.Boss), Is.Unique);
 
         [Test]

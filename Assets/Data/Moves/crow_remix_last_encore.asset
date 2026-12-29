@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c43f7d8669cc8194c979743fdc8ad3d6, type: 3}
+  m_Name: crow_remix_last_encore
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.MoveDefinition
+  id: crow_remix.last_encore
+  displayName: Last Encore Remix
+  description: Leap up and smash the blade down like a guitar. Two echoes smash after
+    you.
+  clip: remix_last_encore
+  eligibleSlots: 04000000
+  startup: 0.49
+  active: 0.46
+  recovery: 0.2
+  cancelWindow: 0.08
+  comboContinueWindow: 0
+  forwardDistance: 2.6
+  travelSeconds: 0.4
+  leapVelocity: 12
+  fallGravity: 1
+  hits:
+  - time: 0.49
+    duration: 0.1
+    offset: {x: 1.1, y: 0.9}
+    size: {x: 3.2, y: 2.2}
+    damage: 18
+    stagger: 24
+    knockback: 5
+    hitstop: 0.13
+    heavy: 1
+  - time: 0.68
+    duration: 0.08
+    offset: {x: 1.8, y: 0.9}
+    size: {x: 3, y: 2}
+    damage: 7
+    stagger: 8
+    knockback: 1
+    hitstop: 0.05
+    heavy: 0
+  - time: 0.87
+    duration: 0.08
+    offset: {x: 2.5, y: 0.9}
+    size: {x: 3, y: 2}
+    damage: 7
+    stagger: 8
+    knockback: 3
+    hitstop: 0.06
+    heavy: 0

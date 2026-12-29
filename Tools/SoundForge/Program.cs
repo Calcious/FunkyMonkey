@@ -31,6 +31,7 @@ int Analyze()
         ["music.metal.chase"] = (190, 0, "E F F# G A B C D"), ["music.metal.concert"] = (108, 0, "E F F# G A B C D"), ["music.metal.inferno"] = (184, 0, "E F F# G A B C D"),
         // bpm 0: the tempo and key move, so rhythm and key are not checked
         ["music.synth.lounge"] = (72, 0, "A B C D E F G"), ["music.synth.duel"] = (100, 0, "A B C D E F G"), ["music.synth.grid"] = (120, 0, "A Bb B C D E F"), ["music.synth.lift"] = (0, 0, ""), ["music.synth.spire"] = (104, 0, "A B C D E F G"), ["music.synth.overload"] = (118, 0, "A B C D E F G"),
+        ["music.grunge.lounge"] = (0, 0, ""), ["music.grunge.duel"] = (92, 0, "C# D E F G A Bb C"), ["music.grunge.chorus"] = (60, 0, "C# D E F G A Bb C"), ["music.grunge.undertow"] = (64, 0, "C# D E F G A Bb C"), ["music.grunge.dock"] = (84, 0, "Bb C Db D Eb F G Ab A"), ["music.grunge.encore"] = (112, 0, "C# D E F G A Bb C"),
     };
     Console.WriteLine("file                                 sec   peak    RMS   loud  crest     DC  seam/typ   low%  mid%  high%  grid-ms on-grid  key-rank");
     foreach (var f in Directory.GetFiles(music, "*.wav").Concat(Directory.GetFiles(sfx, "*.wav")).Where(f => Path.GetFileName(f).StartsWith(filter)).Order())
