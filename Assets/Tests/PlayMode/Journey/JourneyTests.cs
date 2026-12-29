@@ -129,7 +129,12 @@ namespace FunkyMonkey.Tests
             while (director.State != EncounterState.Victory && Time.time < end)
             {
                 Player().Vitals.RefillForEncounter();
-                if (director.boss.Act == 3) ((MetalGoatBoss)director.boss).chase.length = 0f; // FiveActTests runs the chase for real
+                if (director.boss.Act == 3 && director.boss.State == BossState.Attacking)
+                {
+                    // To the end of the hallway at once; FiveActTests runs the chase for real.
+                    ChaseCourse hall = ((MetalGoatBoss)director.boss).chase;
+                    Player().Carry(new Vector2(hall.WorldX(hall.length + 0.5f) - Player().transform.position.x, 0f));
+                }
                 if (director.State == EncounterState.PhaseTransition && !sawActTwo)
                 {
                     sawActTwo = true;
@@ -137,9 +142,18 @@ namespace FunkyMonkey.Tests
                     yield return Shot("12_act_two");
                 }
                 director.boss.ReceiveHit(new DamageInfo { Amount = 40f, Source = Player().gameObject, Team = Team.Player, AttackId = "test" });
+                // Where a wall broke, he has to run through by himself.
+                Passage road = UnityEngine.Object.FindFirstObjectByType<BossStages>()?.Under;
+                if (road != null && road.kind == PassageKind.Run) Hold(road.direction < 0 ? Key.A : Key.D); else Release();
                 yield return Seconds(0.25f);
             }
-            Assert.That(director.State, Is.EqualTo(EncounterState.Victory));
+            Release();
+            if (director.State != EncounterState.Victory)
+            {
+                BossStages where = UnityEngine.Object.FindFirstObjectByType<BossStages>();
+                yield return Shot("12_stuck");
+                Assert.Fail($"Stuck in act {director.boss.Act}, {director.boss.State}, busy {where.Busy}, on {where.Under}, Funky {Player().transform.position} {Player().State}, boss {director.boss.Position}");
+            }
             Assert.That(sawActTwo, "Act 2 should happen");
             Assert.That(((MetalGoatBoss)director.boss).hazards != null, "The goat needs its projectiles");
             Assert.That(GameProgress.IsCleared(BossIds.MetalGoat), "Victory should be saved");
