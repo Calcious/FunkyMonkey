@@ -5,7 +5,8 @@ string root = AppContext.BaseDirectory; while (!Directory.Exists(Path.Combine(ro
 string prev = Path.Combine(root, "CharacterForge", "preview"), art = Path.Combine(root, "..", "Assets", "Art");
 string only = args.Length > 0 ? args[0] : "all"; int bad = 0;
 
-if (only is "all" or "funky") { Deliver("funky", "funky", 192, 144, FunkyClips.All().ToList(), 4); Faces(); }
+if (only is "all" or "funky") { Deliver("funky", "funky", 192, 144, FunkyClips.All(FunkyLook.Classic).ToList(), 4); Faces(); MetalSheet(); }
+if (only is "all" or "funky" or "outfits") { Deliver("funky_saturday", "funky_saturday", 192, 144, FunkyClips.All(FunkyLook.Saturday).ToList(), 4); Outfits(); }
 if (only is "all" or "goat") Deliver("goat", "goat", 160, 160, GoatClips.All().ToList(), 4);
 if (only is "all" or "props") Props.Save(art, prev);
 if (only is "all" or "portraits") Portraits.Save(art, prev);
@@ -37,10 +38,37 @@ void Check(string id, string clip, int i, PixelCanvas c, int w, int h)
 // Every expression, close up, on the colors he has to stand out from: metal stages (top) and Shrine (bottom).
 void Faces()
 {
-    var f = FunkyClips.All().ToDictionary(c => c.Name, c => c.Frames); var o = new PixelCanvas(80 * 4, 160);
+    var f = FunkyClips.All(FunkyLook.Classic).ToDictionary(c => c.Name, c => c.Frames); var o = new PixelCanvas(80 * 4, 160);
     var pick = new[] { f["idle"][0].C, f["victory"][^1].C, f["quick_draw"][4].C, f["hurt"][0].C };
     for (int i = 0; i < 8; i++) { var t = new PixelCanvas(80, 80); t.Fill(Rgba.Hex(i < 4 ? i % 2 == 0 ? "2A1014" : "4A1A18" : i % 2 == 0 ? "12302F" : "1F5A57")); t.Blit(pick[i % 4], -58, -60); o.Blit(t, i % 4 * 80, i / 4 * 80); }
     o.Upscale(6).SavePng(Path.Combine(prev, "funky_faces_6x.png"));
+}
+
+// The goat remixes in one picture, a row or two per clip, cropped to the busy part of the cell. The gold tick marks frames that start a hit.
+void MetalSheet()
+{
+    const int w = 168, h = 112, cols = 10; var clips = FunkyClips.Metal(FunkyLook.Classic).ToList(); int rows = clips.Sum(c => (c.Frames.Count + cols - 1) / cols), r = 0;
+    var o = new PixelCanvas(cols * w, rows * h); o.Fill(Rgba.Hex("0B1418"));
+    foreach (var c in clips)
+    {
+        for (int i = 0; i < c.Frames.Count; i++)
+        {
+            int x = i % cols * w, y = (r + i / cols) * h; var t = new PixelCanvas(w, h); t.Fill(Rgba.Hex((i + i / cols) % 2 == 0 ? "12302F" : "173A3A")); t.Rect(0, h - 4, w, 1, Rgba.Hex("2C5E5B"));
+            t.Blit(c.Frames[i].C, -12, h - 4 - 136); if (FunkyClips.Contacts[c.Name].Contains(i)) t.Rect(2, 2, 10, 4, CorePalette.Lava); o.Blit(t, x, y);
+        }
+        r += (c.Frames.Count + cols - 1) / cols;
+    }
+    o.Upscale(3).SavePng(Path.Combine(prev, "funky_metal_3x.png")); o.SavePng(Path.Combine(prev, "funky_metal_1x.png"));
+}
+
+// Same frame, both outfits: classic above, Saturday Night below. Rows alternate the dark arena and the teal Shrine.
+void Outfits()
+{
+    var pick = new[] { ("idle", 0), ("idle", 3), ("run", 1), ("run", 4), ("jump", 0), ("fall", 0), ("quick_draw", 4), ("rake", 3), ("cyclone", 6), ("remix_horn_rush", 5), ("remix_forge_hammer", 5), ("remix_steel_tempest", 7), ("remix_apocalypse", 15), ("iron_guard", 11), ("hurt", 0), ("victory", 17) };
+    const int w = 130, h = 112, cols = 4; var a = FunkyClips.All(FunkyLook.Classic).ToDictionary(c => c.Name, c => c.Frames); var b = FunkyClips.All(FunkyLook.Saturday).ToDictionary(c => c.Name, c => c.Frames);
+    var o = new PixelCanvas(cols * w, pick.Length / cols * 2 * h);
+    for (int i = 0; i < pick.Length; i++) for (int k = 0; k < 2; k++) { var t = new PixelCanvas(w, h); t.Fill(Rgba.Hex(i / cols % 2 == 0 ? "1A1014" : "1F5A57")); t.Blit((k == 0 ? a : b)[pick[i].Item1][pick[i].Item2].C, -31, h - 4 - 136); o.Blit(t, i % cols * w, (i / cols * 2 + k) * h); }
+    o.Upscale(4).SavePng(Path.Combine(prev, "funky_outfits_4x.png")); o.SavePng(Path.Combine(prev, "funky_outfits_1x.png"));
 }
 
 static PixelCanvas Sheet(List<PixelCanvas> f, int w, int h, int cols, int k, bool black)

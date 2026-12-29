@@ -6,7 +6,7 @@ namespace FunkyMonkey.UI
     /// <summary>Development only: shows one screen in an empty scene with sample data. Do not put it in a shipped scene.</summary>
     public sealed class UiPreviewHost : MonoBehaviour
     {
-        public enum Screen { Title, BossSelect, Story, Options, Credits, Loadout, LoadoutReadOnly, Battle, Dialogue, Victory, Defeat, Shrine, Controls, Records, PatchNotes }
+        public enum Screen { Title, BossSelect, Story, Options, Credits, Loadout, LoadoutReadOnly, Battle, Dialogue, Victory, Defeat, Shrine, Controls, Records, PatchNotes, Rematch, Closet }
         [SerializeField] private Screen screen = Screen.Title;
 
         private void Awake()
@@ -17,6 +17,7 @@ namespace FunkyMonkey.UI
             UiServices.Navigation = data;
             UiServices.Settings = data;
             UiServices.MoveTech = data;
+            UiServices.Wardrobe = data;
         }
 
         private void Start()
@@ -35,6 +36,12 @@ namespace FunkyMonkey.UI
                 case Screen.Records: gameObject.AddComponent<RecordsScreen>().Open(); break;
                 case Screen.Controls: gameObject.AddComponent<ControlsScreen>().Open(); break;
                 case Screen.PatchNotes: gameObject.AddComponent<PatchNotesScreen>().Open(); break;
+                case Screen.Closet: gameObject.AddComponent<ClosetScreen>().Open(); break;
+                case Screen.Rematch:
+                    var data = (UiPreviewData)UiServices.Progress;
+                    data.Cleared = data.Playable = new[] { BossIds.MetalGoat, BossIds.ElectroPopFlamingo, BossIds.McBamboo, BossIds.SynthHawk };
+                    gameObject.AddComponent<RematchScreen>().Open();
+                    break;
                 case Screen.Shrine: gameObject.AddComponent<ShrineUi>(); UiSignals.InteractionPrompt?.Invoke("Open the duel board"); break;
                 case Screen.Battle: gameObject.AddComponent<EncounterUi>(); StartCoroutine(FakeFight()); break;
                 case Screen.Dialogue:
@@ -52,8 +59,10 @@ namespace FunkyMonkey.UI
 
         private IEnumerator FakeFight()
         {
+            string[] mix = { MoveIds.QuickDraw, MoveIds.IronCleaveRemix, MoveIds.BananaBoogie, MoveIds.SteelTempestRemix, MoveIds.ApocalypseRemix };
+            for (int i = 0; i < mix.Length; i++) UiServices.Loadout.Assign((ComboSlot)i, mix[i]);
             GameEvents.EncounterStateChanged?.Invoke(BossIds.MetalGoat, EncounterState.OuterArea);
-            GameEvents.FlasksChanged?.Invoke(2, 3);
+            GameEvents.FlasksChanged?.Invoke(0, 3);
             GameEvents.PlayerHealthChanged?.Invoke(100f, 100f);
             yield return new WaitForSeconds(3f);
             GameEvents.EncounterStateChanged?.Invoke(BossIds.MetalGoat, EncounterState.Fighting);
@@ -61,7 +70,9 @@ namespace FunkyMonkey.UI
             float player = 100f, boss = 100f;
             for (int i = 0; ; i++)
             {
-                GameEvents.PlayerAttackStarted?.Invoke(gameObject, MoveIds.Starting[i % 5], (ComboSlot)(i % 5));
+                GameEvents.PlayerAttackStarted?.Invoke(gameObject, mix[i % 5], (ComboSlot)(i % 5));
+                if (i == 20) GameEvents.FlasksChanged?.Invoke(1, 3);
+                GameEvents.FlaskCharge?.Invoke(i < 20 ? i / 20f : 0f, i < 20);
                 boss = boss > 6f ? boss - 6f : 100f;
                 GameEvents.BossHealthChanged?.Invoke(BossIds.MetalGoat, boss, 100f);
                 GameEvents.BossPhaseChanged?.Invoke(BossIds.MetalGoat, boss > 66f ? 1 : boss > 40f ? 2 : 3);

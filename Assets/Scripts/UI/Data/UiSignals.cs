@@ -9,16 +9,18 @@ namespace FunkyMonkey.UI
     public static class UiSignals
     {
         public const string SoundMove = "sfx.ui.move", SoundConfirm = "sfx.ui.confirm", SoundBack = "sfx.ui.back",
-            SoundDenied = "sfx.ui.denied", SoundAdjust = "sfx.ui.adjust", SoundType = "sfx.ui.type";
+            SoundDenied = "sfx.ui.denied", SoundAdjust = "sfx.ui.adjust", SoundType = "sfx.ui.type", SoundNeedle = "sfx.ui.needle";
 
         public static Action<string> SoundRequested;     // audio id
         public static Action<string> InteractionPrompt;  // text beside the Interact button; "" hides it
         public static Action GameSaved;
+        public static Action LoadoutChanged;             // a move or Move Tech was equipped
         public static Action DialogueAdvanced;           // player confirmed a fully shown line
 
-        public static void PlaySound(string id) => SoundRequested?.Invoke(id);
+        /// <param name="id">Null or empty plays nothing.</param>
+        public static void PlaySound(string id) { if (!string.IsNullOrEmpty(id)) SoundRequested?.Invoke(id); }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() { SoundRequested = null; InteractionPrompt = null; GameSaved = null; DialogueAdvanced = null; }
+        private static void ResetStatics() { SoundRequested = null; InteractionPrompt = null; GameSaved = null; LoadoutChanged = null; DialogueAdvanced = null; }
     }
 }

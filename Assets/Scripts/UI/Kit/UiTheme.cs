@@ -68,6 +68,12 @@ namespace FunkyMonkey.UI
             return asset.text;
         }
 
+        /// <summary>A full-screen picture beside the atlas, such as the jukebox.</summary>
+        public static Texture2D Picture(string name) => LoadTexture(name);
+
+        /// <summary>The 20 px emblem of whoever a move belongs to.</summary>
+        public static Sprite Emblem(MoveBrand brand) => Get(brand.Emblem);
+
         public static bool Has(string name) { EnsureLoaded(); return entries.ContainsKey(name); }
 
         public static Sprite Get(string name)
@@ -83,6 +89,13 @@ namespace FunkyMonkey.UI
         }
 
         public static Color Rgb(int hex) => new Color32((byte)(hex >> 16), (byte)(hex >> 8), (byte)hex, 255);
+
+        /// <summary>Funky's 32 px face for the HUD, in the clothes he wears.</summary>
+        public static Sprite Badge()
+        {
+            Sprite supplied = UiServices.Progress.Portrait(BossCatalog.FunkyId, 32);
+            return supplied != null ? supplied : Get(UiServices.Wardrobe.Worn == OutfitIds.SaturdayNight ? "icon_funky_saturday_32" : "icon_funky_32");
+        }
 
         /// <summary>Boss or Funky picture at a native size (32, 48 or 96). Supplied portraits win over the emblem icon.</summary>
         public static Sprite Portrait(string id, int size)

@@ -30,11 +30,15 @@
       "y": 0
     },
     "returnFromBoss": {
-      "x": 24.2,
+      "x": 19.5,
       "y": 0
     },
     "rematch": {
       "x": 16,
+      "y": 0
+    },
+    "closet": {
+      "x": 23,
       "y": 0
     }
   },
@@ -311,6 +315,26 @@
       "idleFps": 0
     },
     {
+      "id": "closet",
+      "file": "closet.png",
+      "x": 23,
+      "y": 0,
+      "pivot": "bottom-center",
+      "order": -20,
+      "frames": 6,
+      "fps": 6,
+      "loop": true,
+      "autoplay": true,
+      "parallax": 0,
+      "flipX": false,
+      "width": 2.375,
+      "height": 3.375,
+      "interact": "closet",
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
       "id": "lantern_0",
       "file": "lantern.png",
       "x": 1.6,
@@ -393,7 +417,7 @@
     {
       "id": "banner",
       "file": "banner.png",
-      "x": 22.1,
+      "x": 29.3,
       "y": 0,
       "pivot": "bottom-center",
       "order": -22,
@@ -613,6 +637,13 @@
       "color": "#F2B134",
       "radius": 3,
       "intensity": 0.6
+    },
+    {
+      "x": 23,
+      "y": 1.7,
+      "color": "#F7BC52",
+      "radius": 2.5,
+      "intensity": 0.5
     }
   ]
 }

@@ -25,16 +25,12 @@ namespace FunkyMonkey
         /// <summary>True while a retry is loading: the boss scene opens in its arena.</summary>
         public static bool StartInArena { get; private set; }
 
-        /// <summary>True while the boss board shows beaten bosses for a rematch.</summary>
-        public static bool Rematches { get; private set; }
-
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => StartInArena = Rematches = false;
+        private static void ResetStatics() => StartInArena = false;
 
-        public static void Load(string sceneName, bool startInArena = false, bool rematches = false)
+        public static void Load(string sceneName, bool startInArena = false)
         {
             StartInArena = startInArena;
-            Rematches = rematches;
             Time.timeScale = 1f;
             if (SceneTransitionManager.Instance != null) SceneTransitionManager.Instance.LoadScene(sceneName);
             else SceneManager.LoadScene(sceneName);

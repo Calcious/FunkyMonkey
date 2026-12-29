@@ -1,8 +1,12 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace FunkyMonkey.UI
 {
-    /// <summary>What the loadout list offers for one slot: what fits it, then what bosses will teach. Owned moves for other slots are left out.</summary>
+    /// <summary>
+    /// What the loadout list offers for one slot: Funky's own moves that fit it, those each boss taught him, then what bosses will teach.
+    /// Owned moves for other slots are left out.
+    /// </summary>
     public sealed class LoadoutList
     {
         public const int TechSlot = 5; // follows the five combo slots
@@ -29,7 +33,7 @@ namespace FunkyMonkey.UI
         {
             slot = forSlot;
             entries.Clear();
-            foreach (MoveView m in slot == TechSlot ? loadout.OwnedTechs : loadout.OwnedMoves)
+            foreach (MoveView m in (slot == TechSlot ? loadout.OwnedTechs : loadout.OwnedMoves).OrderBy(m => MoveBrand.Of(m.Id).Order))
                 if (slot == TechSlot || loadout.CanAssign((ComboSlot)slot, m.Id)) entries.Add(new Entry(m, null));
             foreach (LockedView l in slot == TechSlot ? loadout.LockedTechs : loadout.LockedMoves((ComboSlot)slot)) entries.Add(new Entry(null, l));
         }
@@ -43,8 +47,10 @@ namespace FunkyMonkey.UI
         public bool TryEquip(int index)
         {
             if (!CanEquip(index)) return false;
+            string before = EquippedId(slot);
             if (slot == TechSlot) loadout.EquipTech(entries[index].Move.Id);
             else loadout.Assign((ComboSlot)slot, entries[index].Move.Id);
+            if (EquippedId(slot) != before) UiSignals.LoadoutChanged?.Invoke();
             return true;
         }
     }

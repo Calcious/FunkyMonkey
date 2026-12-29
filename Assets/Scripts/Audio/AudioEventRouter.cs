@@ -19,6 +19,7 @@ namespace FunkyMonkey
         private string bossVoice = "goat";
         private int act = 1;
         private int lastFlasks = -1;
+        private string remixPlaying;
         private string blipId;
         private int blipsLeft;
         private float nextBlip;
@@ -31,6 +32,7 @@ namespace FunkyMonkey
             GameEvents.HitResolved += OnHit;
             GameEvents.AttackActive += OnAttackActive;
             GameEvents.MoveTechUsed += OnMoveTech;
+            GameEvents.PlayerAttackStarted += OnPlayerAttack;
             GameEvents.PlayerJumped += OnJumped;
             GameEvents.PlayerAirJumped += OnAirJumped;
             GameEvents.SceneryBroken += OnSceneryBroken;
@@ -53,6 +55,7 @@ namespace FunkyMonkey
             GameEvents.HitResolved -= OnHit;
             GameEvents.AttackActive -= OnAttackActive;
             GameEvents.MoveTechUsed -= OnMoveTech;
+            GameEvents.PlayerAttackStarted -= OnPlayerAttack;
             GameEvents.PlayerJumped -= OnJumped;
             GameEvents.PlayerAirJumped -= OnAirJumped;
             GameEvents.SceneryBroken -= OnSceneryBroken;
@@ -137,7 +140,7 @@ namespace FunkyMonkey
 
         private void OnHit(DamageInfo hit, HitOutcome outcome, GameObject target)
         {
-            string id = AudioRoutes.Contact(outcome, hit.Heavy);
+            string id = outcome == HitOutcome.Guarded && hit.Team == Team.Boss ? AudioRoutes.Remix(MoveTechIds.IronGuard) + "_hit" : AudioRoutes.Contact(outcome, hit.Heavy);
             if (id == null) return;
             director.PlayOneShot(id);
             if (outcome == HitOutcome.Evaded) return;
@@ -149,6 +152,11 @@ namespace FunkyMonkey
         {
             if (attackId != null && attackId.StartsWith(AudioRoutes.FunkyMovePrefix, System.StringComparison.Ordinal))
                 director.PlayOneShot(AudioRoutes.Swing(attackId));
+            else if (AudioRoutes.Remix(attackId) is string remix)
+            {
+                if (attackId != remixPlaying) director.PlayOneShot(remix); // one sound covers every hit of the move
+                remixPlaying = attackId;
+            }
             else
                 director.PlayOneShot(AudioRoutes.BossAttack(bossVoice, attackId, false));
         }
@@ -182,7 +190,8 @@ namespace FunkyMonkey
 
         // ---------------------------------------------------------------- Funky
 
-        private void OnMoveTech(GameObject player, string techId) => director.PlayOneShot(AudioRoutes.Dodge);
+        private void OnMoveTech(GameObject player, string techId) => director.PlayOneShot(AudioRoutes.Remix(techId) ?? AudioRoutes.Dodge);
+        private void OnPlayerAttack(GameObject player, string moveId, ComboSlot slot) => remixPlaying = null;
         private void OnJumped(GameObject player) => director.PlayOneShot(AudioRoutes.Jump);
         private void OnAirJumped(GameObject player) => director.PlayOneShot(AudioRoutes.AirJump);
         private void OnSceneryBroken(Vector2 at) => director.PlayOneShot(AudioRoutes.BossSound(bossVoice, "crash"));
@@ -193,6 +202,7 @@ namespace FunkyMonkey
         private void OnFlasks(int left, int max)
         {
             if (lastFlasks >= 0 && left < lastFlasks) director.PlayOneShot(AudioRoutes.Flask);
+            else if (lastFlasks == 0 && left == 1) director.PlayOneShot(AudioRoutes.FlaskRegained);
             lastFlasks = left;
         }
 

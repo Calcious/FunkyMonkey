@@ -17,6 +17,8 @@ namespace FunkyMonkey.UI
         private bool locked;
         public bool Locked { get => locked; set { locked = value; Refresh(); } }
         public bool Focused { get; private set; }
+        /// <summary>Audio id played when confirmed.</summary>
+        public string ConfirmSound { get; set; } = UiSignals.SoundConfirm;
 
         protected override void Awake()
         {
@@ -92,7 +94,7 @@ namespace FunkyMonkey.UI
 
         protected virtual void Confirm()
         {
-            UiSignals.PlaySound(UiSignals.SoundConfirm);
+            UiSignals.PlaySound(ConfirmSound);
             Submitted?.Invoke();
         }
 

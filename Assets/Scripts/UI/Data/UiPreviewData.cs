@@ -4,7 +4,7 @@ using UnityEngine;
 namespace FunkyMonkey.UI
 {
     /// <summary>Stand-in for the game's data. With samples it shows a mid-game state; without, a fresh start.</summary>
-    public sealed class UiPreviewData : IProgressView, ILoadoutView, INavigation, ISettings, IMoveTechStatus
+    public sealed class UiPreviewData : IProgressView, ILoadoutView, INavigation, ISettings, IMoveTechStatus, IWardrobeView
     {
         private readonly bool samples;
         private readonly string[] slots = (string[])MoveIds.Starting.Clone();
@@ -13,21 +13,26 @@ namespace FunkyMonkey.UI
         public UiPreviewData(bool withSamples) => samples = withSamples;
 
         public bool HasSave => samples;
-        public bool ShowRematches { get; set; }
-        public bool IsCleared(string bossId) => samples && bossId == BossIds.ElectroPopFlamingo;
+        /// <summary>Sample bosses that count as beaten, and those that can be fought.</summary>
+        public string[] Cleared { get; set; } = { BossIds.ElectroPopFlamingo };
+        public string[] Playable { get; set; } = { BossIds.MetalGoat, BossIds.ElectroPopFlamingo };
+        /// <summary>The last place a screen asked to go to.</summary>
+        public string LastRequest { get; private set; }
+
+        public bool IsCleared(string bossId) => samples && System.Array.IndexOf(Cleared, bossId) >= 0;
         public DuelRecord Record(string bossId)
         {
-            if (!samples || bossId != BossIds.MetalGoat && bossId != BossIds.ElectroPopFlamingo) return null;
+            if (!samples || bossId != BossIds.MetalGoat && !IsCleared(bossId)) return null;
             var record = new DuelRecord { bossId = bossId };
             foreach (var (seconds, hits, flasks, won) in new[] { (97f, 6, 1, false), (341f, 9, 2, true), (263f, 2, 0, true) })
             {
-                var stats = new DuelStats { seconds = seconds, hitsTaken = hits, flasksUsed = flasks, act = won ? 5 : 3 };
+                var stats = new DuelStats { seconds = seconds, hitsTaken = hits, flasksUsed = flasks, flasksRegained = flasks / 2, perfectDodges = 14 - hits, act = won ? 5 : 3 };
                 int score = DuelGrading.Score(stats, 300f);
                 record.Add(new DuelRun { stats = stats, score = score, grade = won ? DuelGrading.Grade(score) : DuelGrade.None });
             }
             return record;
         }
-        public bool IsAvailable(string bossId) => samples && (bossId == BossIds.MetalGoat || bossId == BossIds.ElectroPopFlamingo);
+        public bool IsAvailable(string bossId) => samples && System.Array.IndexOf(Playable, bossId) >= 0;
         public Sprite Portrait(string id, int size) => null;
         public string RewardText(string bossId) => "";
 
@@ -37,9 +42,18 @@ namespace FunkyMonkey.UI
             new MoveView(MoveIds.Rake, "Rake", "Two angled cuts."),
             new MoveView(MoveIds.BananaBoogie, "Banana Boogie", "A leaping overhead strike."),
             new MoveView(MoveIds.FunkyCyclone, "Funky Cyclone", "A spinning slash."),
-            new MoveView(MoveIds.Execution, "Execution", "Sheathe the blade. The cut lands a beat later.")
+            new MoveView(MoveIds.Execution, "Execution", "Sheathe the blade. The cut lands a beat later."),
+            new MoveView(MoveIds.HornRushRemix, "Horn Rush Remix", "Tip the hat like horns and charge."),
+            new MoveView(MoveIds.IronCleaveRemix, "Iron Cleave Remix", "A two-handed drag of the blade, with an echo."),
+            new MoveView(MoveIds.ForgeHammerRemix, "Forge Hammer Remix", "Leap, then slam the floor."),
+            new MoveView(MoveIds.SteelTempestRemix, "Steel Tempest Remix", "A windmill headbang with a blade in it."),
+            new MoveView(MoveIds.ApocalypseRemix, "Apocalypse Remix", "Knee slide, one big strum, then fire.")
         };
-        public IReadOnlyList<MoveView> OwnedTechs { get; } = new[] { new MoveView(MoveTechIds.Dodge, "Dodge", "A low sidestep that slips through attacks. Cancels straight into a slash.") };
+        public IReadOnlyList<MoveView> OwnedTechs { get; } = new[]
+        {
+            new MoveView(MoveTechIds.Dodge, "Dodge", "A low sidestep that slips through attacks. Cancels straight into a slash."),
+            new MoveView(MoveTechIds.IronGuard, "Iron Guard", "Plant the blade and turn to iron.")
+        };
         public IReadOnlyList<LockedView> LockedMoves(ComboSlot slot) => System.Array.ConvertAll(BossCatalog.Bosses, b => new LockedView(b.Id, RemixNames.Move(b.Id, slot), "Beat " + b.Name + " to learn it."));
         public IReadOnlyList<LockedView> LockedTechs { get; } = System.Array.ConvertAll(BossCatalog.Bosses, b => new LockedView(b.Id, "Unknown technique", "Beat " + b.Name + " to learn it."));
         public string MoveIn(ComboSlot slot) => slots[(int)slot];
@@ -48,15 +62,27 @@ namespace FunkyMonkey.UI
         public void Assign(ComboSlot slot, string moveId) => slots[(int)slot] = moveId;
         public void EquipTech(string techId) => EquippedTech = techId;
 
+        public IReadOnlyList<OutfitView> Outfits { get; set; } = new[]
+        {
+            new OutfitView(OutfitIds.Classic, "Classic Funk", "Teal, maroon and a straw hat."),
+            new OutfitView(OutfitIds.SaturdayNight, "Saturday Night", "Ivory and gold, ready for the dance floor.")
+        };
+        public string Worn { get; private set; } = OutfitIds.Classic;
+        public void Wear(string outfitId) => Worn = outfitId;
+        public SpriteAnimSet Animations(string outfitId) => null;
+
         public void NewGame() => Report("New Game");
         public void Continue() => Report("Continue");
         public void GoToShrine() => Report("Shrine");
         public void GoToTitle() => Report("Title");
         public void StartBoss(string bossId) => Report("Boss " + bossId);
-        public void OpenRematches() => Report("Boss Select");
         public void RetryBoss(string bossId) => Report("Retry " + bossId);
         public void Quit() => Report("Quit");
-        private static void Report(string action) => Debug.LogWarning("UI preview: no navigation connected for " + action + ".");
+        private void Report(string action)
+        {
+            LastRequest = action;
+            Debug.LogWarning("UI preview: no navigation connected for " + action + ".");
+        }
 
         public float MasterVolume { get; set; } = .8f;
         public float MusicVolume { get; set; } = .8f;

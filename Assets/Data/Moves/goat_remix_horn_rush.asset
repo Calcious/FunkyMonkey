@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c43f7d8669cc8194c979743fdc8ad3d6, type: 3}
+  m_Name: goat_remix_horn_rush
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.MoveDefinition
+  id: goat_remix.horn_rush
+  displayName: Horn Rush Remix
+  description: Hat down, horns up. A quick charge that closes the gap.
+  clip: remix_horn_rush
+  eligibleSlots: 00000000
+  startup: 0.1
+  active: 0.14
+  recovery: 0.18
+  cancelWindow: 0.12
+  comboContinueWindow: 0.5
+  forwardDistance: 2.6
+  leapVelocity: 0
+  hits:
+  - time: 0.1
+    duration: 0.14
+    offset: {x: 0.9, y: 0.8}
+    size: {x: 1.7, y: 1.1}
+    damage: 7
+    stagger: 10
+    knockback: 3
+    hitstop: 0.05
+    heavy: 0

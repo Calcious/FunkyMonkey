@@ -72,5 +72,12 @@ namespace FunkyMonkey
             AxeCleave = "axe_cleave", AxeHammer = "axe_hammer", AxeTempest = "axe_tempest", RushWake = "rush_wake",
             ShieldBack = "shield_back", ShieldPlates = "shield_plates", ShieldFlame = "shield_flame", ShieldUp = "shield_up",
             ShieldRipple = "shield_ripple", ShieldBreak = "shield_break", ShieldMote = "shield_mote", GoNow = "go_now", Deflect = "deflect";
+
+        /// <summary>Moves Funky remixed from Metal Goat (Tools/VfxForge/Metal.cs).</summary>
+        public const string RemixHornRush = "remix_horn_rush", RemixIronCleave = "remix_iron_cleave", RemixIronCleaveEcho = "remix_iron_cleave_echo",
+            RemixForgeHammer = "remix_forge_hammer", RemixForgeShock = "remix_forge_shock", RemixSteelTempest = "remix_steel_tempest",
+            RemixStrum = "remix_strum", RemixEruption = "remix_eruption",
+            IronGuardUp = "iron_guard_up", IronGuardHit = "iron_guard_hit", IronGuardReady = "iron_guard_ready",
+            MarkMetalGoat = "mark_metal_goat", HitMetal = "hit_metal";
     }
 }

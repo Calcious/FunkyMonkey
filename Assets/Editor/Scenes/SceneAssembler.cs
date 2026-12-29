@@ -72,6 +72,10 @@ namespace FunkyMonkey.EditorTools
             rematch.kind = ShrineSpotKind.Rematch;
             rematch.prompt = "Boss Select";
             rematch.ui = ui;
+            ShrineSpot closet = Trigger("ClosetSpot", new Vector3(area.FindProp("closet").x, 0f, 0f), new Vector2(3f, 3f)).AddComponent<ShrineSpot>();
+            closet.kind = ShrineSpotKind.Closet;
+            closet.prompt = "Closet";
+            closet.ui = ui;
             Save("Hub");
         }
 
@@ -219,7 +223,7 @@ namespace FunkyMonkey.EditorTools
             var portraits = ScriptableObject.CreateInstance<PortraitLibrary>();
             var files = new (string id, string file)[]
             {
-                (UI.BossCatalog.FunkyId, "funky"), (BossIds.MetalGoat, "metal_goat"), (BossIds.ElectroPopFlamingo, "electro_flamingo"),
+                (UI.BossCatalog.FunkyId, "funky"), (UI.BossCatalog.FunkyId + "." + OutfitIds.SaturdayNight, "funky_saturday"), (BossIds.MetalGoat, "metal_goat"), (BossIds.ElectroPopFlamingo, "electro_flamingo"),
                 (BossIds.BassPeacock, "bass_peacock"), (BossIds.McBamboo, "mc_bamboo"), (BossIds.KurtCrowbain, "kurt_crowbain"),
                 (BossIds.SynthHawk, "synth_hawk"), (BossIds.EmoOwl, "emo_owl"), (BossIds.PunkRat, "punk_rat")
             };
@@ -229,6 +233,11 @@ namespace FunkyMonkey.EditorTools
                 portraits.entries.Add(new PortraitLibrary.Entry { id = id, size = 96, sprite = sprite });
             }
             AssetDatabase.CreateAsset(portraits, "Assets/Resources/PortraitLibrary.asset");
+
+            var outfits = ScriptableObject.CreateInstance<OutfitLibrary>();
+            outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.Classic, animations = Anims("funky") });
+            outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.SaturdayNight, animations = Anims("funky_saturday") });
+            AssetDatabase.CreateAsset(outfits, "Assets/Resources/OutfitLibrary.asset");
         }
 
         // ---------------------------------------------------------------- pieces

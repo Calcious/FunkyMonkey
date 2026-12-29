@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c43f7d8669cc8194c979743fdc8ad3d6, type: 3}
+  m_Name: goat_remix_apocalypse
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.MoveDefinition
+  id: goat_remix.apocalypse
+  displayName: Apocalypse Remix
+  description: Slide in on your knees, hit one last chord, and the stage erupts.
+  clip: remix_apocalypse
+  eligibleSlots: 04000000
+  startup: 0.5
+  active: 0.36
+  recovery: 0.5
+  cancelWindow: 0.1
+  comboContinueWindow: 0
+  forwardDistance: 2
+  leapVelocity: 0
+  hits:
+  - time: 0.5
+    duration: 0.08
+    offset: {x: 1.3, y: 0.6}
+    size: {x: 2.6, y: 1.1}
+    damage: 10
+    stagger: 12
+    knockback: 1
+    hitstop: 0.05
+    heavy: 0
+  - time: 0.74
+    duration: 0.12
+    offset: {x: 2, y: 1.2}
+    size: {x: 3.6, y: 2.4}
+    damage: 22
+    stagger: 28
+    knockback: 7
+    hitstop: 0.14
+    heavy: 1

@@ -1,0 +1,240 @@
+using System.Linq;
+using System.Reflection;
+using FunkyMonkey.UI;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace FunkyMonkey.Tests
+{
+    public class MoveBrandTests
+    {
+        [Test]
+        public void FunkysOwnMovesAreMagentaWithHisFace()
+        {
+            foreach (string id in MoveIds.Starting.Concat(new[] { MoveTechIds.Dodge, null, "unknown.move" }))
+            {
+                MoveBrand brand = MoveBrand.Of(id);
+                Assert.AreSame(MoveBrand.Funky, brand, id);
+                Assert.IsNull(brand.BossId);
+                Assert.AreEqual((Color32)Palette.Magenta, (Color32)UiTheme.Rgb(brand.Color));
+            }
+        }
+
+        [Test]
+        public void RemixesCarryTheirBoss()
+        {
+            BossCard goat = BossCatalog.Find(BossIds.MetalGoat);
+            foreach (string id in MoveIds.MetalGoat.Concat(new[] { MoveTechIds.IronGuard }))
+            {
+                MoveBrand brand = MoveBrand.Of(id);
+                Assert.AreEqual(BossIds.MetalGoat, brand.BossId, id);
+                Assert.AreEqual(goat.Color, brand.Color);
+                Assert.AreEqual(goat.Icon + "_20", brand.Emblem);
+            }
+        }
+
+        [Test]
+        public void EveryOwnerHasItsOwnEmblemAndColorAndReadableText()
+        {
+            MoveBrand[] all = BossIds.Standard.Select(MoveBrand.OfBoss).Concat(new[] { MoveBrand.Funky }).ToArray();
+            Assert.AreEqual(9, all.Select(b => b.Emblem).Distinct().Count());
+            Assert.AreEqual(9, all.Select(b => b.Color).Distinct().Count());
+            foreach (MoveBrand b in all)
+            {
+                Assert.IsTrue(UiTheme.Has(b.Emblem), b.Emblem);
+                Assert.GreaterOrEqual(MoveBrand.Contrast(b.TextColor, 0x0B1418), 4.4, b.Name + " on a dark panel");
+                Assert.GreaterOrEqual(MoveBrand.Contrast(b.DarkText ? 0x0B1418 : 0xF3E3C3, b.Color), 3.0, b.Name + " on a lit tab");
+            }
+        }
+
+        [TestCase("Horn Rush Remix", "Horn Rush")]
+        [TestCase("Iron Guard", "Iron Guard")]
+        public void HeadlineDropsOnlyTheRemixTail(string name, string expected) => Assert.AreEqual(expected, MoveBrand.Headline(name));
+    }
+
+    public class ShrineScreensTests
+    {
+        private GameObject host;
+        private UiPreviewData data;
+
+        [SetUp]
+        public void SetUp()
+        {
+            data = new UiPreviewData(true);
+            UiServices.Progress = data; UiServices.Loadout = data; UiServices.Navigation = data; UiServices.Settings = data; UiServices.Wardrobe = data;
+            host = new GameObject("Shrine UI test");
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (BattleHud hud in host.GetComponents<BattleHud>()) Call(hud, "OnDisable");
+            Object.DestroyImmediate(host);
+            foreach (EventSystem system in Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None)) Object.DestroyImmediate(system.gameObject);
+            UiServices.Progress = null; UiServices.Loadout = null; UiServices.Navigation = null; UiServices.Settings = null; UiServices.Wardrobe = null;
+        }
+
+        // Edit mode does not run Unity's own messages.
+        private static void Call(MonoBehaviour target, string message) =>
+            target.GetType().GetMethod(message, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(target, null);
+
+        private string[] Words() => host.GetComponentsInChildren<PixelText>().Select(t => t.Text).ToArray();
+        private bool Draws(string sprite) => host.GetComponentsInChildren<Image>().Any(i => i.enabled && i.sprite != null && i.sprite.name == sprite);
+
+        private RematchScreen OpenRematch(string[] cleared, string[] playable)
+        {
+            data.Cleared = cleared;
+            data.Playable = playable;
+            var screen = host.AddComponent<RematchScreen>();
+            screen.Open();
+            return screen;
+        }
+
+        [Test]
+        public void JukeboxListsOnlyBeatenAndPlayableBosses()
+        {
+            RematchScreen screen = OpenRematch(new[] { BossIds.MetalGoat, BossIds.McBamboo, BossIds.PunkRat }, new[] { BossIds.MetalGoat, BossIds.McBamboo, BossIds.SynthHawk });
+            CollectionAssert.AreEqual(new[] { BossIds.MetalGoat, BossIds.McBamboo }, screen.Records.Select(r => r.Id));
+            foreach (BossCard card in BossCatalog.Bosses.Where(b => screen.Records.All(r => r.Id != b.Id)))
+            {
+                Assert.IsFalse(Words().Any(w => w.Contains(card.Name) || w.Contains(card.ShortName)), card.Name);
+                Assert.IsFalse(Draws(card.Icon + "_32"), card.Name);
+            }
+        }
+
+        [Test]
+        public void JukeboxBrowsesAroundAndPlaysTheShownBossOnce()
+        {
+            RematchScreen screen = OpenRematch(new[] { BossIds.MetalGoat, BossIds.McBamboo }, new[] { BossIds.MetalGoat, BossIds.McBamboo });
+            Assert.AreEqual(BossIds.MetalGoat, screen.Shown.Id);
+            screen.Browse(1);
+            Assert.AreEqual(BossIds.McBamboo, screen.Shown.Id);
+            screen.Browse(1);
+            Assert.AreEqual(BossIds.MetalGoat, screen.Shown.Id);
+            screen.Browse(-1);
+            screen.Play();
+            Assert.AreEqual("Boss " + BossIds.McBamboo, data.LastRequest);
+            screen.Browse(1);
+            Assert.AreEqual(BossIds.McBamboo, screen.Shown.Id, "nothing moves once the needle is down");
+        }
+
+        [Test]
+        public void JukeboxWithOneRecordHasNoArrows()
+        {
+            RematchScreen screen = OpenRematch(new[] { BossIds.MetalGoat }, new[] { BossIds.MetalGoat });
+            screen.Browse(1);
+            Assert.AreEqual(BossIds.MetalGoat, screen.Shown.Id);
+            Assert.IsFalse(Draws("arrow_left") || Draws("arrow_right"));
+        }
+
+        [Test]
+        public void EmptyJukeboxExplainsItselfAndStartsNothing()
+        {
+            RematchScreen screen = OpenRematch(new string[0], new[] { BossIds.MetalGoat });
+            Assert.IsNull(screen.Shown);
+            Assert.IsTrue(Words().Any(w => w.Contains("Venture")));
+            CollectionAssert.AreEqual(new[] { "Back" }, host.GetComponentsInChildren<UiButton>().Select(b => b.Text));
+            screen.Play();
+            Assert.IsNull(data.LastRequest);
+            screen.Close();
+            Assert.IsFalse(screen.IsOpen);
+        }
+
+        [Test]
+        public void ClosetWearsTheChosenOutfit()
+        {
+            var screen = host.AddComponent<ClosetScreen>();
+            screen.Open();
+            Assert.AreEqual(OutfitIds.Classic, screen.Shown.Id, "opens on what he wears");
+            Assert.IsTrue(Words().Contains("Worn"));
+            screen.Browse(1);
+            Assert.AreEqual(OutfitIds.Classic, data.Worn, "looking is not wearing");
+            Assert.IsFalse(Words().Contains("Worn"));
+            screen.Wear();
+            Assert.AreEqual(OutfitIds.SaturdayNight, data.Worn);
+            Assert.IsTrue(Words().Contains("Worn"));
+            Assert.AreEqual("icon_funky_saturday_32", UiTheme.Badge().name);
+        }
+
+        [Test]
+        public void ClosetCopesWithMoreOutfitsThanTheRailHolds()
+        {
+            data.Outfits = Enumerable.Range(0, 7).Select(i => new OutfitView("test_" + i, "Outfit " + i, "")).ToArray();
+            var screen = host.AddComponent<ClosetScreen>();
+            screen.Open();
+            for (int i = 0; i < 7; i++)
+            {
+                Assert.AreEqual("test_" + i, screen.Shown.Id);
+                screen.Browse(1);
+            }
+            Assert.AreEqual("test_0", screen.Shown.Id);
+        }
+
+        [Test]
+        public void EndScreensShowFlasksRegainedAndPerfectDodges([Values(true, false)] bool won)
+        {
+            var run = new DuelRun { stats = new DuelStats { seconds = 100f, hitsTaken = 4, flasksUsed = 3, flasksRegained = 1, perfectDodges = 17, act = 5 }, grade = won ? DuelGrade.A : DuelGrade.None };
+            var result = new DuelResult { Run = run };
+            if (won) host.AddComponent<VictoryScreen>().Show(BossIds.MetalGoat, true, result, null); else host.AddComponent<DefeatScreen>().Show(result, null, null);
+            string[] words = Words();
+            Assert.AreEqual("1", words[System.Array.IndexOf(words, "Flasks regained") + 1]);
+            Assert.AreEqual("17", words[System.Array.IndexOf(words, "Perfect dodges") + 1]);
+        }
+
+        [Test]
+        public void HudShowsWhoseMovesAreEquippedAndFollowsChanges()
+        {
+            var hud = host.AddComponent<BattleHud>();
+            Call(hud, "OnEnable");
+            hud.Open();
+            foreach (ComboSlot slot in System.Enum.GetValues(typeof(ComboSlot))) Assert.AreSame(MoveBrand.Funky, hud.BrandOf(slot));
+
+            var list = new LoadoutList(data);
+            list.Fill((int)ComboSlot.Groove);
+            Assert.IsTrue(list.TryEquip(Enumerable.Range(0, list.Count).First(i => list[i].Move?.Id == MoveIds.IronCleaveRemix)));
+            Assert.AreEqual(BossIds.MetalGoat, hud.BrandOf(ComboSlot.Groove).BossId);
+            Assert.AreSame(MoveBrand.Funky, hud.BrandOf(ComboSlot.Opener));
+
+            list.Fill(LoadoutList.TechSlot);
+            Assert.IsTrue(list.TryEquip(Enumerable.Range(0, list.Count).First(i => list[i].Move?.Id == MoveTechIds.IronGuard)));
+            Assert.AreEqual(BossIds.MetalGoat, hud.TechBrand.BossId);
+            Assert.IsTrue(Draws("icon_metal_20"));
+        }
+
+        [Test]
+        public void HudFillsTheEmptyFlaskOnlyWhileItCanBeEarned()
+        {
+            var hud = host.AddComponent<BattleHud>();
+            Call(hud, "OnEnable");
+            hud.Open();
+            GameEvents.FlasksChanged?.Invoke(0, 3);
+            GameEvents.FlaskCharge?.Invoke(.5f, true);
+            Assert.IsTrue(Draws("flask_gold"));
+            Assert.IsTrue(Draws("flask_earn"));
+            GameEvents.FlasksChanged?.Invoke(1, 3);
+            GameEvents.FlaskCharge?.Invoke(0f, false);
+            Assert.IsFalse(Draws("flask_gold") || Draws("flask_earn"));
+            Assert.IsTrue(Draws("flask_burst"), "the earned flask is highlighted");
+            GameEvents.FlasksChanged?.Invoke(0, 3);
+            Assert.IsFalse(Draws("flask_burst") || Draws("flask_earn"));
+        }
+
+        [TestCase(0f, 0)]
+        [TestCase(.01f, 3)]
+        [TestCase(1f, 10)]
+        [TestCase(5f, 10)]
+        public void FlaskGoldRises(float fraction, int rows) => Assert.AreEqual(rows, UiLayout.Hud.FlaskRows(fraction));
+
+        [Test]
+        public void LearnedMovesFollowFunkysOwnAndComeBeforeLockedOnes()
+        {
+            var list = new LoadoutList(data);
+            list.Fill(0);
+            int[] order = Enumerable.Range(0, list.Count).Select(i => list[i].Move != null ? MoveBrand.Of(list[i].Move.Id).Order : 100).ToArray();
+            CollectionAssert.IsOrdered(order);
+            Assert.AreEqual(0, order[0]);
+        }
+    }
+}

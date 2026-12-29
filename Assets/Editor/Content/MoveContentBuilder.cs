@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace FunkyMonkey.EditorTools
 {
-    /// <summary>Creates the starting move assets and the library that lists them.</summary>
+    /// <summary>Creates the move assets and the library that lists them.</summary>
     public static class MoveContentBuilder
     {
         public const string Folder = "Assets/Data/Moves";
@@ -24,7 +24,7 @@ namespace FunkyMonkey.EditorTools
 
             var library = LoadOrCreate<MoveLibrary>(LibraryPath, out _);
             library.moves.RemoveAll(m => m == null);
-            foreach (string id in MoveIds.Starting)
+            foreach (string id in MoveIds.All)
             {
                 string path = $"{Folder}/{id.Replace('.', '_')}.asset";
                 var move = LoadOrCreate<MoveDefinition>(path, out bool created);

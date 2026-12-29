@@ -56,11 +56,24 @@ namespace FunkyMonkey.UI
             public static readonly UiRect Health = new UiRect(42, 10, 172, 16);
             public static readonly UiRect Flask = new UiRect(50, 28, 12, 16);
             public static readonly UiRect FlaskKey = new UiRect(97, 28, 22, 16);
-            public static readonly UiRect Tech = new UiRect(128, 28, 16, 16);
-            public static readonly UiRect TechBar = new UiRect(148, 33, 44, 6);
-            public static readonly UiRect TechKey = new UiRect(196, 28, 42, 16);
-            public static readonly UiRect Combo = new UiRect(189, 338, 54, 16);
-            public const int FlaskStep = 15, ComboStep = 52;
+            /// <summary>Frame around the Move Tech in its owner's color. Its width follows the button hint.</summary>
+            public static readonly UiRect TechPlate = new UiRect(120, 27, 0, 20);
+            public static readonly UiRect TechEmblem = new UiRect(128, 27, 20, 20);
+            public static readonly UiRect Tech = new UiRect(151, 29, 16, 16);
+            public static readonly UiRect TechBar = new UiRect(171, 34, 44, 6);
+            public static readonly UiRect TechKey = new UiRect(220, 29, 42, 16);
+            public static readonly UiRect Combo = new UiRect(150, 338, 71, 16);
+            /// <summary>Inside a combo tab. The emblem is taller than the tab, so it reads as a badge pinned to it.</summary>
+            public static readonly UiRect ComboEmblem = new UiRect(2, -2, 20, 20), ComboName = new UiRect(23, 0, 42, 16);
+            public const int FlaskStep = 15, ComboStep = 67, ComboLift = 5;
+            private const int FlaskFloor = 2, FlaskLiquid = 8;
+            /// <summary>Pixel rows of gold in a flask that is being earned back, counted from its bottom edge.</summary>
+            public static int FlaskRows(float fraction)
+            {
+                if (fraction <= 0f) return 0;
+                int rows = (int)(FlaskLiquid * fraction + .5f);
+                return FlaskFloor + (rows < 1 ? 1 : rows > FlaskLiquid ? FlaskLiquid : rows);
+            }
             public static readonly UiRect BossName = new UiRect(396, 28, 180, 10);
             public static readonly UiRect BossHealth = new UiRect(396, 10, 234, 16);
             public static readonly UiRect Act = new UiRect(560, 28, 12, 12);
@@ -82,10 +95,10 @@ namespace FunkyMonkey.UI
             public static readonly UiRect Banner = new UiRect(130, 28, 380, 44);
             public static readonly UiRect Portrait = new UiRect(104, 88, 96, 96);
             public static readonly UiRect Panel = new UiRect(92, 80, 456, 114);
-            public static readonly UiRect Stat = new UiRect(222, 94, 108, 12), StatValue = new UiRect(332, 94, 96, 12);
-            public const int StatStep = 22;
+            public static readonly UiRect Stat = new UiRect(222, 89, 108, 12), StatValue = new UiRect(336, 89, 92, 12);
+            public const int StatStep = 17;
             public static readonly UiRect Grade = new UiRect(440, 82, 96, 84), GradeNote = new UiRect(428, 170, 120, 12);
-            public static readonly UiRect Line = new UiRect(120, 204, 400, 34);
+            public static readonly UiRect Line = new UiRect(92, 204, 456, 44);
             public static readonly UiRect Button = new UiRect(230, 262, 180, 22);
             public static readonly UiRect FirstOfTwo = new UiRect(230, 250, 180, 22);
             public const int ButtonStep = 27;
@@ -117,6 +130,7 @@ namespace FunkyMonkey.UI
             public static readonly UiRect Bar = new UiRect(613, 82, 4, 138);
             public const int ListStep = 24, ListRows = 6;
             public static readonly UiRect Info = new UiRect(316, 236, 308, 88);
+            public static readonly UiRect InfoName = new UiRect(16, 10, 280, 20), InfoOwner = new UiRect(16, 34, 280, 12), InfoText = new UiRect(16, 51, 280, 30); // inside Info
         }
 
         public static class Controls
@@ -140,6 +154,70 @@ namespace FunkyMonkey.UI
             public const int BulletIndent = 12, ScrollStep = 26;
         }
 
+        /// <summary>The Shrine jukebox. Its cabinet is painted in bg_jukebox, drawn from the same numbers.</summary>
+        public static class Rematch
+        {
+            public static readonly UiRect Sign = new UiRect(212, 8, 216, 34);
+            public const int CabinetInset = 6, ArchRadius = 110, WindowInset = 29, WindowBottom = 326;
+
+            public static readonly UiRect Sleeve = new UiRect(40, 70, 150, 150);
+            public static readonly UiRect Portrait = new UiRect(27, 16, 96, 96), SleeveName = new UiRect(8, 111, 134, 22); // inside the sleeve
+            public static readonly UiRect Record = new UiRect(151, 74, 142, 142);
+            public static readonly UiRect Label = new UiRect(47, 47, 48, 48);  // inside the record
+            public const int SlideFrom = -107;                                // record offset while still in its sleeve
+            public static readonly UiRect Arm = new UiRect(258, 62, 60, 112);
+
+            public static readonly UiRect Name = new UiRect(328, 48, 178, 68); // grows upward from the genre
+            public static readonly UiRect Genre = new UiRect(328, 121, 182, 12);
+            public static readonly UiRect Stamp = new UiRect(512, 52, 82, 82);
+            public static readonly UiRect Card = new UiRect(326, 138, 274, 78);
+            public static readonly UiRect CardHead = new UiRect(4, 4, 266, 16);  // inside the card, as are the rows
+            public static readonly UiRect BestLabel = new UiRect(14, 26, 60, 12), BestValue = new UiRect(84, 26, 44, 12);
+            public static readonly UiRect AllLabel = new UiRect(144, 26, 72, 12), AllValue = new UiRect(222, 26, 44, 12);
+            public static readonly UiRect CardNote = new UiRect(14, 26, 246, 40);
+            public const int RowStep = 16;
+            public static readonly UiRect Play = new UiRect(326, 224, 180, 22);
+
+            public static readonly UiRect Caption = new UiRect(40, 238, 200, 12);
+            public static readonly UiRect Hints = new UiRect(-6, 335, 608, 16); // the footer, moved in from the neon tubes
+            public const int RackY = 264, RackSize = 48, RackStep = 54, RackLift = 5, RackPad = 8;
+            public static UiRect RackSleeve(int index, int count) => new UiRect((Width - (count * RackStep - RackStep + RackSize)) / 2 + index * RackStep, RackY, RackSize, RackSize);
+            public static UiRect Shelf(int count)
+            {
+                UiRect first = RackSleeve(0, count), last = RackSleeve(count - 1, count);
+                return new UiRect(first.X - RackPad, RackY + RackSize, last.Right - first.X + RackPad * 2, 10);
+            }
+
+            /// <summary>Light bubbles climbing the two glass tubes of the cabinet, seven on each side.</summary>
+            public static UiRect Bubble(int index, int rise)
+            {
+                const int top = 124, height = 200, perSide = 7;
+                int y = (index % perSide * 29 + index * 13 + rise * (index % 3 + 2) / 3) % height, side = index / perSide;
+                return new UiRect(side == 0 ? CabinetInset + 14 : Width - CabinetInset - 20, top + height - 6 - y, 6, 6);
+            }
+
+            public static readonly UiRect EmptyRecord = new UiRect(92, 98, 142, 142), EmptyArm = new UiRect(199, 86, 60, 112);
+            public static readonly UiRect EmptyTitle = new UiRect(300, 100, 280, 24), EmptyText = new UiRect(300, 134, 270, 66), EmptyBack = new UiRect(300, 212, 160, 22);
+        }
+
+        /// <summary>The Shrine wardrobe. The furniture is painted in bg_closet, drawn from the same numbers.</summary>
+        public static class Closet
+        {
+            public static readonly UiRect Sign = new UiRect(352, 10, 180, 34);
+            public static readonly UiRect Glass = new UiRect(56, 68, 180, 252);
+            public static readonly UiRect Mirror = new UiRect(98, 170, 96, 96); // for the portrait, when there are no animations
+            public const int FootX = 146, FootY = 304;                          // where his feet stand
+            public const int MirrorScale = 2;
+            public static readonly UiRect Cabinet = new UiRect(264, 44, 360, 284);
+            public const int RailY = 62, HangerY = 60, HangerStep = 74, Hangers = 4, HangerDrop = 6;
+            private const int HangerW = 60, HangerH = 92, HangerMiddle = 444;
+            public static UiRect Hanger(int index, int count) => new UiRect(HangerMiddle - (count * HangerStep - HangerStep + HangerW) / 2 + index * HangerStep, HangerY, HangerW, HangerH);
+            public static UiRect Rail(int count) { UiRect first = Hanger(0, count); return new UiRect(first.X, first.Y + 10, Hanger(count - 1, count).Right - first.X, HangerH - 10); }
+            public static readonly UiRect Drawer = new UiRect(280, 172, 328, 144);
+            public static readonly UiRect Name = new UiRect(296, 182, 302, 24), Worn = new UiRect(500, 279, 66, 20);
+            public static readonly UiRect Blurb = new UiRect(296, 212, 296, 40), Wear = new UiRect(296, 278, 180, 22), Count = new UiRect(296, 257, 100, 12);
+        }
+
         public static class Records
         {
             public static readonly UiRect List = new UiRect(16, 54, 172, 22);
@@ -158,7 +236,7 @@ namespace FunkyMonkey.UI
         public static class Callout
         {
             /// <summary>Closest the callout may come to the top (health bars) and bottom (floor telegraphs) of the screen.</summary>
-            public const int TopMargin = 62, BottomMargin = 96, SideMargin = 6, NameHeight = 12;
+            public const int TopMargin = 62, BottomMargin = 96, SideMargin = 6, NameHeight = 20, EmblemGap = 4;
         }
 
         public static class Confirm

@@ -578,6 +578,15 @@ MonoBehaviour:
     maxSimultaneous: 3
     minInterval: 0.03
     loop: 0
+  - id: sfx.player.flask_regained
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 0f2c10a5775fab44eaa34e91fba8c52a, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 0
   - id: sfx.player.footstep
     bus: 2
     clips:
@@ -641,6 +650,72 @@ MonoBehaviour:
     maxSimultaneous: 3
     minInterval: 0.05
     loop: 0
+  - id: sfx.remix.goat.apocalypse
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 28ccc11d933e43b4e8cabc30d210e562, type: 3}
+    volume: 0.8
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.7
+    loop: 0
+  - id: sfx.remix.goat.forge_hammer
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 09feead3b6815554094ca00d2c7ebe91, type: 3}
+    - {fileID: 8300000, guid: 19567e2c67887e349b8dae54fdb0493d, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.3
+    loop: 0
+  - id: sfx.remix.goat.horn_rush
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: f6060bd4256b72c4dad913b6c816c603, type: 3}
+    - {fileID: 8300000, guid: 7e2e94974b41ccc4cb89e336a715717d, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.3
+    loop: 0
+  - id: sfx.remix.goat.iron_cleave
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: c7b9eeab7e689f043a96f9666fbd0526, type: 3}
+    - {fileID: 8300000, guid: d58f4da8389ee904abd7d12bcba2229d, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.3
+    loop: 0
+  - id: sfx.remix.goat.iron_guard
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: f7b52232058a12a47baf0e439c08fa24, type: 3}
+    volume: 0.8
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.03
+    loop: 0
+  - id: sfx.remix.goat.iron_guard_hit
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 0d47b0aa60a8f264f94f281ffbb6d12e, type: 3}
+    volume: 0.9
+    pitchVariation: 0.03
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.remix.goat.steel_tempest
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: e283cd880526003459c9acb57117b693, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.7
+    loop: 0
   - id: sfx.ui.adjust
     bus: 2
     clips:
@@ -682,6 +757,15 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 85f816a68fbc73d4abefa55545080a84, type: 3}
     - {fileID: 8300000, guid: 6833cd214034bc340833515c5c21bff5, type: 3}
+    volume: 0.8
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.03
+    loop: 0
+  - id: sfx.ui.needle
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 17aab3ad6032bef49ad959abb7ba5a41, type: 3}
     volume: 0.8
     pitchVariation: 0
     maxSimultaneous: 2

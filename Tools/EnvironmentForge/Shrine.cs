@@ -34,17 +34,19 @@ public static class Shrine
         L.Prop("lava_lamp", "lava_lamp.png", 3.2, 0, -21, 8, 6);
         // Rivals jukebox. x 19 belongs to the speaker stack; 16 is the only free floor between 16 and 22.
         L.Save("rival_jukebox.png", Jukebox()); L.Prop("rival_jukebox", "rival_jukebox.png", 16, 0, -20, 6, 6, interact: "rematch");
+        // Outfit closet, under the hanging lantern. 23 is 3.5 units from the Venture gate; the banner moved past the gate to make room.
+        L.Save("closet.png", Closet()); L.Prop("closet", "closet.png", 23, 0, -20, 6, 6, interact: "closet");
         foreach (var (x, y, i) in new[] { (1.6, 6.0, 0), (4.6, 6.0, 1), (23.0, 6.9, 3), (29.3, 6.4, 4) }) L.Prop("lantern_" + i, "lantern.png", x, y, -26, 6, 7, "top-center");
-        L.Prop("banner", "banner.png", 22.1, 0, -22, 6, 7);
+        L.Prop("banner", "banner.png", 29.3, 0, -22, 6, 7);
         L.Prop("stone_lantern_a", "stone_lantern.png", 12.7, 0, -24); L.Prop("stone_lantern_b", "stone_lantern.png", 17.3, 0, -24, flip: true);
         L.Prop("fireflies_a", "fireflies.png", 13, .8, -23, 16, 4); L.Prop("fireflies_b", "fireflies.png", 22, 2, -23, 16, 3);
         L.Prop("wall_left", "edge_wall.png", -.5, -2.5, 20); L.Prop("wall_right", "edge_wall.png", 30.5, -2.5, 20, flip: true);
         L.Platform("floor", 0, 0, 30, null); L.Platform("loft", 1, 2.5, 4, "deck");
         foreach (var (x, i) in new[] { (1.3, 0), (4.7, 1) }) L.Prop("post_" + i, "platform_post.png", x, 0, -12);
 
-        L.Doc.spawns = new() { ["player"] = new(12, 0), ["loadout"] = new(6, 0), ["venture"] = new(26.5, 0), ["exit"] = new(26.5, 0), ["returnFromBoss"] = new(24.2, 0), ["rematch"] = new(16, 0) };
+        L.Doc.spawns = new() { ["player"] = new(12, 0), ["loadout"] = new(6, 0), ["venture"] = new(26.5, 0), ["exit"] = new(26.5, 0), ["returnFromBoss"] = new(19.5, 0), ["rematch"] = new(16, 0), ["closet"] = new(23, 0) };
         L.Light(15, 5.6, "#ECC174", 7, .55); L.Light(6, 3.4, "#F7BC52", 5.5, .8); L.Light(7, 4.8, "#F0227A", 3, .4); L.Light(26.5, 2.6, "#F0227A", 4, .6);
-        L.Light(23, 5.9, "#F2B134", 3, .6); L.Light(29.3, 5.4, "#F2B134", 3, .6);
+        L.Light(23, 5.9, "#F2B134", 3, .6); L.Light(29.3, 5.4, "#F2B134", 3, .6); L.Light(23, 1.7, "#F7BC52", 2.5, .5);
         L.WriteJson(); return L;
     }
 
@@ -329,6 +331,64 @@ public static class Shrine
         // Speaker grille
         c.Rect(9, 62, 30, 22, Ink); for (int x = 10; x < 38; x += 4) c.Rect(x, 63, 2, 20, Red[2]); c.Ellipse(new(24, 73), 7, 7, Gold); c.Ellipse(new(24, 73), 5.5, 5.5, Red[1]); c.Ellipse(new(24, 73), i % 3 == 0 ? 3 : 2.2, i % 3 == 0 ? 3 : 2.2, Mag);
         c.Rect(2, 86, 44, 9, Wood[2]); c.Rect(2, 86, 44, 1, Gold); c.Rect(2, 92, 44, 3, Wood[0]); c.Rect(20, 3, 8, 5, Gold); c.Rect(22, 1, 4, 3, C("FCE3A0"));
+        c.Outline(Ink);
+    }));
+
+    /// <summary>Outfit change: a carved wardrobe with a karahafu gable, doors open on a warm-lit rail of clothes.</summary>
+    static PixelCanvas Closet() => PixelCanvas.Strip(Frames(6, 76, 108, (c, i, t) =>
+    {
+        double pulse = new[] { 0, .04, .07, .05, .01, -.02 }[i]; int sway = i is 2 or 3 or 4 ? 1 : 0;
+        Rgba teal = C("35B5A2"), tealMid = C("1F7A70"), tealDark = C("134A48"), goldDark = C("A06A2C");
+        // Case and warm interior: brightest behind the clothes, falling off to the corners
+        c.Rect(16, 31, 44, 68, Wood[3]); c.Rect(16, 31, 2, 68, Wood[4]); c.Rect(58, 31, 2, 68, Wood[1]);
+        c.Shade(20, 34, 55, 85, (x, y) => Pick(Warm, .94 + pulse - Math.Abs(x - 37.5) / 52 - Math.Abs(y - 50) / 80.0, x, y, .4));
+        c.Rect(20, 34, 36, 1, Wood[0]); c.Rect(19, 34, 1, 52, Gold); c.Rect(56, 34, 1, 52, goldDark);
+        // Hat shelf: wide-brimmed player's hat with a feather
+        c.Rect(20, 49, 36, 2, Wood[2]); c.Rect(20, 49, 36, 1, Wood[4]); c.Rect(20, 51, 36, 1, Warm[1]);
+        c.Poly(new Pt[] { new(30, 37), new(33, 35.5), new(37, 37.5), new(41, 35.5), new(44, 37), new(46, 46), new(28, 46) }, Red[1]); c.Rect(30, 37, 2, 6, Red[4]); c.Rect(32, 37, 2, 6, Red[2]); c.Rect(28, 43, 18, 2, Mag);
+        c.Limb(new(24, 47), new(50, 47), 1.6, 1.6, Red[0]); c.Rect(23, 46, 28, 1, Red[4]); c.Limb(new(44, 43), new(50, 37), 1.8, .6, tealMid); c.Line(new(44, 43), new(50, 37), teal);
+        // Rail and garments, back to front
+        c.Rect(20, 54, 36, 1, C("FCE3A0")); c.Rect(20, 55, 36, 1, goldDark);
+        void Garment(int x, int w, int bottom, Rgba lit, Rgba mid, Rgba dark, Rgba trim)
+        {
+            for (int y = 57; y < bottom; y++) { int inset = Math.Max(0, 3 - (y - 57)); for (int k = inset; k < w - inset; k++) c.Set(x + k, y, k == inset ? lit : k >= w - inset - 2 ? dark : k % 4 == 3 ? dark : mid); }
+            c.Rect(x + w / 2, 55, 1, 2, Ink); c.Rect(x, bottom - 2, w, 2, trim); c.Rect(x + w, 60, 1, bottom - 60, Ink);
+        }
+        Garment(48, 7, 82, Cream, C("D9C39C"), C("9A7F68"), Mag); Garment(40, 7, 79, C("C9803A"), C("9A5A35"), C("5E3230"), Gold); Garment(32, 7, 82, Red[4], Red[3], Red[1], Gold);
+        for (int k = 0; k < 5; k++) c.Set(41 + k * 3 % 5, 61 + k * 4, (k + i) % 3 == 0 ? C("FFF6DC") : Gold); // sequins
+        // Funky's teal robe, one wide sleeve hanging out over the sill
+        Garment(21, 10, 84, teal, tealMid, tealDark, Gold); for (int y = 58; y < 72; y++) c.Rect(29 - (y - 58) / 4, y, 2, 1, Cream);
+        // Drawer and plinth
+        c.Rect(16, 86, 44, 13, Wood[2]); c.Rect(16, 86, 44, 1, Wood[4]); c.Rect(19, 89, 38, 8, Red[1]); c.Rect(19, 89, 38, 1, Red[3]); c.Rect(19, 96, 38, 1, Red[0]);
+        c.Ellipse(new(38, 93), 3, 3, Gold); c.Set(37, 92, Mag); c.Set(38, 92, Mag); c.Rect(26, 92, 4, 2, Gold); c.Rect(46, 92, 4, 2, Gold);
+        c.Rect(12, 99, 52, 5, Wood[2]); c.Rect(12, 99, 52, 1, Gold); c.Rect(12, 103, 52, 1, Wood[0]); foreach (int x in new[] { 13, 55 }) { c.Rect(x, 104, 8, 3, Wood[1]); c.Rect(x, 104, 8, 1, Wood[3]); }
+        // Doors swung toward the viewer: the far edge is taller. Left is carved, right carries the mirror.
+        foreach (int s in new[] { -1, 1 }) for (int k = 0; k < 13; k++)
+        {
+            int x = s < 0 ? 15 - k : 60 + k, y0 = 33 - k / 4, y1 = 97 + k / 3;
+            for (int y = y0; y <= y1; y++)
+            {
+                double v = (y - y0) / (double)(y1 - y0); bool frame = k < 2 || k > 10 || v < .035 || v > .965 || Math.Abs(v - .62) < .02;
+                c.Set(x, y, k == 0 ? Warm[3] : k == 12 ? (s < 0 ? Mag : Wood[1]) : y == y0 ? Wood[4] : frame ? Wood[3] : s < 0 ? Red[2] : Red[1]);
+            }
+        }
+        c.Ellipse(new(66.5, 84), 3.5, 5.5, Gold); c.Ellipse(new(66.5, 84), 2, 3.5, Red[1]); c.Rect(66, 83, 1, 2, Mag);
+        for (int k = 0; k < 3; k++) { c.Ellipse(new(9.5, 43 + k * 10), 3.5, 4, Gold); c.Ellipse(new(9.5, 44 + k * 10), 2, 2.6, Red[1]); } // stacked seigaiha scales
+        c.Ellipse(new(66.5, 53), 4.5, 12, Gold); c.Ellipse(new(66.5, 53), 3.2, 10.4, (u, v) => { double g = u * .5 + v + 1 - t * 2.4; return Math.Abs(g) < .14 ? C("FFF6DC") : u * .4 + v < -.1 ? C("86B8B0") : C("3F8088"); });
+        c.Limb(new(22, 62), new(14 - sway * .5, 74), 3, 4, (u, v) => v < -.3 ? teal : v > .5 ? tealDark : tealMid); c.Limb(new(14 - sway * .5, 74), new(13 - sway, 83), 4, 5, (u, v) => v < -.3 ? teal : v > .5 ? tealDark : tealMid);
+        c.Rect(8 - sway, 86, 11, 2, Gold);
+        // Karahafu gable
+        for (int x = 7; x < 69; x++)
+        {
+            double u = Math.Abs(x + .5 - 38) / 31, y0 = 27 - 9 * Math.Pow(Math.Cos(Math.Min(1, u * 1.35) * Math.PI / 2), 2) - 3 * Math.Pow(u, 6); int y = (int)Math.Round(y0);
+            c.Rect(x, y, 1, 32 - y + (u > .82 ? -2 : 0), Red[1]); c.Rect(x, y, 1, 1, Red[4]); c.Rect(x, y + 1, 1, 3, Red[2]); c.Rect(x, y + 4, 1, 1, Gold);
+        }
+        c.Rect(15, 31, 46, 1, Gold); c.Ellipse(new(38, 27), 3, 3, Gold); c.Rect(37, 26, 2, 2, Mag);
+        // Sign: a lit coat hanger on a dark board
+        c.Rect(22, 1, 32, 17, Gold); c.Rect(23, 2, 30, 15, C("2A1430")); foreach (var (x, y) in new[] { (22, 1), (53, 1), (22, 17), (53, 17) }) c.Erase(x, y);
+        var neon = i == 5 ? C("F7BC52") : C("FCE3A0");
+        c.Rect(37, 3, 3, 1, neon); c.Rect(40, 4, 1, 2, neon); c.Set(39, 6, neon); c.Rect(38, 7, 1, 2, neon); c.Set(36, 4, neon); c.Set(36, 5, neon);
+        c.Line(new(38, 8), new(27, 13), neon); c.Line(new(38, 8), new(49, 13), neon); c.Rect(27, 14, 23, 1, neon); c.Line(new(37, 10), new(30, 13), Mag); c.Line(new(39, 10), new(46, 13), Mag);
         c.Outline(Ink);
     }));
 

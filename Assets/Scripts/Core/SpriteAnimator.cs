@@ -33,6 +33,17 @@ namespace FunkyMonkey
             Show();
         }
 
+        /// <summary>Changes the clothes mid-move: the same clip carries on from the same moment.</summary>
+        public void Swap(SpriteAnimSet next)
+        {
+            if (next == null || next == set) return;
+            set = next;
+            SpriteClip same = clip != null ? next.Find(clip.name) : null;
+            if (same == null || same.frames == null || same.frames.Length == 0) return;
+            clip = same;
+            Show();
+        }
+
         private void Update()
         {
             if (clip == null) return;

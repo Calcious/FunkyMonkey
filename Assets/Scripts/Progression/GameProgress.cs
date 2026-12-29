@@ -18,6 +18,9 @@ namespace FunkyMonkey
         public static bool HasSave => Store.Exists;
         public static IReadOnlyList<string> Loadout => Data.comboLoadout;
         public static string EquippedMoveTech => Data.equippedMoveTech;
+        /// <summary>True for Funky's own moves and for those learned from a beaten boss.</summary>
+        public static bool Knows(string moveOrTechId) => Data.Knows(moveOrTechId);
+        public static string Outfit => Data.outfit;
         public static int ClearedCount => Data.completedLevels.Count;
 
         public static bool IsCleared(string bossId) => Data.completedLevels.Contains(bossId);
@@ -61,6 +64,19 @@ namespace FunkyMonkey
             var copy = new string[MoveIds.Starting.Length];
             for (int i = 0; i < copy.Length; i++) copy[i] = i < moveIds.Count ? moveIds[i] : null;
             Data.comboLoadout = copy;
+            Write();
+        }
+
+        public static void SetMoveTech(string techId)
+        {
+            Data.equippedMoveTech = techId;
+            Write();
+        }
+
+        public static void SetOutfit(string outfitId)
+        {
+            if (System.Array.IndexOf(OutfitIds.All, outfitId) < 0) return;
+            Data.outfit = outfitId;
             Write();
         }
 

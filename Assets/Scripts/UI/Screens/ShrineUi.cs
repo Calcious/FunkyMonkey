@@ -6,12 +6,17 @@ namespace FunkyMonkey.UI
     public sealed class ShrineUi : MonoBehaviour
     {
         public LoadoutScreen Loadout { get; private set; }
+        public RematchScreen Rematch { get; private set; }
+        public ClosetScreen Closet { get; private set; }
         public PauseMenu Pause { get; private set; }
         public AreaTitleCard AreaTitle { get; private set; }
 
         private void Awake()
         {
             Loadout = gameObject.AddComponent<LoadoutScreen>();
+            Rematch = gameObject.AddComponent<RematchScreen>();
+            Closet = gameObject.AddComponent<ClosetScreen>();
+            gameObject.AddComponent<MoveCallout>();
             Pause = gameObject.AddComponent<PauseMenu>();
             Pause.InShrine = true;
             Pause.Loadout = Loadout;
@@ -29,5 +34,11 @@ namespace FunkyMonkey.UI
 
         /// <summary>Call from the Shrine's loadout spot.</summary>
         public void OpenLoadout() => Loadout.Show(false);
+
+        /// <summary>Call from the Shrine's jukebox.</summary>
+        public void OpenRematches() => Rematch.Open();
+
+        /// <summary>Call from the Shrine's closet.</summary>
+        public void OpenCloset() => Closet.Open();
     }
 }

@@ -10,10 +10,25 @@ namespace FunkyMonkey.Tests
         [SetUp] public void SetUp() => library = MoveLibrary.CreateStarting();
 
         [Test]
-        public void StartingMovesAreValid()
+        public void EveryMoveIsValid()
         {
-            Assert.AreEqual(5, library.moves.Count);
+            Assert.AreEqual(MoveIds.All.Length, library.moves.Count);
             foreach (MoveDefinition move in library.moves) Assert.IsTrue(move.Validate(out string error), error);
+        }
+
+        [Test]
+        public void MetalGoatTeachesOneMovePerSlot()
+        {
+            var goat = new ComboLoadout { moveIds = (string[])MoveIds.MetalGoat.Clone() };
+            Assert.IsTrue(goat.Validate(library, out string error), error);
+            foreach (string id in MoveIds.MetalGoat) Assert.AreEqual(BossIds.MetalGoat, MoveIds.BossOf(id));
+            foreach (string id in MoveIds.Starting) Assert.IsNull(MoveIds.BossOf(id));
+            Assert.AreEqual(BossIds.MetalGoat, MoveIds.BossOf(MoveTechIds.IronGuard));
+            Assert.IsNull(MoveIds.BossOf(MoveTechIds.Dodge));
+
+            var mixed = new ComboLoadout();
+            mixed[ComboSlot.Chorus] = MoveIds.ForgeHammerRemix;
+            Assert.IsTrue(mixed.Validate(library, out _), "Moves from different bosses mix freely");
         }
 
         [Test]

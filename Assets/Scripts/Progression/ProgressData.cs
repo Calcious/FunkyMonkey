@@ -17,7 +17,15 @@ namespace FunkyMonkey
         public string[] comboLoadout = (string[])MoveIds.Starting.Clone();
         public string equippedMoveTech = MoveTechIds.Dodge;
 
+        public string outfit = OutfitIds.Classic;
         public List<DuelRecord> duels = new List<DuelRecord>();   // since version 3; at most one per boss
+
+        /// <summary>Funky knows his own moves, and those of every boss he has beaten.</summary>
+        public bool Knows(string moveOrTechId)
+        {
+            string boss = MoveIds.BossOf(moveOrTechId);
+            return boss == null || completedLevels.Contains(boss);
+        }
 
         /// <summary>Repairs missing or unknown values so a damaged or old file cannot break the game.</summary>
         public void Sanitize()
@@ -30,9 +38,11 @@ namespace FunkyMonkey
 
             if (comboLoadout == null || comboLoadout.Length != MoveIds.Starting.Length) comboLoadout = (string[])MoveIds.Starting.Clone();
             for (int i = 0; i < comboLoadout.Length; i++)
-                if (string.IsNullOrEmpty(comboLoadout[i])) comboLoadout[i] = MoveIds.Starting[i];
+                if (string.IsNullOrEmpty(comboLoadout[i]) || !Knows(comboLoadout[i])) comboLoadout[i] = MoveIds.Starting[i];
 
-            if (string.IsNullOrEmpty(equippedMoveTech)) equippedMoveTech = MoveTechIds.Dodge;
+            if (string.IsNullOrEmpty(equippedMoveTech) || !Knows(equippedMoveTech)) equippedMoveTech = MoveTechIds.Dodge;
+
+            if (Array.IndexOf(OutfitIds.All, outfit) < 0) outfit = OutfitIds.Classic;
 
             var kept = new List<DuelRecord>();
             if (duels != null)

@@ -4,7 +4,10 @@ using UnityEngine.UI;
 
 namespace FunkyMonkey.UI
 {
-    /// <summary>Health, flasks, combo and boss bar. Only listens to GameEvents; it owns no combat state.</summary>
+    /// <summary>
+    /// Health, flasks, combo and boss bar. Only listens to GameEvents; it owns no combat state.
+    /// Each combo tab and the Move Tech always wear the emblem and color of the boss that move came from.
+    /// </summary>
     public sealed class BattleHud : UiScreen
     {
         /// <summary>Supplied by the scene: true while the boss cannot be hurt during the fight.</summary>
@@ -13,20 +16,27 @@ namespace FunkyMonkey.UI
         [Tooltip("Provisional: how long the combo tabs stay lit after the last attack.")]
         [SerializeField] private float comboLinger = 1.1f;
         private const float LowHealth = .3f;
+        private const float PopTime = .5f, PopFlash = .1f, PopHop = 5f; // seconds, seconds, pixels: a flask earned back
 
         private RectTransform playerGroup, bossGroup, comboGroup, flaskGroup;
         private UiBar health, bossHealth;
         private UiKeyHint healHint, techHint;
         private UiBarLock bossLock;
         private Color bossColor = Palette.Orange;
-        private Image badge, techIcon, techFill;
+        private Image badge, techIcon, techFill, techPlate, techEmblem, flaskGold, flaskFlash, flaskBurst;
         private GameObject techBar;
-        private Image[] flasks = new Image[0], acts, tabs;
+        private Image[] flasks = new Image[0], acts, tabs, tabEmblems;
         private PixelText[] tabNames;
         private PixelText bossName;
-        private float healthFraction = 1f, bossFraction = 1f, comboTime;
-        private int flasksLeft, flasksMax, act = 1, combo = -1;
-        private bool healthKnown, bossKnown;
+        private readonly MoveBrand[] brands = { MoveBrand.Funky, MoveBrand.Funky, MoveBrand.Funky, MoveBrand.Funky, MoveBrand.Funky };
+        private MoveBrand techBrand = MoveBrand.Funky;
+        private float healthFraction = 1f, bossFraction = 1f, comboTime, charge, popTime;
+        private int flasksLeft, flasksMax, act = 1, combo = -1, popped = -1;
+        private bool healthKnown, bossKnown, flasksKnown, canEarn;
+
+        /// <summary>Whose move the tab of a slot shows.</summary>
+        public MoveBrand BrandOf(ComboSlot slot) => brands[(int)slot];
+        public MoveBrand TechBrand => techBrand;
 
         protected override int Order => 5;
         protected override bool Modal => false;
@@ -35,24 +45,30 @@ namespace FunkyMonkey.UI
         {
             GameEvents.PlayerHealthChanged += OnHealth;
             GameEvents.FlasksChanged += OnFlasks;
+            GameEvents.FlaskCharge += OnFlaskCharge;
             GameEvents.PlayerAttackStarted += OnAttack;
             GameEvents.PlayerDied += ClearCombo;
             GameEvents.MoveTechUsed += OnTech;
             GameEvents.BossHealthChanged += OnBossHealth;
             GameEvents.BossPhaseChanged += OnBossPhase;
             GameEvents.EncounterStateChanged += OnEncounter;
+            UiSignals.LoadoutChanged += RefreshBrands;
+            UiInput.KindChanged += DrawTechPlate;
         }
 
         private void OnDisable()
         {
             GameEvents.PlayerHealthChanged -= OnHealth;
             GameEvents.FlasksChanged -= OnFlasks;
+            GameEvents.FlaskCharge -= OnFlaskCharge;
             GameEvents.PlayerAttackStarted -= OnAttack;
             GameEvents.PlayerDied -= ClearCombo;
             GameEvents.MoveTechUsed -= OnTech;
             GameEvents.BossHealthChanged -= OnBossHealth;
             GameEvents.BossPhaseChanged -= OnBossPhase;
             GameEvents.EncounterStateChanged -= OnEncounter;
+            UiSignals.LoadoutChanged -= RefreshBrands;
+            UiInput.KindChanged -= DrawTechPlate;
         }
 
         protected override void Build()
@@ -62,6 +78,8 @@ namespace FunkyMonkey.UI
             badge = UiKit.Icon(playerGroup, "icon_funky_32", UiLayout.Hud.Badge);
             flaskGroup = UiKit.Group(playerGroup, "Flasks", UiLayout.Hud.Flask);
             healHint = UiKeyHint.Create(playerGroup, PromptAction.Heal, UiLayout.Hud.FlaskKey);
+            techPlate = UiKit.Img(playerGroup, "plate_brand", UiLayout.Hud.TechPlate);
+            techEmblem = UiKit.Icon(playerGroup, techBrand.Emblem, UiLayout.Hud.TechEmblem);
             techHint = UiKeyHint.Create(playerGroup, PromptAction.Dash, UiLayout.Hud.TechKey);
             techIcon = UiKit.Icon(playerGroup, "tech_dodge", UiLayout.Hud.Tech);
             UiRect t = UiLayout.Hud.TechBar;
@@ -81,14 +99,42 @@ namespace FunkyMonkey.UI
             string[] names = Enum.GetNames(typeof(ComboSlot));
             tabs = new Image[names.Length];
             tabNames = new PixelText[names.Length];
+            tabEmblems = new Image[names.Length];
             for (int i = 0; i < names.Length; i++)
             {
                 UiRect r = UiLayout.Hud.Combo.Column(i, UiLayout.Hud.ComboStep);
-                tabs[i] = UiKit.Img(comboGroup, "tab_off", r);
-                tabNames[i] = UiKit.Label(comboGroup, names[i], r, UiTheme.Dim, TextAlign.Center);
+                tabs[i] = UiKit.Img(comboGroup, "tab_brand", r);
+                tabEmblems[i] = UiKit.Icon(comboGroup, brands[i].Emblem, r);
+                tabNames[i] = UiKit.Label(comboGroup, names[i], r, Palette.Cream, TextAlign.Center);
             }
             DrawAll();
             ShowBoss(false);
+        }
+
+        private void RefreshBrands()
+        {
+            ILoadoutView loadout = UiServices.Loadout;
+            for (int i = 0; i < brands.Length; i++) brands[i] = MoveBrand.Of(loadout.MoveIn((ComboSlot)i));
+            if (tabs != null) DrawCombo();
+            SetTech(loadout.EquippedTech);
+        }
+
+        private void SetTech(string techId)
+        {
+            techBrand = MoveBrand.Of(techId);
+            if (techIcon == null) return;
+            techIcon.sprite = TechSprite(techId);
+            techEmblem.sprite = UiTheme.Emblem(techBrand);
+            DrawTechPlate();
+            UpdateTech();
+        }
+
+        private void DrawTechPlate()
+        {
+            if (techPlate == null) return;
+            UiRect plate = UiLayout.Hud.TechPlate;
+            UiKit.Place(techPlate, new UiRect(plate.X, plate.Y, UiLayout.Hud.TechKey.X + UiPrompts.GlyphWidth(PromptAction.Dash) + 10 - plate.X, plate.H));
+            techPlate.color = UiTheme.Rgb(techBrand.Color);
         }
 
         private void DrawAll()
@@ -109,7 +155,20 @@ namespace FunkyMonkey.UI
             healthKnown = true;
         }
 
-        private void OnFlasks(int left, int max) { flasksLeft = left; flasksMax = max; if (flaskGroup != null) DrawFlasks(); }
+        private void OnFlasks(int left, int max)
+        {
+            // One more than before means he earned it; a refill jumps by more or happens before the fight.
+            if (flasksKnown && max == flasksMax && left == flasksLeft + 1) { popped = left - 1; popTime = 0f; }
+            else if (left != flasksLeft) popped = -1;
+            flasksLeft = left; flasksMax = max; flasksKnown = true;
+            if (flaskGroup != null) DrawFlasks();
+        }
+
+        private void OnFlaskCharge(float fraction, bool available)
+        {
+            charge = fraction; canEarn = available;
+            if (flaskGroup != null) DrawFlasks();
+        }
 
         private void OnBossHealth(string id, float current, float max)
         {
@@ -120,13 +179,17 @@ namespace FunkyMonkey.UI
 
         private void OnBossPhase(string id, int next) { act = next; if (acts != null) DrawActs(); }
 
-        private void OnAttack(GameObject player, string moveId, ComboSlot slot) { combo = (int)slot; comboTime = comboLinger; if (tabs != null) DrawCombo(); }
+        private void OnAttack(GameObject player, string moveId, ComboSlot slot)
+        {
+            combo = (int)slot;
+            comboTime = comboLinger;
+            brands[combo] = MoveBrand.Of(moveId);
+            if (tabs != null) DrawCombo();
+        }
+
         private void ClearCombo() { combo = -1; if (tabs != null) DrawCombo(); }
 
-        private void OnTech(GameObject player, string techId)
-        {
-            if (techIcon != null) techIcon.sprite = TechSprite(techId);
-        }
+        private void OnTech(GameObject player, string techId) => SetTech(techId);
 
         private static Sprite TechSprite(string id) => UiTheme.Get(id == MoveTechIds.Dodge ? "tech_dodge" : id == MoveTechIds.IronGuard ? "tech_guard" : "tech_other");
 
@@ -142,7 +205,12 @@ namespace FunkyMonkey.UI
 
         private void ShowBoss(bool on) { if (!on) bossLock.Clear(); bossGroup.gameObject.SetActive(on); comboGroup.gameObject.SetActive(on); }
 
-        protected override void OnOpened() { techIcon.sprite = TechSprite(UiServices.Loadout.EquippedTech); DrawAll(); }
+        protected override void OnOpened()
+        {
+            UiKit.SetIcon(badge, UiTheme.Badge(), UiLayout.Hud.Badge);
+            RefreshBrands();
+            DrawAll();
+        }
 
         protected override void Update()
         {
@@ -150,6 +218,12 @@ namespace FunkyMonkey.UI
             if (!IsOpen) return;
             // Scaled time: the combo readout freezes with the fight during pause and hitstop.
             if (combo >= 0 && (comboTime -= Time.deltaTime) <= 0f) ClearCombo();
+            if (popped >= 0)
+            {
+                popTime += Time.deltaTime;
+                if (popTime >= PopTime) popped = -1;
+                PoseFlasks();
+            }
             UpdateTech();
             bool low = healthFraction > 0f && healthFraction <= LowHealth;
             health.Color = low ? Palette.Orange : Palette.BrightTeal;
@@ -169,7 +243,7 @@ namespace FunkyMonkey.UI
             int width = Mathf.RoundToInt((UiLayout.Hud.TechBar.W - 2) * ready);
             techFill.enabled = width > 1;
             techFill.rectTransform.sizeDelta = new Vector2(width, 4f);
-            techFill.color = ready >= 1f ? Palette.Gold : Palette.BrightTeal;
+            techFill.color = ready >= 1f ? UiTheme.Rgb(techBrand.TextColor) : Color.Lerp(UiTheme.Rgb(techBrand.Color), Palette.Ink, .45f);
             techHint.Dimmed = ready < 1f;
             techIcon.color = ready >= 1f ? Color.white : UiTheme.LockedIcon;
         }
@@ -180,10 +254,49 @@ namespace FunkyMonkey.UI
             {
                 foreach (Image f in flasks) UiKit.Remove(f.gameObject);
                 flasks = new Image[flasksMax];
-                for (int i = 0; i < flasksMax; i++) flasks[i] = UiKit.Icon(flaskGroup, "flask_full", new UiRect(i * UiLayout.Hud.FlaskStep, 0, UiLayout.Hud.Flask.W, UiLayout.Hud.Flask.H));
+                for (int i = 0; i < flasksMax; i++) flasks[i] = UiKit.Icon(flaskGroup, "flask_full", FlaskBox(i));
+                if (flaskGold == null)
+                {
+                    flaskGold = UiKit.Icon(flaskGroup, "flask_gold", FlaskBox(0));
+                    flaskGold.type = Image.Type.Filled;
+                    flaskGold.fillMethod = Image.FillMethod.Vertical;
+                    flaskGold.fillOrigin = (int)Image.OriginVertical.Bottom;
+                    flaskFlash = UiKit.Icon(flaskGroup, "flask_flash", FlaskBox(0));
+                    flaskBurst = UiKit.Icon(flaskGroup, "flask_burst", FlaskBox(0));
+                }
+                flaskGold.transform.SetAsLastSibling();
+                flaskFlash.transform.SetAsLastSibling();
+                flaskBurst.transform.SetAsFirstSibling();
             }
             healHint.Dimmed = flasksLeft <= 0;
-            for (int i = 0; i < flasks.Length; i++) flasks[i].sprite = UiTheme.Get(i < flasksLeft ? "flask_full" : "flask_empty");
+            bool earning = canEarn && flasksLeft < flasks.Length;
+            for (int i = 0; i < flasks.Length; i++) flasks[i].sprite = UiTheme.Get(i < flasksLeft ? "flask_full" : earning && i == flasksLeft ? "flask_earn" : "flask_empty");
+            if (flaskGold == null) return;
+            int rows = earning ? UiLayout.Hud.FlaskRows(charge) : 0;
+            flaskGold.enabled = rows > 0;
+            if (rows > 0)
+            {
+                UiKit.Place(flaskGold, UiKit.Centered(flaskGold.sprite, FlaskBox(flasksLeft)));
+                flaskGold.fillAmount = rows / flaskGold.sprite.rect.height;
+            }
+            PoseFlasks();
+        }
+
+        private static UiRect FlaskBox(int index, int lift = 0) => new UiRect(index * UiLayout.Hud.FlaskStep, -lift, UiLayout.Hud.Flask.W, UiLayout.Hud.Flask.H);
+
+        /// <summary>The earned flask hops out of a ring of sparks. With reduced flashing it only hops.</summary>
+        private void PoseFlasks()
+        {
+            if (flaskGold == null) return;
+            bool on = popped >= 0 && popped < flasks.Length, calm = UiServices.Settings.ReducedFlashing;
+            int lift = on ? Mathf.RoundToInt(PopHop * Mathf.Sin(Mathf.PI * Mathf.Clamp01(popTime / PopTime))) : 0;
+            for (int i = 0; i < flasks.Length; i++) UiKit.SetIcon(flasks[i], flasks[i].sprite, FlaskBox(i, i == popped ? lift : 0));
+            flaskFlash.enabled = on && !calm && popTime < PopFlash;
+            flaskBurst.enabled = on && !calm;
+            if (!on) return;
+            UiKit.Place(flaskFlash, UiKit.Centered(flaskFlash.sprite, FlaskBox(popped, lift)));
+            UiKit.Place(flaskBurst, UiKit.Centered(flaskBurst.sprite, FlaskBox(popped, lift)));
+            flaskBurst.color = Palette.Alpha(Color.white, Mathf.Clamp01(2f - 2f * popTime / PopTime));
         }
 
         private void DrawActs()
@@ -198,18 +311,22 @@ namespace FunkyMonkey.UI
 
         private void DrawCombo()
         {
+            // Waiting: dark tab with a colored edge. Played: dim fill. Now: full color and lifted out of the row.
             for (int i = 0; i < tabs.Length; i++)
             {
                 bool lit = i <= combo, now = i == combo;
-                UiRect r = UiLayout.Hud.Combo.Column(i, UiLayout.Hud.ComboStep);
-                if (now) r = new UiRect(r.X, r.Y - 3, r.W, r.H);
-                bool finisher = now && i == (int)ComboSlot.Closer;
-                UiKit.SetSprite(tabs[i], UiTheme.Get(lit ? "tab_white" : "tab_off"));
-                tabs[i].color = !lit ? Color.white : finisher ? Palette.Gold : now ? Palette.Magenta : Color.Lerp(Palette.Magenta, Palette.Plum, .55f);
-                tabNames[i].color = finisher ? Palette.Ink : lit ? Palette.Cream : UiTheme.Dim;
-                tabNames[i].Shadow = !finisher;
+                MoveBrand brand = brands[i];
+                Color color = UiTheme.Rgb(brand.Color);
+                UiRect r = UiLayout.Hud.Combo.Column(i, UiLayout.Hud.ComboStep), e = UiLayout.Hud.ComboEmblem, n = UiLayout.Hud.ComboName;
+                if (now) r = new UiRect(r.X, r.Y - UiLayout.Hud.ComboLift, r.W, r.H);
+                UiKit.SetSprite(tabs[i], UiTheme.Get(lit ? "tab_white" : "tab_brand"));
+                tabs[i].color = lit && !now ? Color.Lerp(color, Palette.Ink, .6f) : color;
+                bool dark = now && brand.DarkText;
+                tabNames[i].color = dark ? Palette.Ink : Palette.Cream;
+                tabNames[i].Shadow = !dark;
                 UiKit.Place(tabs[i], r);
-                UiKit.Place(tabNames[i], r);
+                UiKit.SetIcon(tabEmblems[i], UiTheme.Emblem(brand), new UiRect(r.X + e.X, r.Y + e.Y, e.W, e.H));
+                UiKit.Place(tabNames[i], new UiRect(r.X + n.X, r.Y + n.Y, n.W, n.H));
             }
         }
     }

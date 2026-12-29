@@ -12,7 +12,8 @@ namespace FunkyMonkey
     public struct DuelStats
     {
         public float seconds;
-        public int hitsTaken, flasksUsed;
+        public int hitsTaken, flasksUsed, flasksRegained;
+        [Tooltip("Dodges that made an attack miss.")] public int perfectDodges;
         [Tooltip("The act the fight ended in.")] public int act;
     }
 

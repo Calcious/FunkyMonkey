@@ -2,7 +2,6 @@ namespace FunkyMonkey
 {
     /// <summary>
     /// What each boss teaches Funky, one move per combo slot plus a Move Tech, named after the design document.
-    /// Names only: how the remixes behave is not designed yet.
     /// </summary>
     public static class RemixNames
     {

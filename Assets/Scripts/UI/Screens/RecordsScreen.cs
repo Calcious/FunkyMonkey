@@ -58,7 +58,8 @@ namespace FunkyMonkey.UI
             {
                 GradeText.Create(page, record.best.grade, UiLayout.Records.Grade, 2);
                 Text("Best run", UiLayout.Records.Best, Palette.Gold);
-                Text(Line(record.best), UiLayout.Records.Best.Row(1, UiLayout.Records.LineStep), Palette.Cream);
+                DuelStats best = record.best.stats;
+                Text(Line(record.best) + "   " + best.flasksRegained + " regained   " + Count(best.perfectDodges, "perfect dodge"), UiLayout.Records.Best.Row(1, UiLayout.Records.LineStep), Palette.Cream);
                 Text("Fastest win  " + DuelGrading.Clock(record.fastestSeconds), UiLayout.Records.Best.Row(2, UiLayout.Records.LineStep), Palette.Cream);
             }
             else Text("Not beaten yet", UiLayout.Records.Best, UiTheme.Dim);

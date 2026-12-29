@@ -14,9 +14,13 @@ static class Icons
         ["icon_grunge"] = (Rgba.Hex("C98A4B"), Crow), ["icon_synth"] = (Rgba.Hex("9B6CFF"), Hawk), ["icon_emo"] = (Rgba.Hex("B83A5E"), Owl), ["icon_punk"] = (Rgba.Hex("D6E23A"), Rat),
     };
 
-    public static PixelCanvas Draw(string name, int size)
+    /// <param name="ring">Replaces the icon's own record color.</param>
+    public static PixelCanvas Draw(string name, int size, Rgba? ring = null) => Draw(ring ?? All[name].color, All[name].draw, size);
+
+    public static PixelCanvas DrawSaturday(int size) => Draw(Gold, p => Funky(p, true), size);
+
+    static PixelCanvas Draw(Rgba color, Action<Pen> draw, int size)
     {
-        var (color, draw) = All[name];
         var record = new PixelCanvas(size, size); double c = size / 2.0;
         Rgba dark = Rgba.Lerp(color, CorePalette.Midnight, .72), mid = Rgba.Lerp(color, CorePalette.Midnight, .5);
         record.Ellipse(new(c, c), c - 1, c - 1, (u, v) =>
@@ -53,16 +57,19 @@ static class Icons
     }
 
     /// <summary>Matches the character studies: low straw hat, shaggy mane, dark glasses over both eyes, a closed smirk, prayer beads.</summary>
-    static void Funky(Pen p)
+    static void Funky(Pen p) => Funky(p, false);
+
+    /// <param name="saturday">The Saturday Night outfit: cream-white hat, crimson band, amber glasses.</param>
+    static void Funky(Pen p, bool saturday)
     {
-        Rgba mane = Rgba.Hex("5E1F2C"), face = Rgba.Hex("B0706A"), faceLight = Rgba.Hex("DDA491"), lens = Rgba.Hex("10141C"), straw = Rgba.Hex("CB9A4A"), strawLight = Rgba.Hex("EFCB82"), strawDark = Rgba.Hex("93632F"), bead = Rgba.Hex("8A4A22");
+        Rgba mane = Rgba.Hex("5E1F2C"), face = Rgba.Hex("B0706A"), faceLight = Rgba.Hex("DDA491"), lens = Rgba.Hex(saturday ? "8A4A12" : "10141C"), straw = Rgba.Hex(saturday ? "E9DCC2" : "CB9A4A"), strawLight = Rgba.Hex(saturday ? "FFF8E8" : "EFCB82"), strawDark = Rgba.Hex(saturday ? "A8957A" : "93632F"), bead = Rgba.Hex("8A4A22");
         p.Shape(mane, .26, .36, .17, .48, .23, .5, .14, .62, .22, .63, .16, .76, .27, .75, .28, .88, .72, .88, .76, .76, .84, .76, .78, .64, .85, .6, .77, .5, .8, .44, .72, .36);
         p.Dot(.53, .55, .22, .2, face); p.Dot(.57, .68, .2, .125, faceLight);
         p.Dot(.41, .55, .115, .1, Gold); p.Dot(.65, .55, .115, .1, Gold); p.Dot(.41, .55, .09, .077, lens); p.Dot(.65, .55, .09, .077, lens); p.Bar(.38, .53, .42, .51, .016, .016, Cream); p.Bar(.62, .53, .66, .51, .016, .016, Cream);
         p.Dot(.53, .655, .012, .01, Ink); p.Dot(.6, .655, .012, .01, Ink); p.Line(.44, .735, .6, .745, .009, Ink); p.Line(.6, .745, .68, .715, .009, Ink); p.Line(.68, .715, .725, .66, .009, Ink); // the smirk climbs one cheek only
         for (int i = 0; i < 7; i++) { double t = (i - 3) / 3.0; double x = .5 + t * .25, y = .91 - t * t * .1, r = i == 3 ? .055 : .046; p.Dot(x, y, r, r, Rgba.Hex("3A1C10")); p.Dot(x, y, r - .013, r - .013, i == 3 ? Rgba.Hex("F28A2E") : bead); p.Dot(x - .012, y - .014, .012, .012, i == 3 ? Cream : Rgba.Hex("C97F3E")); }
         p.Shape(strawDark, .03, .37, .5, .43, .98, .44, .94, .47, .5, .47, .05, .41); p.Shape(straw, .5, .06, .55, .06, .97, .44, .5, .44, .03, .38); p.Shape(strawLight, .48, .06, .53, .06, .3, .3, .06, .38, .03, .38);
-        p.Shape(CorePalette.Magenta, .31, .22, .69, .23, .76, .3, .5, .32, .24, .28); p.Dot(.5, .27, .045, .045, Gold);
+        p.Shape(saturday ? Rgba.Hex("B01E33") : CorePalette.Magenta, .31, .22, .69, .23, .76, .3, .5, .32, .24, .28); p.Dot(.5, .27, .045, .045, Gold);
         p.Bar(.42, .35, .4, .41, .008, .008, strawDark); p.Bar(.6, .35, .64, .42, .008, .008, strawDark); p.Bar(.76, .35, .82, .42, .008, .008, strawDark);
     }
 

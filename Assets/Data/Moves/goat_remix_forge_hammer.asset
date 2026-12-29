@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c43f7d8669cc8194c979743fdc8ad3d6, type: 3}
+  m_Name: goat_remix_forge_hammer
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.MoveDefinition
+  id: goat_remix.forge_hammer
+  displayName: Forge Hammer Remix
+  description: Leap up and slam the stage. The shock hits both sides.
+  clip: remix_forge_hammer
+  eligibleSlots: 02000000
+  startup: 0.28
+  active: 0.2
+  recovery: 0.28
+  cancelWindow: 0.14
+  comboContinueWindow: 0.55
+  forwardDistance: 1.2
+  leapVelocity: 10
+  hits:
+  - time: 0.28
+    duration: 0.08
+    offset: {x: 1, y: 0.9}
+    size: {x: 1.8, y: 2.2}
+    damage: 13
+    stagger: 16
+    knockback: 3
+    hitstop: 0.06
+    heavy: 0
+  - time: 0.39
+    duration: 0.08
+    offset: {x: 0.4, y: 0.45}
+    size: {x: 4, y: 0.9}
+    damage: 6
+    stagger: 10
+    knockback: 2
+    hitstop: 0.05
+    heavy: 0

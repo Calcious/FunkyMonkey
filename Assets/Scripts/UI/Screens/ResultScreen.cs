@@ -52,12 +52,20 @@ namespace FunkyMonkey.UI
             UiKit.SetIcon(Portrait, UiTheme.Portrait(pictureId, 96), UiLayout.Result.Portrait);
         }
 
-        /// <summary>Time, hits and flasks of the fight, plus one line of the screen's own.</summary>
+        /// <summary>Time, hits, flasks and dodges of the fight, plus one line of the screen's own.</summary>
         protected void ShowStats(DuelRun run, string lastName, string lastValue)
         {
             UiKit.Clear(Extra);
             if (run == null) return;
-            string[,] rows = { { "Time", DuelGrading.Clock(run.stats.seconds) }, { "Hits taken", run.stats.hitsTaken.ToString() }, { "Flasks used", run.stats.flasksUsed.ToString() }, { lastName, lastValue } };
+            string[,] rows =
+            {
+                { "Time", DuelGrading.Clock(run.stats.seconds) },
+                { "Hits taken", run.stats.hitsTaken.ToString() },
+                { "Perfect dodges", run.stats.perfectDodges.ToString() },
+                { "Flasks used", run.stats.flasksUsed.ToString() },
+                { "Flasks regained", run.stats.flasksRegained.ToString() },
+                { lastName, lastValue }
+            };
             for (int i = 0; i < rows.GetLength(0); i++)
             {
                 UiKit.Label(Extra, rows[i, 0], UiLayout.Result.Stat.Row(i, UiLayout.Result.StatStep), UiTheme.Dim);

@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c43f7d8669cc8194c979743fdc8ad3d6, type: 3}
+  m_Name: goat_remix_steel_tempest
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.MoveDefinition
+  id: goat_remix.steel_tempest
+  displayName: Steel Tempest Remix
+  description: A headbanging windmill that keeps rolling forward.
+  clip: remix_steel_tempest
+  eligibleSlots: 03000000
+  startup: 0.14
+  active: 0.56
+  recovery: 0.24
+  cancelWindow: 0.14
+  comboContinueWindow: 0.6
+  forwardDistance: 1.6
+  leapVelocity: 0
+  hits:
+  - time: 0.14
+    duration: 0.06
+    offset: {x: 0, y: 0.95}
+    size: {x: 3.2, y: 1.5}
+    damage: 4
+    stagger: 4
+    knockback: 1
+    hitstop: 0.03
+    heavy: 0
+  - time: 0.3
+    duration: 0.06
+    offset: {x: 0, y: 0.95}
+    size: {x: 3.2, y: 1.5}
+    damage: 4
+    stagger: 4
+    knockback: 1
+    hitstop: 0.03
+    heavy: 0
+  - time: 0.46
+    duration: 0.06
+    offset: {x: 0, y: 0.95}
+    size: {x: 3.2, y: 1.5}
+    damage: 4
+    stagger: 4
+    knockback: 1
+    hitstop: 0.03
+    heavy: 0
+  - time: 0.62
+    duration: 0.08
+    offset: {x: 0, y: 0.95}
+    size: {x: 3.4, y: 1.5}
+    damage: 8
+    stagger: 8
+    knockback: 3
+    hitstop: 0.06
+    heavy: 0

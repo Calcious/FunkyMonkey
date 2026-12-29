@@ -49,12 +49,12 @@ namespace FunkyMonkey
                     m.hits = new List<HitWindow> { finisher };
                     break;
                 default:
-                    Debug.LogWarning("No default tuning for move " + id);
+                    if (!RemixMoves.Fill(m, id)) Debug.LogWarning("No default tuning for move " + id);
                     break;
             }
         }
 
-        private static void Describe(MoveDefinition m, string title, string text, string clip, ComboSlot slot)
+        internal static void Describe(MoveDefinition m, string title, string text, string clip, ComboSlot slot)
         {
             m.displayName = title;
             m.description = text;
@@ -62,7 +62,7 @@ namespace FunkyMonkey
             m.eligibleSlots = new List<ComboSlot> { slot };
         }
 
-        private static void Time(MoveDefinition m, float startup, float active, float recovery, float cancel, float carryOn, float forward)
+        internal static void Time(MoveDefinition m, float startup, float active, float recovery, float cancel, float carryOn, float forward)
         {
             m.startup = startup;
             m.active = active;
@@ -73,7 +73,7 @@ namespace FunkyMonkey
             m.leapVelocity = 0f;
         }
 
-        private static HitWindow Hit(float time, float duration, float x, float y, float w, float h, float damage, float stagger, float knockback, float hitstop)
+        internal static HitWindow Hit(float time, float duration, float x, float y, float w, float h, float damage, float stagger, float knockback, float hitstop)
         {
             return new HitWindow
             {

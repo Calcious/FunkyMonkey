@@ -11,11 +11,11 @@ namespace FunkyMonkey
 
         public MoveDefinition Find(string id) => string.IsNullOrEmpty(id) ? null : moves.Find(m => m != null && m.id == id);
 
-        /// <summary>In-memory library with default tuning, for tests and for players set up without an asset.</summary>
+        /// <summary>In-memory library of every move with default tuning, for tests and for players set up without an asset.</summary>
         public static MoveLibrary CreateStarting()
         {
             var library = CreateInstance<MoveLibrary>();
-            foreach (string id in MoveIds.Starting)
+            foreach (string id in MoveIds.All)
             {
                 var move = CreateInstance<MoveDefinition>();
                 move.name = id;

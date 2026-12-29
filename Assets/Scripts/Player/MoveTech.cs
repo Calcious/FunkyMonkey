@@ -21,6 +21,16 @@ namespace FunkyMonkey
         bool IsActive { get; }
         /// <summary>True while hits should miss.</summary>
         bool IsEvading { get; }
+        /// <summary>True when it carries Funky in a direction, so tapping that direction twice may start it.</summary>
+        bool Travels { get; }
+        /// <summary>Share of a hit that still hurts: 1 is all of it. Below 1 the hit counts as guarded.</summary>
+        float DamageTaken { get; }
+        /// <summary>True when a new attack or jump press may end the technique early.</summary>
+        bool CanCancel { get; }
+        /// <summary>True while the next attack carries a stagger bonus.</summary>
+        bool IsCharged { get; }
+        /// <summary>Called as an attack starts. Returns its stagger multiplier and uses up the bonus.</summary>
+        float ClaimStagger();
         /// <summary>False to let the controller apply gravity.</summary>
         bool HoldsAltitude { get; }
         /// <summary>0 just used, 1 ready. For the HUD.</summary>
@@ -56,6 +66,11 @@ namespace FunkyMonkey
         public float Duration => duration;
         public bool IsActive { get; private set; }
         public bool IsEvading => IsActive && time >= evadeStart && time < evadeEnd;
+        public bool Travels => true;
+        public float DamageTaken => 1f;
+        public bool CanCancel => false;
+        public bool IsCharged => false;
+        public float ClaimStagger() => 1f;
         public bool HoldsAltitude { get; private set; }
         public float Ready => IsActive ? 0f : cooldown <= 0f ? 1f : 1f - Mathf.Clamp01(cooldownLeft / cooldown);
 

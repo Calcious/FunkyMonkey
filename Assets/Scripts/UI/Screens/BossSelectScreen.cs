@@ -6,17 +6,17 @@ namespace FunkyMonkey.UI
 {
     /// <summary>
     /// The 3x3 duel board with the Shrine in the centre. Add to an empty object in the LevelSelect scene.
-    /// From the Venture gate it offers new duels; from the Shrine jukebox it offers rematches with beaten bosses.
+    /// Beaten bosses are only shown here; they are fought again from the Shrine jukebox (RematchScreen).
     /// </summary>
     public sealed class BossSelectScreen : UiScreen
     {
-        private enum Status { Shrine, Ready, Cleared, Rematch, NotBeaten, NotReady }
+        private enum Status { Shrine, Ready, Cleared, NotReady }
 
         private readonly List<UiControl> cells = new List<UiControl>();
         private UiControl first;
         private Image picture, slash, statusBar;
         private PixelText nameText, genreText, blurbText, meetLabel, meetText, duelLabel, duelText, bestLabel, bestText, statusText;
-        private bool leaving, rematches;
+        private bool leaving;
 
         protected override int Order => 10;
         protected override UiControl DefaultFocus => first;
@@ -27,8 +27,7 @@ namespace FunkyMonkey.UI
         {
             UiKit.Backdrop(Root);
             Frame.SetAsLastSibling();
-            rematches = UiServices.Progress.ShowRematches;
-            UiKit.Heading(Frame, rematches ? "Boss Select" : "Choose your duel");
+            UiKit.Heading(Frame, "Choose your duel");
             BuildDetails();
             for (int i = 0; i < 9; i++) cells.Add(BuildCell(i));
             UiKit.LinkGrid(cells, 3);
@@ -40,7 +39,6 @@ namespace FunkyMonkey.UI
         {
             if (card == BossCatalog.Shrine) return Status.Shrine;
             IProgressView p = UiServices.Progress;
-            if (rematches) return p.IsCleared(card.Id) && p.IsAvailable(card.Id) ? Status.Rematch : Status.NotBeaten;
             if (p.IsCleared(card.Id)) return Status.Cleared;
             return p.IsAvailable(card.Id) ? Status.Ready : Status.NotReady;
         }
@@ -52,9 +50,8 @@ namespace FunkyMonkey.UI
             UiRect r = UiLayout.Select.Cell;
             r = new UiRect(r.X + index % 3 * UiLayout.Select.StepX, r.Y + index / 3 * UiLayout.Select.StepY, r.W, r.H);
             var cell = UiKit.Group(Frame, card.Name, r).gameObject.AddComponent<BossCell>();
-            string locked = status == Status.NotReady ? "Not ready yet" : status == Status.NotBeaten ? "Not beaten yet" : null;
-            cell.Build(card, r, locked, status == Status.Cleared || status == Status.Rematch);
-            cell.Locked = locked != null || status == Status.Cleared;
+            cell.Build(card, r, status == Status.NotReady, status == Status.Cleared);
+            cell.Locked = status == Status.NotReady || status == Status.Cleared;
             cell.FocusGained += () => ShowDetails(card, status);
             cell.Submitted += () => Choose(card);
             return cell;
@@ -81,11 +78,11 @@ namespace FunkyMonkey.UI
 
         private void ShowDetails(BossCard card, Status status)
         {
-            bool shrine = status == Status.Shrine, open = status != Status.NotReady && status != Status.NotBeaten;
+            bool shrine = status == Status.Shrine, open = status != Status.NotReady;
             Color color = UiTheme.Rgb(card.Color);
             UiKit.SetIcon(picture, UiTheme.Portrait(card.Id, 96), UiLayout.Select.BigIcon);
             picture.color = open ? Color.white : UiTheme.LockedIcon;
-            slash.enabled = status == Status.Cleared || status == Status.Rematch;
+            slash.enabled = status == Status.Cleared;
             nameText.Text = card.Name;
             nameText.color = open ? color : UiTheme.Dim;
             genreText.Text = card.Genre;
@@ -100,8 +97,7 @@ namespace FunkyMonkey.UI
             statusBar.color = open ? color : Color.white;
             statusText.color = open ? Palette.Ink : UiTheme.Dim;
             statusText.Shadow = !open;
-            statusText.Text = shrine ? "Return to the Shrine" : status == Status.Ready ? "Ready to duel" : status == Status.Cleared ? "Defeated"
-                : status == Status.Rematch ? "Ready for a rematch" : status == Status.NotBeaten ? "Beat them in a duel first" : "Not ready yet";
+            statusText.Text = shrine ? "Return to the Shrine" : status == Status.Ready ? "Ready to duel" : status == Status.Cleared ? "Defeated" : "Not ready yet";
         }
 
         private void Choose(BossCard card)
@@ -125,9 +121,8 @@ namespace FunkyMonkey.UI
             private UiRect size;
             private bool dark;
 
-            public void Build(BossCard card, UiRect r, string locked, bool cleared)
+            public void Build(BossCard card, UiRect r, bool notReady, bool cleared)
             {
-                bool notReady = locked != null;
                 size = r;
                 dark = notReady;
                 AddHitArea();
@@ -137,7 +132,7 @@ namespace FunkyMonkey.UI
                 if (notReady)
                 {
                     UiKit.Img(transform, "lock", new UiRect(r.W / 2 + 14, 40, 14, 13));
-                    UiKit.Label(transform, locked, UiLayout.Select.Status, UiTheme.Dim, TextAlign.Center);
+                    UiKit.Label(transform, "Not ready yet", UiLayout.Select.Status, UiTheme.Dim, TextAlign.Center);
                 }
                 else if (cleared) UiKit.Label(transform, UiServices.Progress.Record(card.Id) is { HasWin: true } record ? record.best.grade + " rank" : "Defeated", UiLayout.Select.Status, Palette.Gold, TextAlign.Center);
                 else UiKit.Img(transform, "white", new UiRect(20, 75, 60, 2), UiTheme.Rgb(card.Color));

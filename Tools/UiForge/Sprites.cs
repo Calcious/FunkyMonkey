@@ -12,7 +12,7 @@ static class Sprites
     public static readonly Dictionary<string, Sprite> All = new();
     static readonly Rgba White = new(255, 255, 255), InkSoft = Rgba.Hex("0E1D21"), Off = Rgba.Hex("1A2A2E"), OffEdge = Rgba.Hex("3B4B50");
 
-    static void Add(string name, PixelCanvas c, int l = 0, int b = 0, int r = 0, int t = 0) => All.Add(name, new Sprite { Px = c, L = l, B = b, R = r, T = t });
+    internal static void Add(string name, PixelCanvas c, int l = 0, int b = 0, int r = 0, int t = 0) => All.Add(name, new Sprite { Px = c, L = l, B = b, R = r, T = t });
     static int Lean(int h, int y) => (h - 1 - y) / 3;
 
     static PixelCanvas Slant(int w, int h, Func<int, int, Rgba> fill, Rgba edge, int thick)
@@ -88,9 +88,35 @@ static class Sprites
 
         foreach (string name in Icons.All.Keys) foreach (int size in new[] { 20, 32, 48, 96 }) Add($"{name}_{size}", Icons.Draw(name, size));
         Add("slash", Slash(88, 58)); Add("slash_big", Slash(108, 104));
+        AddBrand(); Jukebox.AddSprites(); Closet.AddSprites();
         Pack(Path.Combine(dir, "ui_atlas"));
+        Jukebox.Backdrop().SavePng(Path.Combine(dir, "bg_jukebox.png")); Closet.Backdrop().SavePng(Path.Combine(dir, "bg_closet.png"));
         Backdrop().SavePng(Path.Combine(dir, "bg_sunburst.png"));
         Pointer().SavePng(Path.Combine(dir, "cursor_pointer.png"));
+    }
+
+    /// <summary>Shapes that take the color of whoever a move belongs to: white parts are tinted, ink stays dark.</summary>
+    static void AddBrand()
+    {
+        foreach (var (name, h) in new[] { ("tab_brand", 16), ("plate_brand", 20) })
+        {
+            int cap = Lean(h, 0) + 5, w = cap * 2 + 8, lean = Lean(h, 0); var c = new PixelCanvas(w, h);
+            for (int y = 0; y < h; y++)
+            {
+                int a = Lean(h, y), b = w - lean + a;
+                for (int x = a; x < b; x++) c.Set(x, y, x < a + 3 || x >= b - 1 || y >= h - 2 || y == 0 ? White : new Rgba(26, 30, 34, 225));
+            }
+            Add(name, c, cap, 0, cap, 0);
+        }
+        var edge = new PixelCanvas(11, 22); for (int y = 0; y < 22; y++) for (int x = 0; x < 4; x++) edge.Set(Lean(22, y) + x, y, x == 3 ? Ink : White); Add("edge_brand", edge);
+        foreach (int size in new[] { 20, 48 }) Add("brand_funky_" + size, Icons.Draw("icon_funky", size, Magenta)); Add("icon_funky_saturday_32", Icons.DrawSaturday(32));
+
+        // The flask Funky earns back: a gold outline waits, then gold rises inside it.
+        Rgba glow = Rgba.Hex("FFD977");
+        Add("flask_earn", Art(Flask, new() { ['k'] = Rgba.Hex("B9822A"), ['g'] = Off, ['w'] = Off, ['1'] = Ink, ['2'] = Ink }));
+        Add("flask_gold", Art(Flask, new() { ['k'] = Gold, ['g'] = Gold, ['w'] = Cream, ['1'] = glow, ['2'] = Gold }));
+        Add("flask_flash", Art(Flask, new() { ['k'] = Cream, ['g'] = Cream, ['w'] = Cream, ['1'] = White, ['2'] = White }));
+        var burst = new PixelCanvas(34, 34); for (int i = 0; i < 12; i++) { double a = i * Math.PI / 6, near = i % 2 == 0 ? 10 : 11, far = i % 2 == 0 ? 16 : 13.5; Pt P(double r) => new(17 + Math.Cos(a) * r, 17 + Math.Sin(a) * r); burst.Line(P(near), P(far), i % 2 == 0 ? Gold : Cream); } Add("flask_burst", burst);
     }
 
     static void AddTrack()
@@ -180,10 +206,11 @@ static class Sprites
         var big = Art("....kkkkkk....\n...kssssssk...\n..kskkkkkksk..\n..ksk....ksk..\n..ksk....ksk..\n.kkkkkkkkkkkk.\nkwwwwwwwwwwwwk\nksssskksssssk.\nksssskkkkssssk\nksssskksssssk.\nksssssssssssk.\nkiiiiiiiiiiiik\n.kkkkkkkkkkkk.", Key); Add("lock_steel", big);
     }
 
+    const string Flask = "...kkkkk....\n...kgggk....\n...kkkkk....\n....kwk.....\n...kkwkk....\n..kk1w1kk...\n.kk1111wkk..\n.k111111wk..\nkk1111111kk.\nk111111111k.\nk222222222k.\nk222222222k.\nkk2222222kk.\n.kk22222kk..\n..kkkkkkk...";
+
     static void AddSmall()
     {
-        string flask = "...kkkkk....\n...kgggk....\n...kkkkk....\n....kwk.....\n...kkwkk....\n..kk1w1kk...\n.kk1111wkk..\n.k111111wk..\nkk1111111kk.\nk111111111k.\nk222222222k.\nk222222222k.\nkk2222222kk.\n.kk22222kk..\n..kkkkkkk...";
-        Add("flask_full", Art(flask, new(Key) { ['1'] = Orange, ['2'] = Gold })); Add("flask_empty", Art(flask, new() { ['k'] = OffEdge, ['g'] = Off, ['w'] = Off, ['1'] = Ink, ['2'] = Ink }));
+        Add("flask_full", Art(Flask, new(Key) { ['1'] = Orange, ['2'] = Gold })); Add("flask_empty", Art(Flask, new() { ['k'] = OffEdge, ['g'] = Off, ['w'] = Off, ['1'] = Ink, ['2'] = Ink }));
         Add("dot_on", Dot(true)); Add("dot_off", Dot(false));
         foreach (bool on in new[] { false, true })
         {

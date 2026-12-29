@@ -19,6 +19,8 @@ namespace FunkyMonkey
         public static Action<GameObject> PlayerJumped, PlayerAirJumped, PlayerLanded, Footstep;
         public static Action<float, float> PlayerHealthChanged;                    // current, max
         public static Action<int, int> FlasksChanged;                              // left, max
+        /// <summary>Progress towards earning a flask back by attacking, 0 to 1, and whether it can be earned right now.</summary>
+        public static Action<float, bool> FlaskCharge;
         public static Action PlayerDied;
 
         // Boss
@@ -39,7 +41,7 @@ namespace FunkyMonkey
         public static void ResetAll()
         {
             HitResolved = null; PlayerAttackStarted = null; AttackActive = null; MoveTechUsed = null;
-            PlayerJumped = PlayerAirJumped = PlayerLanded = Footstep = null; PlayerHealthChanged = null; FlasksChanged = null; PlayerDied = null;
+            PlayerJumped = PlayerAirJumped = PlayerLanded = Footstep = null; PlayerHealthChanged = null; FlasksChanged = null; FlaskCharge = null; PlayerDied = null;
             BossTelegraph = null; BossHealthChanged = null; BossPhaseChanged = null; BossDied = null; SceneryBroken = null;
             EncounterStateChanged = null; DialogueLine = null; VictoryRecorded = null; DuelFinished = null; LocationEntered = null;
         }

@@ -26,7 +26,7 @@ namespace FunkyMonkey
         [Header("Shockwaves")]
         public Vector2 shockwaveSize = new Vector2(0.9f, 0.8f);
         public float shockwaveSpeed = 8f;
-        public float shockwaveDamage = 10f;
+        public float shockwaveDamage = 5f;
         public float shockwaveLife = 1.6f;
         [Tooltip("Visible but harmless this long, so stepping out of the marked zone is not punished at once.")]
         public float shockwaveWarning = 0.3f;
@@ -59,11 +59,11 @@ namespace FunkyMonkey
 
         [Header("Spike Riff")]
         public int spikeCount = 9;
-        public float spikeSpacing = 1.15f, spikeWarning = 0.45f, spikeStep = 0.09f, spikeLife = 0.45f, spikeDamage = 14f;
+        public float spikeSpacing = 1.15f, spikeWarning = 0.45f, spikeStep = 0.09f, spikeLife = 0.45f, spikeDamage = 7f;
         public Vector2 spikeSize = new Vector2(0.8f, 1.6f);
 
         [Header("Power Chord")]
-        public float waveSpeed = 9f, waveDamage = 12f, waveInterval = 0.5f;
+        public float waveSpeed = 9f, waveDamage = 6f, waveInterval = 0.5f;
         public Vector2 waveSize = new Vector2(0.8f, 1.3f);
         [Tooltip("Center heights above the floor: jump the low one, stay down for the high one.")] public float waveLow = 0.65f, waveHigh = 2.7f;
 
@@ -72,14 +72,14 @@ namespace FunkyMonkey
         [Tooltip("He picks his landing spot this late, and it is marked from then on.")] public float diveAimAt = 0.6f, diveFallSeconds = 0.3f;
 
         [Header("Hellgate")]
-        public float pillarSpacing = 3.4f, pillarWarning = 0.8f, pillarInterval = 1.15f, pillarLife = 0.6f, pillarDamage = 18f;
+        public float pillarSpacing = 3.4f, pillarWarning = 0.8f, pillarInterval = 1.15f, pillarLife = 0.6f, pillarDamage = 9f;
         public Vector2 pillarSize = new Vector2(1.3f, 8f);
 
         [Header("Brimstone")]
         public int meteorCount = 7;
         public float meteorWarning = 0.7f, meteorStep = 0.16f, meteorSpeed = 12f, meteorHeight = 9.5f, meteorSpacing = 2.4f;
         public Vector2 meteorSize = new Vector2(0.9f, 1.1f);
-        public float flameLife = 2.4f, flameDamage = 8f;
+        public float flameLife = 2.4f, flameDamage = 4f;
         public Vector2 flameSize = new Vector2(1.1f, 0.8f);
         [Tooltip("Act 5: Horn Rush leaves a flame this often.")] public float rushFlameSpacing = 2.6f;
 

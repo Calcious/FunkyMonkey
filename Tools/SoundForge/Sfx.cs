@@ -42,6 +42,9 @@ public static class Sfx
             if (chord) { var b = Ins.Pluck(R, Hz(midi + 7.02), dur, 5, 0.08, 0.14, 0.75, 0.06, 0.3, bend); for (int i = 0; i < Math.Min(o.Length, b.Length); i++) o[i] += b[i] * 0.8f; }
             var amp = new Amp(drive, 110, 4300); Run(o, false, amp.P); int f = Math.Min(o.Length / 3, 900); for (int i = 0; i < f; i++) o[^(i + 1)] *= i / (float)f; return Add(o, t, g);
         }
+        /// <summary>One palm-muted power chord: all pick and low end, gone in a tenth of a second.</summary>
+        public S Chug(double t, double midi, double g, double drive = 20)
+        { var o = Ins.Electric(R, midi, 0.075, 1, true, false); var b = Ins.Electric(R, midi + 7.02, 0.075, 0.8, true, false); for (int i = 0; i < Math.Min(o.Length, b.Length); i++) o[i] += b[i]; var amp = new Amp(drive, 100, 3800); Run(o, false, amp.P); int f = o.Length / 4; for (int i = 0; i < f; i++) o[^(i + 1)] *= i / (float)f; return Add(o, t, g); }
         /// <summary>Animal voice: buzzy source through two moving vowel formants.</summary>
         public S Voice(double t, double dur, double f0, double f1, double v0, double v1, double g, double rough = 0.2, double bleat = 0)
         {
@@ -165,6 +168,40 @@ public static class Sfx
         });
         Def("sfx.crowd.cheer", 2, -15, 2.4, (s, v) => { Cheer(s, 0, 2.3, 34, 1, v == 0 ? 0.3 : 0.45); s.Room(0.35, 0.86); });
         Def("sfx.player.air_jump", 2, -20, 0.24, (s, v) => s.Whoosh(0, 0.2, 1100 + v * 120, 4200, 1.2, 0.8, 0.25).Whoosh(0.03, 0.18, 3200, 6800, 1.6, 0.35, 0.4).Tone(0, 330 + v * 20, 700, 0.13, 0.05, 0.22));
+
+        // ---- Funky's remixes of Metal Goat. Each clip starts when the first swing opens; later layers sit on the later hits in RemixMoves. ----
+        // In combo order the guitar climbs E3 G3 A3 B3 and comes home on E4, the duel's key. Variations change the blade, never the note.
+        // Riff: a power chord with its root doubled, so the note reads through the distortion.
+        static S Riff(S s, double t, double midi, double dur, double g) => s.Guitar(t, midi, dur, g * 0.6, 0, 16).Guitar(t, midi, dur, g * 0.6, 0, 10, false);
+        Def("sfx.remix.goat.horn_rush", 2, -15, 0.3, (s, v) => Riff(s.Whoosh(0, 0.19, 1000 + v * 180, 4600, 1.5, 2.1, 0.22).Whoosh(0, 0.13, 5000, 7800, 2.2, 0.9, 0.3).Crack(0, 900, 6500, 0.007, 0.6), 0, 52, 0.13, 0.28).Thump(0, 170 + v * 15, 70, 0.015, 0.03, 0.4).Thump(0.09, 150, 66, 0.012, 0.022, 0.3));
+        // 0.18: the ghost axe, a thinner swing on a note of feedback
+        Def("sfx.remix.goat.iron_cleave", 2, -14.5, 0.46, (s, v) => Riff(s.Whoosh(0, 0.2, 620 + v * 100, 3400, 1.2, 2.3, 0.28).Whoosh(0, 0.15, 4200, 7200, 2, 0.9, 0.35).Crack(0, 700, 6000, 0.008, 0.6), 0, 55, 0.12, 0.31).Thump(0, 150, 58, 0.02, 0.035, 0.45).Metal(0.01, 1150 + v * 110, 0.05, 0.2)
+            .Whoosh(0.18, 0.2, 1500 + v * 160, 5200, 1.7, 1.5, 0.13).Crack(0.18, 1800, 8000, 0.006, 0.3).Tone(0.18, Hz(79), Hz(79), 0.27, 0.09, 0.09, 1, 0.006, 0.006));
+        // 0.11: the slam
+        Def("sfx.remix.goat.forge_hammer", 2, -13, 0.52, (s, v) => Riff(s.Whoosh(0, 0.13, 4200, 900 + v * 120, 1.4, 1.15, 0.35).Thump(0.11, 230, 50 + v * 3, 0.03, 0.07, 0.85, 2.2).Crack(0.11, 600, 7500, 0.022, 1).Metal(0.11, 880 + v * 80, 0.08, 0.6), 0.11, 57, 0.19, 0.36).Room(0.08));
+        // 0, 0.16, 0.32, 0.48: three muted chugs, then the note rings
+        Def("sfx.remix.goat.steel_tempest", 1, -14, 0.76, (s, v) =>
+        {
+            for (int i = 0; i < 4; i++) { double t = i * 0.16, g = i == 3 ? 1.1 : 0.8 + i * 0.05; Riff(s.Whoosh(t, 0.15 + (i == 3 ? 0.07 : 0), 800 + i * 170, 3300 + i * 450, 1.5, g * 2.1, 0.25).Whoosh(t, 0.12, 4800, 7600, 2.2, g * 0.8, 0.3).Crack(t, 900, 6500, 0.006, g * 0.5), t, 59, i == 3 ? 0.17 : 0.045, g * 0.24); }
+            s.Thump(0.48, 170, 60, 0.02, 0.04, 0.6).Metal(0.49, 1500, 0.06, 0.2);
+        });
+        // 0: the strum. 0.24: the eruption
+        Def("sfx.remix.goat.apocalypse", 1, -10.5, 1.2, (s, v) => Riff(s.Whoosh(0, 0.2, 1100, 4400, 1.4, 1.5, 0.2).Crack(0, 900, 6500, 0.01, 0.6), 0, 64, 0.75, 0.32).Guitar(0.008, 52, 0.75, 0.14, 0, 18).Thump(0, 160, 62, 0.02, 0.04, 0.4)
+            .Thump(0.24, 240, 42, 0.045, 0.14, 1.05, 2.4).Crack(0.24, 300, 7000, 0.055, 1.2).Guitar(0.24, 40, 0.65, 0.24, 0, 22).Whoosh(0.24, 0.75, 500, 1900, 0.7, 1.3, 0.12).Whoosh(0.24, 0.5, 5200, 2400, 0.9, 0.6, 0.1).Room(0.18, 0.8));
+        Def("sfx.remix.goat.iron_guard", 1, -14, 0.42, (s, v) => s.Metal(0, 980, 0.03, 0.8, 1.04).Crack(0, 1200, 7500, 0.007, 0.7).Metal(0.055, 1240, 0.075, 0.9, 0.97).Crack(0.055, 1000, 7000, 0.01, 0.8).Thump(0.055, 190, 66, 0.018, 0.035, 0.5).Chug(0.055, 40, 0.5).Room(0.06));
+        Def("sfx.remix.goat.iron_guard_hit", 1, -11.5, 0.8, (s, v) => s.Metal(0, Hz(83), 0.17, 1.3, 1.02).Metal(0.003, Hz(76), 0.2, 1, 0.96).Crack(0, 1200, 8500, 0.014, 1.2).Thump(0, 240, 64, 0.02, 0.05, 0.6, 2).Room(0.14, 0.75));
+        // two gulps going back in the bottle, a clav pick-up, then a horn stab on E minor 7
+        Def("sfx.player.flask_regained", 1, -14, 0.86, (s, v) =>
+        {
+            for (int i = 0; i < 2; i++) s.Tone(i * 0.085, 300 + i * 90, 560 + i * 130, 0.065, 0.05, 0.4, 0, 0.006).Add(Ins.Clav(s.R, i == 0 ? 67 : 71, 0.045, 0.95, false), i * 0.085, 0.8);
+            int[] horn = { 64, 71, 74 }, keys = { 76, 79, 83 }; for (int i = 0; i < 3; i++) s.Add(Ins.Brass(s.R, horn[i], 0.15, 0.9, false, false), 0.17, 0.42).Add(Ins.EPiano(keys[i], 0.36, 0.8), 0.17, 0.32);
+            s.Crack(0.17, 1500, 6500, 0.008, 0.35).Add(Ins.EPiano(88, 0.35, 0.8), 0.27, 0.36).Room(0.12);
+        });
+        Def("sfx.ui.needle", 1, -21, 0.6, (s, v) =>
+        {
+            s.Crack(0, 900, 5500, 0.007, 0.9).Thump(0.004, 190, 90, 0.012, 0.02, 0.4).Crack(0.075, 800, 4500, 0.004, 0.5).Thump(0.075, 170, 90, 0.01, 0.014, 0.2).Whoosh(0.02, 0.56, 2400, 2100, 0.7, 0.13, 0.2);
+            for (int i = 0; i < 13; i++) s.Crack(0.11 + (i + s.R.NextDouble()) * 0.033, 1300, 7000, 0.0014 + s.R.NextDouble() * 0.0016, 0.3 + s.R.NextDouble() * 0.45);
+        });
 
         // ---- ambience loops (stereo, circular) ----
         All.Add(new Def("sfx.ambience.lava", -25, true, () => Amb(12, 900, (s, side) =>

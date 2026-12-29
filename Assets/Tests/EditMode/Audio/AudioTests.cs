@@ -37,6 +37,15 @@ namespace FunkyMonkey.Tests
         }
 
         [Test]
+        public void EveryGoatRemixHasASound()
+        {
+            HashSet<string> ids = RenderedIds();
+            foreach (string id in new[] { MoveIds.HornRushRemix, MoveIds.IronCleaveRemix, MoveIds.ForgeHammerRemix, MoveIds.SteelTempestRemix, MoveIds.ApocalypseRemix, MoveTechIds.IronGuard })
+                Assert.That(ids, Does.Contain(AudioRoutes.Remix(id)), id);
+            Assert.That(ids, Does.Contain(AudioRoutes.Remix(MoveTechIds.IronGuard) + "_hit"));
+        }
+
+        [Test]
         public void ScenesMapToMusic()
         {
             Assert.AreEqual("music.title", AudioRoutes.SceneMusic("MainMenu"));

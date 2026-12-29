@@ -105,9 +105,14 @@ namespace FunkyMonkey.UI
         {
             image.sprite = sprite;
             image.enabled = sprite != null;
-            if (sprite == null) return;
+            if (sprite != null) Place(image, Centered(sprite, box));
+        }
+
+        /// <summary>The sprite's own size, centred in a box.</summary>
+        public static UiRect Centered(Sprite sprite, UiRect box)
+        {
             int w = Mathf.RoundToInt(sprite.rect.width), h = Mathf.RoundToInt(sprite.rect.height);
-            Place(image, new UiRect(box.X + (box.W - w) / 2, box.Y + (box.H - h) / 2, w, h));
+            return new UiRect(box.X + (box.W - w) / 2, box.Y + (box.H - h) / 2, w, h);
         }
 
         public static Image Fill(Transform parent, Color color)
@@ -119,15 +124,17 @@ namespace FunkyMonkey.UI
             return image;
         }
 
-        public static void Backdrop(Transform root)
+        public static void Backdrop(Transform root) => Backdrop(root, UiTheme.Backdrop);
+
+        public static void Backdrop(Transform root, Texture2D picture)
         {
             Fill(root, Palette.Ink);
             var image = Node(root, "Backdrop").gameObject.AddComponent<RawImage>();
-            image.texture = UiTheme.Backdrop;
+            image.texture = picture;
             image.raycastTarget = false;
             RectTransform t = image.rectTransform;
             t.anchorMin = t.anchorMax = t.pivot = Center;
-            t.sizeDelta = new Vector2(UiTheme.Backdrop.width, UiTheme.Backdrop.height);
+            t.sizeDelta = new Vector2(picture.width, picture.height);
         }
 
         /// <summary>Panel whose colour slab hangs 3 px outside the lower right, like a misregistered print.</summary>

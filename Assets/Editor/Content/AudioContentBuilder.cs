@@ -84,6 +84,15 @@ namespace FunkyMonkey.EditorTools
                 case "sfx.player.evade": e.maxSimultaneous = 1; e.minInterval = 0.25f; e.pitchVariation = 0f; break;
                 case "sfx.player.swing_light":
                 case "sfx.player.swing_heavy": e.minInterval = 0.05f; e.volume = 0.75f; break;
+                // The riff must stay in tune, so no pitch variation. The interval is longer than a move's hits: one play covers all of them.
+                case "sfx.remix.goat.horn_rush":
+                case "sfx.remix.goat.iron_cleave":
+                case "sfx.remix.goat.forge_hammer": e.maxSimultaneous = 1; e.minInterval = 0.3f; e.volume = 0.75f; e.pitchVariation = 0f; break;
+                case "sfx.remix.goat.steel_tempest": e.maxSimultaneous = 1; e.minInterval = 0.7f; e.volume = 0.75f; e.pitchVariation = 0f; break;
+                case "sfx.remix.goat.apocalypse": e.maxSimultaneous = 1; e.minInterval = 0.7f; e.volume = 0.8f; e.pitchVariation = 0f; break;
+                case "sfx.remix.goat.iron_guard": e.maxSimultaneous = 1; e.volume = 0.8f; e.pitchVariation = 0f; break;
+                case "sfx.remix.goat.iron_guard_hit": e.maxSimultaneous = 2; e.minInterval = 0.1f; e.pitchVariation = 0.03f; break;
+                case "sfx.player.flask_regained": e.maxSimultaneous = 1; e.minInterval = 0.5f; e.pitchVariation = 0f; break;
             }
             return e;
         }

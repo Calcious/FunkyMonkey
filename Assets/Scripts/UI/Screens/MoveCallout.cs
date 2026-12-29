@@ -5,7 +5,8 @@ using UnityEngine.UI;
 namespace FunkyMonkey.UI
 {
     /// <summary>
-    /// Shouts each combo step over Funky's head: OPENER up to CLOSER, with the move name under it.
+    /// Shouts each combo step over Funky's head: OPENER up to CLOSER, with the move name under it
+    /// in the color of the boss it came from, beside that boss's emblem.
     /// A new step knocks the old one aside. Listens to GameEvents only.
     /// </summary>
     [DefaultExecutionOrder(200)] // after the camera has settled
@@ -23,7 +24,7 @@ namespace FunkyMonkey.UI
         {
             public RectTransform Root, Word;
             public CanvasGroup Group;
-            public Image Picture;
+            public Image Picture, Emblem;
             public PixelText Name;
             public Vector2 Position;
             public int Slot, KnockSide, Width, Height;
@@ -40,6 +41,19 @@ namespace FunkyMonkey.UI
         protected override bool Modal => false;
         protected override float FadeTime => 0f;
 
+        /// <summary>The move name that can be read right now, or null.</summary>
+        public string Showing
+        {
+            get
+            {
+                if (!IsOpen) return null;
+                foreach (Shout s in pool) if (s.Active && !s.Knocked && s.Group.alpha > .3f) return s.Name.Text;
+                return null;
+            }
+        }
+
+        private void Start() => Open(); // built with the scene, so the first attack does not stutter
+
         private void OnEnable() { GameEvents.PlayerAttackStarted += OnAttack; GameEvents.PlayerDied += HideAll; GameEvents.EncounterStateChanged += OnState; }
         private void OnDisable() { GameEvents.PlayerAttackStarted -= OnAttack; GameEvents.PlayerDied -= HideAll; GameEvents.EncounterStateChanged -= OnState; }
 
@@ -51,7 +65,8 @@ namespace FunkyMonkey.UI
                 s.Root.anchorMin = s.Root.anchorMax = Vector2.zero;
                 s.Root.pivot = new Vector2(.5f, 0f);
                 s.Group = s.Root.gameObject.AddComponent<CanvasGroup>();
-                s.Name = UiKit.Label(s.Root, "", new UiRect(0, 0, 10, 10), Palette.Cream, TextAlign.Center);
+                s.Name = UiKit.Label(s.Root, "", new UiRect(0, 0, 10, 10), Palette.Cream);
+                s.Emblem = UiKit.Icon(s.Root, MoveBrand.Funky.Emblem, new UiRect(0, 0, UiLayout.Callout.NameHeight, UiLayout.Callout.NameHeight));
                 s.Picture = UiKit.Icon(s.Root, Art[0], new UiRect(0, 0, 10, 10));
                 s.Word = s.Picture.rectTransform;
                 s.Root.gameObject.SetActive(false);
@@ -71,7 +86,7 @@ namespace FunkyMonkey.UI
 
         private void OnAttack(GameObject attacker, string moveId, ComboSlot slot)
         {
-            if (!UiServices.Settings.ComboCallouts) { if (IsOpen) HideAll(); return; }
+            if (!UiServices.Settings.ComboCallouts || BlocksGameplay) { if (IsOpen) HideAll(); return; }
             Open();
             player = attacker.transform;
             side = -side;
@@ -96,7 +111,9 @@ namespace FunkyMonkey.UI
         {
             Sprite art = UiTheme.Get(Art[slot]);
             string moveName = NameOf(moveId);
-            int w = Mathf.RoundToInt(art.rect.width), h = Mathf.RoundToInt(art.rect.height), nameWidth = UiTheme.Body.Measure(moveName) + 2;
+            MoveBrand brand = MoveBrand.Of(moveId);
+            int row = UiLayout.Callout.NameHeight, indent = row + UiLayout.Callout.EmblemGap, textWidth = UiTheme.Body.Measure(moveName) + 2;
+            int w = Mathf.RoundToInt(art.rect.width), h = Mathf.RoundToInt(art.rect.height), nameWidth = indent + textWidth;
             s.Slot = slot;
             s.Width = Mathf.Max(w, nameWidth);
             s.Height = h + UiLayout.Callout.NameHeight;
@@ -108,7 +125,10 @@ namespace FunkyMonkey.UI
             s.Word.sizeDelta = new Vector2(w, h);
             s.Word.anchoredPosition = new Vector2(0f, -h / 2);
             s.Name.Text = moveName;
-            UiKit.Place(s.Name, new UiRect((s.Width - nameWidth) / 2, h, nameWidth, 10));
+            s.Name.color = UiTheme.Rgb(brand.TextColor);
+            int left = (s.Width - nameWidth) / 2;
+            UiKit.SetIcon(s.Emblem, UiTheme.Emblem(brand), new UiRect(left, h, row, row));
+            UiKit.Place(s.Name, new UiRect(left + indent, h, textWidth, row));
             s.Age = 0f;
             s.Life = Mathf.Lerp(openerSeconds, closerSeconds, slot / 4f);
             s.Active = true;
@@ -127,6 +147,7 @@ namespace FunkyMonkey.UI
         private void LateUpdate()
         {
             if (!IsOpen) return;
+            if (BlocksGameplay) { HideAll(); return; } // a menu opened: nothing may linger behind it or return after it
             foreach (Shout s in pool)
             {
                 if (!s.Active) continue;

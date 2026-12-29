@@ -16,7 +16,16 @@ namespace FunkyMonkey
         [Range(0f, 1f)] public float flaskHealFraction = 0.75f;
         [Tooltip("Seconds to drink. The flask is only spent when the drink finishes.")] public float drinkTime = 0.7f;
 
+        [Header("Earning a flask back (provisional)")]
+        [Tooltip("With no flasks left, hits on the boss earn one back. This many times per fight.")] public int maxEarnedFlasks = 1;
+        [Tooltip("Damage Funky must deal to earn it.")] public float flaskEarnDamage = 240f;
+
+        [Header("Guard (provisional)")]
+        [Tooltip("Seconds without further damage after a guarded hit.")] public float guardInvulnerability = 0.25f;
+
         private float invulnerableLeft;
+        private float earned;
+        private int flasksEarned;
 
         public event Action<DamageInfo> Damaged;
         public event Action Died;
@@ -29,6 +38,9 @@ namespace FunkyMonkey
         public bool IsInvulnerable => invulnerableLeft > 0f;
         /// <summary>Set by the controller while a Move Tech avoids hits.</summary>
         public bool IsEvading { get; set; }
+        /// <summary>Set by the controller while a Move Tech guards: the share of a hit that still hurts.</summary>
+        public float DamageTaken { get; set; } = 1f;
+        public bool CanEarnFlask => IsAlive && Flasks == 0 && flasksEarned < maxEarnedFlasks;
         /// <summary>Set by the controller while the encounter has taken control away, so an unavoidable hit cannot land.</summary>
         public bool IsProtected { get; set; }
         public bool CanDrink => IsAlive && Flasks > 0 && Health < maxHealth;
@@ -48,7 +60,8 @@ namespace FunkyMonkey
             if (IsEvading) return HitOutcome.Evaded;
             if (IsInvulnerable) return HitOutcome.Ignored;
 
-            Health = Mathf.Max(0f, Health - Mathf.Max(0f, hit.Amount));
+            bool guarded = DamageTaken < 1f;
+            Health = Mathf.Max(0f, Health - Mathf.Max(0f, hit.Amount * DamageTaken));
             IsAlive = Health > 0f;
             GameEvents.PlayerHealthChanged?.Invoke(Health, maxHealth);
             if (!IsAlive)
@@ -56,6 +69,11 @@ namespace FunkyMonkey
                 Died?.Invoke();
                 GameEvents.PlayerDied?.Invoke();
                 return HitOutcome.Killed;
+            }
+            if (guarded)
+            {
+                invulnerableLeft = guardInvulnerability;
+                return HitOutcome.Guarded;
             }
 
             invulnerableLeft = hitInvulnerability;
@@ -73,6 +91,20 @@ namespace FunkyMonkey
             return true;
         }
 
+        /// <summary>Called for each hit on the boss. Only counts while the flasks are gone and one can still be earned.</summary>
+        public void EarnFlask(float damage)
+        {
+            if (!CanEarnFlask || damage <= 0f) return;
+            earned += damage;
+            if (earned >= flaskEarnDamage)
+            {
+                earned = 0f;
+                flasksEarned++;
+                Flasks++;
+            }
+            Notify();
+        }
+
         /// <summary>Full health and flasks at the start of an encounter. Also revives.</summary>
         public void RefillForEncounter()
         {
@@ -87,12 +119,16 @@ namespace FunkyMonkey
             Flasks = maxFlasks;
             IsAlive = true;
             invulnerableLeft = 0f;
+            earned = 0f;
+            flasksEarned = 0;
+            DamageTaken = 1f;
         }
 
         private void Notify()
         {
             GameEvents.PlayerHealthChanged?.Invoke(Health, maxHealth);
             GameEvents.FlasksChanged?.Invoke(Flasks, maxFlasks);
+            GameEvents.FlaskCharge?.Invoke(CanEarnFlask ? earned / flaskEarnDamage : 0f, CanEarnFlask);
         }
     }
 }

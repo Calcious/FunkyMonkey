@@ -3,7 +3,7 @@ using static CharacterForge.FunkyLook;
 using static CharacterForge.Geo;
 namespace CharacterForge;
 
-public enum Grip { Hand, Tail, Foot }
+public enum Grip { Hand, Tail, Foot, Body }
 public enum FunkyFace { Sly, Smirk, Fierce, Hurt }
 
 /// <summary>Everything that can be posed. Distances are pixels from the foot point, Y up is negative.</summary>
@@ -21,6 +21,10 @@ public sealed class FunkyPose
     public double Tail = 165, Bend = 75, Curl = 150;
     public double Sword = 0, Blade = 1, Saya = 22, KneeN = -1, KneeF = -1;
     public bool Drawn = false, SwordFront = true, TwoHands = false, FarHandOnHilt = true, Back = false, Flip = false, NPlant = false, FPlant = false, HatOff = false, HideHilt = false, FootTop = false;
+    // Grip.Body straps the sword across him like a guitar, handle at (GX, GY) in body space, and the far hand frets it HFX pixels up the blade.
+    public double GX = 0, GY = 0, Horned = 0;
+    /// <summary>That hand throws the metal horns sign, turned by Horned degrees.</summary>
+    public bool HornN = false, HornF = false;
     public Grip Held = Grip.Hand; public FunkyFace Face = FunkyFace.Sly;
     public Action<Fig, FunkyRig> Before, After;
     public FunkyPose With(Action<FunkyPose> f) { var p = (FunkyPose)MemberwiseClone(); p.Before = p.After = null; f(p); return p; }
@@ -41,17 +45,18 @@ public sealed class FunkyRig
     public const int Width = 192, Height = 144, Ground = 136, CX = 96;
     const double Thigh = 15, Shin = 16, Upper = 12, Fore = 13, TailLength = 50, BladeLength = 33;
     public Pt Hip, Neck, ShN, ShF, ElN, ElF, HaN, HaF, KnN, KnF, AnN, AnF, TailTip; public double TailAngle; List<Pt> tail;
-    readonly FunkyPose p; readonly Fig g = new(Width, Height);
+    readonly FunkyPose p; readonly Fig g = new(Width, Height); public readonly FunkyLook Look;
+    Ramp Haori => Look.Haori; Ramp HaoriFar => Look.HaoriFar; Ramp Hakama => Look.Hakama; Ramp HakamaFar => Look.HakamaFar; Ramp Obi => Look.Obi; Ramp Saya => Look.Saya;
 
-    FunkyRig(FunkyPose pose) => p = pose;
+    FunkyRig(FunkyPose pose, FunkyLook look) { p = pose; Look = look; }
     double Turn => p.Lean + p.Roll;
     Pt T(double x, double y) => Hip + new Pt(x, y).Rotate(Turn);
     Pt W(double x, double y) { Pt h = new(p.HipX, p.HipY); return new Pt(CX + p.OffX, Ground + p.OffY) + h + (new Pt(x, y) - h).Rotate(p.Roll); }
 
-    public static Fig Draw(FunkyPose pose)
+    public static Fig Draw(FunkyPose pose, FunkyLook look)
     {
-        var r = new FunkyRig(pose); r.Solve(); pose.Before?.Invoke(r.g, r); r.Paint(); r.g.ClearBelow(Ground);
-        r.g.Rim(m => m switch { Mat.Fur => Rgba.Hex("E0705E"), Mat.Hair => Straw.Hi, Mat.Cloth => Haori.Hi, Mat.Pants => Hakama.Hi, _ => Rgba.Clear }, -1, 0);
+        var r = new FunkyRig(pose, look); r.Solve(); pose.Before?.Invoke(r.g, r); r.Paint(); r.g.ClearBelow(Ground);
+        r.g.Rim(m => m switch { Mat.Fur => Rgba.Hex("E0705E"), Mat.Hair => look.Straw.Hi, Mat.Cloth => look.Haori.Hi, Mat.Pants => look.Hakama.Hi, _ => Rgba.Clear }, -1, 0);
         r.g.Finish(Ink); pose.After?.Invoke(r.g, r);
         return pose.Flip ? r.g.Flipped() : r.g;
     }
@@ -61,7 +66,7 @@ public sealed class FunkyRig
         Hip = W(p.HipX, p.HipY); Neck = T(3, -18.5); ShN = T(-2.5, -15); ShF = T(5.5, -15.5);
         Pt near = p.NPlant ? new Pt(CX + p.OffX + p.HNX, Ground - 2.5 + p.HNY) : ShN + new Pt(p.HNX, p.HNY).Rotate(p.Roll);
         (ElN, HaN) = Ik(ShN, near, Upper, Fore, p.EN);
-        Pt far = p.TwoHands ? HaN - Dir(p.Sword + p.Roll, 5) : p.FPlant ? new Pt(CX + p.OffX + p.HFX, Ground - 2.5 + p.HFY) : p.FarHandOnHilt ? Mouth + Dir(SayaAng + 180, 5) : ShF + new Pt(p.HFX, p.HFY).Rotate(p.Roll);
+        Pt far = p.Drawn && p.Held == Grip.Body ? T(p.GX, p.GY) + Dir(p.Sword + p.Roll, p.HFX) + new Pt(0, 1) : p.TwoHands ? HaN - Dir(p.Sword + p.Roll, 5) : p.FPlant ? new Pt(CX + p.OffX + p.HFX, Ground - 2.5 + p.HFY) : p.FarHandOnHilt ? Mouth + Dir(SayaAng + 180, 5) : ShF + new Pt(p.HFX, p.HFY).Rotate(p.Roll);
         (ElF, HaF) = Ik(ShF, far, Upper, Fore, p.EF);
         (KnN, AnN) = Leg(false); (KnF, AnF) = Leg(true);
         // tail: one curve that tightens toward the tip
@@ -72,7 +77,7 @@ public sealed class FunkyRig
     (Pt, Pt) Leg(bool far)
     {
         double r = (far ? p.FR : p.NR) + p.Roll; Pt foot = W(far ? p.FX : p.NX, (far ? p.FY : p.NY) - 3.5);
-        foot = foot with { Y = Math.Min(foot.Y, Ground - (far ? FootFar : Foot).Below(r)) };
+        foot = foot with { Y = Math.Min(foot.Y, Ground - (far ? Look.FootFar : Look.Foot).Below(r)) };
         return Ik(T(far ? 2.5 : -2, 0), foot, Thigh, Shin, far ? p.KneeF : p.KneeN);
     }
 
@@ -90,6 +95,7 @@ public sealed class FunkyRig
         if (p.TwoHands && p.Drawn) Fist(HaF, true);
         Head();
         if (p.Drawn && p.Held == Grip.Hand && p.SwordFront) Katana(HaN, p.Sword + p.Roll);
+        if (p.Drawn && p.Held == Grip.Body) { Katana(T(p.GX, p.GY), p.Sword + p.Roll); Fist(HaF, true); }
         Arm(ShN, ElN, HaN, false, true);
     }
 
@@ -111,8 +117,9 @@ public sealed class FunkyRig
             t.Ribbon(new[] { knee, Mix(knee, ankle, .5), ankle }, 2.2, 2, 1.6).Form(far ? HaoriFar : Haori, 1, 1);
             for (double k = .6; k < 1.1; k += .18) { Pt q = Mix(knee, ankle, k); t.Stroke(far ? Obi.Dark : Obi.Mid, q - n * 4, q + n * 4); }
         });
-        g.Stamp(far ? FootFar : Foot, ankle, rot, Mat.Skin, Ink);
+        g.Stamp(far ? Look.FootFar : Look.Foot, ankle, rot, Mat.Skin, Ink);
         if (p.Held == Grip.Foot && p.Drawn && !far) Katana(ankle + Dir(rot, 5) + Dir(rot + 90, 2), p.Sword);
+        if (Look.Disco) { Flare(far, r, hip, knee, ankle); return; }
         g.Add(far ? Mat.Leather : Mat.Pants, r.Line, t =>
         {
             Pt sag = new Pt(-1 - p.Drag * .2, 1 - p.Lift * .25), k1 = knee + sag * .6;
@@ -120,6 +127,18 @@ public sealed class FunkyRig
             t.Stroke(r.Dark, Mix(hip, knee, .3) + new Pt(1, 0), Mix(hip, knee, .85) + new Pt(1, 1), Mix(k1, cuff, .7)); t.Stroke(r.Dark, cuff - n * 4 - ax * .04, cuff + n * 4 - ax * .04);
         });
         g.Add(Mat.Gold, Rgba.Clear, t => t.Free(far ? Gold.Dark : Gold.Mid, cuff - n * 2.4, cuff + n * 2.4));
+    }
+
+    /// <summary>Tight to the knee, then a bell over the foot, with a gold stripe down the seam.</summary>
+    void Flare(bool far, Ramp r, Pt hip, Pt knee, Pt ankle)
+    {
+        Pt sag = new(-1 - p.Drag * .2, 1 - p.Lift * .25), ax = ankle - knee, n = new Pt(-ax.Y, ax.X) * (1 / Math.Max(1, ax.Length)), hem = knee + ax * .96 + sag * .5, k = knee + sag * .2;
+        Pt top = hip + (hip - knee) * (1 / Math.Max(1, (hip - knee).Length));
+        g.Add(far ? Mat.Leather : Mat.Pants, r.Line, t =>
+        {
+            t.Ribbon(new[] { top, Mix(hip, knee, .5) + sag * .3, k, Mix(k, hem, .55), hem }, 3.6, 4.2, 3.3, 4, 6.4).Form(r, 2, 2, 1);
+            t.Stroke(r.Dark, Mix(k, hem, .3) - n * 1.5, hem - n * 3.4); t.Stroke(far ? Gold.Dark : Gold.Mid, top, Mix(hip, knee, .5) + sag * .3, k, hem); if (!far) t.Stroke(Gold.Dark, top + n, Mix(hip, knee, .5) + sag * .3 + n, k + n, hem + n);
+        });
     }
 
     double SayaAng => 180 - p.Saya + p.Lean * .5 + p.Roll;
@@ -131,18 +150,18 @@ public sealed class FunkyRig
         g.Add(Mat.Metal, Ink, t => { t.Ribbon(new[] { m, mid, tip }, 1.5, 1.5, 1.3).Form(Saya, 1, 1); t.Free(Gold.Mid, tip, tip + Dir(a, 1)); Pt b = Mix(m, tip, .3); t.Free(Obi.Mid, b + new Pt(0, -1), b + new Pt(0, 1)); });
         if (p.Drawn || p.Back || p.HideHilt) return;
         Pt h = m + Dir(a + 180, 11), n = Dir(a + 90, 1);
-        g.Add(Mat.Metal, Ink, t => { t.Dash(CorePalette.Magenta, CorePalette.Cream, 2, m, h); t.Dash(Rgba.Hex("8E1E3A"), CorePalette.Magenta, 2, m - n, h - n); t.Free(Gold.Mid, m - n * 2.6, m + n * 2.6); t.Dot(h, Gold.Mid); });
+        g.Add(Mat.Metal, Ink, t => { t.Dash(Look.Accent, CorePalette.Cream, 2, m, h); t.Dash(Look.AccentDark, Look.Accent, 2, m - n, h - n); t.Free(Gold.Mid, m - n * 2.6, m + n * 2.6); t.Dot(h, Gold.Mid); });
     }
 
     void Skirt(bool far)
     {
         double d = p.Drag, l = p.Lift; Pt G(double x, double y, double k) => T(x, Math.Min(0, y)) + (new Pt(-d * k, Math.Max(0, y) - l * k)).Rotate(p.Roll);
-        if (far) g.Add(Mat.Cloth, HaoriFar.Line, t => { t.Shape(new[] { G(3, -3, 0), G(6, -3, 0), G(8, 4, .5), G(8.5, 10, 1), G(5, 8, 1) }).Form(HaoriFar, 0, 2); t.Free(Obi.Dark, G(8, 9.5, 1), G(5, 7.5, 1)); });
+        if (far) g.Add(Mat.Cloth, HaoriFar.Line, t => { t.Shape(new[] { G(3, -3, 0), G(6, -3, 0), G(8, 4, .5), G(8.5, 10, 1), G(5, 8, 1) }).Form(HaoriFar, 0, 2); t.Free(Look.TrimFar, G(8, 9.5, 1), G(5, 7.5, 1)); });
         else g.Add(Mat.Cloth, Haori.Line, t =>
         {
             var q = new[] { G(-5, -4, 0), G(1, -3, 0), G(-1, 4, .5), G(-4, 11, 1), G(-7, 14, 1.15), G(-12, 13, 1.3), G(-8.5, 4, .6) }; Pt u = new Pt(0, -2).Rotate(p.Roll);
             t.Shape(q).Form(Haori, 2, 1); t.Stroke(Haori.Dark, G(-2.5, -2, 0), G(-4, 5, .5), G(-7, 13, 1.1)); t.Stroke(Haori.Dark, G(-4.5, 0, 0), G(-8.5, 9, .9));
-            t.Free(Obi.Mid, q[3], q[4], q[5]); t.Free(Gold.Mid, q[3] + u, q[4] + u, q[5] + u);
+            t.Free(Look.Trim, q[3], q[4], q[5]); t.Free(Gold.Mid, q[3] + u, q[4] + u, q[5] + u);
         });
     }
 
@@ -153,24 +172,40 @@ public sealed class FunkyRig
             g.Add(Mat.Cloth, Haori.Line, t =>
             {
                 t.Shape(new[] { T(-5.5, -16), T(0, -18), T(5.5, -16), T(5, -8), T(4.5, 1), T(-4.5, 1), T(-5, -8) }).Form(Haori, 1, 2);
-                t.C.Ellipse(T(0, -10), 3, 3, Gold.Mid); t.C.Ellipse(T(0, -10), 1.7, 1.7, CorePalette.Magenta); t.Dot(T(0, -10), Gold.Hi); // record crest
+                t.C.Ellipse(T(0, -10), 3, 3, Gold.Mid); t.C.Ellipse(T(0, -10), 1.7, 1.7, Look.Accent); t.Dot(T(0, -10), Gold.Hi); // record crest
             });
             g.Add(Mat.Cloth, Obi.Line, t => t.Shape(new[] { T(-4.6, -3.5), T(4.6, -3.5), T(4.6, 0), T(-4.6, 0) }).Form(Obi, 1, 1)); return;
         }
+        double open = Look.Disco ? 2.2 : 0; // how far the robe falls open over the shirt
         g.Add(Mat.Fur, Fur.Line, t => t.Shape(new[] { T(-2, -18), T(4, -20), T(7, -16.5), T(7.5, -10), T(5.5, 0), T(-3, 0) }).Form(Fur, 1, 2));
-        g.Add(Mat.Cloth, HaoriFar.Line, t => t.Shape(new[] { T(4.6, -19.5), T(8, -16), T(8.6, -9), T(6.5, -1), T(5, -1), T(6.4, -10) }).Form(HaoriFar, 0, 1));
+        if (Look.Disco) g.Add(Mat.Leather, Rgba.Clear, t => { t.Shape(new[] { T(-1, -18), T(4, -12.5), T(7.4, -17), T(8, -10), T(6, 0), T(-3, 0) }).Form(Look.Shirt, 1, 1); });
+        g.Add(Mat.Cloth, HaoriFar.Line, t => t.Shape(new[] { T(4.6 + open, -19.5), T(8, -16), T(8.6, -9), T(6.5, -1), T(5 + open, -1), T(6.4 + open * .6, -10) }).Form(HaoriFar, 0, 1));
         g.Add(Mat.Cloth, Haori.Line, t =>
         {
-            t.Shape(new[] { T(-5, -16), T(-2.5, -19), T(0, -19.5), T(1, -14), T(1.6, -7), T(1.2, 0), T(-4.6, 0), T(-5.6, -8) }).Form(Haori, 2, 1);
-            t.Free(Obi.Mid, T(.2, -19), T(1.2, -13), T(1.8, -6)); t.Free(Gold.Mid, T(-.8, -19), T(.2, -13), T(.8, -6));
+            t.Shape(new[] { T(-5, -16), T(-2.5, -19), T(-open, -19.5), T(1 - open, -14), T(1.6 - open, -7), T(1.2 - open * .5, 0), T(-4.6, 0), T(-5.6, -8) }).Form(Haori, 2, 1);
+            t.Free(Look.Trim, T(.2 - open, -19), T(1.2 - open, -13), T(1.8 - open, -6)); t.Free(Gold.Mid, T(-.8 - open, -19), T(.2 - open, -13), T(.8 - open, -6));
         });
         g.Add(Mat.Cloth, Obi.Line, t => { t.Shape(new[] { T(-4.6, -4.2), T(5.8, -4.2), T(5.6, 0), T(-4.6, 0) }).Form(Obi, 1, 1); t.Stroke(Gold.Mid, T(1, -5), T(1, 0)); t.Stroke(Gold.Mid, T(3, -5), T(3, 0)); });
+        if (Look.Disco) { Lapels(); return; }
         // wooden prayer beads: big round beads, one amber master bead and a tassel that hangs with gravity
         double sw = -p.Drag * .35; Pt low = T(4, -9.4) + new Pt(sw * .4, 0);
-        foreach (Pt b in new[] { T(-2.6, -18), T(-2, -14.6), T(.4, -11.6), T(7.6, -12.4), T(8.2, -15.8) }) Bead(b, 2, FunkyLook.Bead);
-        g.Add(Mat.Leather, Rgba.Clear, t => { Pt e = low + new Pt(sw, 6 - p.Lift * .3).Rotate(Math.Abs(p.Roll) > 90 ? 180 : 0); t.Free(CorePalette.Magenta, low, e); t.Free(Rgba.Hex("8E1E3A"), low + new Pt(1, 1), e + new Pt(1, 0)); });
-        Bead(low, 2.4, Ramp.Of("3A140A", "B0561F", "F08A30", "FFC060", "FFF0C0"));
+        foreach (Pt b in new[] { T(-2.6, -18), T(-2, -14.6), T(.4, -11.6), T(7.6, -12.4), T(8.2, -15.8) }) Bead(b, 2, Look.Bead);
+        g.Add(Mat.Leather, Rgba.Clear, t => { Pt e = low + new Pt(sw, 6 - p.Lift * .3).Rotate(Math.Abs(p.Roll) > 90 ? 180 : 0); t.Free(Look.Accent, low, e); t.Free(Look.AccentDark, low + new Pt(1, 1), e + new Pt(1, 0)); });
+        Bead(low, 2.4, Look.Master);
     }
+    /// <summary>Collar points wide enough to break the outline on both sides, and a chain with a medallion in the gap.</summary>
+    void Lapels()
+    {
+        Pt low = T(4.4, -8.6) + new Pt(-p.Drag * .2, -p.Lift * .15);
+        g.Add(Mat.Gold, Rgba.Clear, t => { t.Dash(Gold.Light, Gold.Dark, 1, T(.4, -15), T(1.8, -11), low); t.Dash(Gold.Light, Gold.Dark, 1, T(7.2, -15), T(6.6, -11), low); });
+        g.Add(Mat.Cloth, HaoriFar.Line, t => { var q = new[] { T(5.6, -21), T(12.4, -16.5), T(8.4, -14.4), T(7.6, -9) }; t.Shape(q).Form(HaoriFar, 1, 1); t.Stroke(Gold.Dark, q[0], q[1], q[2], q[3]); });
+        Bead(low, 1.7, Look.Master);
+    }
+    void NearLapel() => g.Add(Mat.Cloth, Haori.Line, t =>
+    {
+        double f = p.Drag * .12; var q = new[] { T(-.4, -20.6), T(-3.4, -20), T(-8.6 - f, -15.4), T(-4.8, -14.2), T(-3.6, -12), T(-1.4, -7.5) };
+        t.Shape(q).Form(Haori, 2, 0, 1); t.Stroke(Gold.Mid, q[1], q[2], q[3], q[4], q[5]);
+    });
     void Bead(Pt c, double r, Ramp k) => g.Add(Mat.Leather, k.Line, t => { t.Disc(c, r, r).Form(k, 0, 1); t.Dot(c + new Pt(-.8, -.8), k.Hi); });
 
     // Short flared sleeve to the elbow, then a long bare forearm with bracelets.
@@ -185,33 +220,42 @@ public sealed class FunkyRig
             Pt v = (e - s) * (1 / Math.Max(1, (e - s).Length)), m = new Pt(-v.Y, v.X); if (m.X > 0) m *= -1; // hem hangs on the back side
             Pt a = e + v * 1.5 - m * 2.6, b = e + v * 1.5 + m * 3.4 + new Pt(-p.Drag * .45, 3 - p.Lift * .45);
             t.Ribbon(new[] { s, Mix(s, e, .5), e }, 3.4, 3.1, 3).Shape(new[] { Mix(s, e, .3) + m * 2, Mix(s, e, .4) - m * 2.4, a, b }).Form(r, far ? 1 : 2, 1);
-            t.Stroke(r.Dark, Mix(s, e, .4), Mix(e, b, .4)); t.Free(far ? Obi.Dark : Obi.Mid, a, b); if (!far) t.Free(Gold.Mid, a - v, b - v);
+            t.Stroke(r.Dark, Mix(s, e, .4), Mix(e, b, .4)); t.Free(far ? Look.TrimFar : Look.Trim, a, b); if (!far) t.Free(Gold.Mid, a - v, b - v);
         });
+        if (!far && Look.Disco && !p.Back)
+        {
+            NearLapel(); Pt v = h - e;
+            if (h.X > s.X + 2) { g.Add(Mat.Fur, Fur.Line, t => t.Ribbon(new[] { e + v * .3, h }, 1.9, 1.7).Form(Fur, 1, 1)); g.Add(Mat.Gold, Rgba.Clear, t => { Pt q = h - u * 3; t.Free(Gold.Light, q - n * 1.9, q + n * 1.9); }); }
+        }
         if (fist) Fist(h, far);
     }
-    void Fist(Pt h, bool far) => g.Add(Mat.Skin, Ink, t => { t.Disc(h, 2.5, 2.4).Form(far ? SkinFar : Skin, 1, 1); t.Dot(h + new Pt(0, 1), Skin.Dark); t.Dot(h + new Pt(1, 0), Skin.Dark); });
+    void Fist(Pt h, bool far)
+    {
+        if (far ? p.HornF : p.HornN) { g.Stamp(Look.Horns, h, p.Horned, Mat.Skin, Ink); return; }
+        g.Add(Mat.Skin, Ink, t => { t.Disc(h, 2.5, 2.4).Form(far ? SkinFar : Skin, 1, 1); t.Dot(h + new Pt(0, 1), Skin.Dark); t.Dot(h + new Pt(1, 0), Skin.Dark); });
+    }
 
     void Katana(Pt at, double a) => Katana(g, at, a, p.Blade);
-    public static void Katana(Fig g, Pt at, double a, double blade = 1)
+    public void Katana(Fig g, Pt at, double a, double blade = 1)
     {
         Pt n = Dir(a - 90, 1), b0 = at + Dir(a, 3.5), b1 = at + Dir(a, BladeLength * blade), mid = Mix(b0, b1, .55) - n * 1.3, pommel = at - Dir(a, 7);
         g.Add(Mat.Metal, Ink, t =>
         {
             var c = new[] { b0, mid, b1 }; Pt dn = Dir(a); Pt side = Math.Abs(dn.X) >= Math.Abs(dn.Y) ? new Pt(0, Math.Sign(n.Y)) : new Pt(Math.Sign(n.X), 0); var c2 = c.Select(q => q - side).ToArray();
             t.Free(Rgba.Hex("8FA0AE"), c2[0], c2[1], Mix(c2[1], c2[2], .8)); t.Free(Rgba.Hex("FFF8E6"), c);
-            t.Dash(CorePalette.Magenta, Ink, 2, at + Dir(a, 2), pommel); t.Dash(CorePalette.Magenta, Rgba.Hex("4A1420"), 2, at + Dir(a, 2) + n, pommel + n);
+            t.Dash(Look.Accent, Ink, 2, at + Dir(a, 2), pommel); t.Dash(Look.Accent, Rgba.Hex("4A1420"), 2, at + Dir(a, 2) + n, pommel + n);
             Pt q0 = at + Dir(a, 3); t.Free(Gold.Mid, q0 - n * 2.4, q0 + n * 2.4);
         });
     }
 
     /// <summary>Small angles would only smear the hand-placed face, so they snap to upright.</summary>
-    double HeadTurn { get { double r = p.HeadRot + p.Lean * .25 + p.Roll; return Math.Abs(r) < 8 ? 0 : Math.Round(r / 5) * 5; } }
-    Pt HeadAt => Neck + new Pt(p.HeadX, p.HeadY + 2).Rotate(p.Roll);
+    public double HeadTurn { get { double r = p.HeadRot + p.Lean * .25 + p.Roll; return Math.Abs(r) < 8 ? 0 : Math.Round(r / 5) * 5; } }
+    public Pt HeadAt => Neck + new Pt(p.HeadX, p.HeadY + 2).Rotate(p.Roll);
     void Head()
     {
-        var s = p.Back ? HeadBack : p.Face switch { FunkyFace.Smirk => HeadSmirk, FunkyFace.Fierce => HeadFierce, FunkyFace.Hurt => HeadHurt, _ => FunkyLook.Head };
+        var s = p.Back ? Look.HeadBack : p.Face switch { FunkyFace.Smirk => Look.Smirk, FunkyFace.Fierce => Look.Fierce, FunkyFace.Hurt => Look.Hurt, _ => Look.Sly };
         g.Stamp(s, HeadAt, HeadTurn, Mat.Fur, Ink); if (p.HatOff) return;
         // the hat rides the skull but turns by its own amount, so it can lag and flip up
-        double r = p.HeadRot + p.Lean * .25 + p.Roll; Pt at = HeadAt + new Pt(p.Back ? 0 : .6, -16.5 - p.HatY).Rotate(HeadTurn); FunkyLook.Hat(g, at, r + (p.Back ? 0 : 5) + p.Hat - p.Drag * .6);
+        double r = p.HeadRot + p.Lean * .25 + p.Roll; Pt at = HeadAt + new Pt(p.Back ? 0 : .6, -16.5 - p.HatY).Rotate(HeadTurn); Look.Hat(g, at, r + (p.Back ? 0 : 5) + p.Hat - p.Drag * .6);
     }
 }

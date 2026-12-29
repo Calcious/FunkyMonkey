@@ -14,7 +14,6 @@ namespace FunkyMonkey.UI
         public void Show(DuelResult result, Action retry, Action leave)
         {
             ShowResult(BossCatalog.FunkyId, retry, leave);
-            UiKit.SetIcon(Portrait, UiTheme.Get("icon_funky_96"), UiLayout.Result.Portrait); // the plain emblem dims better than the portrait
             Slash.enabled = false;
             Portrait.color = new Color(.6f, .65f, .7f);
             ShowStats(result?.Run, "Phase reached", result != null ? result.Run.stats.act.ToString() : "");

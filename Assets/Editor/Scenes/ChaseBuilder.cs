@@ -44,7 +44,7 @@ namespace FunkyMonkey.EditorTools
                 ChaseObstacle gate = Piece(course, ChaseObstacleKind.FireGate, "Fire gate", Gates[i], 0f, vent, 1);
                 gate.dangerOffset = new Vector2(0f, 4f);
                 gate.dangerSize = new Vector2(0.8f, 8f);
-                gate.damage = 10f;
+                gate.damage = 5f;
                 gate.startAt = i * 0.6f;
                 var flames = new GameObject("Fire");
                 flames.transform.SetParent(gate.transform, false);
@@ -130,7 +130,7 @@ namespace FunkyMonkey.EditorTools
             bed.halfWidth = 1f;
             bed.dangerOffset = new Vector2(0f, 0.25f);
             bed.dangerSize = new Vector2(1.6f, 0.4f);
-            bed.damage = 8f;
+            bed.damage = 4f;
         }
     }
 }

@@ -7,7 +7,7 @@ namespace CharacterForge;
 /// Funky moves like a monkey who learned the sword by stealing it: darts, dead stops, and a tail that does half the work.
 /// Frame counts of the attacks are chosen so the swing frame starts on the hit window in StartingMoves.cs.
 /// </summary>
-public static class FunkyClips
+public static partial class FunkyClips
 {
     static readonly Rgba White = Rgba.Hex("FFF8E6"), Mag = CorePalette.Magenta, Pink = Rgba.Hex("FF7DB0"), Wine = Rgba.Hex("7A1530"), Plum = Rgba.Hex("4A1420"), Gold = CorePalette.Gold, Rust = Rgba.Hex("B0621F");
     const int CX = FunkyRig.CX, G = FunkyRig.Ground;
@@ -25,16 +25,18 @@ public static class FunkyClips
     static FunkyPose Spin(FunkyPose a, double roll, double x = 0, double up = 0) => a.With(p => { Pt c = new(3, -9), o = c - c.Rotate(roll); p.Roll = roll; p.OffX += o.X + x; p.OffY += o.Y - up; });
     static readonly FunkyPose Tuck = Stand.With(p => { p.FarHandOnHilt = false; p.HipX = 0; p.HipY = -16; p.Lean = 38; p.HeadRot = 14; p.FootTop = true; Legs(p, 9, 11, 14, 10, 25, 25); p.HNX = 14; p.HNY = 13; p.HFX = 14; p.HFY = 12; p.Tail = 190; p.Bend = 120; p.Curl = 60; });
 
-    public static IEnumerable<Clip> All()
+    public static IEnumerable<Clip> All(FunkyLook look)
     {
+        Clip Make(string n, int fps, bool loop, IEnumerable<FunkyPose> p) => Render(look, n, fps, loop, p);
         yield return Make("idle", 10, true, Idle()); yield return Make("idle_fidget", 12, false, Fidget()); yield return Make("run", 16, true, Run());
         yield return Make("jump", 20, false, Jump()); yield return Make("air_jump", 17, false, AirJump()); yield return Make("fall", 12, true, Fall()); yield return Make("land", 16, false, Land());
         yield return Make("dodge", 20, false, Dodge()); yield return Make("hurt", 12, false, Hurt()); yield return Make("death", 11, false, Death());
         yield return Make("heal", 12, false, Heal());
         yield return Make("quick_draw", 28, false, QuickDraw()); yield return Make("rake", 21, false, Rake()); yield return Make("banana_boogie", 20, false, Boogie());
         yield return Make("cyclone", 25, false, Cyclone()); yield return Make("execution", 17, false, Execution()); yield return Make("victory", 11, false, Victory());
+        foreach (var c in Metal(look)) yield return c;
     }
-    static Clip Make(string n, int fps, bool loop, IEnumerable<FunkyPose> p) => new(n, fps, loop, p.ToArray().AsParallel().AsOrdered().Select(FunkyRig.Draw).ToList());
+    static Clip Render(FunkyLook look, string n, int fps, bool loop, IEnumerable<FunkyPose> p) => new(n, fps, loop, p.ToArray().AsParallel().AsOrdered().Select(q => FunkyRig.Draw(q, look)).ToList());
 
     // Uneven on purpose: sink, hold, sudden look, hold, sway back. Feet never move.
     static IEnumerable<FunkyPose> Idle()
@@ -56,14 +58,14 @@ public static class FunkyClips
     static IEnumerable<FunkyPose> Fidget()
     {
         var hang = Stand.With(p => { p.Drawn = true; p.Held = Grip.Tail; p.FarHandOnHilt = false; p.Tail = 200; p.Bend = 55; p.Curl = 20; p.Sword = 95; p.HNX = 1; p.HNY = 9; p.EN = 1; p.HFX = 6; p.HFY = 18; p.HeadRot = 8; });
-        void Loose(Fig g, Pt at, double a) => FunkyRig.Katana(g, at, a);
+        void Loose(Fig g, FunkyRig r, Pt at, double a) => r.Katana(g, at, a);
         yield return Stand.With(p => { p.HeadRot = -10; p.HipY += 1; });
         yield return Stand.With(p => { p.Tail = 215; p.Bend = 95; p.Curl = 70; p.HipY += 2; p.HeadRot = -10; });
         yield return hang.With(p => { p.Sword = 20; p.Tail = 215; p.Bend = 70; p.HNX = -4; p.HNY = 16; });
         for (int i = 0; i < 5; i++) { int k = i; yield return hang.With(p => { p.Sword = 95 + new[] { 38, 10, -22, -8, 14 }[k]; p.Bend += new[] { -8, 0, 8, 4, -4 }[k]; p.HNX += k % 2 * 3; p.HNY += k % 2 * -3; p.HipY += 1 + k % 2; p.HeadRot = k < 3 ? 12 : -10; p.Lean += 3; p.FY = 0; }); }
         var toss = Stand.With(p => { p.Drawn = true; p.Held = Grip.Tail; p.Blade = 0; p.FarHandOnHilt = false; p.HeadRot = -14; p.HNX = 8; p.HNY = 12; p.HFX = 6; p.HFY = 18; p.Tail = 225; p.Bend = 40; p.Curl = 0; });
         yield return hang.With(p => { p.Sword = 170; p.Tail = 190; p.Bend = 40; p.HipY += 4; p.HeadRot = -10; });
-        yield return Free(toss, (g, r) => Loose(g, At(-14, 94), 250)); yield return Free(toss.With(p => { p.HNX = 14; p.HNY = 0; }), (g, r) => Loose(g, At(10, 108), 40));
+        yield return Free(toss, (g, r) => Loose(g, r, At(-14, 94), 250)); yield return Free(toss.With(p => { p.HNX = 14; p.HNY = 0; }), (g, r) => Loose(g, r, At(10, 108), 40));
         yield return Stand.With(p => { p.Drawn = true; p.FarHandOnHilt = false; p.HNX = 17; p.HNY = -16; p.EN = 1; p.Sword = -70; p.HFX = 6; p.HFY = 18; p.HipY += 3; p.Face = FunkyFace.Smirk; p.Lift = -3; p.Hat = 5; });
         yield return Stand.With(p => { p.Drawn = true; p.FarHandOnHilt = false; p.HNX = 20; p.HNY = 4; p.Sword = 80; p.HFX = -4; p.HFY = 18; p.Face = FunkyFace.Smirk; });
         yield return Stand.With(p => { p.HNX = 11; p.HNY = 12; p.Face = FunkyFace.Smirk; p.HeadRot = 10; p.HipY += 2; }); yield return Stand.With(p => { p.HNX = 2; p.HNY = 18; p.Face = FunkyFace.Smirk; p.HeadRot = 10; });
@@ -134,7 +136,7 @@ public static class FunkyClips
     // A forward tumble. The tail carries the hat above the roll and claps it back on.
     static IEnumerable<FunkyPose> Dodge()
     {
-        Action<Fig, FunkyRig> hat(double deg) => (g, r) => FunkyLook.Hat(g, r.TailTip + new Pt(0, -2), deg);
+        Action<Fig, FunkyRig> hat(double deg) => (g, r) => r.Look.Hat(g, r.TailTip + new Pt(0, -2), deg);
         var ball = Tuck.With(p => { p.HatOff = true; p.HipY = -15; p.HeadRot = 40; p.Lean = 50; });
         yield return Crouch.With(p => { p.HipY = -20; p.Lean = 62; p.HipX = -2; p.HNX = 26; p.NR = 40; p.Hat = -10; p.Drag = 5; p.Tail = 210; });
         for (int i = 0; i < 5; i++)
@@ -159,7 +161,7 @@ public static class FunkyClips
         var hit = Stand.With(p => { p.Face = FunkyFace.Hurt; p.HatOff = true; p.FarHandOnHilt = false; p.HipX = -6; p.HipY = -30; p.Lean = -34; p.HeadRot = -16; p.NX = -12; p.FX = 12; p.FY = -12; p.FR = -30; p.HNX = 14; p.HNY = -14; p.HFX = 20; p.HFY = -12; p.Drag = -8; p.Lift = 4; p.Tail = 110; p.Bend = -60; p.Curl = 0; });
         var knees = Stand.With(p => { p.Face = FunkyFace.Hurt; p.HatOff = true; p.FarHandOnHilt = false; p.HipX = -2; p.HipY = -15; p.Lean = 16; p.HeadRot = 14; p.NX = -17; p.NR = 45; p.FX = -10; p.FR = 45; p.HNX = 2; p.HNY = 23; p.HFX = 5; p.HFY = 22; p.Tail = 170; p.Bend = 40; p.Curl = 30; p.Lift = -3; });
         var prone = Stand.With(p => { p.Face = FunkyFace.Hurt; p.HatOff = true; p.FarHandOnHilt = false; p.HipX = -12; p.HipY = -6; p.Lean = 82; p.HeadRot = 0; p.HeadX = 0; p.HeadY = -3; p.NX = -40; p.NR = 70; p.NY = -1; p.FX = -36; p.FR = 70; p.FY = -1; p.HNX = 2; p.HNY = 10; p.EN = -1; p.HFX = 22; p.HFY = 6; p.Tail = 262; p.Bend = 10; p.Curl = 20; p.Lift = -2; p.Saya = 30; });
-        FunkyPose H(FunkyPose a, double x, double up, double deg) => Fx(a.With(_ => { }), null, (g, r) => FunkyLook.Hat(g, At(x, up), deg));
+        FunkyPose H(FunkyPose a, double x, double up, double deg) => Fx(a.With(_ => { }), null, (g, r) => r.Look.Hat(g, At(x, up), deg));
         yield return H(hit, 0, 82, -30); yield return H(hit.With(p => { p.HipX = -8; p.Lean = -40; }), 10, 98, -75); yield return H(Mix(hit, knees, .55), 20, 106, -150);
         yield return H(knees.With(p => { p.HipY = -14; p.Lift = 5; }), 28, 100, -215); yield return H(knees, 34, 80, -290); yield return H(knees.With(p => { p.Lean = 26; p.HeadRot = 22; }), 38, 52, -340);
         yield return H(Mix(knees, prone, .5).With(p => { p.Tail = 230; p.Lift = 5; }), 41, 18, -385); yield return H(prone.With(p => { p.HipY = -8; p.Lift = 4; }), 42, 7, -347);

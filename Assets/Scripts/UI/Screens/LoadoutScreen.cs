@@ -16,7 +16,7 @@ namespace FunkyMonkey.UI
         private readonly List<MoveRow> rows = new List<MoveRow>();
         private readonly ListWindow window = new ListWindow(UiLayout.Loadout.ListRows);
         private LoadoutList list;
-        private PixelText listTitle, infoName, infoText, readOnlyText;
+        private PixelText listTitle, infoName, infoOwner, infoText, readOnlyText;
         private UiScrollbar scrollbar;
         private UiPrompts prompts;
         private int current;
@@ -49,8 +49,10 @@ namespace FunkyMonkey.UI
             for (int i = 0; i < UiLayout.Loadout.ListRows; i++) rows.Add(BuildRow(i));
             scrollbar = UiScrollbar.Create(Frame, UiLayout.Loadout.Bar);
             UiKit.Panel(Frame, info);
-            infoName = UiKit.Label(Frame, "", new UiRect(info.X + 16, info.Y + 12, 276, 20), Palette.Gold, big: true);
-            infoText = UiKit.Label(Frame, "", new UiRect(info.X + 16, info.Y + 40, 276, 40), Palette.Cream, TextAlign.Start, TextAlign.Start, wrap: true);
+            RectTransform about = UiKit.Group(Frame, "Info", info);
+            infoName = UiKit.Label(about, "", UiLayout.Loadout.InfoName, Palette.Gold, big: true);
+            infoOwner = UiKit.Label(about, "", UiLayout.Loadout.InfoOwner, Palette.Cream);
+            infoText = UiKit.Label(about, "", UiLayout.Loadout.InfoText, Palette.Cream, TextAlign.Start, TextAlign.Start, wrap: true);
             prompts = UiKit.Prompts(Frame);
         }
 
@@ -96,7 +98,7 @@ namespace FunkyMonkey.UI
             for (int i = 0; i < slots.Count; i++)
             {
                 MoveView m = Find(i == TechRow ? UiServices.Loadout.OwnedTechs : UiServices.Loadout.OwnedMoves, list.EquippedId(i));
-                ((SlotRow)slots[i]).SetMove(m != null ? m.Name : "Empty");
+                ((SlotRow)slots[i]).SetMove(m);
             }
         }
 
@@ -178,8 +180,10 @@ namespace FunkyMonkey.UI
             bool any = entry >= 0;
             LockedView locked = any ? list[entry].Locked : null;
             MoveView move = any ? list[entry].Move : null;
-            infoName.Text = locked != null ? locked.Name : move != null ? move.Name : "Empty";
-            infoName.color = locked != null ? UiTheme.Dim : Palette.Gold;
+            MoveBrand brand = move != null ? MoveBrand.Of(move.Id) : null;
+            infoName.Text = MoveBrand.Headline(locked != null ? locked.Name : move != null ? move.Name : "Empty");
+            infoName.color = infoOwner.color = brand == null ? UiTheme.Dim : UiTheme.Rgb(brand.TextColor);
+            infoOwner.Text = brand != null ? brand.Origin : locked != null ? "Not learned yet" : "";
             infoText.Text = locked != null ? locked.Hint : move != null ? move.Description : "";
         }
 
@@ -198,14 +202,15 @@ namespace FunkyMonkey.UI
             if (choosing) Focus(slots[current]); else Close();
         }
 
-        /// <summary>One entry. Unlearned ones carry a padlock, the teacher's emblem and both names.</summary>
+        /// <summary>One entry with its owner's emblem, color and name. Unlearned ones are greyed out behind a padlock.</summary>
         private sealed class MoveRow : UiControl
         {
             private const int Grow = 10;
             private static readonly Color LockedArt = new Color(.55f, .62f, .64f, 1f);
-            private Image body, padlock, teacher;
+            private Image body, edge, padlock, emblem;
             private PixelText label, side;
             private UiRect size;
+            private Color sideColor = Palette.Cream;
             private bool unlearned;
 
             public void Build(UiRect r)
@@ -213,8 +218,9 @@ namespace FunkyMonkey.UI
                 size = r;
                 AddHitArea();
                 body = UiKit.Img(transform, "btn_idle", new UiRect(0, 0, r.W, r.H));
+                edge = UiKit.Img(transform, "edge_brand", new UiRect(0, 0, 11, r.H));
                 padlock = UiKit.Icon(transform, "lock_steel", new UiRect(14, 0, 14, r.H));
-                teacher = UiKit.Icon(transform, "icon_shrine_20", new UiRect(32, 0, 20, r.H), LockedArt);
+                emblem = UiKit.Icon(transform, "icon_shrine_20", new UiRect(32, 0, 20, r.H), LockedArt);
                 label = UiKit.Label(transform, "", new UiRect(18, 0, r.W - 30, r.H), Palette.Cream);
                 side = UiKit.Label(transform, "", new UiRect(0, 0, r.W - 14, r.H), UiTheme.Dim, TextAlign.End);
                 Refresh();
@@ -223,12 +229,16 @@ namespace FunkyMonkey.UI
             public void Show(LoadoutList.Entry entry, bool equipped)
             {
                 unlearned = entry.Locked != null;
-                padlock.enabled = teacher.enabled = unlearned;
+                padlock.enabled = unlearned;
+                edge.enabled = !unlearned;
                 BossCard card = unlearned ? BossCatalog.Find(entry.Locked.BossId) : null;
-                if (unlearned) teacher.sprite = UiTheme.Get((card ?? BossCatalog.Shrine).Icon + "_20");
+                MoveBrand brand = unlearned ? null : MoveBrand.Of(entry.Move.Id);
+                emblem.sprite = unlearned ? UiTheme.Get((card ?? BossCatalog.Shrine).Icon + "_20") : UiTheme.Emblem(brand);
+                emblem.color = unlearned ? LockedArt : Color.white;
+                if (brand != null) edge.color = UiTheme.Rgb(brand.Color);
                 label.Text = !unlearned ? entry.Move.Name : card != null ? card.ShortName : "Boss";
-                side.Text = unlearned ? entry.Locked.Name : equipped ? "Equipped" : "";
-                side.color = equipped ? Palette.Gold : UiTheme.Dim;
+                side.Text = unlearned ? entry.Locked.Name : equipped ? "Equipped" : brand.Name;
+                sideColor = unlearned ? UiTheme.Dim : equipped ? Palette.Gold : UiTheme.Rgb(brand.TextColor);
                 Refresh();
             }
 
@@ -238,16 +248,20 @@ namespace FunkyMonkey.UI
                 bool off = unlearned || Locked;
                 UiKit.SetSprite(body, UiTheme.Get(Focused ? off ? "btn_press" : "btn_focus" : unlearned ? "btn_off" : "btn_idle"));
                 UiKit.Place(body, new UiRect(0, 0, size.W + (Focused ? Grow : 0), size.H));
-                UiKit.Place(label, new UiRect(unlearned ? 58 : Focused ? 24 : 18, 0, size.W - 30, size.H));
+                int x = unlearned ? 32 : Focused ? 22 : 14;
+                UiKit.Place(emblem, new UiRect(x, (size.H - 20) / 2, 20, 20));
+                UiKit.Place(label, new UiRect(x + 26, 0, size.W - 30, size.H));
                 label.color = off ? UiTheme.Dim : Palette.Cream;
+                side.color = Focused && !off ? Palette.Cream : sideColor; // colored words would drown in the highlight
             }
         }
 
         private sealed class SlotRow : UiControl
         {
-            private Image body, tab;
+            private Image body, tab, emblem, edge;
             private PixelText move;
             private UiRect size;
+            private Color moveColor = UiTheme.Dim;
             private bool tech;
 
             public void Build(string slotName, UiRect r, bool isTech)
@@ -258,11 +272,26 @@ namespace FunkyMonkey.UI
                 body = UiKit.Img(transform, "cell_idle", new UiRect(0, 0, r.W, r.H));
                 tab = UiKit.Img(transform, "tab_white", new UiRect(10, 7, 78, 16));
                 UiKit.Label(transform, slotName, new UiRect(10, 7, 78, 16), Palette.Cream, TextAlign.Center);
-                move = UiKit.Label(transform, "", new UiRect(100, 0, 170, r.H), Palette.Cream);
+                emblem = UiKit.Icon(transform, MoveBrand.Funky.Emblem, new UiRect(96, 0, 20, r.H));
+                edge = UiKit.Img(transform, "white", new UiRect(123, r.H - 8, 0, 2));
+                move = UiKit.Label(transform, "", new UiRect(123, -1, 150, r.H), Palette.Cream);
                 Refresh();
             }
 
-            public void SetMove(string text) => move.Text = text;
+            public void SetMove(MoveView view)
+            {
+                MoveBrand brand = view != null ? MoveBrand.Of(view.Id) : null;
+                move.Text = view != null ? view.Name : "Empty";
+                moveColor = brand != null ? UiTheme.Rgb(brand.TextColor) : UiTheme.Dim;
+                emblem.enabled = edge.enabled = brand != null;
+                if (brand != null)
+                {
+                    emblem.sprite = UiTheme.Emblem(brand);
+                    edge.color = UiTheme.Rgb(brand.Color);
+                    edge.rectTransform.sizeDelta = new Vector2(UiTheme.Body.Measure(view.Name), 2f);
+                }
+                Refresh();
+            }
 
             protected override void Refresh()
             {
@@ -270,6 +299,7 @@ namespace FunkyMonkey.UI
                 UiKit.SetSprite(body, UiTheme.Get(Focused ? "cell_focus" : "cell_idle"));
                 UiKit.Place(body, new UiRect(0, 0, size.W + (Focused ? 11 : 0), size.H + (Focused ? 3 : 0)));
                 tab.color = Focused ? Palette.Magenta : tech ? Palette.BrightTeal : Palette.DeepTeal;
+                move.color = Focused ? Palette.Cream : moveColor;
             }
         }
     }

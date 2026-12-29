@@ -8,6 +8,8 @@ namespace FunkyMonkey
     {
         public Vector2 Move;
         public bool JumpHeld, AttackHeld, JumpPressed, AttackPressed, MoveTechPressed, HealPressed;
+        /// <summary>A direction was tapped twice. Only a Move Tech that travels answers to it.</summary>
+        public bool DirectionTapped;
     }
 
     public interface IPlayerInputSource
@@ -42,7 +44,8 @@ namespace FunkyMonkey
                 JumpPressed = player.Jump.WasPressedThisFrame(),
                 AttackHeld = player.Attack.IsPressed(),
                 AttackPressed = player.Attack.WasPressedThisFrame(),
-                MoveTechPressed = player.Dash.WasPressedThisFrame() || tapped,
+                MoveTechPressed = player.Dash.WasPressedThisFrame(),
+                DirectionTapped = tapped,
                 HealPressed = player.Heal.WasPressedThisFrame()
             };
         }
@@ -74,7 +77,7 @@ namespace FunkyMonkey
         public PlayerInputFrame Read()
         {
             PlayerInputFrame result = frame;
-            frame.JumpPressed = frame.AttackPressed = frame.MoveTechPressed = frame.HealPressed = false;
+            frame.JumpPressed = frame.AttackPressed = frame.MoveTechPressed = frame.HealPressed = frame.DirectionTapped = false;
             return result;
         }
     }

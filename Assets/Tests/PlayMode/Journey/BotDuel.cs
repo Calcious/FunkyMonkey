@@ -18,6 +18,7 @@ namespace FunkyMonkey.Tests
     {
         [UnityTest, Timeout(280000)] public IEnumerator Careful() => Duel("careful", 0.9f);
         [UnityTest, Timeout(280000)] public IEnumerator Average() => Duel("average", 0.65f);
+        [UnityTest, Timeout(280000)] public IEnumerator Remixed() => Duel("remixed", 0.65f, true);
         [UnityTest, Timeout(280000)] public IEnumerator Careless() => Duel("careless", 0.25f);
 
         /// <summary>Act 2: stand where no skull is falling, hop over rollers, sidestep shots, drink when hurt.</summary>
@@ -64,10 +65,12 @@ namespace FunkyMonkey.Tests
             }
         }
 
-        private static IEnumerator Duel(string label, float dodgeChance)
+        private static IEnumerator Duel(string label, float dodgeChance, bool goatMoves = false)
         {
             string save = Path.Combine(Application.temporaryCachePath, "duel.json");
             GameProgress.UseStore(new ProgressStore(save, save + ".none"));
+            GameProgress.NewGame();
+            if (goatMoves) { GameProgress.RecordVictory(BossIds.MetalGoat); GameProgress.SetLoadout(MoveIds.MetalGoat); }
             SceneManager.LoadScene("Metal");
             yield return null;
             yield return null;

@@ -29,6 +29,11 @@ public static class Mock
             }
         }
         void Funky(PixelCanvas c, string clip, int frame, int x, bool flip = false, int up = 0) { PixelCanvas f = Fighter("funky", clip, frame); c.Blit(f, x - f.Width / 2, floor - f.Height + 8 - up, flip); }
+        void Remix(PixelCanvas c, string move, string standIn, int frame, int x, int markBack = 0) // stand-in pose until the remix clip is drawn
+        {
+            Put(c, "mark_metal_goat", 2, x - 34 - markBack, floor - 78);
+            bool drawn = File.Exists(Path.Combine(root, "Assets", "Art", "Characters", "funky", $"funky_remix_{move}.png")); Funky(c, drawn ? "remix_" + move : standIn, frame, x);
+        }
         PixelCanvas Shot(Action<PixelCanvas> draw) { var c = new PixelCanvas(arena.Width, arena.Height); Array.Copy(arena.Px, c.Px, c.Px.Length); draw(c); return c; }
         Rgba ember = CorePalette.Ember, lava = Rgba.Hex("FF9C2E"), crimson = Rgba.Hex("D4123F");
 
@@ -45,14 +50,18 @@ public static class Mock
                 Funky(c, "quick_draw", 3, 385); Put(c, "shield_ripple", 1, goat, floor, false, lava); Put(c, "deflect", 2, 418, floor - 34, true);
                 for (int x = 60; x < 330; x += 51) { for (int k = 0; k < 2; k++) Put(c, "tel_base", 0, x + k * 16, floor); Put(c, "tel_post", 0, x, floor); }
             }),
-            Shot(c => { Put(c, "shield_break", 4, goat, floor, false, Rgba.Hex("C9D2E6")); Put(c, "go_now", 2, goat, floor - 44); Funky(c, "dodge", 2, 160); Put(c, "evade", 2, 160, floor - 30); Funky(c, "heal", 3, 320); Put(c, "heal", 5, 320, floor); })
+            Shot(c => { Put(c, "shield_break", 4, goat, floor, false, Rgba.Hex("C9D2E6")); Put(c, "go_now", 2, goat, floor - 44); Funky(c, "dodge", 2, 160); Put(c, "evade", 2, 160, floor - 30); Funky(c, "heal", 3, 320); Put(c, "heal", 5, 320, floor); }),
+            // Goat remixes over the same arena, laid out like the first two scenes so the two sets can be compared.
+            Shot(c => { Remix(c, "horn_rush", "quick_draw", 5, 80, 0); Put(c, "remix_horn_rush", 1, 80, floor - 26); Remix(c, "iron_cleave", "rake", 7, 220); Put(c, "remix_iron_cleave", 1, 220, floor - 24); Remix(c, "forge_hammer", "banana_boogie", 9, 400); Put(c, "remix_forge_hammer", 1, 400, floor - 29); Put(c, "remix_iron_cleave_echo", 1, 530, floor - 24); }),
+            Shot(c => { Remix(c, "steel_tempest", "cyclone", 10, 100); Put(c, "remix_steel_tempest", 4, 100, floor - 30); Put(c, "remix_forge_shock", 2, 270, floor); Remix(c, "forge_hammer", "land", 11, 270); Remix(c, "apocalypse", "execution", 13, 415); c.Blit(Fighter("goat", "idle", 0), goat - 80, floor - 152, true); Put(c, "remix_eruption", 5, 415, floor); Put(c, "hit_metal", 1, 590, floor - 40); }),
+            Shot(c => { Remix(c, "apocalypse", "execution", 9, 80); Put(c, "remix_strum", 1, 80, floor - 19); Put(c, "mark_metal_goat", 2, 225, floor - 72); Funky(c, "idle", 0, 225); Funky(c, "iron_guard", 4, 330); Put(c, "iron_guard_up", 3, 330, floor); Funky(c, "iron_guard", 8, 430); Put(c, "iron_guard_hit", 2, 430, floor - 34); Funky(c, "idle", 0, 540); Put(c, "iron_guard_ready", 5, 540, floor); })
         };
         void Edge(PixelCanvas c, Rgba tint, double alpha)
         {
             PixelCanvas f = fx["edge_frame"].Frames[0]; int Fold(int v, int size) => v < 32 ? v : v >= size - 32 ? 96 - (size - v) : 32 + v % 32;
             for (int y = 0; y < c.Height; y++) for (int x = 0; x < c.Width; x++) if (f.Get(Fold(x, c.Width), Fold(y, c.Height)).A > 0) c.Set(x, y, tint.WithAlpha((byte)(alpha * 255)));
         }
-        var sheet = new PixelCanvas(arena.Width * 2, arena.Height * 3);
+        var sheet = new PixelCanvas(arena.Width * 2, arena.Height * ((scenes.Count + 1) / 2));
         for (int i = 0; i < scenes.Count; i++) { sheet.Blit(scenes[i], i % 2 * arena.Width, i / 2 * arena.Height); scenes[i].Upscale(2).SavePng(Path.Combine(outDir, $"mock{i}.png")); }
         sheet.SavePng(Path.Combine(outDir, "mock.png"));
     }

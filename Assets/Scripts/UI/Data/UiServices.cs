@@ -7,8 +7,6 @@ namespace FunkyMonkey.UI
     public interface IProgressView
     {
         bool HasSave { get; }
-        /// <summary>True when the board was opened from the Shrine jukebox, to fight beaten bosses again.</summary>
-        bool ShowRematches { get; }
         bool IsCleared(string bossId);
         /// <summary>True only when the encounter is built and playable.</summary>
         bool IsAvailable(string bossId);
@@ -47,6 +45,23 @@ namespace FunkyMonkey.UI
         void EquipTech(string techId);
     }
 
+    /// <summary>One set of clothes for Funky.</summary>
+    public sealed class OutfitView
+    {
+        public readonly string Id, Name, Description;
+        public OutfitView(string id, string name, string description) { Id = id; Name = name; Description = description; }
+    }
+
+    /// <summary>What hangs in the closet. Outfits only change how Funky looks.</summary>
+    public interface IWardrobeView
+    {
+        IReadOnlyList<OutfitView> Outfits { get; }
+        string Worn { get; }
+        void Wear(string outfitId);
+        /// <summary>His animations in that outfit, for the mirror. Null shows his portrait instead.</summary>
+        SpriteAnimSet Animations(string outfitId);
+    }
+
     /// <summary>Scene flow. Implementations should ignore calls while a transition is running.</summary>
     public interface INavigation
     {
@@ -55,8 +70,6 @@ namespace FunkyMonkey.UI
         void GoToShrine();
         void GoToTitle();
         void StartBoss(string bossId);
-        /// <summary>Opens the boss board with the bosses that were already beaten.</summary>
-        void OpenRematches();
         /// <summary>Straight back into the arena: no leisure area and no opening dialogue.</summary>
         void RetryBoss(string bossId);
         void Quit();
@@ -92,16 +105,18 @@ namespace FunkyMonkey.UI
         private static ILoadoutView loadout;
         private static INavigation navigation;
         private static ISettings settings;
+        private static IWardrobeView wardrobe;
         private static UiPreviewData fallback;
 
         public static IProgressView Progress { get => progress ?? Fallback(nameof(IProgressView)); set => progress = value; }
         public static ILoadoutView Loadout { get => loadout ?? Fallback(nameof(ILoadoutView)); set => loadout = value; }
         public static INavigation Navigation { get => navigation ?? Fallback(nameof(INavigation)); set => navigation = value; }
         public static ISettings Settings { get => settings ?? Fallback(nameof(ISettings)); set => settings = value; }
+        public static IWardrobeView Wardrobe { get => wardrobe ?? Fallback(nameof(IWardrobeView)); set => wardrobe = value; }
         public static IMoveTechStatus MoveTech { get; set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() { progress = null; loadout = null; navigation = null; settings = null; fallback = null; MoveTech = null; }
+        private static void ResetStatics() { progress = null; loadout = null; navigation = null; settings = null; wardrobe = null; fallback = null; MoveTech = null; }
 
         // Keeps a half-wired scene usable, but says so, and never invents progress.
         private static UiPreviewData Fallback(string missing)

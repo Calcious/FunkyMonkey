@@ -13,7 +13,7 @@ namespace FunkyMonkey
             Hurt = "sfx.player.hurt", Flask = "sfx.player.flask", Death = "sfx.player.death",
             HitLight = "sfx.hit.light", HitHeavy = "sfx.hit.heavy", Guard = "sfx.hit.guard",
             UiMove = "sfx.ui.move", UiConfirm = "sfx.ui.confirm", UiBack = "sfx.ui.back", UiDenied = "sfx.ui.denied", UiSave = "sfx.ui.save", UiAdjust = "sfx.ui.adjust",
-            FunkyVoice = "sfx.dialogue.funky";
+            FunkyVoice = "sfx.dialogue.funky", FlaskRegained = "sfx.player.flask_regained";
 
         public const string FunkyMovePrefix = "funky.";
 
@@ -57,6 +57,13 @@ namespace FunkyMonkey
 
         public static string Swing(string moveId) =>
             moveId == MoveIds.Execution || moveId == MoveIds.BananaBoogie || moveId == MoveIds.FunkyCyclone ? SwingHeavy : SwingLight;
+
+        /// <summary>Sound of a move or Move Tech learned from a boss, or null for Funky's own.</summary>
+        public static string Remix(string id)
+        {
+            string boss = MoveIds.BossOf(id);
+            return boss == null ? null : "sfx.remix." + BossVoice(boss) + "." + ShortName(id);
+        }
 
         /// <summary>Contact sound for a resolved hit, or null for silence.</summary>
         public static string Contact(HitOutcome outcome, bool heavy)

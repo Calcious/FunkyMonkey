@@ -19,6 +19,7 @@ namespace FunkyMonkey
 
         public PlayerTuning tuning = new PlayerTuning();
         public DodgeTech dodge = new DodgeTech();
+        public IronGuardTech ironGuard = new IronGuardTech();
         public MoveLibrary library;
         [SerializeField] private ComboLoadout loadout = new ComboLoadout();
         [Tooltip("The body collider. Its bottom edge is at the feet.")] public Collider2D bodyCollider;
@@ -66,6 +67,7 @@ namespace FunkyMonkey
         private int controlReturnedFrame = -1;
 
         private MoveDefinition move;
+        private float staggerScale = 1f;
         private ComboSlot moveSlot;
         private int hitIndex;
         private bool hitOpen;
@@ -104,6 +106,9 @@ namespace FunkyMonkey
                 moveTech = value ?? dodge;
             }
         }
+
+        /// <summary>Equips a Move Tech by id. An unknown id gives the Dodge.</summary>
+        public void EquipMoveTech(string id) => MoveTech = id == MoveTechIds.IronGuard ? ironGuard : (IMoveTech)dodge;
 
         Vector2 IMoveTechUser.Velocity { get => velocity; set => velocity = value; }
 
@@ -240,10 +245,10 @@ namespace FunkyMonkey
                 moveInput = frame.Move;
                 jumpHeld = frame.JumpHeld;
                 // The button that closed the last dialogue line is also jump or attack; it must not do both.
-                if (Time.frameCount == controlReturnedFrame) frame.JumpPressed = frame.AttackPressed = frame.MoveTechPressed = frame.HealPressed = false;
+                if (Time.frameCount == controlReturnedFrame) frame.JumpPressed = frame.AttackPressed = frame.MoveTechPressed = frame.HealPressed = frame.DirectionTapped = false;
                 if (frame.JumpPressed) jumpPress.Press(tuning.jumpBuffer);
                 if (frame.AttackPressed) attackPress.Press(tuning.attackBuffer);
-                if (frame.MoveTechPressed) techPress.Press(tuning.moveTechBuffer);
+                if (frame.MoveTechPressed || (frame.DirectionTapped && moveTech.Travels)) techPress.Press(tuning.moveTechBuffer);
                 if (frame.HealPressed) healPress.Press(tuning.healBuffer);
             }
             if (spriteRenderer != null) spriteRenderer.flipX = Facing < 0f;
@@ -288,6 +293,7 @@ namespace FunkyMonkey
             }
 
             vitals.IsEvading = State == PlayerState.MoveTech && moveTech.IsEvading;
+            vitals.DamageTaken = State == PlayerState.MoveTech ? moveTech.DamageTaken : 1f;
             if (State != PlayerState.MoveTech || !moveTech.HoldsAltitude) ApplyGravity(dt);
             body.linearVelocity = velocity;
             Animate(dt);
@@ -390,6 +396,7 @@ namespace FunkyMonkey
             jumpRising = false;
             moveTech.Begin(this, Facing);
             moveTech.Tick(this, Time.fixedDeltaTime);
+            vitals.DamageTaken = moveTech.DamageTaken;
             Play(moveTech.Clip, moveTech.Duration);
             GameEvents.MoveTechUsed?.Invoke(gameObject, moveTech.Id);
             return true;
@@ -397,6 +404,14 @@ namespace FunkyMonkey
 
         private void TickMoveTech(float dt)
         {
+            // A held combo button does not break a guard; a fresh press does.
+            if (moveTech.CanCancel && attackPress.Pending)
+            {
+                StopAction();
+                TryAttack();
+                return;
+            }
+            if (moveTech.CanCancel && TryJump()) return;
             moveTech.Tick(this, dt);
             if (!moveTech.IsActive) EnterNeutral();
         }
@@ -419,6 +434,7 @@ namespace FunkyMonkey
             attackQueued = false;
             moveSlot = sequencer.Advance();
             move = library.Find(loadout[moveSlot]);
+            staggerScale = moveTech.ClaimStagger();
             if (moveInput.x != 0f) Face(moveInput.x);
             hitIndex = 0;
             hitOpen = false;
@@ -530,7 +546,7 @@ namespace FunkyMonkey
                     AttackId = current.id,
                     Team = Team.Player,
                     Amount = window.damage,
-                    Stagger = window.stagger,
+                    Stagger = window.stagger * staggerScale,
                     Point = target.ClosestPoint(center),
                     Direction = new Vector2(Facing, 0f),
                     Knockback = window.knockback,
@@ -539,6 +555,7 @@ namespace FunkyMonkey
                     Source = gameObject
                 };
                 HitOutcome outcome = damageable.ReceiveHit(hit);
+                if (outcome == HitOutcome.Hit) vitals.EarnFlask(window.damage);
                 if (outcome != HitOutcome.Ignored)
                     GameEvents.HitResolved?.Invoke(hit, outcome, ((Component)damageable).gameObject);
                 if (State != PlayerState.Attacking) return;
@@ -561,6 +578,7 @@ namespace FunkyMonkey
             {
                 moveTech.Cancel();
                 vitals.IsEvading = false;
+                vitals.DamageTaken = 1f;
             }
         }
 

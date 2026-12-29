@@ -10,6 +10,7 @@ namespace FunkyMonkey
         private DuelStats stats;
         private bool counting;
         private int flasks = -1;
+        private bool dodgeCounted;   // a long swing reports the same dodge many times
 
         private void OnEnable()
         {
@@ -17,6 +18,7 @@ namespace FunkyMonkey
             GameEvents.HitResolved += OnHit;
             GameEvents.FlasksChanged += OnFlasks;
             GameEvents.BossPhaseChanged += OnAct;
+            GameEvents.MoveTechUsed += OnMoveTech;
         }
 
         private void OnDisable()
@@ -25,6 +27,7 @@ namespace FunkyMonkey
             GameEvents.HitResolved -= OnHit;
             GameEvents.FlasksChanged -= OnFlasks;
             GameEvents.BossPhaseChanged -= OnAct;
+            GameEvents.MoveTechUsed -= OnMoveTech;
         }
 
         // Scaled time: a paused game does not cost the player a grade.
@@ -59,12 +62,19 @@ namespace FunkyMonkey
 
         private void OnHit(DamageInfo hit, HitOutcome outcome, GameObject target)
         {
-            if (counting && hit.Team == Team.Boss && (outcome == HitOutcome.Hit || outcome == HitOutcome.Killed)) stats.hitsTaken++;
+            if (!counting || hit.Team != Team.Boss) return;
+            if (outcome == HitOutcome.Hit || outcome == HitOutcome.Killed) stats.hitsTaken++;
+            if (outcome != HitOutcome.Evaded || dodgeCounted) return;
+            dodgeCounted = true;
+            stats.perfectDodges++;
         }
+
+        private void OnMoveTech(GameObject player, string techId) => dodgeCounted = false;
 
         private void OnFlasks(int left, int max)
         {
             if (counting && flasks >= 0 && left < flasks) stats.flasksUsed += flasks - left;
+            if (counting && flasks >= 0 && left > flasks) stats.flasksRegained += left - flasks;
             flasks = left;
         }
 

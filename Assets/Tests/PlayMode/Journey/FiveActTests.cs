@@ -171,10 +171,58 @@ namespace FunkyMonkey.Tests
             {
                 GameplaySettings.ComboCallouts = false;
                 GameEvents.PlayerAttackStarted(player.gameObject, MoveIds.QuickDraw, ComboSlot.Opener);
-                Assert.That(callout.IsOpen, Is.False);
+                Assert.That(callout.Showing, Is.Null);
                 GameplaySettings.ComboCallouts = true;
                 GameEvents.PlayerAttackStarted(player.gameObject, MoveIds.QuickDraw, ComboSlot.Opener);
-                Assert.That(callout.IsOpen, Is.True);
+                yield return null;
+                Assert.That(callout.Showing, Is.EqualTo("Quick Draw"));
+            }
+            finally { GameplaySettings.ComboCallouts = before; }
+        }
+
+        [UnityTest, Timeout(60000)]
+        public IEnumerator ShrineShowsComboNamesAndTheClosetChangesClothes()
+        {
+            bool before = GameplaySettings.ComboCallouts;
+            GameplaySettings.ComboCallouts = true;
+            try
+            {
+                SceneManager.LoadScene("Hub");
+                yield return new WaitForSeconds(0.5f);
+                player = Object.FindFirstObjectByType<PlayerController>();
+                player.Input = input = new ScriptedPlayerInput();
+                Camera.main.aspect = 16f / 9f;
+                ShrineSpot spot = Object.FindObjectsByType<ShrineSpot>(FindObjectsSortMode.None).Single(s => s.kind == ShrineSpotKind.Closet);
+                player.GetComponent<Rigidbody2D>().position = spot.transform.position;
+                player.transform.position = spot.transform.position;
+                yield return new WaitForSeconds(2.5f);
+                input.PressAttack();
+                yield return new WaitForSeconds(0.12f);
+                var names = Object.FindFirstObjectByType<MoveCallout>();
+                Assert.That(names.Showing, Is.EqualTo("Quick Draw"), "The very first attack in the Shrine names the move");
+                yield return JourneyTests.Capture("42_shrine_callout"); // sizes the new canvas for the picture
+                input.PressAttack();
+                for (float t = 0f; t < 1f && names.Showing != "Rake"; t += Time.deltaTime) yield return null;
+                Assert.That(names.Showing, Is.EqualTo("Rake"));
+                yield return JourneyTests.Capture("42_shrine_callout");
+                yield return new WaitForSeconds(1.2f);
+
+                SpriteAnimSet classic = player.animator.set;
+                spot.Use();
+                var closet = Object.FindFirstObjectByType<ClosetScreen>();
+                Assert.That(closet.IsOpen);
+                yield return new WaitForSecondsRealtime(0.6f);
+                yield return JourneyTests.Capture("43_closet");
+                UiServices.Wardrobe.Wear(OutfitIds.SaturdayNight);
+                closet.Close();
+                yield return new WaitForSecondsRealtime(0.6f);
+                Assert.That(player.animator.set, Is.Not.EqualTo(classic));
+                Assert.That(player.animator.set.clips.Select(c => c.name), Is.EquivalentTo(classic.clips.Select(c => c.name)), "Both outfits have every clip");
+                yield return JourneyTests.Capture("44_saturday");
+                SceneManager.LoadScene("Hub");
+                yield return new WaitForSeconds(0.5f);
+                player = Object.FindFirstObjectByType<PlayerController>();
+                Assert.That(player.animator.set, Is.Not.EqualTo(classic), "The outfit is remembered");
             }
             finally { GameplaySettings.ComboCallouts = before; }
         }
@@ -208,13 +256,13 @@ namespace FunkyMonkey.Tests
                 yield return null;
             }
             spot.Use();
-            yield return Until(() => SceneManager.GetActiveScene().name == "LevelSelect", 8f, "the board");
-            Assert.That(UiServices.Progress.ShowRematches);
-            yield return new WaitForSeconds(0.8f);
+            var rematch = Object.FindFirstObjectByType<RematchScreen>();
+            Assert.That(rematch.IsOpen);
+            Assert.That(rematch.Records.Select(r => r.Id), Is.EqualTo(new[] { BossIds.MetalGoat }));
+            yield return new WaitForSecondsRealtime(0.8f);
             yield return JourneyTests.Capture("36_rematches");
             UiServices.Navigation.StartBoss(BossIds.MetalGoat);
             yield return Until(() => SceneManager.GetActiveScene().name == "Metal", 8f, "the rematch");
-            Assert.That(UiServices.Progress.ShowRematches, Is.False, "the next Venture shows the normal board");
             Assert.That(GameProgress.RecordVictory(BossIds.MetalGoat), Is.False, "a rematch is not a first clear");
         }
     }

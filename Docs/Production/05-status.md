@@ -5,14 +5,22 @@
 - In Unity: open `Assets/Scenes/MainMenu.unity` and press Play.
 - The button list lives in `Assets/Scripts/UI/Shared/ControlsGuide.cs` and feeds the Controls screen and every on-screen hint. A test checks it against the real bindings.
 
+## Added in 0.4 (owner requests, 2026-12-28)
+- Metal Goat remixes: five moves and Iron Guard, learned on the first win (`GameProgress.Knows`). Spec and numbers: `07-metal-goat-remixes.md`.
+- Which boss a move is from: `MoveIds.BossOf`. World effects use `MoveStyles`, menus and HUD use `MoveBrand`, sounds use `AudioRoutes.Remix`. A new boss needs an entry in each.
+- Damage: axe hits (cleave, hammer, tempest, apocalypse) up 25%. Everything the stage throws was halved. Horns, stage dive and the stampede itself are unchanged, because they are his body.
+- Flask comeback: with no flasks left, 240 damage dealt earns one, once per fight (`PlayerVitals.flaskEarnDamage`, `maxEarnedFlasks`).
+- Stats: flasks regained and perfect dodges. A dodge counts once however long the swing is. Neither changes the grade.
+- Outfits: `OutfitLibrary` (Resources), saved in progress, worn through the Shrine closet. Looks only. CharacterForge draws every clip in each `FunkyLook`.
+- Boss Select is `RematchScreen`, over the Shrine. The Venture board no longer has a rematch mode.
+
 ## Added in 0.3 (owner requests, 2026-12-28)
 - Metal Goat has five acts. Spec: `06-metal-goat-five-phases.md`. Rules: `MetalGoatBoss`, numbers: `MetalGoatContent`.
   - Moving between places: `BossStages` (one entry per act). Any boss can use it.
   - Act 3: `ChaseCourse` + `ChaseObstacle`, laid out by `ChaseBuilder` as distances along the run. `SceneAssembler.ChaseDirection` mirrors the whole hallway (-1: Funky runs left, the goat comes from the right).
   - Hazards are data: `BossHazardPool.art` has the pictures per kind (skull, shockwave, spike, pillar, wave, meteor, flame).
 - Double jump: `PlayerTuning.airJumps`, `airJumpVelocity`. Comes back on landing.
-- Boss Select in the Shrine (jukebox, x 16): `SceneFlow.Rematches` opens the board with only beaten bosses. A rematch grants nothing new.
-- Loadout names the Metal Goat remixes (`RemixNames`). They are names only: still locked, no behaviour yet.
+- Boss Select in the Shrine (jukebox, x 16). A rematch grants nothing new.
 - Funky: maroon fur, dark glasses over both eyes. Title dots removed.
 - Grades: `DuelTracker` counts, `DuelGrading` scores, `GameProgress.RecordDuel` saves (save version 3, older saves load). All numbers provisional:
   - Start at 100. Minus 3 per hit, 6 per flask, 1 per 5 s over the boss's target time (at most 25). S from 90, A from 75, B from 55, otherwise C.
@@ -37,7 +45,7 @@ Format: `# version | title | date`, `> summary`, `## section`, `- bullet`.
 
 ## Unlocks: decided and open
 - Decided: a beaten boss teaches Funky his own remix of that boss's style, not the boss's move. Locked ones show greyed out in the loadout.
-- Open: the design document's "List of Attacks" is empty, so names come from the attack lists in CLAUDE.md (one per combo slot). Metal Goat's are shown; the other seven show "Unknown remix". Behaviour is undecided, so nothing unlocks yet.
+- Open: the design document's "List of Attacks" is empty, so names come from the attack lists in CLAUDE.md (one per combo slot). Metal Goat's set is built; the other seven show "Unknown remix".
 - Open: the document says players may put moves in any order; CLAUDE.md says "eligible" slots. Today each starting move fits only its own slot.
 
 ## Testing

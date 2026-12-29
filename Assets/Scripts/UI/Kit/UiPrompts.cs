@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.UI;
 
 namespace FunkyMonkey.UI
 {
@@ -36,7 +34,7 @@ namespace FunkyMonkey.UI
                 RectTransform group = UiKit.Group(transform, items[i].Text, new UiRect(x, 0, width, 16));
                 Glyph(group, items[i].Action, 0, 0);
                 UiKit.Label(group, items[i].Text, new UiRect(glyphWidth + 4, 0, textWidth, 16), Palette.Cream);
-                if (items[i].OnClick != null) group.gameObject.AddComponent<PromptClick>().Setup(items[i].OnClick);
+                if (items[i].OnClick != null) UiClick.Add(group.gameObject, items[i].OnClick);
                 x -= 12;
             }
         }
@@ -44,16 +42,5 @@ namespace FunkyMonkey.UI
         public static int GlyphWidth(PromptAction action) => UiGlyph.Width(ControlsGuide.Hint(action, UiInput.Kind), UiInput.Kind);
 
         public static void Glyph(Transform parent, PromptAction action, int x, int y) => UiGlyph.Draw(parent, ControlsGuide.Hint(action, UiInput.Kind), UiInput.Kind, x, y);
-
-        private sealed class PromptClick : MonoBehaviour, IPointerClickHandler
-        {
-            private Action action;
-            public void Setup(Action onClick)
-            {
-                action = onClick;
-                gameObject.AddComponent<Image>().color = Color.clear;
-            }
-            public void OnPointerClick(PointerEventData eventData) { if (eventData.button == PointerEventData.InputButton.Left) action(); }
-        }
     }
 }

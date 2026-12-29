@@ -326,6 +326,80 @@ namespace FunkyMonkey.Tests
         }
 
         [UnityTest]
+        public IEnumerator HittingTheBossEarnsBackOneFlaskOnlyOnceAndOnlyWhenEmpty()
+        {
+            PlayerVitals vitals = player.Vitals;
+            vitals.flaskEarnDamage = 20f;
+            Dummy(1.4f);
+            input.PressAttack();
+            yield return new WaitForSeconds(1f);
+            Assert.AreEqual(3, vitals.Flasks);
+
+            int charges = 0;
+            GameEvents.FlaskCharge += (fraction, available) => { if (available && fraction > 0f) charges++; };
+            for (int i = 0; i < 3; i++) { vitals.GetType().GetProperty("Health").SetValue(vitals, 10f); Assert.IsTrue(vitals.FinishDrink()); }
+            Assert.AreEqual(0, vitals.Flasks);
+            Assert.IsTrue(vitals.CanEarnFlask);
+            for (float t = 0f; t < 4f && vitals.Flasks == 0; t += Time.deltaTime) { input.PressAttack(); yield return null; }
+            Assert.AreEqual(1, vitals.Flasks);
+            Assert.Greater(charges, 0);
+
+            vitals.GetType().GetProperty("Health").SetValue(vitals, 10f);
+            Assert.IsTrue(vitals.FinishDrink());
+            for (float t = 0f; t < 3f; t += Time.deltaTime) { input.PressAttack(); yield return null; }
+            Assert.AreEqual(0, vitals.Flasks, "Only one per fight");
+            vitals.RefillForEncounter();
+            Assert.AreEqual(3, vitals.Flasks);
+        }
+
+        [UnityTest]
+        public IEnumerator IronGuardShrugsOffAHitAndTheNextAttackStaggersMore()
+        {
+            player.EquipMoveTech(MoveTechIds.IronGuard);
+            TargetDummy dummy = Dummy(1.4f);
+            float x = player.transform.position.x;
+            input.PressMoveTech();
+            yield return Until(() => player.State == PlayerState.MoveTech, 0.5f);
+            Assert.AreEqual(HitOutcome.Guarded, Hurt(20f));
+            Assert.AreEqual(96f, player.Vitals.Health, 0.01f);
+            Assert.AreEqual(PlayerState.MoveTech, player.State, "A guarded hit does not interrupt");
+            yield return new WaitForSeconds(0.2f);
+            input.PressAttack();
+            yield return Until(() => dummy.Hits.Count > 0, 1f);
+            Assert.AreEqual(5f * player.ironGuard.staggerMultiplier, dummy.Hits[0].Stagger, 0.01f, "Pressing attack breaks the guard into a charged hit");
+            Assert.AreEqual(x, player.transform.position.x, 0.6f);
+            yield return new WaitForSeconds(0.4f);
+            dummy.Hits.Clear();
+            input.PressAttack();
+            yield return Until(() => dummy.Hits.Count > 0, 1f);
+            Assert.Less(dummy.Hits[0].Stagger, 10f, "Only the first attack is charged");
+            yield return new WaitForSeconds(1f);
+            Assert.AreEqual(HitOutcome.Hit, Hurt(20f), "Off guard, a hit is a hit");
+            Assert.AreEqual(76f, player.Vitals.Health, 0.01f);
+        }
+
+        [UnityTest]
+        public IEnumerator RemixedComboLandsEveryHitAndMixesWithFunkysOwnMoves()
+        {
+            var combo = new ComboLoadout { moveIds = (string[])MoveIds.MetalGoat.Clone() };
+            Assert.IsTrue(player.SetLoadout(combo, out string error), error);
+            TargetDummy dummy = Dummy(1.5f);
+            float end = Time.time + 8f;
+            while (attacks.Count < 5 && Time.time < end) { input.PressAttack(); yield return null; }
+            CollectionAssert.AreEqual(MoveIds.MetalGoat, attacks.GetRange(0, 5));
+            yield return new WaitForSeconds(1.6f);
+            foreach (string id in MoveIds.MetalGoat)
+                Assert.AreEqual(player.library.Find(id).hits.Count, dummy.Hits.FindAll(h => h.AttackId == id).Count, id);
+
+            combo[ComboSlot.Opener] = MoveIds.QuickDraw;
+            Assert.IsTrue(player.SetLoadout(combo, out _));
+            attacks.Clear();
+            end = Time.time + 3f;
+            while (attacks.Count < 2 && Time.time < end) { input.PressAttack(); yield return null; }
+            CollectionAssert.AreEqual(new[] { MoveIds.QuickDraw, MoveIds.IronCleaveRemix }, attacks.GetRange(0, 2));
+        }
+
+        [UnityTest]
         public IEnumerator OnlyOneJumpAndLockedIgnoresInputAndHits()
         {
             int jumps = 0;

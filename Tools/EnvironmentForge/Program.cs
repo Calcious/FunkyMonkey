@@ -31,7 +31,7 @@ PixelCanvas Frame(PixelCanvas a, int i, int w) { var o = new PixelCanvas(w, a.He
 
 var builds = new (string id, Func<string, Location> make, Action<Location> mocks)[]
 {
-    ("shrine", Shrine.Build, l => { Mock("shrine", l, 15, 3.625, 20, 13.2, 17); Mock("shrine_left", l, 10, 3.625, 40, 8.6, -99); Mock("shrine_right", l, 20, 3.625, 40, 24, -99, gate: 11); }),
+    ("shrine", Shrine.Build, l => { Mock("shrine", l, 15, 3.625, 20, 13.2, 17); Mock("shrine_left", l, 10, 3.625, 40, 8.6, -99); Mock("shrine_right", l, 20, 3.625, 40, 21.4, -99, gate: 11); }),
     ("metal_lounge", Lounge.Build, l => { Mock("metal_lounge", l, 12, 3.625, 20, 9, 13); Mock("metal_lounge_left", l, 10, 3.625, 40, 6, -99); Mock("metal_lounge_right", l, 14, 3.625, 50, 15, -99, gate: 11); }),
     ("metal_chase", Chase.Build, l => { foreach (var (n, x) in new[] { ("start", 183.0), ("a", 164), ("b", 140), ("mid", 100), ("c", 77), ("d", 45), ("end", 14) }) ChaseMock("metal_chase_" + n, l, x); foreach (double x in new[] { 10.0, 42, 74, 106, 138 }) ChaseBare("chase_bare_" + x, l, x); }),
     ("metal_concert", Stadium.Concert, StadiumMocks), ("metal_inferno", Stadium.Inferno, StadiumMocks),
@@ -48,7 +48,7 @@ if (Stage("metal_concert") != Stage("metal_inferno")) throw new Exception("metal
 foreach (string id in new[] { "metal_chase", "metal_concert", "metal_inferno" }) foreach (string file in made[id].Files) if (made[id].Art(file).Px.Any(q => q.A > 0 && q.R > 235 && Math.Abs(q.G - 0x3B) < 28 && Math.Abs(q.B - 0x30) < 28)) throw new Exception($"{id}/{file} uses the telegraph red");
 string Env(string id) => Path.Combine(root, "Assets", "Art", "Environments", id);
 Sheet.Save(Env("metal_lounge"), Path.Combine(prev, "sheet_lounge.png"), ("arena_gate.png", 12, 12), ("steam.png", 12, 12), ("vanity.png", 4, 4), ("amp_stack.png", 4, 4));
-Sheet.Save(Env("shrine"), Path.Combine(prev, "sheet_shrine.png"), ("venture_gate.png", 8, 12), ("loadout_altar.png", 6, 6), ("mirror_ball.png", 8, 8), ("lantern.png", 6, 6), ("banner.png", 6, 6));
+Sheet.Save(Env("shrine"), Path.Combine(prev, "sheet_shrine.png"), ("venture_gate.png", 8, 12), ("loadout_altar.png", 6, 6), ("mirror_ball.png", 8, 8), ("lantern.png", 6, 6), ("banner.png", 6, 6), ("rival_jukebox.png", 6, 6), ("closet.png", 6, 6));
 Sheet.Save(Env("metal_arena"), Path.Combine(prev, "sheet_arena.png"), ("crowd.png", 4, 8), ("flame_jet.png", 10, 10), ("brazier.png", 8, 8), ("spotlight.png", 4, 24));
 Sheet.Save(Env("metal_chase"), Path.Combine(prev, "sheet_chase_loose.png"), ("ob_firegate.png", 6, 6), ("pillar.png", 1, 1), ("ob_firegate_off.png", 1, 1), ("pillar_broken.png", 1, 1), ("ob_stack.png", 1, 1), ("ob_amp.png", 1, 1), ("ob_light.png", 1, 1), ("ob_spikes.png", 1, 1), ("rubble.png", 1, 1), ("debris.png", 6, 6));
 Sheet.Save(Env("metal_chase"), Path.Combine(prev, "sheet_chase_props.png"), ("stage_door.png", 6, 6), ("fan.png", 6, 6), ("beacon.png", 8, 8));

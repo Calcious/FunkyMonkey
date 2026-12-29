@@ -39,6 +39,45 @@ namespace FunkyMonkey.Tests
         }
 
         [Test]
+        public void RemixesAreLearnedByBeatingTheBoss()
+        {
+            GameProgress.NewGame();
+            var services = new GameServices();
+            Assert.IsFalse(services.CanAssign(ComboSlot.Opener, MoveIds.HornRushRemix));
+            services.Assign(ComboSlot.Opener, MoveIds.HornRushRemix);
+            services.EquipTech(MoveTechIds.IronGuard);
+            Assert.AreEqual(MoveIds.QuickDraw, services.MoveIn(ComboSlot.Opener));
+            Assert.AreEqual(MoveTechIds.Dodge, services.EquippedTech);
+            Assert.AreEqual(5, services.OwnedMoves.Count);
+            Assert.AreEqual(8, services.LockedMoves(ComboSlot.Opener).Count);
+
+            GameProgress.RecordVictory(BossIds.MetalGoat);
+            Assert.AreEqual(10, services.OwnedMoves.Count);
+            Assert.AreEqual(2, services.OwnedTechs.Count);
+            Assert.AreEqual(7, services.LockedMoves(ComboSlot.Opener).Count, "A learned move leaves the locked list");
+            services.Assign(ComboSlot.Opener, MoveIds.HornRushRemix);
+            services.Assign(ComboSlot.Groove, MoveIds.HornRushRemix);
+            services.EquipTech(MoveTechIds.IronGuard);
+            Restart();
+            Assert.AreEqual(MoveIds.HornRushRemix, services.MoveIn(ComboSlot.Opener));
+            Assert.AreEqual(MoveIds.Rake, services.MoveIn(ComboSlot.Groove), "An opener does not fit the Groove");
+            Assert.AreEqual(MoveTechIds.IronGuard, services.EquippedTech);
+
+            GameProgress.NewGame();
+            Assert.AreEqual(MoveIds.QuickDraw, services.MoveIn(ComboSlot.Opener), "A new game starts from nothing");
+        }
+
+        [Test]
+        public void ASaveCannotKeepMovesFromABossNeverBeaten()
+        {
+            var data = new ProgressData { equippedMoveTech = MoveTechIds.IronGuard };
+            data.comboLoadout[4] = MoveIds.ApocalypseRemix;
+            data.Sanitize();
+            Assert.AreEqual(MoveIds.Execution, data.comboLoadout[4]);
+            Assert.AreEqual(MoveTechIds.Dodge, data.equippedMoveTech);
+        }
+
+        [Test]
         public void EveryStandardBossCanBeSaved()
         {
             GameProgress.NewGame();
@@ -107,14 +146,22 @@ namespace FunkyMonkey.Tests
             GameEvents.EncounterStateChanged(BossIds.MetalGoat, EncounterState.Intro);
             GameEvents.EncounterStateChanged(BossIds.MetalGoat, EncounterState.Fighting);
             GameEvents.HitResolved(hit, HitOutcome.Hit, host);
-            GameEvents.HitResolved(hit, HitOutcome.Evaded, host);
+            for (int dodge = 0; dodge < 2; dodge++)
+            {
+                GameEvents.MoveTechUsed(host, MoveTechIds.Dodge);
+                for (int step = 0; step < 3; step++) GameEvents.HitResolved(hit, HitOutcome.Evaded, host);
+            }
+            GameEvents.MoveTechUsed(host, MoveTechIds.Dodge);   // avoided nothing
             GameEvents.FlasksChanged(2, 3);
+            GameEvents.FlasksChanged(3, 3);
             GameEvents.BossPhaseChanged(BossIds.MetalGoat, 2);
             GameEvents.EncounterStateChanged(BossIds.MetalGoat, EncounterState.PhaseTransition);
             GameEvents.EncounterStateChanged(BossIds.MetalGoat, EncounterState.Fighting);
             GameEvents.EncounterStateChanged(BossIds.MetalGoat, EncounterState.Defeat);
             Assert.AreEqual(1, result.Run.stats.hitsTaken);
             Assert.AreEqual(1, result.Run.stats.flasksUsed);
+            Assert.AreEqual(1, result.Run.stats.flasksRegained);
+            Assert.AreEqual(2, result.Run.stats.perfectDodges, "One per dodge that avoided a hit");
             Assert.AreEqual(2, result.Run.stats.act);
             Assert.IsFalse(result.Run.Won);
             Assert.AreEqual(1, GameProgress.Record(BossIds.MetalGoat).losses);

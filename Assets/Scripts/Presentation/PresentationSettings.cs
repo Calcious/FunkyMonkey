@@ -39,6 +39,6 @@ namespace FunkyMonkey
     /// <summary>Sorting orders on the Default layer. Fighters draw at 10 and boss hazards at 20.</summary>
     public static class FxOrder
     {
-        public const int Behind = 7, BossSlash = 8, Shield = 12, Dust = 14, Slash = 24, Spark = 30, ScreenEdge = 38, Telegraph = 40, Glint = 42;
+        public const int Behind = 7, BossSlash = 8, UnderFunky = 9, Shield = 12, Dust = 14, Slash = 24, Spark = 30, ScreenEdge = 38, Telegraph = 40, Glint = 42;
     }
 }

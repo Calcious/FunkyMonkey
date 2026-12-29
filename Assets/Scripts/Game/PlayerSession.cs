@@ -21,6 +21,7 @@ namespace FunkyMonkey
         private void OnEnable()
         {
             GameServices.LoadoutChanged += ApplyLoadout;
+            GameServices.OutfitChanged += ApplyOutfit;
             GameServices.ControlsChanged += ApplyControls;
             GameEvents.EncounterStateChanged += OnEncounter;
         }
@@ -28,6 +29,7 @@ namespace FunkyMonkey
         private void OnDisable()
         {
             GameServices.LoadoutChanged -= ApplyLoadout;
+            GameServices.OutfitChanged -= ApplyOutfit;
             GameServices.ControlsChanged -= ApplyControls;
             GameEvents.EncounterStateChanged -= OnEncounter;
         }
@@ -40,8 +42,15 @@ namespace FunkyMonkey
         private void Start()
         {
             ApplyLoadout();
+            ApplyOutfit();
             ApplyControls();
             player.Vitals.RefillForEncounter();
+        }
+
+        private void ApplyOutfit()
+        {
+            OutfitLibrary outfits = OutfitLibrary.Load();
+            if (outfits != null && player.animator != null) player.animator.Swap(outfits.Find(GameProgress.Outfit));
         }
 
         private void ApplyControls() => player.HoldToAttack = GameplaySettings.HoldToAttack;
@@ -50,6 +59,7 @@ namespace FunkyMonkey
         {
             var saved = new ComboLoadout { moveIds = new List<string>(GameProgress.Loadout).ToArray() };
             if (!player.SetLoadout(saved, out string error)) Debug.LogWarning("Saved combo not used: " + error, this);
+            player.EquipMoveTech(GameProgress.EquippedMoveTech);
         }
 
         private sealed class TechStatus : IMoveTechStatus
