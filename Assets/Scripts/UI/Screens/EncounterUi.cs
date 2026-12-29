@@ -25,6 +25,7 @@ namespace FunkyMonkey.UI
         {
             gameObject.AddComponent<BattleHud>().BossUntouchable = IsBossUntouchable;
             gameObject.AddComponent<MoveCallout>();
+            gameObject.AddComponent<CriticalCallout>();
             gameObject.AddComponent<DialogueBox>();
             victory = gameObject.AddComponent<VictoryScreen>();
             defeat = gameObject.AddComponent<DefeatScreen>();

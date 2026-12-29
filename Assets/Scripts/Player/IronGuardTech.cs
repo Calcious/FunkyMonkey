@@ -14,7 +14,7 @@ namespace FunkyMonkey
         [Range(0f, 1f), Tooltip("Share of damage that gets through.")] public float damageTaken = 0.2f;
         [Tooltip("An attack or jump may end the guard after this long.")] public float cancelAfter = 0.15f;
         [Tooltip("Seconds after the guard ends.")] public float cooldown = 0.8f;
-        public float staggerMultiplier = 2.5f;
+        public float staggerMultiplier = 7.5f;
         [Tooltip("The bonus is lost when no attack follows in this time.")] public float chargeSeconds = 4f;
         [Tooltip("How quickly he stops, in units per second squared.")] public float braking = 160f;
 

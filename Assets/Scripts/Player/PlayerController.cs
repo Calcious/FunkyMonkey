@@ -68,6 +68,7 @@ namespace FunkyMonkey
 
         private MoveDefinition move;
         private float staggerScale = 1f;
+        private bool critical;
         private ComboSlot moveSlot;
         private int hitIndex;
         private bool hitOpen;
@@ -84,6 +85,10 @@ namespace FunkyMonkey
         public bool HoldToAttack { get; set; }
         /// <summary>A copy, so callers cannot bypass validation.</summary>
         public ComboLoadout Loadout => loadout.Copy();
+        /// <summary>Percent chance that a move deals double damage.</summary>
+        public int CriticalChance { get; private set; }
+        /// <summary>0 up to 1. Tests replace it.</summary>
+        public System.Func<float> CriticalRoll = () => UnityEngine.Random.value;
 
         public IPlayerInputSource Input
         {
@@ -144,6 +149,7 @@ namespace FunkyMonkey
                 Debug.LogWarning("Saved combo replaced with the default: " + error, this);
                 loadout = new ComboLoadout();
             }
+            ApplyBonuses();
         }
 
         public static void ConfigureBody(Rigidbody2D body)
@@ -184,6 +190,14 @@ namespace FunkyMonkey
 
         // ---------- Public requests ----------
 
+        private void ApplyBonuses()
+        {
+            CriticalChance = BuildBonuses.Total(loadout.moveIds, BonusStat.CriticalChance);
+            if (vitals == null) return;
+            vitals.BossReduction = BuildBonuses.Total(loadout.moveIds, BonusStat.BossDamage);
+            vitals.StageReduction = BuildBonuses.Total(loadout.moveIds, BonusStat.StageDamage);
+        }
+
         /// <summary>Applies a combo if it is valid; otherwise keeps the current one.</summary>
         public bool SetLoadout(ComboLoadout next, out string error)
         {
@@ -195,6 +209,7 @@ namespace FunkyMonkey
             }
             if (!next.Validate(library, out error)) return false;
             loadout = next.Copy();
+            ApplyBonuses();
             sequencer.Reset();
             return true;
         }
@@ -435,6 +450,7 @@ namespace FunkyMonkey
             moveSlot = sequencer.Advance();
             move = library.Find(loadout[moveSlot]);
             staggerScale = moveTech.ClaimStagger();
+            critical = CriticalRoll() * 100f < CriticalChance; // one roll per move, for all of its hits
             if (moveInput.x != 0f) Face(moveInput.x);
             hitIndex = 0;
             hitOpen = false;
@@ -545,7 +561,8 @@ namespace FunkyMonkey
                 {
                     AttackId = current.id,
                     Team = Team.Player,
-                    Amount = window.damage,
+                    Amount = window.damage * (critical ? BuildBonuses.CriticalMultiplier : 1f),
+                    Critical = critical,
                     Stagger = window.stagger * staggerScale,
                     Point = target.ClosestPoint(center),
                     Direction = new Vector2(Facing, 0f),
@@ -555,7 +572,7 @@ namespace FunkyMonkey
                     Source = gameObject
                 };
                 HitOutcome outcome = damageable.ReceiveHit(hit);
-                if (outcome == HitOutcome.Hit) vitals.EarnFlask(window.damage);
+                if (outcome == HitOutcome.Hit) vitals.EarnFlask(hit.Amount);
                 if (outcome != HitOutcome.Ignored)
                     GameEvents.HitResolved?.Invoke(hit, outcome, ((Component)damageable).gameObject);
                 if (State != PlayerState.Attacking) return;

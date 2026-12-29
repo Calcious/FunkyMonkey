@@ -41,6 +41,7 @@ namespace FunkyMonkey.Tests
             spawned.Add(go);
             go.transform.position = new Vector3(0f, 0.02f);
             player = PlayerFactory.Configure(go, null, null);
+            player.CriticalRoll = () => 1f; // luck stays out of these tests
             input = new ScriptedPlayerInput();
             player.Input = input;
             GameEvents.PlayerAttackStarted += (p, id, slot) => attacks.Add(id);
@@ -376,6 +377,41 @@ namespace FunkyMonkey.Tests
             yield return new WaitForSeconds(1f);
             Assert.AreEqual(HitOutcome.Hit, Hurt(20f), "Off guard, a hit is a hit");
             Assert.AreEqual(76f, player.Vitals.Health, 0.01f);
+        }
+
+        [UnityTest]
+        public IEnumerator GoatMovesSoftenHitsAndStageDamage()
+        {
+            Assert.IsTrue(player.SetLoadout(new ComboLoadout { moveIds = (string[])MoveIds.MetalGoat.Clone() }, out string error), error);
+            Hurt(20f);
+            Assert.AreEqual(85f, player.Vitals.Health, 0.01f, "25% less from the boss");
+            yield return new WaitForSeconds(1f);
+            player.Vitals.ReceiveHit(new DamageInfo { Amount = 20f, Team = Team.Boss, FromStage = true });
+            Assert.AreEqual(75f, player.Vitals.Health, 0.01f, "Half from fire and traps");
+        }
+
+        [UnityTest]
+        public IEnumerator LuckyMovesDealDoubleDamageOnAnyMove()
+        {
+            TargetDummy dummy = Dummy(1.4f);
+            Assert.AreEqual(5, player.CriticalChance);
+            input.PressAttack();
+            yield return Until(() => dummy.Hits.Count > 0, 1f);
+            float normal = dummy.Hits[0].Amount;
+            Assert.IsFalse(dummy.Hits[0].Critical);
+            yield return new WaitForSeconds(2f);
+
+            player.CriticalRoll = () => 0.03f; // lucky at 4%, not at 3%
+            var mix = new ComboLoadout();
+            mix[ComboSlot.Opener] = MoveIds.HornRushRemix;
+            Assert.IsTrue(player.SetLoadout(mix, out string error), error);
+            Assert.AreEqual(4, player.CriticalChance);
+            dummy.Hits.Clear();
+            input.PressAttack();
+            yield return Until(() => dummy.Hits.Count > 0, 1f);
+            Assert.IsTrue(dummy.Hits[0].Critical, "The chance also covers a goat move");
+            Assert.AreEqual(player.library.Find(MoveIds.HornRushRemix).hits[0].damage * 2f, dummy.Hits[0].Amount, 0.01f);
+            Assert.Greater(normal, 0f);
         }
 
         [UnityTest]

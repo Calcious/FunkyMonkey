@@ -18,7 +18,10 @@ namespace FunkyMonkey
             Mark = Vfx.MarkMetalGoat, HitStar = Vfx.HitMetal, Rim = Palette.Ember, AfterFlash = Palette.Lava
         };
 
-        /// <returns>Null for Funky's own moves, which carry no mark.</returns>
+        /// <returns>Null for Funky's own moves, which need no rim or borrowed star.</returns>
         public static MoveStyle For(string moveOrTechId) => MoveIds.BossOf(moveOrTechId) == BossIds.MetalGoat ? MetalGoat : null;
+
+        /// <summary>The large emblem for any move: the boss it came from, or Funky's own.</summary>
+        public static string MarkOf(string moveOrTechId) => For(moveOrTechId)?.Mark ?? Vfx.MarkFunky;
     }
 }

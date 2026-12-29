@@ -123,14 +123,21 @@ namespace FunkyMonkey.UI
 
         public static class Loadout
         {
-            public static readonly UiRect Slots = new UiRect(16, 68, 280, 30);
-            public const int SlotStep = 36;
-            public static readonly UiRect ListPanel = new UiRect(316, 52, 308, 176);
+            public static readonly UiRect Slots = new UiRect(16, 52, 280, 26);
+            public const int SlotStep = 28, TechGap = 4;
+            public static readonly UiRect ListPanel = new UiRect(316, 52, 308, 152);
             public static readonly UiRect List = new UiRect(328, 80, 268, 22);
-            public static readonly UiRect Bar = new UiRect(613, 82, 4, 138);
-            public const int ListStep = 24, ListRows = 6;
-            public static readonly UiRect Info = new UiRect(316, 236, 308, 88);
-            public static readonly UiRect InfoName = new UiRect(16, 10, 280, 20), InfoOwner = new UiRect(16, 34, 280, 12), InfoText = new UiRect(16, 51, 280, 30); // inside Info
+            public static readonly UiRect Bar = new UiRect(613, 82, 4, 114);
+            public const int ListStep = 24, ListRows = 5;
+            public static readonly UiRect Info = new UiRect(316, 212, 308, 112);
+            public static readonly UiRect InfoName = new UiRect(16, 10, 280, 20), InfoOwner = new UiRect(16, 34, 280, 12), InfoText = new UiRect(16, 51, 280, 30), InfoBonus = new UiRect(16, 78, 280, 14); // inside Info
+
+            /// <summary>Build bonuses, under the slots. Three owners get an emblem and two lines each; up to six share the same space in one line each.</summary>
+            public static readonly UiRect Bonus = new UiRect(16, 228, 280, 96);
+            public static readonly UiRect BonusTitle = new UiRect(12, 5, 256, 14);                       // inside Bonus
+            public const int BonusTop = 20, RoomyRows = 3, RoomyStep = 25, TightStep = 12, BonusRows = 6;
+            public static readonly UiRect BonusEmblem = new UiRect(12, 1, 20, 22), BonusCount = new UiRect(38, 0, 26, 24), BonusFirst = new UiRect(68, 0, 206, 12), BonusSecond = new UiRect(68, 12, 206, 12);
+            public static readonly UiRect TightName = new UiRect(12, 0, 112, 12), TightText = new UiRect(126, 0, 148, 12);
         }
 
         public static class Controls

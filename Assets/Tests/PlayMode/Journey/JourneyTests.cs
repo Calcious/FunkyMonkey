@@ -229,7 +229,7 @@ namespace FunkyMonkey.Tests
                     GameObject host = GameObject.Find("MoveCallout");
                     if (host == null) continue; // built on the first attack
                     RectTransform top = null;
-                    foreach (Transform t in host.transform) if (t.gameObject.activeSelf) top = (RectTransform)t;
+                    foreach (Transform t in host.transform) if (t.name == "Shout" && t.gameObject.activeSelf) top = (RectTransform)t;
                     if (top == null) continue;
                     Vector2 canvas = ((RectTransform)top.parent).rect.size;
                     float x = Camera.main.WorldToViewportPoint(Player().transform.position).x * canvas.x;

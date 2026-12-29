@@ -8,7 +8,7 @@ string root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Here()), "..",
 string outDir = Path.Combine(root, "Assets", "Art", "VFX");
 static string Here([CallerFilePath] string p = "") => p;
 
-List<Effect> all = [.. Slashes.All(), .. Impacts.All(), .. Dust.All(), .. Telegraphs.All(), .. Axe.All(), .. Shield.All(), .. Hurt.All(), .. Metal.All()];
+List<Effect> all = [.. Slashes.All(), .. Impacts.All(), .. Dust.All(), .. Telegraphs.All(), .. Axe.All(), .. Shield.All(), .. Hurt.All(), .. Metal.All(), .. Funk.All()];
 foreach (Effect e in all) PixelCanvas.Strip(e.Frames).SavePng(Path.Combine(outDir, e.Name + ".png"));
 
 File.WriteAllText(Path.Combine(outDir, "vfx.json"), JsonSerializer.Serialize(new

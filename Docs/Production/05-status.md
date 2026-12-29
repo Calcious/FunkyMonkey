@@ -5,6 +5,16 @@
 - In Unity: open `Assets/Scenes/MainMenu.unity` and press Play.
 - The button list lives in `Assets/Scripts/UI/Shared/ControlsGuide.cs` and feeds the Controls screen and every on-screen hint. A test checks it against the real bindings.
 
+## Added in 0.5 (owner requests, 2026-12-28)
+- Build bonuses: one rule per move owner in `BuildBonuses.Rules`, words in `BonusText`, shown by `BonusPanel` in the loadout. The Move Tech does not count. Numbers provisional.
+  - Funky: 1% critical chance per combo move. Critical = double damage (not stagger), rolled once per move for all its hits, on any owner's move.
+  - Metal Goat: 5% less damage from the boss and 10% less from the stage, per combo move. A hit uses one or the other, never both: `DamageInfo.FromStage` marks fire, traps, waves and anything thrown.
+  - The panel shows three owners with two lines each, or up to six in one line each. A combo has five moves, so at most five owners.
+- Fire lanes (Hellgate): flat grille and dashed edges instead of flames that read as spikes. The second set is marked only once the first erupts, so unmarked floor is safe. Eruption times are unchanged.
+- `BossStage.entrance`: Curtain (act 4, the archway), Wreckage (act 3) or Ignite (act 5, nobody is moved or loses control).
+- `mark_funky`: large emblem for his own moves, through `MoveStyles.MarkOf`.
+- Iron Guard: next attack staggers 7.5x (was 2.5x).
+
 ## Added in 0.4 (owner requests, 2026-12-28)
 - Metal Goat remixes: five moves and Iron Guard, learned on the first win (`GameProgress.Knows`). Spec and numbers: `07-metal-goat-remixes.md`.
 - Which boss a move is from: `MoveIds.BossOf`. World effects use `MoveStyles`, menus and HUD use `MoveBrand`, sounds use `AudioRoutes.Remix`. A new boss needs an entry in each.

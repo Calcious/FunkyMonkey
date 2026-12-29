@@ -16,7 +16,8 @@ namespace FunkyMonkey.UI
         private readonly List<MoveRow> rows = new List<MoveRow>();
         private readonly ListWindow window = new ListWindow(UiLayout.Loadout.ListRows);
         private LoadoutList list;
-        private PixelText listTitle, infoName, infoOwner, infoText, readOnlyText;
+        private PixelText listTitle, infoName, infoOwner, infoText, infoBonus, readOnlyText;
+        private BonusPanel bonuses;
         private UiScrollbar scrollbar;
         private UiPrompts prompts;
         private int current;
@@ -53,13 +54,15 @@ namespace FunkyMonkey.UI
             infoName = UiKit.Label(about, "", UiLayout.Loadout.InfoName, Palette.Gold, big: true);
             infoOwner = UiKit.Label(about, "", UiLayout.Loadout.InfoOwner, Palette.Cream);
             infoText = UiKit.Label(about, "", UiLayout.Loadout.InfoText, Palette.Cream, TextAlign.Start, TextAlign.Start, wrap: true);
+            infoBonus = UiKit.Label(about, "", UiLayout.Loadout.InfoBonus, Palette.Gold);
+            bonuses = new BonusPanel(Frame);
             prompts = UiKit.Prompts(Frame);
         }
 
         private UiControl BuildSlot(int index)
         {
             UiRect r = UiLayout.Loadout.Slots.Row(index, UiLayout.Loadout.SlotStep);
-            if (index == TechRow) r = new UiRect(r.X, r.Y + 8, r.W, r.H);
+            if (index == TechRow) r = new UiRect(r.X, r.Y + UiLayout.Loadout.TechGap, r.W, r.H);
             var slot = UiKit.Group(Frame, "Slot " + index, r).gameObject.AddComponent<SlotRow>();
             slot.Build(index == TechRow ? "Move Tech" : ((ComboSlot)index).ToString(), r, index == TechRow);
             slot.FocusGained += () => { choosing = false; SelectSlot(index); SetPrompts(-1); };
@@ -185,6 +188,22 @@ namespace FunkyMonkey.UI
             infoName.color = infoOwner.color = brand == null ? UiTheme.Dim : UiTheme.Rgb(brand.TextColor);
             infoOwner.Text = brand != null ? brand.Origin : locked != null ? "Not learned yet" : "";
             infoText.Text = locked != null ? locked.Hint : move != null ? move.Description : "";
+            infoBonus.Text = current == TechRow || !any ? "" : BonusText.PerMove(locked != null ? locked.BossId : brand.BossId);
+            ShowBonuses(move);
+        }
+
+        /// <summary>The equipped build, or what it would become with the move being looked at.</summary>
+        private void ShowBonuses(MoveView candidate)
+        {
+            var now = new string[TechRow];
+            for (int i = 0; i < TechRow; i++) now[i] = list.EquippedId(i);
+            string[] then = null;
+            if (choosing && !readOnly && current != TechRow && candidate != null && candidate.Id != now[current])
+            {
+                then = (string[])now.Clone();
+                then[current] = candidate.Id;
+            }
+            bonuses.Show(now, then);
         }
 
         /// <param name="entry">Focused list entry, or -1 while a slot has the focus.</param>
@@ -270,10 +289,10 @@ namespace FunkyMonkey.UI
                 tech = isTech;
                 AddHitArea();
                 body = UiKit.Img(transform, "cell_idle", new UiRect(0, 0, r.W, r.H));
-                tab = UiKit.Img(transform, "tab_white", new UiRect(10, 7, 78, 16));
-                UiKit.Label(transform, slotName, new UiRect(10, 7, 78, 16), Palette.Cream, TextAlign.Center);
+                tab = UiKit.Img(transform, "tab_white", new UiRect(10, 5, 78, 16));
+                UiKit.Label(transform, slotName, new UiRect(10, 5, 78, 16), Palette.Cream, TextAlign.Center);
                 emblem = UiKit.Icon(transform, MoveBrand.Funky.Emblem, new UiRect(96, 0, 20, r.H));
-                edge = UiKit.Img(transform, "white", new UiRect(123, r.H - 8, 0, 2));
+                edge = UiKit.Img(transform, "white", new UiRect(123, r.H - 7, 0, 2));
                 move = UiKit.Label(transform, "", new UiRect(123, -1, 150, r.H), Palette.Cream);
                 Refresh();
             }

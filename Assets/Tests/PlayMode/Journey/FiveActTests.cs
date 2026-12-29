@@ -59,7 +59,21 @@ namespace FunkyMonkey.Tests
             goat.definition = Object.Instantiate(goat.definition);
             goat.definition.FindAttack(MetalGoatBoss.InfernalSolo).active = 0.3f;
             Hit(5000f);
-            yield return Until(() => goat.Act == 3 && goat.State != BossState.PhaseTransition, 12f, "the chase");
+            var stages = Object.FindFirstObjectByType<BossStages>();
+            bool covered = false;
+            for (float t = 0f; t < 12f && !(goat.Act == 3 && goat.State != BossState.PhaseTransition); t += Time.deltaTime)
+            {
+                Assert.That(stages.curtain.enabled, Is.False, "No fade to black");
+                if (!covered && stages.wreckage.enabled && Mathf.Abs(stages.wreckage.transform.localPosition.x) < 14f)
+                {
+                    covered = true;
+                    yield return JourneyTests.Capture("29_wreckage");
+                }
+                yield return null;
+            }
+            Assert.That(covered, "The wall of wreckage swept past");
+            Assert.That(goat.Act, Is.EqualTo(3), "the chase");
+            Assert.That(stages.wreckage.enabled, Is.False);
             player.Vitals.RefillForEncounter();
         }
 
@@ -101,7 +115,17 @@ namespace FunkyMonkey.Tests
             yield return JourneyTests.Capture("31_concert");
             yield return Watch("32_concert", 12f, 4);
 
+            var stages = Object.FindFirstObjectByType<BossStages>();
             Hit(5000f);
+            yield return Until(() => stages.Busy, 8f, "the stage catches fire");
+            float lit = Time.time;
+            for (int i = 0; stages.Busy;)
+            {
+                Assert.That(stages.curtain.enabled, Is.False, "No fade to black");
+                Assert.That(player.State, Is.Not.EqualTo(PlayerState.Locked), "Funky keeps control");
+                if (i < 3 && Time.time - lit > 0.2f + i * 0.35f) yield return JourneyTests.Capture("33_ignite_" + i++);
+                yield return null;
+            }
             yield return Until(() => goat.Act == 5 && goat.State != BossState.PhaseTransition, 8f, "act 5");
             Assert.That(player.transform.position.x, Is.InRange(360f, 390f));
             yield return JourneyTests.Capture("33_inferno");
@@ -155,6 +179,69 @@ namespace FunkyMonkey.Tests
             for (float t = 0f; t < 40f && !screen.IsOpen; t += Time.deltaTime) { director.SkipDialogue(); yield return null; }
             yield return new WaitForSecondsRealtime(1f);
             yield return JourneyTests.Capture("38_defeat");
+        }
+
+        /// <summary>Unmarked floor is safe: the second set of lanes only shows once the first has erupted.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator FireLanesAreMarkedOneSetAtATime()
+        {
+            SceneManager.LoadScene("Hub");
+            yield return new WaitForSeconds(0.5f);
+            UiServices.Navigation.RetryBoss(BossIds.MetalGoat);
+            yield return Until(() => (director = Object.FindFirstObjectByType<EncounterDirector>()) != null && director.State == EncounterState.Fighting, 12f, "the fight");
+            goat = (MetalGoatBoss)director.boss;
+            player = Object.FindFirstObjectByType<PlayerController>();
+            player.Input = input = new ScriptedPlayerInput();
+            player.CriticalRoll = () => 0f;
+            Camera.main.aspect = 16f / 9f;
+            goat.definition = Object.Instantiate(goat.definition);
+            BossAttackDefinition gate = goat.definition.FindAttack(MetalGoatBoss.Hellgate);
+            gate.acts = new System.Collections.Generic.List<int> { 1 };
+            goat.definition.attacks.RemoveAll(a => a != gate);
+            var pillars = new System.Func<System.Collections.Generic.List<BossHazard>>(() => goat.hazards.All.Where(h => h.InUse && h.Spec.Kind == BossHazardKind.Pillar).ToList());
+            yield return Until(() => pillars().Count > 0, 10f, "the first lanes");
+            int first = pillars().Count;
+            yield return new WaitForSeconds(0.4f);
+            Assert.That(pillars().Count, Is.EqualTo(first));
+            Assert.That(pillars().All(p => !p.Launched));
+            yield return JourneyTests.Capture("39_lanes_marked");
+            yield return Until(() => pillars().Any(p => p.Launched), 1f, "the eruption");
+            yield return new WaitForSeconds(0.2f);
+            Assert.That(pillars().Count(p => p.Launched), Is.EqualTo(first));
+            Assert.That(pillars().Count(p => !p.Launched), Is.EqualTo(first - 1), "Now the gaps are marked");
+            foreach (BossHazard p in pillars()) Assert.That(p.Spec.Hit.FromStage);
+            yield return JourneyTests.Capture("39_lanes_erupt");
+
+            player.transform.position = goat.transform.position + Vector3.left * 1.6f;
+            player.GetComponent<Rigidbody2D>().position = player.transform.position;
+            player.Face(1f);
+            var word = Object.FindFirstObjectByType<CriticalCallout>();
+            yield return JourneyTests.Capture("41_critical"); // sizes the new canvas for the picture
+            for (float t = 0f; t < 4f && !word.Showing; t += Time.deltaTime) { player.Vitals.RefillForEncounter(); input.PressAttack(); yield return null; }
+            Assert.That(word.Showing, "A lucky hit says so");
+            yield return JourneyTests.Capture("41_critical");
+        }
+
+        [UnityTest, Timeout(60000)]
+        public IEnumerator LoadoutAlwaysShowsTheBuildBonuses()
+        {
+            GameProgress.RecordVictory(BossIds.MetalGoat);
+            SceneManager.LoadScene("Hub");
+            yield return new WaitForSeconds(0.5f);
+            Camera.main.aspect = 16f / 9f;
+            UiServices.Loadout.Assign(ComboSlot.Solo, MoveIds.SteelTempestRemix);
+            UiServices.Loadout.Assign(ComboSlot.Closer, MoveIds.ApocalypseRemix);
+            var screen = Object.FindFirstObjectByType<LoadoutScreen>();
+            screen.Show(false);
+            yield return new WaitForSecondsRealtime(0.5f);
+            string Text() => string.Join("|", screen.GetComponentsInChildren<PixelText>().Select(t => t.Text));
+            Assert.That(Text(), Does.Contain("3% critical chance").And.Contain("10% less damage from bosses").And.Contain("20% less from fire and traps"));
+            yield return JourneyTests.Capture("45_bonuses");
+            foreach (UiControl row in screen.GetComponentsInChildren<UiControl>())
+                if (row.GetComponentsInChildren<PixelText>().Any(t => t.Text == "Horn Rush Remix")) UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(row.gameObject);
+            yield return new WaitForSecondsRealtime(0.2f);
+            Assert.That(Text(), Does.Contain("If you equip this move").And.Contain("2% critical chance").And.Contain("15% less damage from bosses"));
+            yield return JourneyTests.Capture("45_bonuses_preview");
         }
 
         [UnityTest, Timeout(60000)]

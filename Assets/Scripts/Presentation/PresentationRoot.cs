@@ -20,6 +20,7 @@ namespace FunkyMonkey
         public float guardShake = 0.12f, deflectShake = 0.24f;
         public float swingShake = 0.15f;
         [Tooltip("Funky slamming the floor; his eruption shakes a little more.")] public float remixSlamShake = 0.3f;
+        public float criticalShake = 0.55f;
         public float shieldUpShake = 0.35f, shieldBreakShake = 0.55f;
         public float slamShake = 0.6f;
         public float actChangeShake = 0.75f;
@@ -312,7 +313,12 @@ namespace FunkyMonkey
             fx.Play(star, hit.Point, direction, FxOrder.Spark, null, bright ? 0 : fx.CalmStart(star));
             fx.Play(Vfx.HitSparks, hit.Point, direction);
             if (step >= 1 && IsMetal) fx.Play(Vfx.ChipsMetal, hit.Point, direction);
-            if (closer || step == (int)ComboSlot.Chorus) fx.Play(Vfx.HitRing, hit.Point);
+            if (closer || step == (int)ComboSlot.Chorus || hit.Critical) fx.Play(Vfx.HitRing, hit.Point);
+            if (hit.Critical)
+            {
+                Bright(Vfx.CriticalBurst, hit.Point, FxOrder.Spark);
+                Shake(criticalShake);
+            }
 
             if (bossFlash != null) bossFlash.Flash(Palette.Cream, style != null ? style.AfterFlash : bossAfterFlash, bright);
             if (bossReact != null) bossReact.Hit(direction, Step(comboRecoil, step));
@@ -358,16 +364,15 @@ namespace FunkyMonkey
             style = MoveStyles.For(moveId);
             // The leap starts now, long before the blade comes down.
             if (attacker != null && (moveId == MoveIds.BananaBoogie || moveId == MoveIds.ForgeHammerRemix)) FootDust(attacker, Vfx.DustJump);
-            if (attacker != null) StampMark(attacker.transform);
+            if (attacker != null) StampMark(attacker.transform, moveId);
         }
 
-        /// <summary>The emblem of the boss this move came from, behind Funky.</summary>
-        private void StampMark(Transform fighter)
+        /// <summary>The emblem of whoever this move came from, behind Funky.</summary>
+        private void StampMark(Transform fighter, string moveId)
         {
-            if (style == null) return;
             // Behind his back, below the move name: straight behind him the hat would cover its face.
             float back = playerController != null ? -playerController.Facing : -1f;
-            fx.Play(style.Mark, (Vector2)fighter.position + new Vector2(back * 1.8f, 1.45f), 1f, FxOrder.Behind, fighter);
+            fx.Play(MoveStyles.MarkOf(moveId), (Vector2)fighter.position + new Vector2(back * 1.8f, 1.45f), 1f, FxOrder.Behind, fighter);
         }
 
         private void OnAttackActive(GameObject attacker, string attackId, Vector2 center, float facing)
@@ -507,7 +512,7 @@ namespace FunkyMonkey
             if (techId == MoveTechIds.IronGuard)
             {
                 style = MoveStyles.For(techId);
-                StampMark(user.transform);
+                StampMark(user.transform, techId);
                 fx.Play(Vfx.IronGuardUp, user.transform.position, playerController != null ? playerController.Facing : 1f, FxOrder.Spark, user.transform);
                 FootDust(user, Vfx.DustLand);
                 return;

@@ -96,7 +96,7 @@ namespace FunkyMonkey.EditorTools
             boss.hazards.art = new System.Collections.Generic.List<HazardArt>
             {
                 Hazard(BossHazardKind.Skull, "goat_skull", 4, 24, 24, 0), Hazard(BossHazardKind.Shockwave, "goat_shockwave", 4, 32, 24, 0),
-                Hazard(BossHazardKind.Spike, "goat_spike", 4, 32, 56, 1), Hazard(BossHazardKind.Pillar, "goat_pillar", 5, 48, 256, 1),
+                Hazard(BossHazardKind.Spike, "goat_spike", 4, 32, 56, 1), Hazard(BossHazardKind.Pillar, "goat_pillar", 8, 48, 256, 4),
                 Hazard(BossHazardKind.Wave, "goat_wave", 4, 32, 48, 0), Hazard(BossHazardKind.Meteor, "goat_meteor", 4, 32, 40, 0),
                 Hazard(BossHazardKind.Flame, "goat_flame", 4, 40, 32, 0)
             };
@@ -175,10 +175,12 @@ namespace FunkyMonkey.EditorTools
             stages.firstRoot = arena.Root;
             stages.view = view;
             stages.curtain = curtain;
+            stages.wreckage = Wreckage(view.transform);
+            stages.wreckageDirection = ChaseDirection;
             BossArena show = Limits(concert);
             stages.stages.Add(new BossStage
             {
-                act = MetalGoatBoss.ChaseAct, displayName = "Backstage Hallway", root = hall.Root, arena = Limits(hall), cameraBounds = hall.CameraRect,
+                act = MetalGoatBoss.ChaseAct, displayName = "Backstage Hallway", root = hall.Root, arena = Limits(hall), cameraBounds = hall.CameraRect, entrance = StageEntrance.Wreckage,
                 playerSpawn = new Vector2(course.WorldX(0f), 0f), bossSpawn = new Vector2(course.WorldX(-6.5f), 0f), cameraLead = ChaseDirection * 3.2f
             });
             stages.stages.Add(new BossStage
@@ -186,7 +188,7 @@ namespace FunkyMonkey.EditorTools
                 act = MetalGoatBoss.ConcertAct, displayName = "Hell Stage Arena", root = concert.Root, arena = show, cameraBounds = concert.CameraRect,
                 playerSpawn = concert.At(concert.Data.spawns.player), bossSpawn = concert.At(concert.Data.spawns.boss)
             });
-            stages.stages.Add(new BossStage { act = MetalGoatBoss.InfernoAct, displayName = "Hell Stage Arena, in flames", root = inferno.Root, arena = show, cameraBounds = inferno.CameraRect, keepPositions = true });
+            stages.stages.Add(new BossStage { act = MetalGoatBoss.InfernoAct, displayName = "Arena in Flames", root = inferno.Root, arena = show, cameraBounds = inferno.CameraRect, entrance = StageEntrance.Ignite });
             boss.stages = stages;
         }
 
@@ -301,6 +303,18 @@ namespace FunkyMonkey.EditorTools
             box.size = size;
             box.offset = new Vector2(0f, size.y * 0.5f);
             return go;
+        }
+
+        private static SpriteRenderer Wreckage(Transform view)
+        {
+            var go = new GameObject("Wreckage");
+            go.transform.SetParent(view, false);
+            go.transform.localPosition = new Vector3(0f, 0f, 5f);
+            var r = go.AddComponent<SpriteRenderer>();
+            r.sprite = VfxLibrary.Load().Frame(Vfx.WreckWall);
+            r.sortingOrder = 999;
+            r.enabled = false;
+            return r;
         }
 
         private static SpriteRenderer Curtain(Transform view)

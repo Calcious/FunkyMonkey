@@ -16,6 +16,8 @@ namespace FunkyMonkey
         public float Knockback;
         public float Hitstop;      // seconds, unscaled
         public bool Heavy;
+        public bool Critical;      // a lucky move: Amount is already doubled
+        public bool FromStage;     // fire, traps and everything thrown, rather than the boss himself
         public GameObject Source;
     }
 

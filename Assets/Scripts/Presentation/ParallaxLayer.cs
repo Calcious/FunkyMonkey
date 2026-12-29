@@ -24,7 +24,7 @@ namespace FunkyMonkey
                 view = main.transform;
             }
             Vector3 camera = view.position;
-            transform.position = PixelMath.Snap(new Vector3(home.x + (camera.x - anchor.x) * factorX, home.y + (camera.y - anchor.y) * factorY, home.z));
+            transform.position = PixelMath.Snap(new Vector3(home.x + (camera.x - anchor.x) * factorX, home.y + (camera.y - anchor.y) * factorY, transform.position.z));
         }
     }
 }

@@ -11,12 +11,12 @@ public static class Hazards
     public static void Save(string dir, string prev)
     {
         var all = new (string id, int w, int h, int n, int fps, Func<int, PixelCanvas> draw)[]
-            { ("goat_spike", 32, 56, 4, 12, Spike), ("goat_pillar", 48, 256, 5, 14, Pillar), ("goat_wave", 32, 48, 4, 14, Wave), ("goat_meteor", 32, 40, 4, 14, Meteor), ("goat_flame", 40, 32, 4, 12, Flame) };
-        var sheet = new PixelCanvas(48 * 5 + 170, 256); sheet.Fill(Rgba.Hex("3A1214")); sheet.Rect(240, 0, 170, 256, Rgba.Hex("1C0E14")); int y = 2;
+            { ("goat_spike", 32, 56, 4, 12, Spike), ("goat_pillar", 48, 256, 8, 14, Pillar), ("goat_wave", 32, 48, 4, 14, Wave), ("goat_meteor", 32, 40, 4, 14, Meteor), ("goat_flame", 40, 32, 4, 12, Flame) };
+        var sheet = new PixelCanvas(48 * 8 + 170, 256); sheet.Fill(Rgba.Hex("3A1214")); sheet.Rect(384, 0, 170, 256, Rgba.Hex("1C0E14")); int y = 2;
         foreach (var a in all)
         {
             var s = PixelCanvas.Strip(Enumerable.Range(0, a.n).Select(a.draw).ToList()); s.SavePng(Path.Combine(dir, a.id + ".png")); File.WriteAllText(Path.Combine(dir, a.id + ".anims.json"), Props.Json(a.id, a.w, a.h, 0, a.fps, a.n));
-            if (a.id == "goat_pillar") sheet.Blit(s, 0, 0); else { sheet.Blit(s, 244, y); y += a.h + 8; }
+            if (a.id == "goat_pillar") sheet.Blit(s, 0, 0); else { sheet.Blit(s, 388, y); y += a.h + 8; }
         }
         sheet.Upscale(4).SavePng(Path.Combine(prev, "hazards_4x.png"));
     }
@@ -43,18 +43,21 @@ public static class Hazards
         return c;
     }
 
-    // Frame 0: a glowing vent. Frames 1 to 4: a column of fire as wide as the cell, streaming upwards.
+    // Frames 0 to 3: the warning. A flat grille, level with the floor, and dashed lines where the edges of the fire will be.
+    // Nothing may stick up out of the floor here: that would read as spikes. Frames 4 to 7: a column of fire as wide as the cell.
+    static double Hash(int a, int b) { uint h = (uint)(a * 374761393 + b * 668265263); h = (h ^ (h >> 13)) * 1274126177; return ((h ^ (h >> 16)) & 0xFFFF) / 65536.0; }
+
     static PixelCanvas Pillar(int f)
     {
-        var c = new PixelCanvas(48, 256);
-        if (f == 0)
+        var c = new PixelCanvas(48, 256); bool warn = f < 4;
+        if (warn)
         {
-            for (int x = 1; x < 47; x++) { double u = Math.Abs(x - 23.5) / 23, h = 26 * (1 - u * u) * (.62 + .38 * Math.Sin(x * 1.05)) + 3; for (int j = 0; j < h; j++) c.Set(x, 250 - j, Heat(Math.Max(u * .7, j / h))); }
-            for (int i = 0; i < 9; i++) c.Rect(6 + i * 17 % 37, 214 - i * 13 % 46, 2, 3 + i % 3, i % 2 == 0 ? L : E); // embers climb first: look up
+            for (int y = 96; y < 246; y++) { if ((y + f * 3) % 12 >= 6 || Hash(y / 12, 1) < (150 - y) / 90.0) continue; foreach (int x in new[] { 3, 43 }) { c.Set(x, y, E); c.Set(x + 1, y, y > 200 ? L : E); } }
+            for (int i = 0; i < 7; i++) { int y = 244 - ((i * 23 + f * 6) % 96); c.Rect(10 + i * 13 % 29, y, y > 200 ? 2 : 1, 2, y > 215 ? L : E); } // sparks drift up: look up
         }
         else
         {
-            int k = f - 1;
+            int k = f - 4;
             for (int y = 1; y < 256; y++)
             {
                 double p = y * Math.PI * 2 / 32 + k * Turn, neck = y < 26 ? Math.Sqrt(y / 26.0) : 1, flare = y > 238 ? 1 : .93;
@@ -67,9 +70,9 @@ public static class Hazards
                 }
             }
         }
-        c.Outline(Ink);
+        if (!warn) c.Outline(Ink);
         // iron vent the fire comes out of
-        c.Rect(0, 249, 48, 7, Ink); c.Rect(1, 250, 46, 4, Rgba.Hex("6D7285")); c.Rect(1, 250, 46, 1, Rgba.Hex("C9D0DC")); for (int i = 0; i < 6; i++) c.Rect(4 + i * 7, 251, 5, 3, f == 0 || (i + f) % 2 == 0 ? L : W);
+        c.Rect(0, 249, 48, 7, Ink); c.Rect(1, 250, 46, 4, Rgba.Hex("6D7285")); c.Rect(1, 250, 46, 1, Rgba.Hex("C9D0DC")); for (int i = 0; i < 6; i++) c.Rect(4 + i * 7, 251, 5, 3, (i + f) % 2 == 0 ? L : warn ? E : W);
         return c;
     }
 

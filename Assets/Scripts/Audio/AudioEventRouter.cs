@@ -140,7 +140,7 @@ namespace FunkyMonkey
 
         private void OnHit(DamageInfo hit, HitOutcome outcome, GameObject target)
         {
-            string id = outcome == HitOutcome.Guarded && hit.Team == Team.Boss ? AudioRoutes.Remix(MoveTechIds.IronGuard) + "_hit" : AudioRoutes.Contact(outcome, hit.Heavy);
+            string id = outcome == HitOutcome.Guarded && hit.Team == Team.Boss ? AudioRoutes.Remix(MoveTechIds.IronGuard) + "_hit" : AudioRoutes.Contact(outcome, hit.Heavy || hit.Critical);
             if (id == null) return;
             director.PlayOneShot(id);
             if (outcome == HitOutcome.Evaded) return;

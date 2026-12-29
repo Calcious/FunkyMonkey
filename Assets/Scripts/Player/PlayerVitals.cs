@@ -40,6 +40,9 @@ namespace FunkyMonkey
         public bool IsEvading { get; set; }
         /// <summary>Set by the controller while a Move Tech guards: the share of a hit that still hurts.</summary>
         public float DamageTaken { get; set; } = 1f;
+        /// <summary>Percent less damage from the boss himself, and from fire, traps and projectiles. Set from the combo.</summary>
+        public int BossReduction { get; set; }
+        public int StageReduction { get; set; }
         public bool CanEarnFlask => IsAlive && Flasks == 0 && flasksEarned < maxEarnedFlasks;
         /// <summary>Set by the controller while the encounter has taken control away, so an unavoidable hit cannot land.</summary>
         public bool IsProtected { get; set; }
@@ -61,7 +64,8 @@ namespace FunkyMonkey
             if (IsInvulnerable) return HitOutcome.Ignored;
 
             bool guarded = DamageTaken < 1f;
-            Health = Mathf.Max(0f, Health - Mathf.Max(0f, hit.Amount * DamageTaken));
+            float share = 1f - (hit.FromStage ? StageReduction : BossReduction) * 0.01f;
+            Health = Mathf.Max(0f, Health - Mathf.Max(0f, hit.Amount * DamageTaken * share));
             IsAlive = Health > 0f;
             GameEvents.PlayerHealthChanged?.Invoke(Health, maxHealth);
             if (!IsAlive)

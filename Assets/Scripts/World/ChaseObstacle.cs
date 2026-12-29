@@ -49,7 +49,7 @@ namespace FunkyMonkey
             if (forgetIn <= 0f && struck.Count > 0) struck.Clear();
             if (!Dangerous) return;
             Vector2 center = (Vector2)transform.position + dangerOffset;
-            var hit = new DamageInfo { AttackId = "stampede_" + kind.ToString().ToLowerInvariant(), Team = Team.Boss, Amount = damage, Knockback = 5f, Hitstop = 0.05f, Source = source };
+            var hit = new DamageInfo { AttackId = "stampede_" + kind.ToString().ToLowerInvariant(), Team = Team.Boss, FromStage = true, Amount = damage, Knockback = 5f, Hitstop = 0.05f, Source = source };
             int before = struck.Count;
             // The push always goes along the run, never back towards the goat.
             BossHits.Strike(center, dangerSize, hit, center - new Vector2(direction * 100f, 0f), struck);

@@ -64,9 +64,19 @@ static partial class Mocks
         string[] n = [.. Enum.GetNames<ComboSlot>(), "Move Tech"], mv = ["Quick Draw", "Iron Cleave Remix", "Banana Boogie", "Steel Tempest Remix", "Apocalypse Remix", "Iron Guard"], ids = [.. Mixed, MoveTechIds.IronGuard];
         for (int i = 0; i < 6; i++)
         {
-            var r = L.Loadout.Slots.Row(i, L.Loadout.SlotStep); if (i == 5) r = new(r.X, r.Y + 8, r.W, r.H); var b = MoveBrand.Of(ids[i]); bool f = i == focus;
-            Img(f ? "cell_focus" : "cell_idle", f ? new(r.X, r.Y, r.W + 11, r.H + 3) : r); Img("tab_white", new(r.X + 10, r.Y + 7, 78, 16), f ? Magenta : i == 5 ? BrightTeal : DeepTeal); Text(n[i], new(r.X + 10, r.Y + 7, 78, 16), Cream, A.Center);
-            Icon(b.Emblem, new(r.X + 96, r.Y, 20, r.H)); c.Rect(r.X + 123, r.Y + r.H - 8, body.Measure(mv[i]), 2, Hex(b.Color)); Text(mv[i], new(r.X + 123, r.Y - 1, 150, 30), f ? Cream : Hex(b.TextColor));
+            var r = L.Loadout.Slots.Row(i, L.Loadout.SlotStep); if (i == 5) r = new(r.X, r.Y + L.Loadout.TechGap, r.W, r.H); var b = MoveBrand.Of(ids[i]); bool f = i == focus;
+            Img(f ? "cell_focus" : "cell_idle", f ? new(r.X, r.Y, r.W + 11, r.H + 3) : r); Img("tab_white", new(r.X + 10, r.Y + 5, 78, 16), f ? Magenta : i == 5 ? BrightTeal : DeepTeal); Text(n[i], new(r.X + 10, r.Y + 5, 78, 16), Cream, A.Center);
+            Icon(b.Emblem, new(r.X + 96, r.Y, 20, r.H)); c.Rect(r.X + 123, r.Y + r.H - 7, body.Measure(mv[i]), 2, Hex(b.Color)); Text(mv[i], new(r.X + 123, r.Y - 1, 150, 26), f ? Cream : Hex(b.TextColor));
+        }
+    }
+
+    static void Bonuses(IReadOnlyList<string> now, IReadOnlyList<string> then)
+    {
+        var p = L.Loadout.Bonus; Img("panel_teal", p); Text(then != null ? "If you equip this move" : "Build bonuses", Off(L.Loadout.BonusTitle, p), then != null ? Cream : Gold); int i = 0;
+        foreach (var line in BonusText.Lines(now, then))
+        {
+            var at = new UiRect(p.X, p.Y + L.Loadout.BonusTop + i++ * L.Loadout.RoomyStep, 0, 0); var words = line.Changed ? Gold : line.Moves == 0 ? Dim : Cream;
+            Icon(line.Brand.Emblem, Off(L.Loadout.BonusEmblem, at)); Text("x" + line.Moves, Off(L.Loadout.BonusCount, at), Hex(line.Brand.TextColor)); Text(line.First, Off(L.Loadout.BonusFirst, at), words); Text(line.Second, Off(L.Loadout.BonusSecond, at), line.Second.Contains("%") ? words : Dim);
         }
     }
 

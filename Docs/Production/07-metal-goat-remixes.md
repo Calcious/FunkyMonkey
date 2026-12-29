@@ -11,7 +11,7 @@ Status: approved to design and build (second goat playtest). All numbers are pro
 | Chorus | Forge Hammer Remix | Leaps, holds the sword overhead like a hammer, slams the floor (lands at 0.36); sparks and a shock on both sides | 0.28: 13, 0.39: 6 | 0.76 |
 | Solo | Steel Tempest Remix | Windmill headbang: hair, hat and blade whirl while he walks into it | 0.14, 0.30, 0.46: 4 each, 0.62: 8 | 0.94 |
 | Closer | Apocalypse Remix | Knee slide playing the sword like a guitar, one big strum; a beat later fire erupts ahead | 0.50 strum: 10, 0.74 eruption: 22 | 1.36 |
-| Move Tech | Iron Guard | Plants the blade, throws the horns, skin turns to iron. Stands still, takes 20% damage, next attack staggers much more | stance 0.6 | - |
+| Move Tech | Iron Guard | Plants the blade, throws the horns, skin turns to iron. Stands still, takes 20% damage, next attack staggers 7.5x | stance 0.6 | - |
 
 **Which boss is that from?** Every remixed move carries the same marks, so one glance is enough:
 1. Color. Funky's own moves: magenta and gold. Goat moves: steel, ember orange, lava yellow, with no magenta. Cream stays the cutting edge on all of Funky's attacks.

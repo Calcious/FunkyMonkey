@@ -833,5 +833,38 @@ MonoBehaviour:
     loop: 0
     unscaled: 1
     reducedStart: 2
+  - name: mark_funky
+    frames:
+    - {fileID: 2489779122479692004, guid: a953dcb687d66b04aa6acb5844adc20b, type: 3}
+    - {fileID: -3315797021214345670, guid: a953dcb687d66b04aa6acb5844adc20b, type: 3}
+    - {fileID: -115765103005587621, guid: a953dcb687d66b04aa6acb5844adc20b, type: 3}
+    - {fileID: 8823291979681699913, guid: a953dcb687d66b04aa6acb5844adc20b, type: 3}
+    - {fileID: 7636316858272744643, guid: a953dcb687d66b04aa6acb5844adc20b, type: 3}
+    - {fileID: -275774983, guid: a953dcb687d66b04aa6acb5844adc20b, type: 3}
+    fps: 12
+    loop: 0
+    unscaled: 0
+    reducedStart: 1
+  - name: critical_burst
+    frames:
+    - {fileID: 2332250721528866911, guid: 20085250758da71488d9ffe1a763ee0b, type: 3}
+    - {fileID: 259818351286070444, guid: 20085250758da71488d9ffe1a763ee0b, type: 3}
+    - {fileID: 8395745985019511556, guid: 20085250758da71488d9ffe1a763ee0b, type: 3}
+    - {fileID: -8426200957969065725, guid: 20085250758da71488d9ffe1a763ee0b, type: 3}
+    - {fileID: -1905796972005230011, guid: 20085250758da71488d9ffe1a763ee0b, type: 3}
+    - {fileID: 264616265286433182, guid: 20085250758da71488d9ffe1a763ee0b, type: 3}
+    - {fileID: 875015340759492680, guid: 20085250758da71488d9ffe1a763ee0b, type: 3}
+    - {fileID: 7666695422447992003, guid: 20085250758da71488d9ffe1a763ee0b, type: 3}
+    fps: 22
+    loop: 0
+    unscaled: 1
+    reducedStart: 3
+  - name: wreck_wall
+    frames:
+    - {fileID: 464797994956277477, guid: a982c57f460b14040ad00642b7017070, type: 3}
+    fps: 1
+    loop: 0
+    unscaled: 0
+    reducedStart: 0
   effectMaterial: {fileID: 2100000, guid: 5aa78228160ea9e44834d41d7072f415, type: 2}
   solidMaterial: {fileID: 2100000, guid: ad8146bd8c13b1e4f97a2684845d169a, type: 2}

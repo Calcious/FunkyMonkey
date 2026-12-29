@@ -52,6 +52,8 @@ static partial class Mocks
         foreach (string s in new[] { "Teal, maroon and a straw hat. The look that started it all.", "Wide lapels, wider flares. Ivory and gold, ready for the dance floor." }) Fits(body, s, L.Closet.Blurb, true);
         foreach (string s in new[] { "Perfect dodges", "Flasks regained", "Phase reached" }) Fits(body, s, L.Result.Stat, false);
         foreach (string s in new[] { "Horn Rush Remix", "Iron Cleave Remix", "Forge Hammer Remix", "Steel Tempest Remix", "Apocalypse Remix", "Iron Guard", "Funky Cyclone", "Unknown remix", "Spotlight Step" }) Fits(display, MoveBrand.Headline(s), L.Loadout.InfoName, false);
+        foreach (var line in BonusText.Lines([.. MoveIds.Starting, .. MoveIds.MetalGoat])) { Fits(body, line.First, L.Loadout.BonusFirst, false); Fits(body, line.Second, L.Loadout.BonusSecond, false); Fits(body, line.Short, L.Loadout.TightText, false); }
+        foreach (var b in BossCatalog.Bosses) { Fits(body, b.ShortName + " x5", L.Loadout.TightName, false); Fits(body, BonusText.PerMove(b.Id), L.Loadout.InfoBonus, false); }
         Fits(body, RewardLine, L.Result.Line, true); Fits(body, "12:34   15 hits   3 flasks   1 regained   22 perfect dodges", L.Records.Best, false);
         Fits(body, "Hold the button to run your whole combo", L.Options.Note, false); Fits(body, "UNTOUCHABLE", new(0, 0, L.Hud.Untouchable.W - 40, 16), false);
         foreach (var row in ControlsGuide.Rows)
@@ -174,7 +176,7 @@ static partial class Mocks
         Begin(true); Heading("Stylish slashing"); LoadoutSlots(-1);
         var l = L.Loadout.ListPanel; Img("panel_teal", l); Text("Moves for Chorus", new(l.X + 14, l.Y + 8, 280, 14), Gold);
         LoadoutRow(0, MoveIds.BananaBoogie, "Banana Boogie", false, false); LoadoutRow(1, MoveIds.ForgeHammerRemix, "Forge Hammer Remix", true, false); LoadoutRow(2, MoveIds.HornRushRemix, "Horn Rush Remix", false, true); LoadoutRow(3, MoveIds.ApocalypseRemix, "Apocalypse Remix", false, false);
-        var f = L.Loadout.Info; Img("panel_gold", new(f.X, f.Y, f.W + 3, f.H + 3)); Text("Forge Hammer", Off(L.Loadout.InfoName, f), Hex(MoveBrand.Of(MoveIds.ForgeHammerRemix).TextColor), big: true); Text(MoveBrand.Of(MoveIds.ForgeHammerRemix).Origin, Off(L.Loadout.InfoOwner, f), Hex(MoveBrand.Of(MoveIds.ForgeHammerRemix).TextColor)); Text("Leaps with the sword held like a hammer and slams the floor.", Off(L.Loadout.InfoText, f), Cream, A.Start, A.Start, wrap: true); Prompts(("Enter", "Equip"), ("Esc", "Back")); Save("loadout");
+        var f = L.Loadout.Info; Img("panel_gold", new(f.X, f.Y, f.W + 3, f.H + 3)); Text("Forge Hammer", Off(L.Loadout.InfoName, f), Hex(MoveBrand.Of(MoveIds.ForgeHammerRemix).TextColor), big: true); Text(MoveBrand.Of(MoveIds.ForgeHammerRemix).Origin, Off(L.Loadout.InfoOwner, f), Hex(MoveBrand.Of(MoveIds.ForgeHammerRemix).TextColor)); Text("Leaps with the sword held like a hammer and slams the floor.", Off(L.Loadout.InfoText, f), Cream, A.Start, A.Start, wrap: true); Text(BonusText.PerMove(BossIds.MetalGoat), Off(L.Loadout.InfoBonus, f), Gold); string[] then = [.. Mixed]; then[2] = MoveIds.ForgeHammerRemix; Bonuses(Mixed, then); Prompts(("Enter", "Equip"), ("Esc", "Back")); Save("loadout");
     }
     static InputKind hudKind = InputKind.KeyboardMouse;
     static int PieceWidth(ControlPiece p, InputKind k) => p.Word != null ? body.Measure(p.Word) : p.Key != null ? Math.Max(16, body.Measure(p.Key) + 10) : Sprites.All[p.Sprite(k)].Px.Width;
@@ -194,7 +196,7 @@ static partial class Mocks
             var r = L.Loadout.List.Row(i, L.Loadout.ListStep); int e = window.At(i); if (e < 5) { Button(mv[e], r); if (e == 0) Text("Equipped", new(r.X, r.Y, r.W - 14, r.H), Gold, A.End); continue; }
             var b = BossCatalog.Bosses[e - 5]; Img(i == focus ? "btn_press" : "btn_off", i == focus ? new(r.X, r.Y, r.W + 10, r.H) : r); Icon("lock_steel", new(r.X + 14, r.Y, 14, r.H)); Icon(b.Icon + "_20", new(r.X + 32, r.Y, 20, r.H), Rgba.Hex("8C9EA3")); Text(b.ShortName, new(r.X + 58, r.Y, 150, r.H), Dim); Text("Unknown remix", new(r.X, r.Y, r.W - 14, r.H), Dim, A.End);
         }
-        ScrollMark(L.Loadout.Bar, window.Offset, window.Rows, window.Count); var f = L.Loadout.Info; Img("panel_gold", new(f.X, f.Y, f.W + 3, f.H + 3)); Text("Unknown remix", Off(L.Loadout.InfoName, f), Dim, big: true); Text("Not learned yet", Off(L.Loadout.InfoOwner, f), Dim); Text("Beat " + BossCatalog.Bosses[1].Name + " to learn it.", Off(L.Loadout.InfoText, f), Cream, A.Start, A.Start, wrap: true); Prompts(("Esc", "Back")); Save("loadout_locked");
+        ScrollMark(L.Loadout.Bar, window.Offset, window.Rows, window.Count); var f = L.Loadout.Info; Img("panel_gold", new(f.X, f.Y, f.W + 3, f.H + 3)); Text("Unknown remix", Off(L.Loadout.InfoName, f), Dim, big: true); Text("Not learned yet", Off(L.Loadout.InfoOwner, f), Dim); Text("Beat " + BossCatalog.Bosses[1].Name + " to learn it.", Off(L.Loadout.InfoText, f), Cream, A.Start, A.Start, wrap: true); Bonuses(Mixed, null); Prompts(("Esc", "Back")); Save("loadout_locked");
     }
 
     static void Controls(bool ps)

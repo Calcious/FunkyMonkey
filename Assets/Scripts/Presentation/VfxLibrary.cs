@@ -79,5 +79,8 @@ namespace FunkyMonkey
             RemixStrum = "remix_strum", RemixEruption = "remix_eruption",
             IronGuardUp = "iron_guard_up", IronGuardHit = "iron_guard_hit", IronGuardReady = "iron_guard_ready",
             MarkMetalGoat = "mark_metal_goat", HitMetal = "hit_metal";
+
+        /// <summary>Funky's own emblem, a double-damage hit, and the wall of wreckage between phases (Tools/VfxForge/Funk.cs).</summary>
+        public const string MarkFunky = "mark_funky", CriticalBurst = "critical_burst", WreckWall = "wreck_wall";
     }
 }

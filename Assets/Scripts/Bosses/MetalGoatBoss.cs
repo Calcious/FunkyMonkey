@@ -127,7 +127,6 @@ namespace FunkyMonkey
                 case Stampede: BeginChase(); break;
                 case SpikeRiff: Spikes(attack); break;
                 case SkullRiff: Fan(attack); break;
-                case Hellgate: Pillars(attack); break;
                 case Brimstone: Meteors(attack); break;
             }
         }
@@ -149,6 +148,10 @@ namespace FunkyMonkey
                 case PowerChord:
                     int waves = Act == InfernoAct ? 3 : 2;
                     if (fired < waves && time >= fired * waveInterval) SoundWave(attack, fired++ % 2 == 1);
+                    return false;
+                case Hellgate:
+                    // The second set is only marked once the first erupts: whatever is unmarked is safe right now.
+                    if (fired < 2 && time >= fired * pillarWarning) Pillars(attack, fired++);
                     return false;
                 case StageDive:
                     TickDive(attack, time);
@@ -340,18 +343,17 @@ namespace FunkyMonkey
         // ---------------------------------------------------------------- finale attacks
 
         /// <summary>Two sets of fire lanes, one after the other. The gaps of the first are the lanes of the second.</summary>
-        private void Pillars(BossAttackDefinition attack)
+        private void Pillars(BossAttackDefinition attack, int set)
         {
             float width = MaxX - MinX + EdgeReach * 2f;
             int gaps = Mathf.Max(1, Mathf.RoundToInt(width / pillarSpacing));
             float step = width / gaps;
-            for (int set = 0; set < 2; set++)
-                for (int i = 0; i <= gaps - set; i++)
-                {
-                    float x = MinX - EdgeReach + (i + set * 0.5f) * step;
-                    Hazard(BossHazardKind.Pillar, attack, pillarDamage, new Vector2(x, FloorY + pillarSize.y * 0.5f), Vector2.zero, pillarSize,
-                        pillarWarning + set * pillarInterval, pillarLife);
-                }
+            for (int i = 0; i <= gaps - set; i++)
+            {
+                float x = MinX - EdgeReach + (i + set * 0.5f) * step;
+                Hazard(BossHazardKind.Pillar, attack, pillarDamage, new Vector2(x, FloorY + pillarSize.y * 0.5f), Vector2.zero, pillarSize,
+                    set == 0 ? pillarWarning : pillarInterval, pillarLife);
+            }
         }
 
         /// <summary>One rock for where the player stands, the rest spread across the stage.</summary>
@@ -390,6 +392,7 @@ namespace FunkyMonkey
         {
             if (hazards == null || position.x < MinX - EdgeReach - 0.01f || position.x > MaxX + EdgeReach + 0.01f) return;
             DamageInfo hit = MakeHit(attack, damage);
+            hit.FromStage = true;
             hit.AttackId = attack.id + "_" + kind.ToString().ToLowerInvariant();
             hit.Heavy = false;
             hit.Knockback = Mathf.Min(hit.Knockback, 6f);
@@ -402,6 +405,7 @@ namespace FunkyMonkey
         {
             if (hazards == null) return;
             DamageInfo hit = MakeHit(attack, shockwaveDamage);
+            hit.FromStage = true;
             hit.AttackId = attack.id + "_wave";
             hit.Heavy = false;
             for (int side = -1; side <= 1; side += 2)
@@ -467,6 +471,7 @@ namespace FunkyMonkey
         {
             if (hazards == null) return;
             DamageInfo hit = MakeHit(solo, solo.damage);
+            hit.FromStage = true;
             if (solo.id == Stampede) hit.Knockback = 0f; // never push a runner back towards the goat
             hazards.Spawn(new BossHazardSpec
             {
