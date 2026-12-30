@@ -55,7 +55,7 @@ namespace FunkyMonkey.Tests
         }
 
         [UnityTest, Timeout(170000)]
-        public IEnumerator GrownBossInHisArena([Values("Metal:forge_hammer:wall_of_death", "Synth:laser_draw:hologram", "Grunge:broken_chord:static", "Dub:freeze_frame:plume_halo", "Rap:scratch:double_time", "Punk:cherry_bomb:smoke_out", "Emo:falling_feather:night_terror")] string duel)
+        public IEnumerator GrownBossInHisArena([Values("Metal:forge_hammer:wall_of_death", "Synth:laser_draw:hologram", "Grunge:broken_chord:static", "Dub:freeze_frame:plume_halo", "Rap:scratch:double_time", "Punk:cherry_bomb:smoke_out", "Emo:falling_feather:night_terror", "Pop:glitter_burst:paparazzi")] string duel)
         {
             string[] part = duel.Split(':');
             string scene = part[0];

@@ -17,15 +17,20 @@ if (args.Length > 0 && args[0] == "rap") { Mock.Rap(root, args[1], [.. Rap.All()
 // And for the punk set: punk <folder> [scenes, or part of an effect name].
 if (args.Length > 0 && args[0] == "punk") { Mock.Punk(root, args[1], [.. Punk.All()], args.Length > 2 ? args[2] : ""); return; }
 
+// And for the flamingo: pop <folder> [scenes, or part of an effect name].
+if (args.Length > 0 && args[0] == "pop") { Mock.Pop(root, args[1], [.. Pop.All()], args.Length > 2 ? args[2] : ""); return; }
+
 // And for the owl: emo <folder> [scenes, or part of an effect name].
 if (args.Length > 0 && args[0] == "emo") { Mock.Emo(root, args[1], [.. Emo.All()], args.Length > 2 ? args[2] : ""); return; }
 
 // Off-hand and walls: "hands <folder>" only looks, "hands_save" writes these pictures and the list, and leaves all others alone.
 if (args.Length > 1 && args[0] == "hands") { OffHand.Look(args[1]); return; }
 bool handsOnly = args.Length > 0 && args[0] == "hands_save";
+// "pop_save" does the same for the flamingo.
+bool popOnly = args.Length > 0 && args[0] == "pop_save";
 
-List<Effect> all = [.. Slashes.All(), .. Impacts.All(), .. Dust.All(), .. Telegraphs.All(), .. Axe.All(), .. Shield.All(), .. Hurt.All(), .. Metal.All(), .. Funk.All(), .. Neon.All(), .. Metal.Charged(), .. Relics.All(), .. Grunge.All(), .. Grunge.Wrecks(), .. Dub.All(), .. Grunge.Echo(), .. Rap.All(), .. Punk.All(), .. OffHand.All(), .. Emo.All()];
-foreach (Effect e in handsOnly ? OffHand.All() : all) PixelCanvas.Strip(e.Frames).SavePng(Path.Combine(outDir, e.Name + ".png"));
+List<Effect> all = [.. Slashes.All(), .. Impacts.All(), .. Dust.All(), .. Telegraphs.All(), .. Axe.All(), .. Shield.All(), .. Hurt.All(), .. Metal.All(), .. Funk.All(), .. Neon.All(), .. Metal.Charged(), .. Relics.All(), .. Grunge.All(), .. Grunge.Wrecks(), .. Dub.All(), .. Grunge.Echo(), .. Rap.All(), .. Punk.All(), .. OffHand.All(), .. Emo.All(), .. Pop.All()];
+foreach (Effect e in handsOnly ? OffHand.All() : popOnly ? Pop.All() : all) PixelCanvas.Strip(e.Frames).SavePng(Path.Combine(outDir, e.Name + ".png"));
 
 File.WriteAllText(Path.Combine(outDir, "vfx.json"), JsonSerializer.Serialize(new
 {
@@ -38,7 +43,7 @@ File.WriteAllText(Path.Combine(outDir, "vfx.json"), JsonSerializer.Serialize(new
     })
 }, new JsonSerializerOptions { WriteIndented = true }));
 Console.WriteLine($"{all.Count} effects written to {outDir}");
-if (handsOnly) return;
+if (handsOnly || popOnly) return;
 
 if (args.Length > 0 && args[0] == "mock") { Mock.Run(root, args[1], all); return; }
 if (args.Length > 0 && args[0] == "neon") { Mock.Neon(root, args[1], all); return; }

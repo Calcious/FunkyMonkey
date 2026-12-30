@@ -224,9 +224,9 @@ namespace FunkyMonkey.Tests
             input.PressRemix();
             yield return Until(() => foe.Hits.Count == 1, 1.5f);
             Assert.Less(Time.realtimeSinceStartup - start, 1f);
-            Assert.AreEqual(270f, foe.Hits[0].Amount, 0.01f, "half again with the relic");
+            Assert.AreEqual(337.5f, foe.Hits[0].Amount, 0.01f, "half again with the relic");
             yield return Until(() => foe.Hits.Count == 2, 3f);
-            Assert.AreEqual(270f * RemixAttacks.ScreamShare, foe.Hits[1].Amount, 0.01f, "the scream comes back");
+            Assert.AreEqual(337.5f * RemixAttacks.ScreamShare, foe.Hits[1].Amount, 0.01f, "the scream comes back");
         }
 
         [UnityTest]
@@ -482,64 +482,23 @@ namespace FunkyMonkey.Tests
         }
 
         [UnityTest]
-        public IEnumerator ALongPauseMakesTheFirstHitBigAndTheSetBuildsOnIt()
+        public IEnumerator TheOwlSetBuildsUpToFamousLastWords()
         {
             Wear(MoveIds.EmoOwl);
             MoveFoe(1.8f);
-            Assert.IsFalse(player.LongPauseReady);
-            yield return new WaitForSeconds(1.1f);
-            Assert.IsTrue(player.LongPauseReady);
-            input.PressOffHand();
-            yield return Until(() => foe.Hits.Count == 1, 1f);
-            Assert.Less(foe.Hits[0].Amount, 10f, "a thrown thing does not get it");
-            Assert.IsTrue(player.LongPauseReady, "and does not break it");
-            foe.Hits.Clear();
-            input.PressAttack();
-            yield return Until(() => foe.Hits.Count == 1, 1f);
-            Assert.IsFalse(player.LongPauseReady);
+            player.HoldToAttack = true;
+            input.AttackHeld = true;
+            yield return Until(() => foe.Hits.Exists(h => h.AttackId == MoveIds.FinalGoodbyeRemix), 9f);
+            input.AttackHeld = false;
             const float solo = 1f + BuildConfigs.SoloActDamage;
-            float Base(int slot) => player.library.Find(MoveIds.EmoOwl[slot]).hits[0].damage;
-            Assert.AreEqual(Base(0) * (solo + 1f), foe.Hits[0].Amount, 0.05f, "twice as hard with five");
-            float loud = solo + 4 * ComboRules.PerVolume;   // Hush
-            input.PressAttack();
-            yield return Until(() => foe.Hits.Count == 2, 1.5f);
-            Assert.AreEqual(Base(1) * loud, foe.Hits[1].Amount, 0.05f);
-            Assert.IsTrue(foe.Hits[1].Airborne);
-            input.PressAttack();
-            yield return Until(() => foe.Hits.Count == 3, 1.5f);
-            Assert.AreEqual(Base(2) * loud * 1.35f, foe.Hits[2].Amount, 0.05f, "Suspension");
-        }
-
-        [UnityTest]
-        public IEnumerator OnlyTheFirstHitOfAMoveGetsTheLongPauseAndACancelledMoveKeepsIt()
-        {
-            var moves = (string[])MoveIds.Starting.Clone();
-            moves[0] = MoveIds.MicCheckRemix;
-            moves[4] = MoveIds.FinalGoodbyeRemix;
-            Wear(moves);
-            MoveFoe(1.4f);
-            yield return new WaitForSeconds(1.1f);
-            input.PressAttack();
-            yield return Until(() => player.State == PlayerState.Attacking, 0.5f);
-            input.PressMoveTech();
-            yield return Until(() => player.State != PlayerState.Attacking, 0.5f);
-            Assert.IsTrue(player.LongPauseReady, "it never began");
-            yield return Until(() => player.State == PlayerState.Grounded, 1f);
-            player.Face(1f);
-            MoveFoe(player.transform.position.x + 2.5f);
-            yield return new WaitForFixedUpdate();
-            foe.Hits.Clear();
-            input.PressAttack();
-            MoveDefinition opener = player.library.Find(moves[0]);
-            yield return Until(() => foe.Hits.Count == opener.hits.Count, 1.5f);
-            Assert.AreEqual(0.2f, foe.Hits[0].Amount / opener.hits[0].damage - foe.Hits[1].Amount / opener.hits[1].damage, 0.05f);
-        }
-
-        [UnityTest]
-        public IEnumerator WithoutAnOwlMoveThereIsNoLongPause()
-        {
-            yield return new WaitForSeconds(1.2f);
-            Assert.IsFalse(player.LongPauseReady);
+            HitWindow Data(int slot) => player.library.Find(MoveIds.EmoOwl[slot]).hits[0];
+            DamageInfo First(int slot) => foe.Hits.Find(h => h.AttackId == MoveIds.EmoOwl[slot]);
+            Assert.AreEqual(Data(0).damage * solo, First(0).Amount, 0.05f, "nothing asks him to wait any more");
+            float loud = solo + ComboRules.HushVolume * ComboRules.PerVolume;
+            Assert.AreEqual(Data(1).damage * loud, First(1).Amount, 0.05f, "Hush");
+            Assert.AreEqual(Data(2).damage * loud * 1.35f, First(2).Amount, 0.05f, "Suspension");
+            int volume = ComboRules.HushVolume + 4 * 2;   // Hush, and four times Rubato
+            Assert.AreEqual(Data(4).damage * (solo + volume * ComboRules.PerVolume + 0.72f), First(4).Amount, 0.05f, "Famous Last Words");
         }
 
         [UnityTest]
@@ -558,6 +517,174 @@ namespace FunkyMonkey.Tests
             yield return Until(() => foe.Hits.Count == 1, 2f);
             Assert.AreEqual(95f, player.Vitals.Health, 0.01f);
             Assert.AreEqual(0f, player.Vitals.LostLately(RemixAttacks.DiarySeconds), "written down once");
+        }
+
+        private static string[] EveryRemixAttack() => Array.ConvertAll(RemixAttacks.All, a => a.Id);
+
+        [UnityTest]
+        public IEnumerator EveryRemixAttackReallyHurts([ValueSource(nameof(EveryRemixAttack))] string id)
+        {
+            player.RemixCinematics = false;
+            player.EquipRemixAttack(id);
+            player.FillRemixMeter();
+            input.PressRemix();
+            yield return Until(() => foe.Hits.Count > 0, 2f);
+            DamageInfo blow = foe.Hits[0];
+            Assert.IsTrue(blow.Remix);
+            Assert.AreEqual(RemixAttacks.Damage, blow.Amount, 0.01f);
+            Assert.AreEqual(225f, RemixAttacks.Damage, "a quarter more than the 180 it was");
+            yield return Until(() => player.State == PlayerState.Grounded, 3f);
+        }
+
+        [UnityTest]
+        public IEnumerator DearDiarysFeathersHangAndThenFindTheBossOneByOne()
+        {
+            player.RemixCinematics = false;
+            player.EquipRemixAttack(RemixAttacks.DearDiary);
+            player.EquipOffHand(OffHands.RavenQuill);
+            player.FillRemixMeter();
+            var when = new List<float>();
+            int charges = player.OffHandCharges;
+            input.PressRemix();
+            yield return Until(() => foe.Hits.Count == 1, 2f);
+            Assert.AreEqual(RemixAttacks.Feathers, player.InTheAir);
+            MoveFoe(-6f, 3f);
+            float impact = Time.time;
+            int seen = 1;
+            while (when.Count < RemixAttacks.Feathers && Time.time < impact + 6f)
+            {
+                for (; seen < foe.Hits.Count; seen++) when.Add(Time.time - impact);
+                yield return null;
+            }
+            Assert.AreEqual(RemixAttacks.Feathers, when.Count, "wherever he went");
+            Assert.Greater(when[0], RemixAttacks.FeatherHang * 0.7f, "they hang first");
+            Assert.Greater(when[5] - when[0], RemixAttacks.FeatherEvery * 3f, "one after another");
+            for (int i = 1; i < foe.Hits.Count; i++)
+            {
+                Assert.AreEqual(RemixAttacks.FeatherDamage, foe.Hits[i].Amount, 0.01f);
+                Assert.IsTrue(foe.Hits[i].Remix);
+            }
+            Assert.AreEqual(charges, player.OffHandCharges);
+            Assert.AreEqual(0f, player.RemixMeter, 0.02f, "they do not fill the meter again");
+            yield return Until(() => player.InTheAir == 0, 1f);
+        }
+
+        [UnityTest]
+        public IEnumerator CostumeChangeMakesHimStrongerForAWhile()
+        {
+            player.RemixCinematics = false;
+            player.EquipRemixAttack(RemixAttacks.CostumeChange);
+            MoveFoe(1.6f);
+            input.PressAttack();
+            yield return Until(() => foe.Hits.Count == 1, 1f);
+            float plain = foe.Hits[0].Amount;
+            yield return new WaitForSeconds(1.5f);
+            player.FillRemixMeter();
+            input.PressRemix();
+            yield return Until(() => foe.Hits.Exists(h => h.Remix), 2f);
+            yield return Until(() => player.State == PlayerState.Grounded, 3f);
+            foe.Hits.Clear();
+            input.PressAttack();
+            yield return Until(() => foe.Hits.Count == 1, 1f);
+            // Bonuses add up; his own five moves already give one.
+            const float solo = 1f + BuildConfigs.SoloActDamage;
+            Assert.AreEqual(plain / solo * (solo + RemixAttacks.CostumeDamage), foe.Hits[0].Amount, 0.02f);
+            yield return new WaitForSeconds(RemixAttacks.CostumeSeconds);
+            foe.Hits.Clear();
+            input.PressAttack();
+            yield return Until(() => foe.Hits.Count == 1, 1f);
+            Assert.AreEqual(plain, foe.Hits[0].Amount, 0.02f);
+        }
+
+        [UnityTest]
+        public IEnumerator SpotlightStepEndsBehindTheBossAndTheComboGoesOnTowardsHim()
+        {
+            Wear(MoveIds.Flamingo);
+            player.EquipMoveTech(MoveTechIds.SpotlightStep);
+            var lit = new List<float>();
+            GameEvents.PlayerSpotlit += (seconds, percent) => lit.Add(seconds);
+            var slots = new List<ComboSlot>();
+            GameEvents.PlayerAttackStarted += (who, id, slot) => slots.Add(slot);
+            MoveFoe(2f);
+            input.PressAttack();
+            yield return Until(() => foe.Hits.Count == 1, 1f);
+            float plain = foe.Hits[0].Amount;
+            input.Move = Vector2.right;   // the stick still points the old way
+            input.PressMoveTech();
+            yield return Until(() => player.State == PlayerState.MoveTech, 1f);
+            Assert.AreNotEqual(HitOutcome.Hit, Blow(0f));
+            yield return Until(() => player.transform.position.x > foe.transform.position.x + 1f, 1f);
+            input.PressAttack();
+            yield return Until(() => slots.Count == 2, 1f);
+            Assert.AreEqual(ComboSlot.Groove, slots[1], "the combo goes on");
+            Assert.AreEqual(-1f, player.Facing, "he looks at the boss");
+            yield return Until(() => foe.Hits.Count == 2, 1f);
+            Assert.AreEqual(BuildBonuses.SpotlightSeconds, lit[0], 1e-3f);
+            float expected = player.library.Find(MoveIds.FlashDanceRemix).hits[0].damage * (1f + BuildConfigs.SoloActDamage + 0.24f);
+            Assert.AreEqual(expected, foe.Hits[1].Amount, 0.05f);
+            Assert.AreEqual(player.library.Find(MoveIds.SpotlightStepRemix).hits[0].damage * (1f + BuildConfigs.SoloActDamage), plain, 0.05f);
+            input.Move = Vector2.zero;
+            yield return Until(() => lit.Count == 2 && lit[1] == 0f, 6f);
+        }
+
+        /// <summary>Mic Check calls, Final Goodbye answers, and everything is echoed. Leaving the move early must not cost any of it.</summary>
+        [UnityTest]
+        public IEnumerator ACancelledFinalGoodbyeKeepsItsBonusAndItsEcho()
+        {
+            Wear(new[] { MoveIds.MicCheckRemix, MoveIds.FeedbackRemix, MoveIds.BananaBoogie, MoveIds.FunkyCyclone, MoveIds.FinalGoodbyeRemix });
+            player.EquipMoveTech(MoveTechIds.PhaseShift);
+            player.EchoRoll = () => 0f;
+            player.HoldToAttack = true;
+            MoveFoe(1.8f);
+            string current = null;
+            GameEvents.PlayerAttackStarted += (who, id, slot) => current = id;
+            var results = new List<List<DamageInfo>>();
+            foreach (bool leave in new[] { false, true })
+            {
+                player.GetComponent<Rigidbody2D>().position = new Vector2(0f, player.transform.position.y);
+                player.Face(1f);
+                yield return new WaitForSeconds(0.2f);
+                current = null;
+                foe.Hits.Clear();
+                input.AttackHeld = true;
+                yield return Until(() => current == MoveIds.FinalGoodbyeRemix, 9f);
+                input.AttackHeld = false;
+                yield return new WaitForSeconds(0.45f);
+                Assert.AreEqual(2, foe.Hits.FindAll(h => h.AttackId == MoveIds.FinalGoodbyeRemix && !h.Echo).Count, "the feathers are still to come");
+                if (leave) input.PressMoveTech();
+                yield return new WaitForSeconds(0.1f);
+                Assert.AreEqual(leave, player.State != PlayerState.Attacking);
+                yield return new WaitForSeconds(6f);
+                results.Add(foe.Hits.FindAll(h => h.AttackId == MoveIds.FinalGoodbyeRemix));
+            }
+            foreach (List<DamageInfo> hits in results)
+            {
+                Assert.AreEqual(3, hits.FindAll(h => !h.Echo).Count);
+                Assert.AreEqual(3, hits.FindAll(h => h.Echo).Count, "echoes");
+            }
+            foreach (bool echo in new[] { false, true })
+                Assert.AreEqual(results[0].FindLast(h => h.Echo == echo).Amount, results[1].FindLast(h => h.Echo == echo).Amount, 0.05f, "the last cut, echo " + echo);
+        }
+        [UnityTest]
+        public IEnumerator SiphonDrinksInSipsAndKeepsNothingWhenHeIsFull()
+        {
+            player.ApplyRelics(Relics.Total(new[] { RelicIds.Siphon }));
+            var shown = new List<(float amount, DamageKind kind)>();
+            GameEvents.DamageShown += (who, amount, at, kind) => { if (who == player.gameObject) shown.Add((amount, kind)); };
+            player.Vitals.Dealt(200f);
+            yield return new WaitForSeconds(0.2f);
+            Assert.IsEmpty(shown, "nothing to heal");
+            for (int i = 0; i < 4; i++) { Blow(0f); yield return new WaitForSeconds(1f); }
+            Assert.AreEqual(80f, player.Vitals.Health, 0.01f);
+            Assert.AreEqual(4, shown.Count);
+            Assert.AreEqual(DamageKind.Taken, shown[0].kind);
+            Assert.AreEqual(5f, shown[0].amount, 0.01f);
+            shown.Clear();
+            for (int i = 0; i < 10; i++) { player.Vitals.Dealt(10f); yield return new WaitForSeconds(0.1f); }
+            yield return new WaitForSeconds(0.6f);
+            Assert.AreEqual(90f, player.Vitals.Health, 0.01f, "a tenth of it");
+            Assert.LessOrEqual(shown.Count, 4, "gathered into a few numbers");
+            Assert.IsTrue(shown.TrueForAll(s => s.kind == DamageKind.Healed));
         }
 
         [UnityTest]

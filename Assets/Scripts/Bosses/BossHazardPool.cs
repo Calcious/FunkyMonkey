@@ -26,6 +26,8 @@ namespace FunkyMonkey
         public int sortingOrder = 20;
 
         public Action<BossHazard> Spawned, Launched, Ended;
+        /// <summary>A hazard met Funky: which one, and what came of it.</summary>
+        public Action<BossHazard, HitOutcome> Struck;
         /// <summary>A word that was knocked back reached the boss.</summary>
         public Action<BossHazard> Answered;
         [Tooltip("What a word looks like on its way back.")] public Sprite[] returnedWord = new Sprite[0];
@@ -58,17 +60,18 @@ namespace FunkyMonkey
             bool aims = spec.Kind == BossHazardKind.Feather || spec.Kind == BossHazardKind.Quill;
             sr.flipX = !aims && spec.Kind != BossHazardKind.Word && (spec.Flip || spec.Velocity.x < 0f);
             sr.flipY = aims && spec.Velocity.x < 0f;
-            hazard.transform.rotation = aims ? Quaternion.Euler(0f, 0f, Mathf.Atan2(spec.Velocity.y, spec.Velocity.x) * Mathf.Rad2Deg) : Quaternion.identity;
+            hazard.transform.rotation = aims ? Quaternion.Euler(0f, 0f, Mathf.Atan2(spec.Velocity.y, spec.Velocity.x) * Mathf.Rad2Deg) : Quaternion.Euler(0f, 0f, spec.Angle);
             hazard.transform.localScale = drawn ? Vector3.one : new Vector3(spec.Size.x, spec.Size.y, 1f);
             // Light that fills the screen stays behind the fighters, so nobody disappears in it.
             bool wide = spec.Kind == BossHazardKind.Column || spec.Kind == BossHazardKind.Lane || spec.Kind == BossHazardKind.Thunder || spec.Kind == BossHazardKind.Beam
                 || spec.Kind == BossHazardKind.Ring || spec.Kind == BossHazardKind.Surge || spec.Kind == BossHazardKind.BarTall || spec.Kind == BossHazardKind.BarLow
                 || spec.Kind == BossHazardKind.Tag || spec.Kind == BossHazardKind.Fist || spec.Kind == BossHazardKind.Train
                 || spec.Kind == BossHazardKind.ArcH || spec.Kind == BossHazardKind.ArcV || spec.Kind == BossHazardKind.Dark || spec.Kind == BossHazardKind.Shade || spec.Kind == BossHazardKind.Ghost
-                || spec.Kind == BossHazardKind.BinRat || spec.Kind == BossHazardKind.BinBomb || spec.Kind == BossHazardKind.Geyser || spec.Kind == BossHazardKind.Crash || spec.Kind == BossHazardKind.Billboard;
+                || spec.Kind == BossHazardKind.BinRat || spec.Kind == BossHazardKind.BinBomb || spec.Kind == BossHazardKind.Geyser || spec.Kind == BossHazardKind.Crash || spec.Kind == BossHazardKind.Billboard
+                || spec.Kind == BossHazardKind.StarBurst || spec.Kind == BossHazardKind.Ray || spec.Kind == BossHazardKind.Searchlight || spec.Kind == BossHazardKind.NovaRay || spec.Kind == BossHazardKind.NovaMark;
             sr.sortingOrder = wide ? 6 : sortingOrder;
             if (spec.Kind == BossHazardKind.Word) Speak(hazard, look);
-            else Show(hazard, look, spec.ArmDelay > 0f);
+            else Show(hazard, look, spec.ArmDelay > 0f || IsOutline(in spec));
             hazard.Begin(this, in spec);
             hazard.SetSolid(spec.Kind == BossHazardKind.Word || spec.Kind == BossHazardKind.Moth);
             Fit(hazard);
@@ -84,6 +87,9 @@ namespace FunkyMonkey
             if (hazard.Spec.Kind != BossHazardKind.Ring && hazard.Spec.Kind != BossHazardKind.Tag || hazard.spriteRenderer.sprite == null) return;
             hazard.transform.localScale = Vector3.one * (hazard.Spec.Size.x / Mathf.Max(0.01f, hazard.spriteRenderer.sprite.bounds.size.x));
         }
+
+        /// <summary>The thin line that runs ahead of a searchlight never turns into light.</summary>
+        private static bool IsOutline(in BossHazardSpec spec) => spec.Kind == BossHazardKind.Searchlight && spec.Harmless;
 
         private HazardArt Look(BossHazardKind kind) => art.Find(a => a.kind == kind);
 
@@ -128,7 +134,7 @@ namespace FunkyMonkey
 
         internal void NotifyLaunched(BossHazard hazard)
         {
-            if (hazard.Spec.Lead <= 0f && hazard.Spec.Kind != BossHazardKind.Word) ShowStrike(hazard);
+            if (hazard.Spec.Lead <= 0f && hazard.Spec.Kind != BossHazardKind.Word && !IsOutline(hazard.Spec)) ShowStrike(hazard);
             Launched?.Invoke(hazard);
         }
 

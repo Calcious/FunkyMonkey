@@ -72,7 +72,7 @@ namespace FunkyMonkey
         private void OnOffHandThrown(GameObject user, string id, Vector2 from, float facing)
         {
             SetPlayer(user);
-            fx.Play(Vfx.HandFlash, from, facing, FxOrder.Spark, user != null ? user.transform : null);
+            fx.Play(OffHandFx.Throw(id), from, facing, FxOrder.Spark, user != null ? user.transform : null);
         }
 
         private void OnOffHandBurst(string id, Vector2 at)
@@ -121,7 +121,7 @@ namespace FunkyMonkey
         /// <summary>A thrown thing landed. The sword keeps the big stars, the shake and the freeze.</summary>
         private void ThrownStruck(in DamageInfo hit, float direction)
         {
-            fx.Play(Vfx.HandHit, hit.Point, direction, FxOrder.Spark);
+            fx.Play(OffHandFx.Hit(hit.AttackId), hit.Point, direction, FxOrder.Spark);
             if (bossFlash != null) bossFlash.Flash(Palette.Cream, Palette.BrightTeal, false);
             if (bossReact != null) bossReact.Hit(direction, 0.35f);
             float shake = OffHandFx.HitShake(hit.AttackId);

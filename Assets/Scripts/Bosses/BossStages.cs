@@ -307,7 +307,7 @@ namespace FunkyMonkey
             Loosen(old, c => c.bounds.size.y > 15f && Mathf.Abs(c.bounds.center.x - open) < 3f);
             passage.gameObject.SetActive(true);
             passage.Lay(new Vector2(open, floor));
-            passage.Pave();
+            if (passage.course == null) passage.Pave();   // a course brings its own ground
             Physics2D.SyncTransforms();
             Rect all = Rect.MinMaxRect(Mathf.Min(to.xMin, from.xMin + by.x), to.yMin, Mathf.Max(to.xMax, from.xMax + by.x), to.yMax);
             if (view != null) { view.arenaBounds = all; view.Lead = way * 3.2f; view.Rumble(0.4f, prepareSeconds); }
@@ -328,7 +328,12 @@ namespace FunkyMonkey
             bool told = true;
             float still = 0f, last = begin;
             funky.Rush = rush;
-            while ((funky.transform.position.x - goal) * way < 0f)
+            if (passage.course != null)
+            {
+                yield return Cross(passage, funky, boss, passage.Length + next.runIn);
+                told = false;
+            }
+            else while ((funky.transform.position.x - goal) * way < 0f)
             {
                 float mine = funky.transform.position.x, target = mine - way * chaseGap;
                 bool runs = (target - him) * way > 0.05f;
@@ -367,6 +372,34 @@ namespace FunkyMonkey
             Physics2D.SyncTransforms();
             Under = null;
             Busy = false;
+        }
+
+        /// <summary>
+        /// The way comes down behind Funky while he runs over it. The course says where the boss is and what it costs to be slow.
+        /// </summary>
+        private IEnumerator Cross(Passage passage, PlayerController funky, BossController boss, float goal)
+        {
+            BridgeCourse course = passage.course;
+            int way = passage.direction;
+            bool told = true;
+            float still = 0f, last = funky.transform.position.x, begin = last;
+            course.Begin(funky, boss, goal);
+            while (!course.Finished)
+            {
+                // On the bridge he runs as he always does: the jumps are measured for that.
+                funky.Rush = Mathf.MoveTowards(funky.Rush, course.Along(funky.transform.position.x) > -4f ? 1f : rush, 1.6f * Time.deltaTime);
+                course.Tick(Time.deltaTime);
+                if (view != null) view.Rumble(0.09f, 0.1f);
+                float mine = funky.transform.position.x;
+                // Counted from the last place he left for good, so it does not matter how short a frame is.
+                bool onward = Mathf.Abs(mine - last) > 0.05f;
+                still = onward ? 0f : still + Time.deltaTime;
+                if (onward) last = mine;
+                if (told && still == 0f && (mine - begin) * way > signDistance) { told = false; GameEvents.RunSignal?.Invoke(0); }
+                else if (!told && still > 1f) { told = true; GameEvents.RunSignal?.Invoke(way); }
+                yield return null;
+            }
+            if (told) GameEvents.RunSignal?.Invoke(0);
         }
 
         /// <summary>A few steps beside Funky, on the near side if there is room.</summary>

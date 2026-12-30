@@ -26,26 +26,26 @@ namespace FunkyMonkey.UI
             UiKit.Img(parent, "panel_teal", UiLayout.Loadout.Bonus);
             RectTransform root = UiKit.Group(parent, "Bonuses", UiLayout.Loadout.Bonus);
             title = UiKit.Label(root, "", UiLayout.Loadout.BonusTitle, Palette.Gold);
-            config = UiKit.Label(root, "", UiLayout.Loadout.BonusTitle, Palette.Gold, TextAlign.End);
-            configText = UiKit.Label(root, "", UiLayout.Loadout.ConfigText, Palette.Cream);
+            config = UiTerms.On(UiKit.Label(root, "", UiLayout.Loadout.BonusTitle, Palette.Gold, TextAlign.End));
+            configText = UiTerms.On(UiKit.Label(root, "", UiLayout.Loadout.ConfigText, Palette.Cream));
             pie = UiPie.Create(root, UiLayout.Loadout.BonusPie);
             for (int i = 0; i < UiLayout.Loadout.BonusRows; i++)
             {
                 var row = new Row { Root = UiKit.Group(root, "Bonus " + i, new UiRect(0, 0, UiLayout.Loadout.Bonus.W, UiLayout.Loadout.RoomyStep)) };
                 row.Emblem = UiKit.Icon(row.Root, MoveBrand.Funky.Emblem, UiLayout.Loadout.BonusEmblem);
                 row.Count = UiKit.Label(row.Root, "", UiLayout.Loadout.BonusCount, Palette.Cream);
-                row.First = UiKit.Label(row.Root, "", UiLayout.Loadout.BonusFirst, Palette.Cream);
-                row.Second = UiKit.Label(row.Root, "", UiLayout.Loadout.BonusSecond, Palette.Cream);
+                row.First = UiTerms.On(UiKit.Label(row.Root, "", UiLayout.Loadout.BonusFirst, Palette.Cream));
+                row.Second = UiTerms.On(UiKit.Label(row.Root, "", UiLayout.Loadout.BonusSecond, Palette.Cream));
                 rows.Add(row);
             }
         }
 
-        /// <param name="looked">The move that would come in with the preview.</param>
+        /// <param name="looked">The move that would come in with the preview. Null for a whole set.</param>
         public void Show(IReadOnlyList<string> equipped, IReadOnlyList<string> preview, string looked, bool criticalsOff)
         {
             List<BuildSlice> slices = BonusText.Slices(preview ?? equipped, preview != null ? looked : null, out int lit);
             pie.Show(slices.ConvertAll(s => s.Brand.Color).ToArray(), lit);
-            title.Text = preview != null ? "If you equip this move" : "Build bonuses";
+            title.Text = preview == null ? "Build bonuses" : looked == null ? "If you equip this set" : "If you equip this move";
             title.color = preview != null ? Palette.Cream : Palette.Gold;
             BuildConfig set = BuildConfigs.Of(preview ?? equipped);
             bool turned = preview != null && set != BuildConfigs.Of(equipped), none = set == BuildConfig.None;

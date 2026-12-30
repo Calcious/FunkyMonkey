@@ -117,7 +117,7 @@ static class PassageTunnelsReview
     static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Lazy<Location>> Made = new();
     static Location Place(string id) => Made.GetOrAdd(id, i => new Lazy<Location>(() =>
     {   // built into a scratch folder; the finished places are never touched
-        string tmp = Path.Combine(Path.GetTempPath(), "passage_places"); return i switch { "metal_arena" => Arena.Build(tmp), "metal_chase" => Chase.Build(tmp), "metal_concert" => Stadium.Concert(tmp), "crow_undertow" => RustUndertow.Build(tmp), "crow_dock" => RustDock.Dock(tmp), "owl_nave" => EmoNave.Build(tmp), "owl_spire" => EmoSpire.Spire(tmp), "rap_cypher" => RapDojo.Cypher(tmp), "rap_train" => RapTrain.Build(tmp), "rap_ring" => RapRing.Ring(tmp), _ => throw new Exception(i) };
+        string tmp = Path.Combine(Path.GetTempPath(), "passage_places"); return i switch { "metal_arena" => Arena.Build(tmp), "metal_chase" => Chase.Build(tmp), "metal_concert" => Stadium.Concert(tmp), "crow_undertow" => RustUndertow.Build(tmp), "crow_dock" => RustDock.Dock(tmp), "owl_nave" => EmoNave.Build(tmp), "owl_spire" => EmoSpire.Spire(tmp), "pop_floor" => PopFloor.Build(tmp), "pop_prism" => PopPrism.Build(tmp), "rap_cypher" => RapDojo.Cypher(tmp), "rap_train" => RapTrain.Build(tmp), "rap_ring" => RapRing.Ring(tmp), _ => throw new Exception(i) };
     })).Value;
 
     static PixelCanvas Actor(string root, string file, int w, int frame) { var s = Sheet.PngRead(Path.Combine(root, "Assets", "Art", "Characters", file)); return PassageTunnels.Cut(s, w * frame, 0, w, s.Height); }

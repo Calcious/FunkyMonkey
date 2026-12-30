@@ -23,6 +23,7 @@ public static class SelfTest
             ("slack string", new[] { 38, 45, 57 }, m => Gru.Slack(r, m, 0.8, 0.8)), ("clean guitar", new[] { 43, 57, 65, 74 }, m => Gru.Clean(r, m, 0.8, 0.6)), ("feedback", new[] { 65, 77 }, m => Gru.Howl(r, m, 0.8, 0.8, 0.05)),
             ("guitar through amp", new[] { 40, 52, 76, 84 }, m => { var x = Ins.Electric(r, m, 0.8, 0.8, false, false); Dsp.Run(x, false, new Amp(20).P); return x; }),
             ("owl string", new[] { 40, 47, 59, 71, 78 }, m => Owl.String(r, m, 0.8, 0.8)), ("owl through amp", new[] { 47, 59, 71, 78 }, m => { var x = Owl.String(r, m, 0.8, 0.8); Dsp.Run(x, false, new OwlAmp(17).P); return x; }), ("owl bass", new[] { 28, 35, 42 }, m => Owl.Bass(r, m, 0.8, 0.8)), ("owl koto", new[] { 59, 71, 83 }, m => Owl.Koto(r, m, 0.8, 0.8)),
+            ("pop stack", new[] { 45, 57, 69, 81 }, m => Pop.Super(r, m, 0.8, 0.8, 4000)), ("pop pluck", new[] { 57, 71, 83 }, m => Pop.Pluck(r, m, 0.8, 0.8, 4000, 0.085, 0.8)), ("pop voice", new[] { 57, 64, 71, 78 }, m => Pop.Vox(r, m, 0.8, 0.8)), ("pop glass", new[] { 71, 83, 95 }, m => Pop.Glass(r, m, 0.8, 0.8, 0.8)), ("pop sub", new[] { 33, 40 }, m => Pop.Sub(m, 0.8, 0.8)), ("pop rubber", new[] { 45, 52 }, m => Pop.Rubber(r, m, 0.8, 0.8)),
             ("harmonic", new[] { 71, 78, 86 }, m => Owl.Harmonic(r, m, 0.8, 0.8)), ("church piano", new[] { 47, 59, 71, 78 }, m => Owl.Piano(r, m, 0.8, 0.7)), ("bowed section", new[] { 47, 59, 71, 78 }, m => Owl.Bowed(r, m, 0.9, 0.8)), ("church choir", new[] { 54, 62, 66 }, m => Owl.Choir(r, m, 0.9, 0.8)),
         };
         foreach (var (name, notes, f) in ins)
@@ -30,7 +31,7 @@ public static class SelfTest
             var cents = notes.Select(m => 1200 * Math.Log2(Pitch(f(m), Hz(m)) / Hz(m))).ToArray(); bool fail = cents.Any(c => Math.Abs(c) > 12); if (fail) bad++;
             Console.WriteLine($"{name,-20} cents off: {string.Join("  ", cents.Select(c => c.ToString("+0.0;-0.0")))}{(fail ? "  FAIL" : "")}");
         }
-        return bad + Sfx.CheckRemixes() + Sfx.CheckTravel() + Sfx.CheckOffHand() + Sfx.CheckGrown() + Sfx.CheckOwl();
+        return bad + Sfx.CheckRemixes() + Sfx.CheckTravel() + Sfx.CheckOffHand() + Sfx.CheckGrown() + Sfx.CheckOwl() + Sfx.CheckPop();
     }
     // Best lag within 80 cents of the target, averaged over several periods for precision.
     static double Pitch(float[] x, double target)

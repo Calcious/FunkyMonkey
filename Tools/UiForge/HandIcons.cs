@@ -10,9 +10,20 @@ static partial class Icons
     {
         ["hand_kunai"] = (Magenta, Kunai), ["hand_cowbell"] = (K("FF7A1A"), Cowbell), ["hand_laser_disc"] = (K("9B6CFF"), LaserDisc), ["hand_guitar_pick"] = (K("C98A4B"), GuitarPick),
         ["hand_mirror_ball"] = (K("3FA9F5"), MirrorBall), ["hand_dubplate"] = (K("8CCB3F"), Dubplate), ["hand_cherry_bomb"] = (K("2EF58A"), CherryBomb), ["hand_raven_quill"] = (K("B83A5E"), RavenQuill),
+        ["hand_glow_sticks"] = (K("FF9AC8"), GlowSticks),
     };
 
     public static PixelCanvas DrawHand(string name, int size) => Draw(HandArt[name].color, HandArt[name].draw, size);
+
+    /// <summary>Three sticks of light in one hand's spread.</summary>
+    static void GlowSticks(Pen p)
+    {
+        foreach (var (x, y, glow, core) in new[] { (.2, .2, K("35E6FF"), K("D8FBFF")), (.84, .24, K("FFD24A"), K("FFF7D0")), (.53, .07, K("FF3DA5"), K("FFD6EA")) })
+        {
+            p.Bar(.5, .8, x, y, .085, .085, Ink); p.Bar(.5, .8, x, y, .06, .06, glow); double dx = x - .5, dy = y - .8; p.Line(.5 + dx * .35, .8 + dy * .35, .5 + dx * .94, .8 + dy * .94, .026, core);
+        }
+        p.Bar(.4, .76, .6, .76, .06, .06, K("7A1F58")); p.Bar(.5, .8, .5, .93, .075, .06, K("4A2348")); p.Line(.41, .755, .59, .755, .02, Gold);
+    }
 
     /// <summary>A leaf-shaped blade, a wrapped grip and a ring.</summary>
     static void Kunai(Pen p)

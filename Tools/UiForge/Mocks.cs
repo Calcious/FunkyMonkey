@@ -22,10 +22,16 @@ static partial class Mocks
         pictures = Path.Combine(root, "Assets/Art");
         // The real descriptions, read from the source because the move library needs Unity.
         moveTexts = [.. new[] { "RemixMoves", "StartingMoves" }.SelectMany(f => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(root, "Assets/Scripts/Player", f + ".cs")), @"Describe\(m, ""[^""]+"", ""([^""]+)""").Select(m => m.Groups[1].Value))];
-        Check(); HandChecks(); HandIcons(); HudHands(); Burning(); RelicChecks(); RelicRoom(0, [100, 4, 63, 30, 25, 80, 41, 3, 25, 2], [0, 3, 4], "relics"); int[] far = [100, 10, 63, 30, 9, 150, 41, 10, 60, 10]; RelicRoom(3, far, [0, 1], "relics_refill"); RelicRoom(4, far, [0, 1], "relics_locked"); RelicRoom(5, far, [0, 1], "relics_air"); RelicRoom(7, far, [7, 1], "relics_remix"); RelicRoom(8, far, [7, 8, 9], "relics_risk"); RelicRoom(9, far, [7, 1], "relics_steady"); Title(); Story(); Select(0); Select(1); Hud(); Dialogue(); Result(true); Result(false); Pause(); Options(); Loadout(); SavedCombos(); Cinema(); RemixHud(); NewIcons(); Credits(); Area(); Emblems(); LoadoutLocked(); Controls(false); Controls(true); Notes(File.ReadAllText(Path.Combine(root, "Assets/Resources/PatchNotes.txt")), 0, 0, "patch_notes"); Notes(File.ReadAllText(Path.Combine(root, "Assets/Resources/PatchNotes.txt")), 0, 9999, "patch_notes_end"); Notes(ManyVersions(), 3, 40, "patch_notes_many"); Notes("", -1, 0, "patch_notes_missing"); Callouts(); Untouchable();
-        Rematch(1, 0, "rematch_one"); Rematch(4, 1, "rematch_four"); Rematch(8, 6, "rematch_eight"); Rematch(6, 2, "rematch_burning_1", 1); Rematch(6, 3, "rematch_burning_2", 2); Rematch(6, 5, "rematch_burning_3", 3); RematchEmpty(); ClosetRoom(2, 1, "closet"); ClosetRoom(5, 0, "closet_five"); HudFlask(); HudEight();
+        Check(); HandChecks(); HandIcons(); HudHands(); Burning(); RelicChecks(); RelicRoom(0, [100, 4, 63, 30, 25, 80, 41, 3, 25, 2, 900], [0, 3, 4], "relics"); int[] far = [100, 10, 63, 30, 9, 150, 41, 10, 60, 10, 12480]; RelicRoom(10, far, [0, 1], "relics_siphon"); RelicRoom(3, far, [0, 1], "relics_refill"); RelicRoom(4, far, [0, 1], "relics_locked"); RelicRoom(5, far, [0, 1], "relics_air"); RelicRoom(7, far, [7, 1], "relics_remix"); RelicRoom(8, far, [7, 8, 9], "relics_risk"); RelicRoom(9, far, [7, 1], "relics_steady"); Title(); Story(); Select(0); Select(1); Hud(); Dialogue(); Result(true); Result(false); Pause(); Options(); Loadout(); SavedCombos(); Cinema(); RemixHud(); NewIcons(); Credits(); Area(); Emblems(); LoadoutLocked(); Controls(false); Controls(true); Notes(File.ReadAllText(Path.Combine(root, "Assets/Resources/PatchNotes.txt")), 0, 0, "patch_notes"); Notes(File.ReadAllText(Path.Combine(root, "Assets/Resources/PatchNotes.txt")), 0, 9999, "patch_notes_end"); Notes(ManyVersions(), 3, 40, "patch_notes_many"); Notes("", -1, 0, "patch_notes_missing"); Callouts(); Untouchable();
+        JukeboxRoom(1, 0, "jukebox_one"); JukeboxRoom(8, 1, "jukebox", 2); JukeboxRoom(8, 6, "jukebox_owl", 3); JukeboxEmpty(); Cabinet(8, 1, 2, 5, "arcade"); Cabinet(8, 6, 0, 3, "arcade_calm"); Cabinet(8, 0, 3, 4, "arcade_hot", skip: true); Cabinet(1, 0, 1, 1, "arcade_one", true); CabinetEmpty(); ClosetRoom(2, 1, "closet"); ClosetRoom(10, 9, "closet_ten");
+        TermChecks(); GlossaryRoom("Combo", "glossary"); GlossaryRoom("Solo", "glossary_step"); GlossaryRoom("Showtime", "glossary_bonus"); Numbers(); TermCards();
+        LoadoutSet("loadout_set", 1, true, Mixed, "Spotlight Step, Flash Dance, Glitter Burst, Star Spin, Supernova Finale."); LoadoutSet("loadout_set_locked", 6, false, Mixed, ""); HudFlask(); HudEight();
         PngReader.Load(Path.Combine(dir, "ui_atlas.png")).Upscale(2).SavePng(Path.Combine(outDir, "atlas.png"));
+        if (misfits.Count > 0) throw new InvalidOperationException(string.Join("\n", misfits.Distinct()));
     }
+
+    static readonly List<string> misfits = [];
+    static void Bad(string what) => misfits.Add(what);
 
     /// <summary>Fails the build when catalog text no longer fits its place.</summary>
     static void Check()
@@ -33,7 +39,7 @@ static partial class Mocks
         void Fits(PixelFont f, string s, UiRect r, bool wrap)
         {
             int widest = (wrap ? s.Split(' ') : [s]).Max(f.Measure);
-            if (widest > r.W || f.MeasureHeight(s, wrap ? r.W : 0) > r.H) throw new InvalidOperationException($"[{f.Measure(s)}] Text does not fit {r.W}x{r.H}: {s}");
+            if (widest > r.W || f.MeasureHeight(s, wrap ? r.W : 0) > r.H) Bad($"[{f.Measure(s)}] Text does not fit {r.W}x{r.H}: {s}");
         }
         for (int i = 0; i < 9; i++)
         {
@@ -44,25 +50,26 @@ static partial class Mocks
         foreach (string s in Enum.GetNames<ComboSlot>()) Fits(body, s, L.Hud.ComboName, false);
         foreach (var b in BossCatalog.Bosses)
         {
-            Fits(display, b.Name, L.Rematch.Name, true); Fits(body, b.Genre, L.Rematch.Genre, false); Fits(body, b.ShortName, L.Rematch.SleeveName, false);
-            foreach (string place in new[] { b.LeisureArea, b.Arena, "Funky Shrine" }) if (L.Overlay.Location.X + 9 + body.Measure(place) > L.Hud.Combo.X - 2) throw new InvalidOperationException("Place name runs into the combo: " + place);
+            Fits(display, b.Name, L.Jukebox.Name, true); Fits(body, b.Genre, L.Jukebox.Genre, false); Fits(body, b.ShortName, L.Jukebox.SleeveName, false); Fits(display, b.Name, L.Arcade.Name, false); Fits(body, b.Genre, L.Arcade.Genre, false);
+            Fits(body, "All five " + MoveBrand.OfBoss(b.Id).Name + " moves", L.Loadout.InfoName, false);
+            foreach (string place in new[] { b.LeisureArea, b.Arena, "Funky Shrine" }) if (L.Overlay.Location.X + 9 + body.Measure(place) > L.Hud.Combo.X - 2) Bad("Place name runs into the combo: " + place);
         }
-        Fits(body, "Beat a boss on a Venture first. Their record lands right here, ready for a rematch whenever you like.", L.Rematch.EmptyText, true); Fits(display, "No records yet", L.Rematch.EmptyTitle, false);
-        foreach (var b in BossCatalog.Bosses) foreach (var t in TrackCatalog.Of(b.Id)) { Fits(body, t.Name, new(0, 0, L.Rematch.Tracks.W - 24, 16), false); Fits(body, "Playing: " + t.Name, L.Rematch.Playing, false); }
-        Fits(body, "Beaten before records were kept", L.Rematch.CardHead, false); Fits(body, "A rematch sets your first grade and best time.", L.Rematch.CardNote, true);
-        foreach (string s in new[] { "Hits taken", "Flasks", "Time" }) Fits(body, s, L.Rematch.BestLabel, false); foreach (string s in new[] { "Fastest win", "Won", "Lost" }) Fits(body, s, L.Rematch.AllLabel, false); Fits(body, "59:59", L.Rematch.BestValue, false);
-        foreach (string s in new[] { "Classic Funk", "Saturday Night" }) Fits(display, s, L.Closet.Name, false);
+        Fits(body, EmptyJukebox, L.Jukebox.EmptyText, true); Fits(display, "No records yet", L.Jukebox.EmptyTitle, false); Fits(body, EmptyArcade, L.Arcade.EmptyText, true); Fits(display, "Nobody to play yet", L.Arcade.EmptyTitle, false); Fits(body, OldWin, L.Arcade.Note, true);
+        foreach (var b in BossCatalog.Bosses) foreach (var t in TrackCatalog.Of(b.Id)) { Fits(body, t.Name, new(0, 0, L.Jukebox.Tracks.W - 24, 16), false); Fits(body, "Playing: " + t.Name, L.Jukebox.Playing, false); }
+        foreach (string s in new[] { "Hits taken", "Flasks", "Time" }) Fits(body, s, new(0, 0, L.Arcade.BestValue.X - L.Arcade.Best.X - 6, 12), false); foreach (string s in new[] { "Fastest", "Won", "Lost" }) Fits(body, s, new(0, 0, L.Arcade.AllValue.X - L.Arcade.All.X - 6, 12), false); Fits(body, "59:59", L.Arcade.BestValue, false); Fits(body, "Boss intros: Play", new(0, 0, L.Arcade.Intros.W - 30, 12), false);
+        Fits(body, BuildConfigs.Reward(BuildConfig.SoloAct) + ". Everything besides the five moves stays as it is.", L.Loadout.TraitText, true); Fits(body, HeadlinerText, L.Closet.Blurb, true);
+        foreach (string s in new[] { "Classic Funk", "Saturday Night", "Headliner" }) Fits(display, s, L.Closet.Name, false);
         foreach (string s in new[] { "Teal, maroon and a straw hat. The look that started it all.", "Wide lapels, wider flares. Ivory and gold, ready for the dance floor." }) Fits(body, s, L.Closet.Blurb, true);
         foreach (string s in new[] { "Perfect dodges", "Flasks regained", "Phase reached" }) Fits(body, s, L.Result.Stat, false);
         foreach (string s in new[] { "Horn Rush Remix", "Iron Cleave Remix", "Forge Hammer Remix", "Steel Tempest Remix", "Apocalypse Remix", "Iron Guard", "Funky Cyclone", "Unknown remix", "Spotlight Step" }) Fits(display, MoveBrand.Headline(s), L.Loadout.InfoName, false);
         foreach (var t in MoveTraits.All) { Fits(body, t.Name, L.Loadout.TraitName, false); Fits(body, t.Text, L.Loadout.TraitText, true); }
         foreach (var a in RemixAttacks.All) { Fits(body, a.Name, L.Loadout.RemixName, false); Fits(body, a.Name, new(0, 0, 155, 16), false); Fits(body, a.Extra, L.Loadout.TraitText, true); Fits(body, BonusText.Fit(a.Text, body, L.Loadout.InfoText.W, L.Loadout.TextLines), L.Loadout.InfoText, true); }
         foreach (string s in moveTexts) { string cut = BonusText.Fit(s, body, L.Loadout.InfoText.W, L.Loadout.TextLines); Fits(body, cut, L.Loadout.InfoText, true); if (cut != s) Console.WriteLine("Shortened in the loadout: " + s + " -> " + cut); }
-        foreach (var set in Enum.GetValues<BuildConfig>()) { Fits(body, BonusText.Config(set), L.Loadout.ConfigText, false); Fits(body, BonusText.Config(set), L.Saves.SetText, false); Fits(body, BuildConfigs.Name(set), L.Saves.Set, false); if (body.Measure("If you equip this move  " + BuildConfigs.Name(set)) > L.Loadout.BonusTitle.W) throw new InvalidOperationException("No room for " + set); }
+        foreach (var set in Enum.GetValues<BuildConfig>()) { Fits(body, BonusText.Config(set), L.Loadout.ConfigText, false); Fits(body, BonusText.Config(set), L.Saves.SetText, false); Fits(body, BuildConfigs.Name(set), L.Saves.Set, false); if (body.Measure("If you equip this move  " + BuildConfigs.Name(set)) > L.Loadout.BonusTitle.W) Bad("No room for " + set); }
         Fits(body, "View only. Change moves at the Shrine.", L.Loadout.ReadOnly, true); Fits(body, "Loading keeps your current move for that step.", L.Saves.Note, true); Fits(body, "Move Tech", L.Saves.Step, false); foreach (string s in OptionNotes) Fits(body, s, L.Options.Note, false); Fits(body, "Off balance!", L.Hud.BalanceWord, false);
-        foreach (var line in BonusText.Lines([.. MoveIds.Starting, .. MoveIds.MetalGoat, .. MoveIds.SynthHawk, .. MoveIds.KurtCrowbain, .. MoveIds.BassPeacock, .. MoveIds.McBamboo, .. MoveIds.PunkRat])) { Fits(body, line.First, L.Loadout.BonusFirst, false); Fits(body, line.Second, L.Loadout.BonusSecond, false); }
+        foreach (var line in BonusText.Lines([.. MoveIds.Starting, .. BossCatalog.Bosses.SelectMany(b => MoveIds.SetOf(b.Id))])) { Fits(body, line.First, L.Loadout.BonusFirst, false); Fits(body, line.Second, L.Loadout.BonusSecond, false); }
         // One line each is only used from four owners up, so nobody has more than two moves then.
-        foreach (var line in BonusText.Lines([MoveIds.QuickDraw, .. MoveIds.MetalGoat[..1], .. MoveIds.SynthHawk[..1], .. MoveIds.KurtCrowbain[..1], .. MoveIds.BassPeacock[..1], .. MoveIds.McBamboo[..1], .. MoveIds.PunkRat[..1]])) Fits(body, line.Short, L.Loadout.TightText, false);
+        foreach (var line in BonusText.Lines([.. MoveIds.Starting[..2], .. BossCatalog.Bosses.SelectMany(b => MoveIds.SetOf(b.Id)[..2])])) Fits(body, line.Short, L.Loadout.TightText, false);
         foreach (var b in BossCatalog.Bosses) { Fits(body, BonusText.PerMove(b.Id), L.Loadout.InfoBonus, false); }
         Fits(body, RewardLine, L.Result.Line, true); Fits(body, "12:34   15 hits   3 flasks   1 regained   22 perfect dodges", L.Records.Best, false);
         Fits(body, "Staggered", L.Hud.StaggerWord, false); Fits(body, "+25% damage", L.Hud.ShowtimeText, false); Fits(display, "Staggered!", new(0, 0, 220, 28), false); Fits(body, "UNTOUCHABLE", new(0, 0, L.Hud.Untouchable.W - 40, 16), false);
@@ -70,7 +77,7 @@ static partial class Mocks
         {
             Fits(body, row.Name, L.Controls.Name, false);
             foreach (var (pieces, kind, r) in new[] { (row.Keyboard, InputKind.KeyboardMouse, L.Controls.Keyboard), (row.Gamepad, InputKind.Xbox, L.Controls.Gamepad), (row.Gamepad, InputKind.PlayStation, L.Controls.Gamepad) })
-                if (pieces.Sum(p => PieceWidth(p, kind) + L.Controls.Gap) - L.Controls.Gap > r.W) throw new InvalidOperationException("Controls row too wide: " + row.Name);
+                if (pieces.Sum(p => PieceWidth(p, kind) + L.Controls.Gap) - L.Controls.Gap > r.W) Bad("Controls row too wide: " + row.Name);
         }
     }
 
@@ -170,12 +177,12 @@ static partial class Mocks
     static void Pause()
     {
         Field(); HudParts(); Shade(150); var p = L.Pause.Panel; Img("panel_gold", new(p.X, p.Y, p.W + 3, p.H + 3)); Text("Paused", new(p.X, p.Y + 14, p.W, 24), Gold, A.Center, big: true);
-        string[] s = ["Resume", "View Loadout", "View Relics", "Options", "Controls", "Return to Shrine", "Quit to Title"]; for (int i = 0; i < 7; i++) Button(s[i], L.Pause.Items.Row(i, L.Pause.Step), i == 0 ? 1 : 0); Prompts(("Enter", "Select"), ("Esc", "Resume")); Save("pause");
+        string[] s = ["Resume", "View Loadout", "View Relics", "Glossary", "Options", "Controls", "Return to Shrine", "Quit to Title"]; for (int i = 0; i < s.Length; i++) Button(s[i], L.Pause.Items.Row(i, L.Pause.Step), i == 0 ? 1 : 0); Prompts(("Enter", "Select"), ("Esc", "Resume")); Save("pause");
     }
     static void Options()
     {
-        Begin(true); Heading("Options"); var p = L.Options.Panel; Img("panel_gold", new(p.X, p.Y, p.W + 3, p.H + 3)); string[] s = ["Master volume", "Music volume", "Effects volume", "Screen shake", "Reduced flashing", "Fullscreen", "Combo pop-ups", "Remix cinematics", "Hold to attack"]; double[] v = [.8, .7, 1, .5];
-        for (int i = 0; i < 9; i++)
+        Begin(true); Heading("Options"); var p = L.Options.Panel; Img("panel_gold", new(p.X, p.Y, p.W + 3, p.H + 3)); string[] s = ["Master volume", "Music volume", "Effects volume", "Screen shake", "Reduced flashing", "Fullscreen", "Combo name pop-ups", "Damage numbers", "Remix cinematics", "Hold to attack"]; double[] v = [.8, .7, 1, .5];
+        for (int i = 0; i < s.Length; i++)
         {
             var r = L.Options.Rows.Row(i, L.Options.Step); if (i == 7) Img("strip_ink", new(r.X, r.Y + 1, r.W, 22), White); if (i == 7) Img("arrow_right", new(r.X + 10, r.Y + 6, 7, 11)); Text(s[i], new(r.X + 24, r.Y, 150, 24), i == 7 ? Gold : Cream);
             if (i < 4) { Img("track", new(r.X + 170, r.Y + 8, 140, 8)); Img("track_fill", new(r.X + 172, r.Y + 10, (int)(136 * v[i]), 4), BrightTeal); Img("knob", new(r.X + 164 + (int)(136 * v[i]), r.Y + 4, 12, 16)); Text((int)(v[i] * 100) + "%", new(r.X + 318, r.Y, 44, 24), Cream, A.End); }
@@ -202,8 +209,8 @@ static partial class Mocks
     static void LoadoutLocked()
     {
         Begin(true); Heading("Stylish Slashing"); LoadoutButtons(true); string[] mv = ["Quick Draw", "Rake", "Banana Boogie", "Funky Cyclone", "Execution", "Dodge"];
-        LoadoutSlots(0);
-        var l = L.Loadout.ListPanel; Img("panel_teal", l); Text("Moves for Opener", new(l.X + 14, l.Y + 7, 280, 14), Gold); var window = new ListWindow(L.Loadout.ListRows); window.Reset(13); window.Scroll(3); int focus = 3;
+        LoadoutSlots(0); SetRow(1, -1, -1);
+        var l = L.Loadout.ListPanel; Img("panel_teal", l); Text("Moves for Opener", new(l.X + 14, l.Y + 7, 280, 14), Gold); var window = new ListWindow(L.Loadout.ListRows); window.Reset(13); window.Scroll(3); int focus = 2;
         for (int i = 0; i < window.Rows; i++)
         {
             var r = L.Loadout.List.Row(i, L.Loadout.ListStep); int e = window.At(i); if (e < 5) { Button(mv[e], r); if (e == 0) Text("Equipped", new(r.X, r.Y, r.W - 14, r.H), Gold, A.End); continue; }
@@ -220,14 +227,14 @@ static partial class Mocks
             var row = ControlsGuide.Rows[i]; if (i > 0) c.Rect(L.Controls.Name.X, L.Controls.Name.Y + i * L.Controls.Step - L.Controls.LineUp - 1, p.W - 36, 1, Midnight); Text(row.Name, L.Controls.Name.Row(i, L.Controls.Step), Cream);
             foreach (var (pieces, kind, start) in new[] { (row.Keyboard, InputKind.KeyboardMouse, L.Controls.Keyboard), (row.Gamepad, ps ? InputKind.PlayStation : InputKind.Xbox, L.Controls.Gamepad) }) { int x = start.X; foreach (var piece in pieces) x += Piece(piece, kind, x, start.Y + i * L.Controls.Step) + L.Controls.Gap; }
         }
-        Button("Back", L.Controls.Back, 1, true); Prompts(("Esc", "Back")); Save(ps ? "controls_ps" : "controls");
+        Button("Glossary", L.Controls.Glossary, 0, true); Button("Back", L.Controls.Back, 1, true); Prompts(("Esc", "Back")); Save(ps ? "controls_ps" : "controls");
     }
 
     static string ManyVersions() => string.Join("\n", Enumerable.Range(0, 20).Select(i => $"# {2.0 - i * .1:0.0} | Update number {20 - i} | {i + 1} December 2026\n> A short summary.\n## Fights\n" + string.Concat(Enumerable.Repeat("- A sample bullet that is long enough to wrap onto a second row of the notes panel, to prove that wrapping works.\n", 9))));
 
     static void Notes(string file, int focus, int scroll, string name)
     {
-        var versions = PatchNotesParser.Parse(file); if (focus >= 0 && versions.Count == 0) throw new InvalidOperationException("Patch notes did not parse");
+        var versions = PatchNotesParser.Parse(file); if (focus >= 0 && versions.Count == 0) Bad("Patch notes did not parse");
         Begin(true); Heading("Patch Notes"); var window = new ListWindow(L.Patch.ListRows); window.Reset(versions.Count);
         for (int i = 0; i < window.Rows && window.At(i) >= 0; i++) { var v = versions[window.At(i)]; string t = v.Number + "  " + v.Date; Button(v.Date != "" && body.Measure(t) <= L.Patch.List.W - 30 ? t : v.Number, L.Patch.List.Row(i, L.Patch.ListStep), i == focus ? 1 : 0); }
         ScrollMark(L.Patch.ListBar, window.Offset, window.Rows, window.Count); Img("panel_teal", L.Patch.Panel);
@@ -268,6 +275,7 @@ static partial class Mocks
     }
 
     static string[] moveTexts;
+    const string HeadlinerText = "White tails with gold star buttons, feathered shoulders and star-shaped shades. The plume has its own dressing room.";
     static readonly string[] OptionNotes = ["Fewer bright flashes and less shaking", "The words that pop up around the fight", "Off: Remix Attacks strike at once, just as hard", "Hold the button to run your whole combo"];
 
     static void Meter(double share, bool full, string icon = "remix_goat")
@@ -296,8 +304,8 @@ static partial class Mocks
     /// <summary>Everything new in the atlas, large enough to judge.</summary>
     static void NewIcons()
     {
-        c = new PixelCanvas(300, 176); c.Fill(Midnight); int x = 4; foreach (string n in Icons.RemixArt.Keys) { Img(n, new(x, 4, 32, 32)); Img(n + "_16", new(x + 8, 40, 16, 16)); x += 38; } x = 4; foreach (string n in Icons.RelicArt.Keys.Skip(7)) { Img(n + "_48", new(x, 60, 48, 48)); Img(n + "_15", new(x + 50, 60, 15, 15)); x += 70; }
-        x = 214; for (int i = 0; i < 3; i++) Img("dice_" + i, new(x + i * 24, 60, 20, 20)); foreach (var (n, w, i) in new[] { ("pad_lt", 22, 0), ("ps_l2", 22, 1), ("pad_lb", 22, 2) }) Img(n, new(x + i * 26, 84, w, 16));
+        c = new PixelCanvas(320, 176); c.Fill(Midnight); int x = 4; foreach (string n in Icons.RemixArt.Keys) { Img(n, new(x, 4, 32, 32)); Img(n + "_16", new(x + 8, 40, 16, 16)); x += 38; } x = 4; foreach (string n in Icons.RelicArt.Keys.Skip(7)) { Img(n + "_48", new(x, 60, 48, 48)); Img(n + "_15", new(x + 50, 60, 15, 15)); x += 70; }
+        x = 288; Img("dice_0", new(x, 60, 20, 20)); x = 200; Img("ps_r1", new(178, 84, 22, 16)); Img("tech_spotlight", new(288, 112, 16, 16)); x = 200; foreach (var (n, w, i) in new[] { ("pad_lt", 22, 0), ("ps_l2", 22, 1), ("pad_lb", 22, 2), ("pad_rb", 22, 3) }) Img(n, new(x + i * 26, 84, w, 16));
         x = 4; for (int i = 0; i <= 12; i++) { Img("tech_ring_" + i, new(x, 114, 15, 15)); x += 17; } Img("tech_ring_pop", new(x, 110, 25, 25), Gold); x = 4; foreach (string n in Icons.All.Keys.Append("brand_funky")) { Img(n + "_15", new(x, 136, 15, 15)); x += 18; } x = 4; foreach (string n in Icons.RelicArt.Keys) { Img(n + "_15", new(x, 156, 15, 15)); x += 18; } Img("flow_volume", new(x, 156, 11, 11)); Img("flow_tempo", new(x + 16, 156, 11, 11)); Img("discord", new(x + 34, 154, 18, 18)); Img("balance_on", new(x + 56, 156, 9, 8), Orange);
         c.Upscale(5).SavePng(Path.Combine(outDir, "remix_icons.png"));
     }

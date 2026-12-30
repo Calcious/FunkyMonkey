@@ -10,6 +10,8 @@ public sealed class Desk
     /// <summary>The note of the glint (F sharp, 7th octave). Every track is thinned out around it, and around its octave.</summary>
     public const double GlintHz = 2960;
     readonly Track t; readonly float[] small, big;
+    /// <summary>What the last filter adds at 4.3 kHz and above 6.5 kHz, in dB. A band with bright machines wants less than one with dark amplifiers.</summary>
+    public double Bite = 2, Shelf = 2.5;
     public Desk(Track t) { this.t = t; small = new float[t.N]; big = new float[t.N]; }
 
     /// <summary>Fader curve: points of (bar, dB), straight lines between them. In a loop the last point leads back to the first.</summary>
@@ -50,7 +52,7 @@ public sealed class Desk
         var room = new Hall(0.55, 0.42, 0.35, 4, 0.9, 170); var hall = new Hall(seconds, 1.15, damp, 24, 0.35, 230); if (t.Loop) for (int i = 0; i < t.N; i++) { room.P(small[i]); hall.P(big[i]); }
         for (int i = 0; i < t.N; i++) { var (a, b) = room.P(small[i]); var (c, d) = hall.P(big[i]); t.L[i] += (float)(a + c * wet); t.Rt[i] += (float)(b + d * wet); }
         var g = Curve(ride); for (int i = 0; i < t.N; i++) { t.L[i] *= g[i]; t.Rt[i] *= g[i]; }
-        foreach (var x in new[] { t.L, t.Rt }) foreach (var f in new[] { Biquad.HighPass(30), Biquad.Peak(290, 0.9, -1.5), Biquad.Peak(GlintHz, 1.6, -3.5), Biquad.Peak(GlintHz * 2, 2, -2), Biquad.Peak(4300, 1.6, 2), Biquad.HighShelf(6500, 2.5) }) Run(x, t.Loop, f.P);
+        foreach (var x in new[] { t.L, t.Rt }) foreach (var f in new[] { Biquad.HighPass(30), Biquad.Peak(290, 0.9, -1.5), Biquad.Peak(GlintHz, 1.6, -3.5), Biquad.Peak(GlintHz * 2, 2, -2), Biquad.Peak(4300, 1.6, Bite), Biquad.HighShelf(6500, Shelf) }) Run(x, t.Loop, f.P);
         Glue(glue); for (int k = 0; k < 4; k++) { Master.Gain(t.L, t.Rt, Db(loud - Loudness(t.L, t.Rt))); Limit(Db(-1.6)); }
         if (!t.Loop) { int f = SR / 5; for (int i = 0; i < f; i++) { t.L[^(i + 1)] *= i / (float)f; t.Rt[^(i + 1)] *= i / (float)f; } }
     }

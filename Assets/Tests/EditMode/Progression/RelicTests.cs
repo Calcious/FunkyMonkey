@@ -52,12 +52,34 @@ namespace FunkyMonkey.Tests
         [Test]
         public void EveryChallengeCountsSomethingOfItsOwn()
         {
-            var fight = new DuelStats { perfectDodges = 1, flasksRegained = 2, closers = 3, flasksUsed = 4, staggers = 5, airHits = 6, staggeredHits = 7, remixes = 8, timesStaggered = 9 };
+            var fight = new DuelStats { perfectDodges = 1, flasksRegained = 2, closers = 3, flasksUsed = 4, staggers = 5, airHits = 6, staggeredHits = 7, remixes = 8, timesStaggered = 9, damageDealt = 10.4f };
             var counts = new ChallengeCounts();
             counts.Add(fight);
             counts.Add(fight);
             var seen = Relics.All.Select(r => counts.Of(r.Challenge)).ToArray();
-            CollectionAssert.IsSubsetOf(new[] { 2, 4, 6, 8, 10, 12, 14, 16, 18 }, seen);   // two relics ask for staggers
+            CollectionAssert.IsSubsetOf(new[] { 2, 4, 6, 8, 10, 12, 14, 16, 18, 20 }, seen);   // two relics ask for staggers
+        }
+
+        [Test]
+        public void SiphonIsEarnedWithDamageOverManyFights()
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                Assert.IsFalse(GameProgress.HasRelic(RelicIds.Siphon));
+                Restart();
+                GameProgress.RecordDuel(BossIds.MetalGoat, new DuelStats { seconds = 60f, damageDealt = 3999.6f, act = 1 }, false, 300f);
+            }
+            Assert.AreEqual(4 * 3999, GameProgress.ChallengeCount(RelicChallenge.DamageDealt), 4);
+            Assert.IsTrue(GameProgress.HasRelic(RelicIds.Siphon));
+        }
+
+        [Test]
+        public void ASaveFromBeforeDamageWasCountedKeepsItsOtherCounts()
+        {
+            File.WriteAllText(file, "{\"version\":6,\"completedLevels\":[],\"challenges\":{\"closers\":120,\"staggers\":7}}");
+            Restart();
+            Assert.AreEqual(120, GameProgress.ChallengeCount(RelicChallenge.ClosersLanded));
+            Assert.AreEqual(0, GameProgress.ChallengeCount(RelicChallenge.DamageDealt));
         }
 
         [Test]
@@ -98,7 +120,8 @@ namespace FunkyMonkey.Tests
             Assert.AreEqual(0.25f, all.AirDamage, 1e-5f);
             Assert.AreEqual(0.25f, all.AirDamageTaken, 1e-5f);
             Assert.AreEqual(0.2f, all.Stagger, 1e-5f);
-            Assert.AreEqual(-0.3f, all.Damage, 1e-5f);
+            Assert.AreEqual(-0.4f, all.Damage, 1e-5f);
+            Assert.AreEqual(0.1f, all.Siphon, 1e-5f);
             Assert.AreEqual(0.5f, all.RemixDamage, 1e-5f);
             Assert.AreEqual(-0.5f, all.RemixGain, 1e-5f);
             Assert.AreEqual(1, all.FlasksOnStagger);

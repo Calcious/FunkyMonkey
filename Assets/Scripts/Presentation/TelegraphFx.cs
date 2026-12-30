@@ -152,7 +152,20 @@ namespace FunkyMonkey
             new TelegraphEntry(EmoOwlBoss.BleedingMoon, TelegraphShape.Glint, 0f, 0f),
             new TelegraphEntry(EmoOwlBoss.LastSong, TelegraphShape.Glint, 0f, 0f),
             new TelegraphEntry(EmoOwlBoss.SongLanding, TelegraphShape.Landing, 0f, 7f),
-            new TelegraphEntry(EmoOwlBoss.NightTerror, TelegraphShape.Glint, 0f, 0f)
+            new TelegraphEntry(EmoOwlBoss.NightTerror, TelegraphShape.Glint, 0f, 0f),
+            // Electro Pop Flamingo. Her outlines of light mark most of it themselves. A step is marked when it has found its spot (StepMarked), a spin when it starts (BossDashMarked).
+            new TelegraphEntry(ElectroPopFlamingoBoss.SpotlightStep, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(ElectroPopFlamingoBoss.FlashDance, TelegraphShape.Lane, 1.3f, 2.8f),
+            new TelegraphEntry(ElectroPopFlamingoBoss.GlitterBurst, TelegraphShape.Zone, 0f, 4f),
+            new TelegraphEntry(ElectroPopFlamingoBoss.PrismFan, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(ElectroPopFlamingoBoss.StarSpin, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(ElectroPopFlamingoBoss.FollowSpot, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(ElectroPopFlamingoBoss.Copycat, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(ElectroPopFlamingoBoss.Searchlights, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(ElectroPopFlamingoBoss.StarlightCascade, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(ElectroPopFlamingoBoss.SupernovaFinale, TelegraphShape.Lane, 1.3f, 2.8f),
+            new TelegraphEntry(ElectroPopFlamingoBoss.NovaLanding, TelegraphShape.Landing, 0f, 7f),
+            new TelegraphEntry(ElectroPopFlamingoBoss.Paparazzi, TelegraphShape.Glint, 0f, 0f)
         };
         [Min(1)] public int prewarm = 18;
         [Tooltip("Longest a landing marker waits for the boss to come down.")] public float maxLandingHold = 1.5f;
@@ -219,6 +232,8 @@ namespace FunkyMonkey
                 offset = first.offset.x;
                 width = first.size.x;
                 travel = attack.moveSpeed * Mathf.Min(last.end, attack.active);
+                // She only moves while she kicks, and turns before each kick: just the first one can be promised.
+                if (attackId == ElectroPopFlamingoBoss.FlashDance || attackId == ElectroPopFlamingoBoss.SupernovaFinale) travel = attack.moveSpeed * (first.end - first.start + 0.08f);
                 hold = Mathf.Max(hold, first.start + 0.1f);
             }
 
@@ -258,8 +273,10 @@ namespace FunkyMonkey
                 if (fx != null) fx.Play(Vfx.TelGlint, spec.Position, 1f, FxOrder.Glint);
                 return;
             }
+            // Her light draws its own outline first. Rays and stars get one glint, searchlights not even that.
+            if (spec.Kind == BossHazardKind.Searchlight) return;
             // A quill hangs in the air and points at him; the floor under it is safe. The long arc draws its own line, like a Lane.
-            if (spec.Kind == BossHazardKind.Quill || spec.Kind == BossHazardKind.ArcH)
+            if (spec.Kind == BossHazardKind.Quill || spec.Kind == BossHazardKind.ArcH || spec.Kind == BossHazardKind.Ray || spec.Kind == BossHazardKind.StarBurst)
             {
                 if (sinceHazardGlint > 0.1f && fx != null) { sinceHazardGlint = 0f; fx.Play(Vfx.TelGlint, spec.Position, 1f, FxOrder.Glint); }
                 return;

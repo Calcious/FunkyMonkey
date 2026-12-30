@@ -69,13 +69,14 @@ namespace FunkyMonkey.UI
             if (second == "" && rule.Percent(BonusStat.TechRecharge) > 0) second = "Dodge and other techs";
             if (second == "" && rule.Percent(BonusStat.AttackSpeed) > 0)
                 second = "Closer: " + (BuildBonuses.SpeedAt(Total(rule.Percent(BonusStat.AttackSpeed), moves), ComboSlot.Closer) - 1f).ToString("0%", System.Globalization.CultureInfo.InvariantCulture) + " faster";
-            if (second == "" && rule.Percent(BonusStat.Echo) > 0) second = "The echo hits just as hard";
+            if (second == "" && rule.Percent(BonusStat.Echo) > 0) second = "The echo is just as strong";
             if (second == "" && rule.Percent(BonusStat.Showtime) > 0)
-                second = "Without being hit, to " + Total(rule.Percent(BonusStat.Showtime), moves) * BuildBonuses.ShowtimeSteps + "%";
-            if (second == "" && rule.Percent(BonusStat.Stagger) > 0) second = "Bosses lose balance sooner";
-            if (second == "" && rule.Percent(BonusStat.Underdog) > 0) second = "Grows as you lose health";
-            if (second == "" && rule.Percent(BonusStat.LongPause) > 0) second = "After a second of waiting";
-            if (second == "" && rule.Percent(BonusStat.CriticalChance) > 0) second = "Criticals hit twice as hard";
+                second = "Without being hit, up to " + Total(rule.Percent(BonusStat.Showtime), moves) * BuildBonuses.ShowtimeSteps + "%";
+            if (second == "" && rule.Percent(BonusStat.Stagger) > 0) second = "Staggers bosses sooner";
+            if (second == "" && rule.Percent(BonusStat.Underdog) > 0) second = "The lower your health is";
+            if (second == "" && rule.Percent(BonusStat.LastWords) > 0) second = "Your combo's last move";
+            if (second == "" && rule.Percent(BonusStat.Spotlight) > 0) second = "After every Move Tech";
+            if (second == "" && rule.Percent(BonusStat.CriticalChance) > 0) second = "Criticals do double damage";
         }
 
         /// <summary>Five of one style are a Solo Act, which makes that style stronger.</summary>
@@ -86,15 +87,16 @@ namespace FunkyMonkey.UI
             switch (stat)
             {
                 case BonusStat.CriticalChance: return percent + "% critical chance";
-                case BonusStat.BossDamage: return "Bosses hurt " + percent + "% less";
+                case BonusStat.BossDamage: return "Take " + percent + "% less from bosses";
                 case BonusStat.TechRecharge: return percent + "% faster tech recharge";
                 case BonusStat.Echo: return percent + "% chance to echo";
-                case BonusStat.Showtime: return percent + "% damage a second";
+                case BonusStat.Showtime: return percent + "% more damage a second";
                 case BonusStat.Stagger: return percent + "% more stagger";
-                case BonusStat.Underdog: return "Up to " + percent + "% damage";
-                case BonusStat.LongPause: return "First hit " + percent + "% harder";
-                case BonusStat.AttackSpeed: return "Each step " + percent + "% faster";
-                default: return "Fire and traps " + percent + "% less";
+                case BonusStat.Underdog: return "Up to " + percent + "% more damage";
+                case BonusStat.LastWords: return "Closer: " + percent + "% more damage";
+                case BonusStat.Spotlight: return "+" + percent + "% damage for " + (int)BuildBonuses.SpotlightSeconds + " seconds";
+                case BonusStat.AttackSpeed: return "Each step adds " + percent + "% speed";
+                default: return "Fire and traps: " + percent + "% less";
             }
         }
 
@@ -103,13 +105,14 @@ namespace FunkyMonkey.UI
             switch (stat)
             {
                 case BonusStat.CriticalChance: return percent + "% critical";
-                case BonusStat.BossDamage: return "-" + percent + "% bosses";
+                case BonusStat.BossDamage: return "-" + percent + "% from bosses";
                 case BonusStat.TechRecharge: return percent + "% recharge";
                 case BonusStat.Echo: return percent + "% echo";
-                case BonusStat.Showtime: return percent + "% a second unhit";
+                case BonusStat.Showtime: return percent + "% Showtime a second";
                 case BonusStat.Stagger: return percent + "% stagger";
-                case BonusStat.Underdog: return percent + "% when hurt";
-                case BonusStat.LongPause: return percent + "% first hit";
+                case BonusStat.Underdog: return percent + "% Underdog";
+                case BonusStat.LastWords: return percent + "% Closer damage";
+                case BonusStat.Spotlight: return percent + "% Spotlight damage";
                 case BonusStat.AttackSpeed: return percent + "% speed a step";
                 default: return "-" + percent + "% traps";
             }

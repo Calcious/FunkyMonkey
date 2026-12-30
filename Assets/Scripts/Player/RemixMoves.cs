@@ -399,6 +399,55 @@ namespace FunkyMonkey
                         StartingMoves.Hit(0.14f, 0.08f, 1.2f, 1f, 3f, 2f, 7f, 6f, 0f, 0.04f), StartingMoves.Hit(0.26f, 0.08f, 1.2f, 1f, 3f, 2f, 7f, 6f, 0f, 0.04f), goodbye
                     };
                     return true;
+                // Electro Pop Flamingo: kicks and quick steps. Many light hits, and never where he was.
+                case MoveIds.SpotlightStepRemix:
+                    StartingMoves.Describe(m, "Spotlight Step Remix", "Half a turn and a long side kick, sword and leg in one line.", "remix_spotlight_step", ComboSlot.Opener);
+                    StartingMoves.Time(m, 0.16f, 0.08f, 0.18f, 0.1f, 0.5f, 1.8f);
+                    m.hits = new List<HitWindow> { StartingMoves.Hit(0.16f, 0.08f, 1.3f, 0.95f, 2.8f, 1.2f, 9f, 6f, 2f, 0.05f) };
+                    return true;
+                case MoveIds.FlashDanceRemix:
+                    StartingMoves.Describe(m, "Flash Dance Remix", "Four kicks on ribbons of light: left, left, right, and one with the tail.", "remix_flash_dance", ComboSlot.Groove);
+                    StartingMoves.Time(m, 0.1f, 0.52f, 0.08f, 0.08f, 0.5f, 2f);
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.1f, 0.06f, 1.1f, 0.9f, 2.6f, 1.6f, 4f, 3f, 0f, 0.02f),
+                        StartingMoves.Hit(0.22f, 0.06f, 1.1f, 0.9f, 2.6f, 1.6f, 4f, 3f, 0f, 0.02f),
+                        StartingMoves.Hit(0.36f, 0.06f, 1.1f, 0.9f, 2.6f, 1.6f, 4f, 3f, 0f, 0.03f),
+                        StartingMoves.Hit(0.56f, 0.06f, 1f, 0.9f, 3.2f, 1.8f, 6f, 5f, 2f, 0.05f)
+                    };
+                    return true;
+                case MoveIds.GlitterBurstRemix:
+                    StartingMoves.Describe(m, "Glitter Burst Remix", "A pirouette on one toe. A ring of light, then glitter goes off all around.", "remix_glitter_burst", ComboSlot.Chorus);
+                    StartingMoves.Time(m, 0.18f, 0.38f, 0.16f, 0.12f, 0.55f, 0.6f);
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.18f, 0.08f, 0f, 0.95f, 3.2f, 1.9f, 6f, 5f, 0f, 0.03f),
+                        StartingMoves.Hit(0.46f, 0.1f, 0f, 1f, 5.6f, 2.8f, 13f, 10f, 3f, 0.07f)
+                    };
+                    return true;
+                case MoveIds.StarSpinRemix:
+                    StartingMoves.Describe(m, "Star Spin Remix", "Spin on your back, then up into the air like a star. Steer it where you want it.", "remix_star_spin", ComboSlot.Solo);
+                    StartingMoves.Time(m, 0.12f, 0.85f, 0.18f, 0.14f, 0.6f, 2f);
+                    m.leapVelocity = 10f;
+                    m.fallGravity = 0.03f;
+                    m.drift = 5f;
+                    m.hits = new List<HitWindow>();
+                    for (int i = 0; i < 6; i++)
+                        m.hits.Add(StartingMoves.Hit(0.12f + i * 0.15f, 0.07f, 0f, 0.6f, 3.6f, 2.2f, i == 5 ? 7f : 5f, i == 5 ? 7f : 4f, i == 5 ? 3f : 0f, i == 5 ? 0.06f : 0.02f));
+                    return true;
+                case MoveIds.SupernovaFinaleRemix:
+                    StartingMoves.Describe(m, "Supernova Finale Remix", "Leap out of the spotlight, hold the pose at the top, land on one knee. Everything goes off.", "remix_supernova_finale", ComboSlot.Closer);
+                    StartingMoves.Time(m, 0.72f, 0.24f, 0.14f, 0.06f, 0f, 1.4f);
+                    m.travelSeconds = 0.4f;
+                    m.leapVelocity = 20f;   // four units up in 0.4 s
+                    m.leapsInAir = true;
+                    m.fallGravity = 0.03f;
+                    m.diveTime = 0.56f;
+                    m.diveSpeed = 34f;
+                    HitWindow nova = StartingMoves.Hit(0.72f, 0.1f, 0f, 1.2f, 6.2f, 3.4f, 25f, 24f, 6f, 0.14f);
+                    nova.heavy = true;
+                    m.hits = new List<HitWindow> { nova, StartingMoves.Hit(0.84f, 0.1f, 0f, 1.2f, 7.4f, 3f, 9f, 8f, 2f, 0.05f) };
+                    return true;
                 default: return false;
             }
         }

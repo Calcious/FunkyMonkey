@@ -58,10 +58,10 @@ namespace FunkyMonkey.UI
             icon = UiKit.Icon(about, Relics.All[0].Icon + "_96", UiLayout.Relics.Icon);
             nameText = UiKit.Label(about, "", UiLayout.Relics.Name, Palette.Gold, TextAlign.Start, TextAlign.Center, true, true);
             state = UiKit.Label(about, "", UiLayout.Relics.State, Palette.Cream);
-            gain = UiKit.Label(about, "", UiLayout.Relics.Gain, Palette.Cream, TextAlign.Start, TextAlign.Start, wrap: true);
-            cost = UiKit.Label(about, "", UiLayout.Relics.Cost, Palette.Ember, TextAlign.Start, TextAlign.Start, wrap: true);
+            gain = UiTerms.On(UiKit.Label(about, "", UiLayout.Relics.Gain, Palette.Cream, TextAlign.Start, TextAlign.Start, wrap: true));
+            cost = UiTerms.On(UiKit.Label(about, "", UiLayout.Relics.Cost, Palette.Ember, TextAlign.Start, TextAlign.Start, wrap: true));
             UiKit.Label(about, "How to unlock", UiLayout.Relics.GoalTitle, Palette.Gold);
-            goal = UiKit.Label(about, "", UiLayout.Relics.Goal, Palette.Cream);
+            goal = UiTerms.On(UiKit.Label(about, "", UiLayout.Relics.Goal, Palette.Cream));
             bar = UiBar.Create(about, UiLayout.Relics.Bar, "bar_frame", Palette.Gold);
             count = UiKit.Label(about, "", UiLayout.Relics.Count, Palette.Cream, TextAlign.End);
             prompts = UiKit.Prompts(Frame);
@@ -160,6 +160,7 @@ namespace FunkyMonkey.UI
 
             prompts.Clear();
             if (!readOnly && view.Unlocked) prompts.Add(PromptAction.Confirm, view.Equipped ? "Take off" : "Equip");
+            prompts.Add(PromptAction.Terms, "Explain", NextTerm);
             prompts.Add(PromptAction.Back, "Back", OnBack);
         }
 
@@ -194,6 +195,8 @@ namespace FunkyMonkey.UI
                 label.Text = view.Relic.Name;
                 side.Text = unearned ? Mathf.Min(view.Progress, view.Relic.Target) + " / " + view.Relic.Target : view.Equipped ? "Equipped" : "";
                 side.color = view.Equipped ? Palette.Gold : UiTheme.Dim;
+                UiKit.SetIcon(padlock, padlock.sprite, new UiRect(size.W - 14 - UiTheme.Body.Measure(side.Text) - 20, 0, 14, size.H));
+                padlock.enabled = unearned;
                 Locked = unearned || readOnly;
             }
 

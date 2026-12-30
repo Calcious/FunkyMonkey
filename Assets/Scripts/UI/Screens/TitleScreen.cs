@@ -7,9 +7,6 @@ namespace FunkyMonkey.UI
     /// <summary>Main menu. Add to an empty object in the MainMenu scene; it creates Options, Credits and the story itself.</summary>
     public sealed class TitleScreen : UiScreen
     {
-        [Tooltip("The key art. It already contains the words FUNKY MONKEY.")]
-        [SerializeField] private Sprite keyArt;
-
         private const float PanTime = 1.6f, PanDistance = 150f;
         private readonly List<UiControl> buttons = new List<UiControl>();
         private RectTransform art;
@@ -28,8 +25,6 @@ namespace FunkyMonkey.UI
         protected override int Order => 10;
         protected override UiControl DefaultFocus => first;
 
-        public Sprite KeyArt { set => keyArt = value; }
-
         private void Start()
         {
             options = gameObject.AddComponent<OptionsMenu>();
@@ -44,7 +39,7 @@ namespace FunkyMonkey.UI
 
         protected override void Build()
         {
-            if (keyArt != null) BuildArt(); else BuildFallback();
+            BuildArt();
 
             // The bar comes first: whatever is made later lies on top of it.
             Strip(Palette.Alpha(Palette.Ink, .86f), 0, UiLayout.Title.BarHeight);
@@ -61,6 +56,7 @@ namespace FunkyMonkey.UI
             if (hasSave) items.Add(("Records", () => UiKit.Ensure<RecordsScreen>(gameObject).Open()));
             items.Add(("Options", () => options.Open()));
             items.Add(("Controls", () => UiKit.Ensure<ControlsScreen>(gameObject).Open()));
+            items.Add(("Glossary", () => UiKit.Ensure<GlossaryScreen>(gameObject).Open()));
             items.Add((PatchNotesText, () => patchNotes.Open()));
             items.Add(("Credits", () => credits.Open()));
             items.Add(("Quit", () => UiServices.Navigation.Quit()));
@@ -98,22 +94,12 @@ namespace FunkyMonkey.UI
         {
             UiKit.Fill(Root, Palette.Ink);
             TitleBackdrop live = TitleBackdrop.Create(Root);
-            if (live != null) { art = live.Rect; return; }
-            // The moving layers are missing: show the plain picture.
-            var image = UiKit.Node(Root, "Key art").gameObject.AddComponent<Image>();
-            image.sprite = keyArt;
-            image.raycastTarget = false;
-            art = image.rectTransform;
-            art.anchorMin = new Vector2(0f, 1f); art.anchorMax = Vector2.one; art.pivot = new Vector2(.5f, 1f);
-            art.sizeDelta = Vector2.zero;
-            var fit = image.gameObject.AddComponent<AspectRatioFitter>();
-            fit.aspectMode = AspectRatioFitter.AspectMode.WidthControlsHeight;
-            fit.aspectRatio = keyArt.rect.width / keyArt.rect.height;
+            if (live != null) art = live.Rect; else BuildFallback();
         }
 
         private void BuildFallback()
         {
-            Debug.LogWarning("TitleScreen: assign Assets/Sprites/UI/MainMenuBackground.png as key art.", this);
+            Debug.LogWarning("TitleScreen: the title art is missing. Run Tools/TitleForge.", this);
             UiKit.Backdrop(Root);
             UiKit.Label(UiKit.Frame(Root, new Vector2(.5f, 1f)), "Funky Monkey", new UiRect(0, 60, 640, 24), Palette.Magenta, TextAlign.Center, big: true);
         }
@@ -144,13 +130,5 @@ namespace FunkyMonkey.UI
             leaving = true;
             action();
         }
-
-#if UNITY_EDITOR
-        private void Reset() => OnValidate();
-        private void OnValidate()
-        {
-            if (keyArt == null) keyArt = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/UI/MainMenuBackground.png");
-        }
-#endif
     }
 }

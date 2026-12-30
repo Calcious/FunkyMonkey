@@ -36,8 +36,8 @@ namespace FunkyMonkey.UI
             UiKit.Panel(Frame, UiLayout.Saves.Panel);
             RectTransform about = UiKit.Group(Frame, "About", UiLayout.Saves.Panel);
             nameText = UiKit.Label(about, "", UiLayout.Saves.Name, Palette.Gold, big: true);
-            setName = UiKit.Label(about, "", UiLayout.Saves.SetName, Palette.Gold);
-            setText = UiKit.Label(about, "", UiLayout.Saves.SetText, UiTheme.Dim);
+            setName = UiTerms.On(UiKit.Label(about, "", UiLayout.Saves.SetName, Palette.Gold));
+            setText = UiTerms.On(UiKit.Label(about, "", UiLayout.Saves.SetText, UiTheme.Dim));
             for (int i = 0; i < Steps; i++)
             {
                 UiKit.Label(about, LoadoutList.SlotName(i), UiLayout.Saves.Step.Row(i, UiLayout.Saves.StepStep), UiTheme.Dim);
@@ -127,6 +127,7 @@ namespace FunkyMonkey.UI
         {
             prompts.Clear();
             if (confirm != null) prompts.Add(PromptAction.Confirm, confirm);
+            prompts.Add(PromptAction.Terms, "Explain", NextTerm);
             prompts.Add(PromptAction.Back, "Back", OnBack);
         }
 

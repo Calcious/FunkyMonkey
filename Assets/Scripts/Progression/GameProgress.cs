@@ -53,8 +53,10 @@ namespace FunkyMonkey
             DuelRecord record = Record(bossId);
             if (record == null) Data.duels.Add(record = new DuelRecord { bossId = bossId });
             int score = won ? DuelGrading.Score(stats, targetSeconds) : 0;
-            var run = new DuelRun { stats = stats, score = score, grade = won ? DuelGrading.Grade(score) : DuelGrade.None };
-            var result = new DuelResult { Run = run, PreviousBest = record.HasWin ? record.best : null, NewFastest = won && record.HasWin && stats.seconds < record.fastestSeconds };
+            int step = BossGrowth.Level(RematchHeat.Rivals(bossId, Rivals(bossId))) + 1;
+            var run = new DuelRun { stats = stats, score = score, grade = won ? DuelGrading.Grade(score) : DuelGrade.None, step = step };
+            StepRecord before = record.At(step);
+            var result = new DuelResult { Run = run, PreviousBest = before?.best, NewFastest = won && before != null && stats.seconds < before.fastestSeconds };
             result.NewBest = record.Add(run);
             Data.challenges.Add(stats);
             result.NewRelics = Data.UnlockRelics();

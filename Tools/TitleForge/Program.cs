@@ -1,28 +1,41 @@
 using ForgeCore;
-using FunkyMonkey.UI;
 using TitleForge;
+using T = FunkyMonkey.UI.TitleMotion;
 
-// Paints the title poster and cuts it into the layers the menu moves. About a minute.
-//   dotnet run --project Tools/TitleForge -c Release
-// While drawing one figure, or to see the moving picture (from the files of the last full run):
-//   ... -- look <figure+figure> <file> [x y w h zoom]
-//   ... -- quick <folder>          all layers at half the care, previews only
-const string Folder = "Assets/Art/Title/Resources/Title";
-if (args.Length > 2 && args[0] == "look") { Poster.Look(args[1], args[2], args.Skip(3).Select(int.Parse).ToArray()); return; }
-bool quick = args.Length > 1 && args[0] == "quick"; double s = quick ? 1 : 2; // painted at twice the size, then halved
-var dir = new DirectoryInfo(AppContext.BaseDirectory); while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "Assets"))) dir = dir.Parent;
-string art = quick ? null : args.Length > 1 && args[0] == "out" ? args[1] : Path.Combine((dir ?? throw new DirectoryNotFoundException("Run it from inside the project.")).FullName, Folder), prev = args.Length > 1 ? args[1] : Path.Combine(dir.FullName, "Tools", "TitleForge", "preview");
+// Builds the title picture: Funky's face, the bosses in their entrance poses, the Shrine behind them, the logo in front, everybody on a loop.
+//   dotnet run --project Tools/TitleForge -c Release            writes Assets/Art/Title and previews
+//   dotnet run --project Tools/TitleForge -c Release -- look    previews only
+// Run it again when RemixForge has changed how a boss looks in his entrance. If a figure needs another place, it prints the new lines for TitleMotion.Strips.
+var dir = new DirectoryInfo(AppContext.BaseDirectory); while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "ProjectSettings"))) dir = dir.Parent;
+dir ??= new DirectoryInfo(Environment.CurrentDirectory);
+bool look = args.Contains("look"); string assets = Path.Combine(dir.FullName, "Assets", "Art"), art = Path.Combine(assets, "Title", "Resources", "Title"), prev = args.FirstOrDefault(a => a != "look") ?? Path.Combine(dir.FullName, "Tools", "TitleForge", "preview");
 
-var layers = Poster.Layers(s).Select((l, i) => Textures.Bleed(Textures.Cut(Poster.Small(l.art, s), TitleMotion.Cut[i], l.name))).ToArray();
-double[] power = [.85, 1, .9]; var masks = Poster.Masks(s).Select((m, i) => Textures.White(Textures.Cut(m, TitleMotion.GlintBox[i], TitleMotion.Glints[i]), power[i])).ToArray();
-PixelCanvas rays = Textures.Rays(), shine = Textures.Shine(), haze = Textures.Haze(), fx = Textures.Sheet(); var scene = new Scene(layers, masks, rays, shine, haze, fx);
-var poster = scene.Render(1280, 720, 1.7f, still: true);
-if (!quick)
+Scenery.Load(assets); Preview.Load(Path.Combine(assets, "UI", "Resources", "UI"));
+var packed = new List<(T.Strip strip, PixelCanvas sheet)> { Cast.Sheet("moon", T.Sky, [.. Enumerable.Range(0, Scenery.MoonFrames).Select(Scenery.MoonFrame)], 320 - Scenery.MoonR - 1, 176 - Scenery.MoonR - 1, 6) };
+packed.AddRange(Cast.Roles.Select(Cast.Pack));
+packed.Add(Cast.Sheet("funky", T.Hero, [.. Enumerable.Range(0, Hero.Frames).AsParallel().AsOrdered().Select(Hero.Frame)], 152, 76, 6));
+
+string Line(T.Strip s) => $"new Strip(\"{s.Name}\", {new[] { "Sky", "Far", "Back", "Hero", "Front", "Logo" }[s.Layer]}, {s.X}, {s.Y}, {s.W}, {s.H}, {s.Columns}, {s.Frames}, {s.Fps}f)";
+if (!packed.Select(p => Line(p.strip)).SequenceEqual(T.Strips.Select(Line)))
+{
+    Console.WriteLine("TitleMotion.Strips does not fit the art. Put this in and run again:"); foreach (var p in packed) Console.WriteLine("            " + Line(p.strip) + ","); Environment.Exit(1);
+}
+PixelCanvas[] layers = [Scenery.SkyArt(), Scenery.Far(), Scenery.BackArt(), Scenery.HeroMist(), Scenery.FrontMist(), LogoPixels.Art()]; var strips = packed.Select(p => p.sheet).ToArray(); PixelCanvas mask = LogoPixels.Mask(), fx = Fx.Sheet();
+for (int i = 0; i < layers.Length; i++) if (layers[i] != null && (layers[i].Width != (int)T.Cut[i].W || layers[i].Height != (int)T.Cut[i].H)) throw new Exception($"Layer {T.Layers[i]} has the wrong size.");
+var cards = Story.Cards(layers[T.Sky], layers[T.Far], assets);
+if (!look)
 {
     void Save(string n, PixelCanvas c) => c.SavePng(Path.Combine(art, $"title_{n}.png"));
-    for (int i = 0; i < layers.Length; i++) Save(TitleMotion.Layers[i], layers[i]); for (int i = 0; i < masks.Length; i++) Save(TitleMotion.Glints[i], masks[i]);
-    Save("rays", rays); Save("shine", shine); Save("haze", haze); Save("fx", fx); Save("poster", poster);
+    for (int i = 0; i < layers.Length; i++) if (layers[i] != null) Save(T.Layers[i], layers[i]); for (int i = 0; i < strips.Length; i++) Save(packed[i].strip.Name, strips[i]);
+    Save("letters", mask); Save("fx", fx); for (int i = 0; i < cards.Length; i++) Save("story_" + (i + 1), cards[i]);
 }
-void Shot(string n, PixelCanvas c) => c.SavePng(Path.Combine(prev, $"{n}.png"));
-Shot("poster", poster); Shot("poster_640", Poster.Half(poster)); Shot("menu", Scene.WithMenu(poster, 440, 606, 400, 44)); Shot("t_glint", scene.Render(1280, 720, 3.9f)); Shot("t_letters", scene.Render(1280, 720, 15.2f)); Shot("calm", scene.Render(1280, 720, 9.3f, calm: true));
-Shot("arrive", scene.Render(1280, 720, .3f, arrive: .6)); Shot("tall", scene.Render(1280, 800, 21f, sway: (1, 1))); Shot("wide", scene.Render(1680, 720, 33f, sway: (-1, -1))); Shot("square", scene.Render(1024, 768, 5f, sway: (1, -1)));
+var scene = new Scene(layers, strips, mask, fx);
+void Shot(string n, PixelCanvas c, int zoom = 2) => c.Upscale(zoom).SavePng(Path.Combine(prev, n + ".png"));
+for (int i = 0; i < cards.Length; i++) Shot("story_" + (i + 1), cards[i]);
+Shot("picture", scene.Render(640, 360, 0)); Shot("menu", Preview.Menu(scene.Render(640, 360, 4.35f))); Shot("sheen", Preview.Menu(scene.Render(640, 360, 2.3f))); Shot("calm", Preview.Menu(scene.Render(640, 360, 9.3f, calm: true)));
+Shot("arrive", Preview.Menu(scene.Render(640, 360, .3f, arrive: .5f))); Shot("tall_800x450", Preview.Menu(scene.Render(800, 450, 21, sway: (1, 1)))); Shot("wide_860x360", Preview.Menu(scene.Render(860, 360, 33, sway: (-1, -1)))); Shot("square_640x512", Preview.Menu(scene.Render(640, 512, 5)));
+// Every sparkle at its brightest, for judging the places.
+Shot("sparkles", Sparkles());
+PixelCanvas Sparkles() { var o = scene.Render(640, 360, 0, sway: (0, 0)); for (int i = 0; i < T.Stars; i++) { var b = T.Star(i); var u = T.StarBox(3); for (int y = 0; y < T.StarSize; y++) for (int x = 0; x < T.StarSize; x++) { var p = fx.Get((int)u.X + x, (int)u.Y + y); if (p.A > 0) o.Set((int)b.X + x, (int)b.Y + y, p); } } return o; }
+// One breath of everybody: the frames must join.
+var breath = new PixelCanvas(640 * 2, 260 * 2); for (int i = 0; i < 4; i++) breath.Blit(scene.Render(640, 360, .31f * i, sway: (0, 0)), i % 2 * 640, i / 2 * 260 - 90); Shot("breath", breath, 1);

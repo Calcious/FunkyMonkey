@@ -248,12 +248,12 @@ namespace FunkyMonkey.Tests
             screen.Show(false);
             yield return new WaitForSecondsRealtime(0.5f);
             string Text() => string.Join("|", screen.GetComponentsInChildren<PixelText>().Select(t => t.Text));
-            Assert.That(Text(), Does.Contain("3% critical chance").And.Contain("Bosses hurt 10% less").And.Contain("Fire and traps 20% less"));
+            Assert.That(Text(), Does.Contain("3% critical chance").And.Contain("Take 10% less from bosses").And.Contain("Fire and traps: 20% less"));
             yield return JourneyTests.Capture("45_bonuses");
             foreach (UiControl row in screen.GetComponentsInChildren<UiControl>())
                 if (row.GetComponentsInChildren<PixelText>().Any(t => t.Text == "Horn Rush Remix")) UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(row.gameObject);
             yield return new WaitForSecondsRealtime(0.2f);
-            Assert.That(Text(), Does.Contain("If you equip this move").And.Contain("2% critical chance").And.Contain("Bosses hurt 15% less"));
+            Assert.That(Text(), Does.Contain("If you equip this move").And.Contain("2% critical chance").And.Contain("Take 15% less from bosses"));
             yield return JourneyTests.Capture("45_bonuses_preview");
         }
 

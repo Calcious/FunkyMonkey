@@ -15,11 +15,11 @@ namespace FunkyMonkey
         /// and adds it, so a dodged swing does not catch the player as the dodge ends.
         /// Returns the last outcome.
         /// </summary>
-        public static HitOutcome Strike(Vector2 center, Vector2 size, DamageInfo hit, Vector2 origin, HashSet<IDamageable> struck)
+        public static HitOutcome Strike(Vector2 center, Vector2 size, DamageInfo hit, Vector2 origin, HashSet<IDamageable> struck, float angle = 0f)
         {
             var filter = new ContactFilter2D { useTriggers = true };
             filter.SetLayerMask(1 << PlayerLayer);
-            int count = Physics2D.OverlapBox(center, size, 0f, filter, Buffer);
+            int count = Physics2D.OverlapBox(center, size, angle, filter, Buffer);
             HitOutcome result = HitOutcome.Ignored;
             for (int i = 0; i < count; i++)
             {

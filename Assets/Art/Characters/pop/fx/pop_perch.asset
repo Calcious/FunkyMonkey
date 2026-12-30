@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c9dcbf2409fb814faa77679cf89223e, type: 3}
+  m_Name: pop_perch
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.SpriteAnimSet
+  clips:
+  - name: loop
+    frames:
+    - {fileID: -1645872072, guid: f864c10d80fed924aa71247b640323bb, type: 3}
+    - {fileID: -1069575267, guid: f864c10d80fed924aa71247b640323bb, type: 3}
+    - {fileID: -2120848359, guid: f864c10d80fed924aa71247b640323bb, type: 3}
+    - {fileID: -1935574472, guid: f864c10d80fed924aa71247b640323bb, type: 3}
+    fps: 8
+    loop: 1

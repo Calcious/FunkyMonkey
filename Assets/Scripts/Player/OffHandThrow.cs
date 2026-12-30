@@ -18,6 +18,7 @@ namespace FunkyMonkey
         private float facing, age, timer;
         private int count;
         private bool airborne, resting, returning;
+        private float reach, hang;
         private IDamageable stuckTo;
         private Vector2 stuckAt;
 
@@ -34,9 +35,27 @@ namespace FunkyMonkey
 
         /// <summary>It has already done something to somebody.</summary>
         internal bool HasHit { get; private set; }
+        /// <summary>Part of a Remix Attack, not something he threw.</summary>
+        internal bool IsFeather { get; private set; }
+        /// <summary>Things thrown together share this number.</summary>
+        internal int Throw { get; private set; }
 
-        internal void Begin(OffHand thrown, Vector2 chest, Vector2 from, float side, float slant, bool inAir)
+        /// <summary>It flies out without hurting anybody, hangs for a while and then goes for the boss.</summary>
+        internal void BeginFeather(OffHand feather, Vector2 from, Vector2 direction, float hangSeconds)
         {
+            Begin(feather, from, from, direction.x < 0f ? -1f : 1f, 0f, false, 0);
+            IsFeather = true;
+            velocity = direction * hand.Speed;
+            reach = RemixAttacks.FeatherReach;
+            hang = hangSeconds;
+        }
+
+        internal void Begin(OffHand thrown, Vector2 chest, Vector2 from, float side, float slant, bool inAir, int number)
+        {
+            IsFeather = false;
+            Throw = number;
+            reach = OffHands.HangDistance;
+            hang = OffHands.HangSeconds;
             hand = thrown;
             position = chest;
             // Never out of his hand into the other side of a wall.
@@ -81,6 +100,7 @@ namespace FunkyMonkey
                 switch (hand.Kind)
                 {
                     case OffHandKind.Straight:
+                    case OffHandKind.Fan:
                     case OffHandKind.Sticky:
                     case OffHandKind.Bounce: TickFlight(dt); break;
                     case OffHandKind.Lob: TickLob(dt); break;
@@ -89,7 +109,7 @@ namespace FunkyMonkey
                     case OffHandKind.Return: TickReturn(dt); break;
                     case OffHandKind.Hang: TickHang(dt); break;
                 }
-            if (InUse && age > Lifetime + (hand.Kind == OffHandKind.Hover ? OffHands.HoverSeconds : hand.Kind == OffHandKind.Hang ? OffHands.HangSeconds : 0f) && stuckTo == null) Clear();
+            if (InUse && (!IsFeather || returning) && age > Lifetime + (hand.Kind == OffHandKind.Hover ? OffHands.HoverSeconds : hand.Kind == OffHandKind.Hang ? OffHands.HangSeconds : 0f) && stuckTo == null) Clear();
             if (InUse) Show();
         }
 
@@ -239,6 +259,7 @@ namespace FunkyMonkey
                 if (timer > 0f || seen == null || !seen.CanBeReached) return;   // it waits while he is out of reach
                 resting = false;
                 returning = true;
+                if (IsFeather) age = 0f;
                 struck.Clear();
                 GameEvents.OffHandBurst?.Invoke(hand.Id, position);
             }
@@ -251,12 +272,13 @@ namespace FunkyMonkey
             Vector2 step = velocity * dt;
             bool wall = Ahead(velocity.normalized, step.magnitude + 0.1f, owner.tuning.wallMask, out _);
             if (wall && returning) { End(); return; }
-            if (!returning && (wall || (position - start).magnitude >= OffHands.HangDistance - 0.01f))
+            if (!returning && (wall || (position - start).magnitude >= reach - 0.01f))
             {
                 resting = true;
-                timer = OffHands.HangSeconds;
+                timer = hang;
                 return;
             }
+            if (IsFeather && !returning) { position += step; return; }
             IDamageable met = Strike(hand, hand.Damage, position + step * 0.5f, new Vector2(hand.Size + Mathf.Abs(step.x), hand.Size + Mathf.Abs(step.y)), facing, airborne, struck);
             position += step;
             if (met != null) Clear();
@@ -274,8 +296,9 @@ namespace FunkyMonkey
 
         private IDamageable Strike(OffHand what, float damage, Vector2 center, Vector2 size, float side, bool inAir, HashSet<IDamageable> already)
         {
-            IDamageable met = owner.ThrownStrike(what, damage, center, size, side, inAir, already);
-            HasHit |= met != null;
+            if (IsFeather) HasHit = true;   // if this blow ends the act, he must not get it back
+            IDamageable met = owner.ThrownStrike(what, damage, center, size, side, inAir, already, IsFeather);
+            HasHit = met != null || HasHit && !IsFeather;
             return met;
         }
 
@@ -302,7 +325,7 @@ namespace FunkyMonkey
             picture.enabled = clip != null;
             if (clip == null) return;
             picture.sprite = clip.frames[Mathf.FloorToInt(age * clip.fps) % clip.frames.Length];
-            bool straight = hand.Kind == OffHandKind.Straight || hand.Kind == OffHandKind.Hang || hand.Kind == OffHandKind.Sticky;
+            bool straight = hand.Kind == OffHandKind.Straight || hand.Kind == OffHandKind.Fan || hand.Kind == OffHandKind.Hang || hand.Kind == OffHandKind.Sticky;
             picture.flipX = velocity.x < 0f || !straight && facing < 0f;
             // Pointed things point where they go; the rest turn by themselves.
             float angle = straight && stuckTo == null ? Mathf.Atan2(velocity.y, Mathf.Abs(velocity.x)) * Mathf.Rad2Deg * (velocity.x < 0f ? -1f : 1f) : 0f;

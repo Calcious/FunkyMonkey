@@ -11,15 +11,13 @@ namespace FunkyMonkey.Tests
 
         [SetUp] public void SetUp() => flow = new ComboFlow { Roll = () => 0.99f };
 
-        private void Play(string id, int hits = 1, float damage = 10f, bool committed = false, bool air = false, float pause = 0f)
+        private void Play(string id, int hits = 1, float damage = 10f, bool committed = false)
         {
             MoveTrait trait = MoveTraits.Of(id);
-            ComboSlot slot = (ComboSlot)(System.Array.IndexOf(MoveTraits.All, trait) / 8);
-            FunkyNow now = fresh;
-            now.PauseSeconds = pause;
-            flow.Begin(id, slot, now);
+            ComboSlot slot = (ComboSlot)(System.Array.IndexOf(MoveTraits.All, trait) / (MoveTraits.All.Length / 5));
+            flow.Begin(id, slot, fresh);
             flow.SetSpeed(1f + flow.TempoSpeed);
-            for (int i = 0; i < hits; i++) flow.Land(damage, committed, air);
+            for (int i = 0; i < hits; i++) flow.Land(damage, committed);
         }
 
         private float Power(bool air = false, bool staggered = false) => flow.DamageTimes(air, staggered);
@@ -298,25 +296,72 @@ namespace FunkyMonkey.Tests
         }
 
         [Test]
-        public void HushPaysOnlyForTheFirstHitAfterAPause()
+        public void HushPaysOnceWhenItLands()
         {
-            Play(MoveIds.SilentWingRemix, 1, pause: 0.9f);
-            Assert.AreEqual(0, flow.Volume);
+            Play(MoveIds.SilentWingRemix, 0);
+            Assert.AreEqual(0, flow.Volume, "it has to land");
             flow.End();
-            Play(MoveIds.SilentWingRemix, 3, pause: 1f);
-            Assert.AreEqual(4, flow.Volume);
+            Play(MoveIds.SilentWingRemix, 3);
+            Assert.AreEqual(ComboRules.HushVolume, flow.Volume);
             Play(MoveIds.DumpsterDiveRemix);
-            Assert.AreEqual(8, flow.Volume, "a sample repeats it");
+            Assert.AreEqual(2 * ComboRules.HushVolume, flow.Volume, "a sample repeats it");
+        }
+
+        [Test]
+        public void CueHastensTheMoveTechOnceAMove()
+        {
+            float hastened = 0f;
+            flow.TechHastened += seconds => hastened += seconds;
+            Play(MoveIds.SpotlightStepRemix, 0);
+            Assert.AreEqual(0f, hastened);
+            Play(MoveIds.SpotlightStepRemix, 2);
+            Assert.AreEqual(ComboRules.CueSeconds, hastened);
+            Play(MoveIds.DumpsterDiveRemix, 4);
+            Assert.AreEqual(2f * ComboRules.CueSeconds, hastened, "a sample repeats it");
+        }
+
+        [Test]
+        public void StrobeFeedsTheBigFinish()
+        {
+            Play(MoveIds.FlashDanceRemix, 4);
+            Assert.AreEqual(4, flow.Tempo);
+            Play(MoveIds.SupernovaFinaleRemix, 0);
+            Assert.AreEqual(1f + 4 * 0.12f, Power(), 1e-4f);
+        }
+
+        [Test]
+        public void SparkleShinesUntilTheComboEnds()
+        {
+            Play(MoveIds.GlitterBurstRemix, 0);
+            Assert.AreEqual(10f, flow.CriticalChance);
+            flow.TakeBack();
+            Assert.AreEqual(0f, flow.CriticalChance, "a cancelled move leaves nothing behind");
+            Play(MoveIds.GlitterBurstRemix);
+            Play(MoveIds.StarSpinRemix);
+            Assert.AreEqual(10f, flow.CriticalChance);
+            flow.End();
+            Assert.AreEqual(0f, flow.CriticalChance);
+        }
+
+        [Test]
+        public void CenterStageNeedsAMoveTechThatRecharges()
+        {
+            Play(MoveIds.StarSpinRemix, 0);
+            Assert.AreEqual(1f, Power(), 1e-4f);
+            flow.TechRecharging = true;
+            Assert.AreEqual(1.4f, Power(), 1e-4f);
+            Play(MoveIds.SupernovaFinaleRemix, 0);
+            Assert.AreEqual(1f, Power(), 1e-4f);
         }
 
         [Test]
         public void SuspensionLiftsTheNextMoveAndOnlyThatOne()
         {
-            Play(MoveIds.FallingFeatherRemix);
+            Play(MoveIds.FallingFeatherRemix, 0);
             Play(MoveIds.MoonlitLamentRemix, 0);
-            Assert.AreEqual(1f, Power(), 1e-4f, "it hit from the ground");
+            Assert.AreEqual(1f, Power(), 1e-4f, "it has to land");
             flow.End();
-            Play(MoveIds.FallingFeatherRemix, 2, air: true);
+            Play(MoveIds.FallingFeatherRemix, 2);
             Assert.AreEqual(1f, Power(), 1e-4f, "not itself");
             Play(MoveIds.MoonlitLamentRemix, 0);
             Assert.AreEqual(1.35f, Power(), 1e-4f);

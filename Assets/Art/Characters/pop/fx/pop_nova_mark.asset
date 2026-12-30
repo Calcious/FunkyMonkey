@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c9dcbf2409fb814faa77679cf89223e, type: 3}
+  m_Name: pop_nova_mark
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.SpriteAnimSet
+  clips:
+  - name: loop
+    frames:
+    - {fileID: 433165556, guid: b29f833001046b741985fe171a6edff8, type: 3}
+    - {fileID: -833192757, guid: b29f833001046b741985fe171a6edff8, type: 3}
+    - {fileID: -1830494196, guid: b29f833001046b741985fe171a6edff8, type: 3}
+    - {fileID: 501153603, guid: b29f833001046b741985fe171a6edff8, type: 3}
+    - {fileID: -1359088277, guid: b29f833001046b741985fe171a6edff8, type: 3}
+    - {fileID: 727041742, guid: b29f833001046b741985fe171a6edff8, type: 3}
+    - {fileID: 2019570842, guid: b29f833001046b741985fe171a6edff8, type: 3}
+    - {fileID: 834686525, guid: b29f833001046b741985fe171a6edff8, type: 3}
+    - {fileID: -303384397, guid: b29f833001046b741985fe171a6edff8, type: 3}
+    - {fileID: 1502320462, guid: b29f833001046b741985fe171a6edff8, type: 3}
+    - {fileID: 6834375059052727841, guid: b29f833001046b741985fe171a6edff8, type: 3}
+    - {fileID: 8664069143497192094, guid: b29f833001046b741985fe171a6edff8, type: 3}
+    - {fileID: -2324651409467808971, guid: b29f833001046b741985fe171a6edff8, type: 3}
+    - {fileID: 8321368639092880345, guid: b29f833001046b741985fe171a6edff8, type: 3}
+    fps: 9
+    loop: 1

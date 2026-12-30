@@ -2,14 +2,14 @@
   "id": "shrine",
   "displayName": "Funky Shrine",
   "pixelsPerUnit": 32,
-  "widthUnits": 30,
+  "widthUnits": 38,
   "parallaxRule": "x = layout.x + (camera.x - parallaxOriginX) * parallax. 0 = fixed in the world, 1 = locked to the camera, negative = foreground. Horizontal only.",
   "parallaxOriginX": 10,
   "positionRule": "Layers: x,y is the bottom-left corner. Props: x,y is the pivot. Platforms: x is the left end, y is the walkable top (sprite top edge). Draw characters at order 0 to 9. After a non-looping prop finishes, loop idleFile if it is set.",
   "cameraBounds": {
     "minX": 0,
     "minY": -2,
-    "maxX": 30,
+    "maxX": 38,
     "maxY": 10
   },
   "spawns": {
@@ -22,23 +22,31 @@
       "y": 0
     },
     "venture": {
-      "x": 26.5,
+      "x": 34.5,
       "y": 0
     },
     "exit": {
-      "x": 26.5,
+      "x": 34.5,
       "y": 0
     },
     "returnFromBoss": {
       "x": 19.5,
       "y": 0
     },
-    "rematch": {
+    "music": {
       "x": 16,
       "y": 0
     },
+    "relics": {
+      "x": 23.6,
+      "y": 0
+    },
+    "rematch": {
+      "x": 27.3,
+      "y": 0
+    },
     "closet": {
-      "x": 23,
+      "x": 31,
       "y": 0
     }
   },
@@ -49,7 +57,7 @@
       "parallax": 0.92,
       "x": -1,
       "y": -2.5,
-      "width": 23,
+      "width": 24,
       "height": 13,
       "order": -100
     },
@@ -59,7 +67,7 @@
       "parallax": 0.7,
       "x": -1,
       "y": -2.5,
-      "width": 25,
+      "width": 28,
       "height": 13,
       "order": -80
     },
@@ -69,7 +77,7 @@
       "parallax": 0.4,
       "x": -1,
       "y": -2.5,
-      "width": 28,
+      "width": 33,
       "height": 13,
       "order": -60
     },
@@ -79,7 +87,7 @@
       "parallax": 0,
       "x": -1,
       "y": -2.5,
-      "width": 32,
+      "width": 40,
       "height": 13,
       "order": -40
     },
@@ -89,7 +97,7 @@
       "parallax": 0,
       "x": -1,
       "y": -2.5,
-      "width": 32,
+      "width": 40,
       "height": 2.5,
       "order": -5
     },
@@ -99,7 +107,7 @@
       "parallax": -0.25,
       "x": -1,
       "y": -2.5,
-      "width": 35,
+      "width": 45,
       "height": 13,
       "order": 50
     }
@@ -118,7 +126,7 @@
       "id": "floor",
       "x": 0,
       "y": 0,
-      "width": 30,
+      "width": 38,
       "collision": "ground",
       "sprite": null,
       "order": -10
@@ -257,7 +265,7 @@
     {
       "id": "venture_gate",
       "file": "venture_gate.png",
-      "x": 26.5,
+      "x": 34.5,
       "y": 0,
       "pivot": "bottom-center",
       "order": -20,
@@ -309,6 +317,46 @@
       "flipX": false,
       "width": 1.5,
       "height": 3,
+      "interact": "music",
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "relic_shelf",
+      "file": "relic_shelf.png",
+      "x": 23.6,
+      "y": 0,
+      "pivot": "bottom-center",
+      "order": -20,
+      "frames": 8,
+      "fps": 7,
+      "loop": true,
+      "autoplay": true,
+      "parallax": 0,
+      "flipX": false,
+      "width": 2.875,
+      "height": 3.375,
+      "interact": "relics",
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "arcade",
+      "file": "arcade.png",
+      "x": 27.3,
+      "y": 0,
+      "pivot": "bottom-center",
+      "order": -20,
+      "frames": 12,
+      "fps": 8,
+      "loop": true,
+      "autoplay": true,
+      "parallax": 0,
+      "flipX": false,
+      "width": 2,
+      "height": 3.375,
       "interact": "rematch",
       "idleFile": null,
       "idleFrames": 0,
@@ -317,7 +365,7 @@
     {
       "id": "closet",
       "file": "closet.png",
-      "x": 23,
+      "x": 31,
       "y": 0,
       "pivot": "bottom-center",
       "order": -20,
@@ -377,7 +425,7 @@
     {
       "id": "lantern_3",
       "file": "lantern.png",
-      "x": 23,
+      "x": 31,
       "y": 6.9,
       "pivot": "top-center",
       "order": -26,
@@ -397,8 +445,28 @@
     {
       "id": "lantern_4",
       "file": "lantern.png",
-      "x": 29.3,
+      "x": 37.3,
       "y": 6.4,
+      "pivot": "top-center",
+      "order": -26,
+      "frames": 6,
+      "fps": 7,
+      "loop": true,
+      "autoplay": true,
+      "parallax": 0,
+      "flipX": false,
+      "width": 2,
+      "height": 2.25,
+      "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "lantern_5",
+      "file": "lantern.png",
+      "x": 25.45,
+      "y": 6.6,
       "pivot": "top-center",
       "order": -26,
       "frames": 6,
@@ -417,7 +485,7 @@
     {
       "id": "banner",
       "file": "banner.png",
-      "x": 29.3,
+      "x": 37.3,
       "y": 0,
       "pivot": "bottom-center",
       "order": -22,
@@ -537,7 +605,7 @@
     {
       "id": "wall_right",
       "file": "edge_wall.png",
-      "x": 30.5,
+      "x": 38.5,
       "y": -2.5,
       "pivot": "bottom-center",
       "order": 20,
@@ -618,30 +686,51 @@
       "intensity": 0.4
     },
     {
-      "x": 26.5,
+      "x": 34.5,
       "y": 2.6,
       "color": "#F0227A",
       "radius": 4,
       "intensity": 0.6
     },
     {
-      "x": 23,
+      "x": 31,
       "y": 5.9,
       "color": "#F2B134",
       "radius": 3,
       "intensity": 0.6
     },
     {
-      "x": 29.3,
+      "x": 37.3,
       "y": 5.4,
       "color": "#F2B134",
       "radius": 3,
       "intensity": 0.6
     },
     {
-      "x": 23,
+      "x": 31,
       "y": 1.7,
       "color": "#F7BC52",
+      "radius": 2.5,
+      "intensity": 0.5
+    },
+    {
+      "x": 25.45,
+      "y": 5.6,
+      "color": "#F2B134",
+      "radius": 3,
+      "intensity": 0.6
+    },
+    {
+      "x": 23.6,
+      "y": 1.8,
+      "color": "#7FE0C8",
+      "radius": 2.5,
+      "intensity": 0.5
+    },
+    {
+      "x": 27.3,
+      "y": 2,
+      "color": "#6FB8FF",
       "radius": 2.5,
       "intensity": 0.5
     }

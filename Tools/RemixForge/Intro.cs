@@ -8,11 +8,11 @@ public abstract class Intro
     public const int W = 640, H = 360, Size = 320, Ground = 304, X0 = 60, Y0 = 40;
     public abstract PixelCanvas Back(); public abstract PixelCanvas Front(); public abstract PixelCanvas Frame(int i); public abstract PixelCanvas Flash(int i);
 
-    static readonly Dictionary<string, Func<Intro>> All = new() { ["goat"] = () => new IntroGoat(), ["hawk"] = () => new IntroHawk(), ["crow"] = () => new IntroCrow(), ["dub"] = () => new IntroDub(), ["rap"] = () => new IntroRap(), ["punk"] = () => new IntroPunk(), ["owl"] = () => new IntroOwl() };
+    static readonly Dictionary<string, Func<Intro>> All = new() { ["goat"] = () => new IntroGoat(), ["hawk"] = () => new IntroHawk(), ["crow"] = () => new IntroCrow(), ["dub"] = () => new IntroDub(), ["rap"] = () => new IntroRap(), ["punk"] = () => new IntroPunk(), ["owl"] = () => new IntroOwl(), ["pop"] = () => new IntroPop() };
     /// <summary>intro goat hawk | intro all | intro preview goat (contact sheets only)</summary>
     public static void Run(string[] names, string root, string here)
     {
-        bool only = names.Length > 0 && names[0] == "preview"; if (only) names = names[1..]; if (names.Length == 0) { Console.WriteLine("Usage: intro [preview] goat|hawk|crow|dub|rap|punk|owl|all"); return; }
+        bool only = names.Length > 0 && names[0] == "preview"; if (only) names = names[1..]; if (names.Length == 0) { Console.WriteLine("Usage: intro [preview] goat|hawk|crow|dub|rap|punk|owl|pop|all"); return; }
         if (names[0] == "all") names = [.. All.Keys];
         foreach (string n in names)
         {

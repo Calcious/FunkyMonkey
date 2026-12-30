@@ -77,6 +77,7 @@ static class Sprites
         AddSlant("bar_fill", 10, (_, y) => y < 2 ? White : y < 7 ? new Rgba(224, 224, 224) : new Rgba(172, 172, 172), new Rgba(236, 236, 236), 0);
 
         Add("panel_gold", Panel(43, 9, InkSoft.WithAlpha(244), Gold, Magenta, 2), 16, 16, 16, 16);
+        Add("panel_card", Panel(43, 9, Rgba.Hex("16282E"), Gold, Magenta, 2), 16, 16, 16, 16); // lies over texts, so nothing may show through
         Add("panel_teal", Panel(43, 9, InkSoft.WithAlpha(244), DeepTeal, Rgba.Clear, 2), 16, 16, 16, 16);
         Add("cell_idle", Panel(43, 9, Rgba.Hex("102628"), DeepTeal, Rgba.Clear, 2), 16, 16, 16, 16);
         Add("cell_off", Panel(43, 9, Ink, OffEdge, Rgba.Clear, 1), 16, 16, 16, 16);
@@ -89,16 +90,22 @@ static class Sprites
         var key = new PixelCanvas(16, 16); key.Rect(1, 0, 14, 16, Ink); key.Rect(0, 1, 16, 14, Ink); key.Rect(1, 1, 14, 14, Rgba.Hex("B9A88B")); key.Rect(2, 1, 12, 11, Cream); Add("key", key, 5, 0, 5, 0);
         AddTrack(); AddPads(); AddSmall(); AddCallouts(); AddBarLock(); AddRemix();
 
-        foreach (string name in Icons.All.Keys) foreach (int size in new[] { 15, 32, 48, 96 }) Add($"{name}_{size}", Icons.Draw(name, size)); // 15 px beside text, the rest stand alone
+        foreach (string name in Icons.All.Keys) foreach (int size in new[] { 15, 32, 48, 96 }) Add($"{name}_{size}", size == 15 && name == "icon_pop" ? SmallFlamingo() : Icons.Draw(name, size)); // 15 px beside text, the rest stand alone
         foreach (string name in Icons.RemixArt.Keys) { Add(name, Icons.DrawRemix(name, 32)); Add(name + "_16", Icons.DrawRemix(name, 16)); }
         foreach (string name in Icons.HandArt.Keys) { Add(name, Icons.DrawHand(name, 32)); Add(name + "_16", Icons.DrawHand(name, 16)); }
         foreach (string name in Icons.RelicArt.Keys) foreach (int size in new[] { 15, 48, 96 }) Add($"{name}_{size}", Icons.DrawRelic(name, size));
         Add("slash", Slash(88, 58)); Add("slash_big", Slash(108, 104));
-        AddBrand(); AddHand(); Flames.AddSprites(); Jukebox.AddSprites(); Closet.AddSprites();
+        AddBrand(); AddHand(); Flames.AddSprites(); Jukebox.AddSprites(); Closet.AddSprites(); Arcade.AddSprites();
         Pack(Path.Combine(dir, "ui_atlas"));
-        Jukebox.Backdrop().SavePng(Path.Combine(dir, "bg_jukebox.png")); Closet.Backdrop().SavePng(Path.Combine(dir, "bg_closet.png"));
+        Jukebox.Backdrop().SavePng(Path.Combine(dir, "bg_jukebox.png")); Closet.Backdrop().SavePng(Path.Combine(dir, "bg_closet.png")); Arcade.Backdrop().SavePng(Path.Combine(dir, "bg_arcade.png"));
         Backdrop().SavePng(Path.Combine(dir, "bg_sunburst.png"));
         Pointer().SavePng(Path.Combine(dir, "cursor_pointer.png"));
+    }
+
+    /// <summary>Her neck needs every pixel at this size, so she is set by hand.</summary>
+    static PixelCanvas SmallFlamingo()
+    {
+        var c = Art("...............\n......pppp.....\n.....pwpppcc...\n.....ppkppccc..\n.....ppp...kc..\n.....pp....k...\n.....ppp.......\n......pppp.....\n........ppp....\n.gs......pp....\n.sspppppppp....\n.ssspppppp.....\n..ssspppp......\n......s........\n......s........", new() { ['p'] = Rgba.Hex("FF7DBB"), ['w'] = Rgba.Hex("FFD6EA"), ['s'] = Rgba.Hex("C94A8C"), ['c'] = Cream, ['k'] = Ink, ['g'] = Gold }); c.Outline(Ink); return c;
     }
 
     /// <summary>Shapes that take the color of whoever a move belongs to: white parts are tinted, ink stays dark.</summary>
@@ -161,6 +168,7 @@ static class Sprites
         var start = new PixelCanvas(16, 16); start.Rect(1, 4, 14, 8, Cream); start.Outline(Ink); for (int i = 0; i < 3; i++) start.Rect(5, 5 + i * 2 + (i > 0 ? 0 : 0), 6, 1, Ink); Add("pad_start", start);
         var d = new PixelCanvas(16, 16); d.Rect(6, 1, 4, 14, Cream); d.Rect(1, 6, 14, 4, Cream); d.Rect(7, 7, 2, 2, Steel); d.Outline(Ink); Add("pad_dpad", d);
         AddShoulder("pad_lb", "##..#####.\n##..##..##\n##..#####.\n##..##..##\n##..##..##\n##########"); AddShoulder("ps_l1", "##.....##.\n##....###.\n##.....##.\n##.....##.\n##.....##.\n#####.####");
+        AddShoulder("pad_rb", "####..####.\n##.##.##.##\n##.##.####.\n####..##.##\n##.##.##.##\n##.##.####."); AddShoulder("ps_r1", "####...##.\n##.##.###.\n##.##..##.\n####...##.\n##.##..##.\n##.##.####");
         AddTrigger("pad_lt", "##..######\n##..######\n##....##..\n##....##..\n##....##..\n#####.##.."); AddTrigger("ps_l2", "##...####.\n##..##..##\n##.....##.\n##....##..\n##...##...\n####.#####");
         AddTrigger("pad_rt", "#####.####\n##..##.##.\n##..##.##.\n#####..##.\n##.##..##.\n##..##.##."); AddTrigger("ps_r2", "####..###.\n##.##.#.##\n##.##...##\n####...##.\n##.##.##..\n##.##.####");
         var st = new PixelCanvas(16, 16); st.Ellipse(new(8, 8), 7, 7, Rgba.Hex("2C3540")); st.Ellipse(new(8, 8), 4.6, 4.6, (_, v) => v < -.2 ? Cream : Rgba.Hex("D8C5A0")); st.Outline(Ink); foreach (var (x, y) in new[] { (8, 1), (1, 8), (14, 8), (8, 14) }) st.Set(x, y, Cream); st.Rect(6, 5, 2, 6, Ink); st.Rect(8, 10, 3, 1, Ink); st.Rect(8, 9, 3, 1, Ink); Add("pad_stick", st);
@@ -315,6 +323,8 @@ static class Sprites
         // Gone with the wind: a spread wing of three long feathers, bright at the front, that comes apart behind.
         var glide = new PixelCanvas(16, 16); foreach (var (x, y, x2, y2, k) in new[] { (13.0, 5.0, 2.0, 1.5, "6B4C7F"), (13.0, 7.0, 1.0, 6.5, "A78BFF"), (12.5, 9.0, 3.0, 11.5, "6B4C7F") }) { glide.Limb(new(x, y), new(x2, y2), 2, .7, Rgba.Hex(k)); glide.Line(new(x, y), new(x2, y2), Rgba.Hex("D8D4E6")); }
         glide.Ellipse(new(12.5, 7), 2.4, 3.4, Rgba.Hex("423359")); glide.Rect(13, 6, 2, 2, White); glide.Outline(Ink); glide.Rect(1, 14, 5, 1, Rgba.Hex("FF2E7A")); glide.Rect(8, 13, 4, 1, Rgba.Hex("A78BFF")); Add("tech_glide", glide);
+        // A lamp up in the corner, its light, and somebody's star in it.
+        var spot = new PixelCanvas(16, 16); spot.Poly([new(5, 4), new(9, 3), new(15, 13), new(4, 13)], (x, y) => (x + y) % 5 == 0 ? Rgba.Hex("FFC2DC") : Rgba.Hex("FF9AC8")); spot.Ellipse(new(9.5, 13), 6, 2, Rgba.Hex("FFE6F2")); spot.Poly([new(1, 2), new(6, 0), new(9, 3), new(4, 6)], Rgba.Hex("4A3A58")); spot.Rect(5, 3, 3, 2, Cream); spot.Poly([new(9.5, 6), new(10.6, 9), new(13, 9.4), new(10.8, 10.6), new(9.5, 13), new(8.2, 10.6), new(6, 9.4), new(8.4, 9)], Gold); spot.Outline(Ink); Add("tech_spotlight", spot);
         var ring = new PixelCanvas(16, 16); ring.Ellipse(new(8, 8), 6, 6, (u, v) => u * u + v * v > .45 ? Cream : BrightTeal); ring.Outline(Ink); Add("tech_other", ring);
         var px = new PixelCanvas(4, 4); px.Fill(White); Add("white", px);
         // Scan-line fade used for vignettes: repeats across, clamps down.

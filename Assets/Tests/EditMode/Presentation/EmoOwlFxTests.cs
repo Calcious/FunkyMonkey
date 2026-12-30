@@ -15,7 +15,7 @@ namespace FunkyMonkey.Tests
 
         private const string VfxFolder = "Assets/Art/VFX/", AtlasMap = "Assets/Art/UI/Resources/UI/ui_atlas_map.txt";
 
-        private static readonly string[] Loops = { Vfx.OwlHold, Vfx.OwlEyes, Vfx.WaltzPartner, Vfx.GlideShadow, Vfx.LongPauseAura };
+        private static readonly string[] Loops = { Vfx.OwlHold, Vfx.OwlEyes, Vfx.WaltzPartner, Vfx.GlideShadow };
 
         private static readonly string[] Once =
         {

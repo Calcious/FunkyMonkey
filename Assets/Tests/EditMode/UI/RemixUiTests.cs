@@ -37,7 +37,7 @@ namespace FunkyMonkey.Tests
         {
             MoveLibrary library = MoveLibrary.CreateStarting();
             string[] ids = MoveIds.Starting.Concat(BossIds.Standard.SelectMany(b => RemixAttacks.OfBoss(b) != null ? MoveTraits.All.Where(t => MoveIds.BossOf(t.MoveId) == b).Select(t => t.MoveId) : new string[0])).ToArray();
-            Assert.AreEqual(40, ids.Length);
+            Assert.AreEqual(45, ids.Length);
             foreach (string id in ids)
             {
                 MoveTrait trait = MoveTraits.Of(id);
@@ -251,7 +251,7 @@ namespace FunkyMonkey.Tests
         }
 
         [Test]
-        public void RelicListReachesAllTen()
+        public void RelicListReachesTheLastOne()
         {
             var screen = host.AddComponent<RelicScreen>();
             screen.Show(false);
@@ -270,6 +270,15 @@ namespace FunkyMonkey.Tests
             host.AddComponent<OptionsMenu>().Open();
             Press(Control("Remix cinematics"));
             Assert.IsFalse(data.RemixCinematics);
+        }
+
+        [Test]
+        public void OptionsSwitchTheDamageNumbers()
+        {
+            host.AddComponent<OptionsMenu>().Open();
+            Assert.IsTrue(data.DamageNumbers, "on unless somebody turns them off");
+            Press(Control("Damage numbers"));
+            Assert.IsFalse(data.DamageNumbers);
         }
 
         [Test]

@@ -1,0 +1,10 @@
+{
+  "id":"pop_holo","frameWidth":256,"frameHeight":176,"footY":8,
+  "clips":[
+    {"name":"idle","file":"pop_holo_idle.png","frames":24,"fps":12,"loop":true},
+    {"name":"step","file":"pop_holo_step.png","frames":5,"fps":20,"loop":false},
+    {"name":"telegraph_spotlight_step","file":"pop_holo_telegraph_spotlight_step.png","frames":9,"fps":20,"loop":false},
+    {"name":"attack_spotlight_step","file":"pop_holo_attack_spotlight_step.png","frames":15,"fps":25,"loop":false},
+    {"name":"break","file":"pop_holo_break.png","frames":7,"fps":20,"loop":false}
+  ]
+}

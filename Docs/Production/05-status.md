@@ -1,19 +1,30 @@
-# Status: seven bosses (Metal Goat, Synth Hawk, Kurt Crowbain, Bass Peacock, MC Bamboo, Punk Rat, Emo Owl)
+# Status: all eight standard bosses (Metal Goat, Synth Hawk, Kurt Crowbain, Bass Peacock, MC Bamboo, Punk Rat, Emo Owl, Electro Pop Flamingo)
 
 ## Play it
 - Built game: `Builds/Windows/FunkyMonkey.exe` (not in git; rebuild with menu Funky Monkey > Build Windows Player).
 - In Unity: open `Assets/Scenes/MainMenu.unity` and press Play.
 - The button list lives in `Assets/Scripts/UI/Shared/ControlsGuide.cs` and feeds the Controls screen and every on-screen hint. A test checks it against the real bindings.
 
+## Added in 0.13 (requested 2026-12-29)
+
+- Electro Pop Flamingo, five acts. Spec: `19-electro-pop-flamingo.md`. Rules: `ElectroPopFlamingoBoss`, `DanceFloor`, `PopHologram`, numbers: `ElectroPopFlamingoContent`. Scene `Pop`. Move Tech `SpotlightStepTech`. Outfit: Headliner. Off-hand: Glow Sticks. Remix Attack: Costume Change.
+- All eight standard bosses can be fought. A boss can now meet seven beaten rivals. The final boss is not designed; nothing about him is approved.
+- Clarity and Shrine requests: `20-clarity-and-shrine.md`. Glossary (`Glossary`, keywords in texts, card with the mouse or T / RB), `DamageNumbers`, own devices for music, relics and rematches (the gate is now at x 34.5), equip all five moves of one emblem, relic Siphon.
+- Rematches: `RematchHeat` chooses how many rivals a boss is treated as having met (0, 2, 4, 7). Best runs are kept per level (`DuelRecord.steps`). Boss intros play before rematches unless switched off at the cabinet.
+- Emo Owl: the bridge is a chase now (`BridgeCourse`, `BridgeLayout`, `BridgeBuilder`). It never pushes faster than Funky runs, and one mistake is never the end. His remix sounds start with the move.
+- Remix Attacks: all of them deal damage, 25% more than before. Dear Diary sends six feathers after the boss.
+- Main menu picture: bosses as they look in the game, Funky's face above them. Accepted by the owner for now; do not change it unasked.
+- Music: title, `punk.duel`, `punk.riot`, `metal.chase` and `rap.cypher` come from Suno (`Songs.Recorded` in SoundForge; `render` leaves them alone).
+- Open for the owner: the Spotlight bonus, Glow Sticks, the extra of Costume Change, Headliner, the challenge of Siphon (15,000 damage), Famous Last Words and the song title "The Falling Bridge" are proposals.
+
 ## Added in 0.12 (requested 2026-12-29)
 
 - Emo Owl, five acts. Spec: `18-emo-owl.md`. Rules: `EmoOwlBoss`, `BelfryBell`, numbers: `EmoOwlContent`. Scene `Emo`. Move Tech `ShadowGlideTech`. Outfit: Nocturne. Off-hand: Raven Quill. Remix Attack: Dear Diary. Set bonus: Long Pause.
 - With seven bosses, a boss can now meet six beaten rivals, so the last step of growth can be reached in play.
 - Punk Rat: arms redrawn, bins with wider blasts and individual fuses, trash thrown while he hides, the last catch blows a hole down to the sewer. Scurry: one press, three dashes.
-- Main menu: a new poster in moving layers (`Tools/TitleForge`), also used by the New Game story. Buttons with a visible plate; the whole button lights up.
+- Main menu: Funky's face in front of the gold record, all eight bosses around him in their entrance poses, everybody on a loop (`Tools/TitleForge`; run it again when a boss figure in `Tools/RemixForge` changes). The New Game story has matching pictures. Buttons with a visible plate; the whole button lights up.
 - Remix Attacks do not reach a boss in the belfry or the bins act, but thrown things and poison do once he is exposed (`IFoe.CanBeReached`).
 - Open for the owner: Long Pause, Raven Quill, Dear Diary (heals half of the health lost in the last 8 s) and Nocturne are proposals. Known gap: a late cut of a cancelled Final Goodbye does not carry the "Call" bonus and is not repeated by an echo.
-- Older songs by weakness: `rap.cypher`, `punk.riot`, `punk.duel`, `metal.chase`, `title` first; mostly too flat in loudness or harsh at 3-5 kHz.
 
 ## Added in 0.11 (owner approved all three, 2026-12-29)
 - Design: `17-growing-bosses-offhand-walls.md`.

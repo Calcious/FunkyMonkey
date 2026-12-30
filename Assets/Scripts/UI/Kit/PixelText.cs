@@ -15,8 +15,10 @@ namespace FunkyMonkey.UI
         [SerializeField] private TextAlign horizontal = TextAlign.Start;
         [SerializeField] private TextAlign vertical = TextAlign.Center;
         private int visibleCharacters = -1;
+        private List<TextPart> terms; // null when nobody asked for them
 
-        public string Text { get => text; set { value = value ?? ""; if (text == value) return; text = value; SetVerticesDirty(); } }
+        public event System.Action TextChanged;
+        public string Text { get => text; set { value = value ?? ""; if (text == value) return; text = value; SetVerticesDirty(); TextChanged?.Invoke(); } }
         public bool Shadow { get => shadow; set { shadow = value; SetVerticesDirty(); } }
         /// <summary>Characters shown, counted in the normalized text. Negative shows everything.</summary>
         public int VisibleCharacters { get => visibleCharacters; set { if (visibleCharacters == value) return; visibleCharacters = value; SetVerticesDirty(); } }
@@ -31,6 +33,17 @@ namespace FunkyMonkey.UI
             SetAllDirty();
         }
 
+        /// <summary>Draws the glossary terms in their own color from now on and tells where they stand.</summary>
+        public List<TermBox> FindTerms(Term without)
+        {
+            terms = Glossary.Parse(PixelFont.Normalize(text), without);
+            SetVerticesDirty();
+            Rect r = rectTransform.rect;
+            return TermLayout.Boxes(Font, text, Mathf.RoundToInt(r.width), Mathf.RoundToInt(r.height), horizontal, vertical, wrap, without);
+        }
+
+        private bool IsTerm(int index) => terms != null && terms.Exists(t => t.Term != null && index >= t.Start && index < t.End);
+
         protected override void OnPopulateMesh(VertexHelper vh)
         {
             vh.Clear();
@@ -41,7 +54,7 @@ namespace FunkyMonkey.UI
             // Shadows first, so no glyph's shadow covers its neighbour.
             for (int depth = shadow ? big ? 2 : 1 : 0; depth >= 0; depth--)
                 foreach (PlacedGlyph g in glyphs)
-                    if (visibleCharacters < 0 || g.SourceIndex < visibleCharacters) AddGlyph(vh, r, g, depth, depth > 0 ? dark : (Color32)color);
+                    if (visibleCharacters < 0 || g.SourceIndex < visibleCharacters) AddGlyph(vh, r, g, depth, depth > 0 ? dark : IsTerm(g.SourceIndex) ? (Color32)Palette.Alpha(Palette.Aqua, color.a) : (Color32)color);
         }
 
         private void AddGlyph(VertexHelper vh, Rect r, PlacedGlyph g, int offset, Color32 tint)

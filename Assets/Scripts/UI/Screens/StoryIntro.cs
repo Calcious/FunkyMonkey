@@ -7,17 +7,15 @@ namespace FunkyMonkey.UI
     /// <summary>The opening story as illustrated cards. Confirm turns the page, Back skips all of it.</summary>
     public sealed class StoryIntro : UiScreen
     {
-        private struct Card { public string Text; public Rect Crop; } // crop in key-art pixels from the top left
+        private struct Card { public string Text, Picture; }
 
-        // Pictures are crops of the key art; the last card shows the Shrine emblem instead.
+        // Small pictures in the pixels of the menu, from Tools/TitleForge.
         private static readonly Card[] cards =
         {
-            new Card { Text = "In a land of funky beats and ancient honor...\n\nOne monkey must find his way.", Crop = new Rect(66, 175, 1147, 545) },
-            new Card { Text = "Armed with his blade and unmatched style...\n\nThe journey begins.", Crop = new Rect(290, 140, 700, 332) },
-            new Card { Text = "Your journey begins at the Funky Shrine!" }
+            new Card { Picture = "story_1", Text = "In a land of funky beats and ancient honor...\n\nOne monkey must find his way." },
+            new Card { Picture = "story_2", Text = "Armed with his blade and unmatched style...\n\nThe journey begins." },
+            new Card { Picture = "story_3", Text = "Your journey begins at the Funky Shrine!" }
         };
-
-        private const float PosterWidth = 1280f, PosterHeight = 720f; // the crops were measured on this size
 
         private RawImage picture;
         private Image emblem;
@@ -25,7 +23,6 @@ namespace FunkyMonkey.UI
         private Image[] dots;
         private int index;
 
-        private static Texture Art => Resources.Load<Texture2D>(TitleBackdrop.ResourceFolder + "poster");
         public event Action Finished;
 
         protected override int Order => 40;
@@ -66,15 +63,11 @@ namespace FunkyMonkey.UI
         {
             index = next;
             Card card = cards[index];
-            Texture poster = card.Crop.width > 0f ? Art : null;
-            bool hasPicture = poster != null;
+            Texture art = Resources.Load<Texture2D>(TitleBackdrop.ResourceFolder + card.Picture);
+            bool hasPicture = art != null; // without the art the Shrine emblem stands in
             picture.enabled = hasPicture;
             emblem.enabled = !hasPicture;
-            if (hasPicture)
-            {
-                picture.texture = poster;
-                picture.uvRect = new Rect(card.Crop.x / PosterWidth, 1f - card.Crop.yMax / PosterHeight, card.Crop.width / PosterWidth, card.Crop.height / PosterHeight);
-            }
+            if (hasPicture) picture.texture = art;
             text.Text = card.Text;
             for (int i = 0; i < dots.Length; i++) dots[i].sprite = UiTheme.Get(i == index ? "dot_on" : "dot_off");
         }

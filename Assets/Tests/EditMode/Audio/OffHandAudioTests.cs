@@ -43,6 +43,8 @@ namespace FunkyMonkey.Tests
         [TestCase(OffHands.Cowbell, "bounce", true)]
         [TestCase(OffHands.RavenQuill, "burst", true)]    // it has made up its mind
         [TestCase(OffHands.RavenQuill, "bounce", true)]
+        [TestCase(OffHands.GlowSticks, "bounce", true)]
+        [TestCase(OffHands.GlowSticks, "burst", false)]
         [TestCase(OffHands.RavenQuill, "caught", false)]
         [TestCase(OffHands.CherryBomb, "bounce", false)]
         [TestCase("hand.unknown", "throw", false)]
@@ -63,7 +65,7 @@ namespace FunkyMonkey.Tests
             foreach (var (boss, attack) in new[]
             {
                 (BossIds.MetalGoat, MetalGoatBoss.WallOfDeath), (BossIds.SynthHawk, SynthHawkBoss.Hologram), (BossIds.KurtCrowbain, KurtCrowbainBoss.Static),
-                (BossIds.BassPeacock, BassPeacockBoss.PlumeHalo), (BossIds.McBamboo, McBambooBoss.DoubleTime), (BossIds.PunkRat, PunkRatBoss.SmokeOut), (BossIds.EmoOwl, EmoOwlBoss.NightTerror)
+                (BossIds.BassPeacock, BassPeacockBoss.PlumeHalo), (BossIds.McBamboo, McBambooBoss.DoubleTime), (BossIds.PunkRat, PunkRatBoss.SmokeOut), (BossIds.EmoOwl, EmoOwlBoss.NightTerror), (BossIds.ElectroPopFlamingo, ElectroPopFlamingoBoss.Paparazzi)
             })
                 foreach (bool telegraph in new[] { true, false }) Assert.That(ids, Does.Contain(AudioRoutes.BossAttack(AudioRoutes.BossVoice(boss), attack, telegraph)));
             Assert.That(ids, Does.Contain(AudioRoutes.BossSound("goat", "absorb")));

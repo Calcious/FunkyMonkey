@@ -43,16 +43,16 @@ namespace FunkyMonkey.Tests
             Assert.AreEqual(6, BuildBonuses.Total(MoveIds.BassPeacock, BonusStat.Showtime));
             Assert.AreEqual("12% chance to echo", BonusText.Lines(MoveIds.KurtCrowbain)[0].First);
             BonusLine show = BonusText.Lines(MoveIds.BassPeacock)[0];
-            Assert.AreEqual("6% damage a second", show.First);
-            Assert.AreEqual("Without being hit, to 30%", show.Second);
+            Assert.AreEqual("6% more damage a second", show.First);
+            Assert.AreEqual("Without being hit, up to 30%", show.Second);
             Assert.AreEqual(48, BuildBonuses.Total(MoveIds.McBamboo, BonusStat.Stagger));
             Assert.AreEqual("48% more stagger", BonusText.Lines(MoveIds.McBamboo)[0].First);
-            Assert.AreEqual("Up to 30% damage", BonusText.Lines(MoveIds.PunkRat)[0].First);
-            Assert.AreEqual(100, BuildBonuses.Total(MoveIds.EmoOwl, BonusStat.LongPause), "never more than double");
-            BonusLine pause = BonusText.Lines(MoveIds.EmoOwl)[0];
-            Assert.AreEqual("First hit 100% harder", pause.First);
-            Assert.AreEqual("After a second of waiting", pause.Second);
-            Assert.AreEqual(20, BuildBonuses.Total(new[] { MoveIds.SilentWingRemix, MoveIds.Rake, MoveIds.BananaBoogie, MoveIds.FunkyCyclone, MoveIds.Execution }, BonusStat.LongPause));
+            Assert.AreEqual("Up to 30% more damage", BonusText.Lines(MoveIds.PunkRat)[0].First);
+            Assert.AreEqual(72, BuildBonuses.Total(MoveIds.EmoOwl, BonusStat.LastWords));
+            StringAssert.Contains("72%", BonusText.Lines(MoveIds.EmoOwl)[0].First);
+            Assert.AreEqual(12, BuildBonuses.Total(new[] { MoveIds.SilentWingRemix, MoveIds.Rake, MoveIds.BananaBoogie, MoveIds.FunkyCyclone, MoveIds.Execution }, BonusStat.LastWords));
+            Assert.AreEqual(24, BuildBonuses.Total(MoveIds.Flamingo, BonusStat.Spotlight));
+            StringAssert.Contains("24%", BonusText.Lines(MoveIds.Flamingo)[0].First);
         }
 
         [Test]
@@ -75,8 +75,8 @@ namespace FunkyMonkey.Tests
             List<BonusLine> lines = BonusText.Lines(Mix(3));
             Assert.AreEqual(2, lines.Count);
             Assert.AreEqual("2% critical chance", lines[0].First);
-            Assert.AreEqual("Bosses hurt 15% less", lines[1].First);
-            Assert.AreEqual("Fire and traps 30% less", lines[1].Second);
+            Assert.AreEqual("Take 15% less from bosses", lines[1].First);
+            Assert.AreEqual("Fire and traps: 30% less", lines[1].Second);
             Assert.IsFalse(lines.Any(l => l.Changed));
         }
 

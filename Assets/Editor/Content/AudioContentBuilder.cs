@@ -30,7 +30,7 @@ namespace FunkyMonkey.EditorTools
                 {
                     string path = file.Replace('\\', '/'), name = Path.GetFileNameWithoutExtension(path);
                     ConfigureImport(path, name);
-                    string id = name.StartsWith("sfx.remix.rap.freestyle", StringComparison.Ordinal) || Regex.IsMatch(name, @"^sfx\.owl\.bell_\d$") ? name : Variation.Replace(name, ""); // freestyle_2 and _3 are routines of their own
+                    string id = name.StartsWith("sfx.remix.rap.freestyle", StringComparison.Ordinal) || Regex.IsMatch(name, @"^sfx\.(owl\.bell|pop\.(kick|cheer))_\d$") ? name : Variation.Replace(name, ""); // freestyle_2 and _3 are routines of their own
                     if (!byId.TryGetValue(id, out List<AudioClip> clips)) byId[id] = clips = new List<AudioClip>();
                     clips.Add(AssetDatabase.LoadAssetAtPath<AudioClip>(path));
                 }
@@ -65,13 +65,13 @@ namespace FunkyMonkey.EditorTools
             else if (Is("sfx.travel."))
             {
                 e.pitchVariation = 0f; e.maxSimultaneous = 1;
-                e.loop = id.EndsWith(".fall") || id.EndsWith(".launch") || id.EndsWith(".train") || id.EndsWith(".water");
+                e.loop = id.EndsWith(".fall") || id.EndsWith(".launch") || id.EndsWith(".train") || id.EndsWith(".water") || id.EndsWith(".float");
                 if (e.loop) e.volume = id.EndsWith(".fall") || id.EndsWith(".water") ? 0.7f : 0.6f;
                 else if (id.EndsWith(".arrow")) { e.volume = 0.7f; e.minInterval = 0.5f; }
             }
             else if (Is("sfx.ui.")) { e.pitchVariation = 0f; e.maxSimultaneous = 2; e.volume = 0.8f; }
             else if (Is("sfx.dialogue.")) { e.pitchVariation = 0.06f; e.maxSimultaneous = 2; e.volume = 0.8f; e.minInterval = 0.055f; }
-            else if (Is("sfx.goat.") || Is("sfx.hawk.") || Is("sfx.crow.") || Is("sfx.dub.") || Is("sfx.rap.") || Is("sfx.punk.") || Is("sfx.owl.")) { e.maxSimultaneous = 2; e.minInterval = 0.06f; e.pitchVariation = id.EndsWith(".telegraph") ? 0f : 0.03f; }
+            else if (Is("sfx.goat.") || Is("sfx.hawk.") || Is("sfx.crow.") || Is("sfx.dub.") || Is("sfx.rap.") || Is("sfx.punk.") || Is("sfx.owl.") || Is("sfx.pop.")) { e.maxSimultaneous = 2; e.minInterval = 0.06f; e.pitchVariation = id.EndsWith(".telegraph") ? 0f : 0.03f; }
             else if (Is("sfx.player.footstep")) { e.pitchVariation = 0.08f; e.volume = 0.7f; }
             else if (Is("sfx.hand."))
             { // often and close together: softer than the sword, never more than two of a kind
@@ -229,6 +229,53 @@ namespace FunkyMonkey.EditorTools
                 case "sfx.owl.dark":
                 case "sfx.owl.cut_h":
                 case "sfx.owl.cut_v": Set(0.85f, 0.08f, 2, 0f); break;
+                case "sfx.owl.bridge_collapse": Set(0.75f, 0f, 1, 0f); e.loop = true; break;
+                case "sfx.owl.bridge_crumble": Set(0.75f, 0.12f, 2, 0.05f); break;
+                case "sfx.pop.star_spin.impact":
+                case "sfx.pop.starlight_cascade.impact":
+                case "sfx.pop.searchlights.impact":
+                case "sfx.pop.paparazzi.impact":
+                case "sfx.pop.copycat.impact": Set(0.8f, 0.4f, 1, 0f); break;
+                case "sfx.pop.supernova_finale.impact":
+                case "sfx.pop.perch_down":
+                case "sfx.pop.floor_out": Set(0.95f, 1f, 1, 0f); break;
+                case "sfx.pop.kick_1":
+                case "sfx.pop.kick_2":
+                case "sfx.pop.kick_3": Set(0.9f, 0.05f, 2, 0f); break;
+                case "sfx.pop.cheer_1":
+                case "sfx.pop.cheer_2":
+                case "sfx.pop.cheer_3":
+                case "sfx.pop.cheer_4":
+                case "sfx.pop.cheer_5":
+                case "sfx.pop.cheer_6": Set(0.9f, 0.5f, 1, 0f); break;
+                case "sfx.pop.star":        // eight at once are one handful
+                case "sfx.pop.cascade": Set(0.85f, 0.1f, 2, 0f); break;
+                case "sfx.pop.star_burst": Set(0.8f, 0.08f, 2, 0.03f); break;
+                case "sfx.pop.ray": Set(0.8f, 0.06f, 3, 0f); break;
+                case "sfx.pop.nova_ray": Set(0.85f, 0.1f, 2, 0f); break;
+                case "sfx.pop.beam": Set(0.75f, 1f, 1, 0f); break;
+                case "sfx.pop.nova_mark":
+                case "sfx.pop.slow":
+                case "sfx.pop.spotlight_on": Set(0.85f, 0.5f, 1, 0f); break;
+                case "sfx.pop.floorstar": Set(0.7f, 0.12f, 2, 0f); break;
+                case "sfx.pop.panel":
+                case "sfx.pop.step":
+                case "sfx.pop.spin_high":
+                case "sfx.pop.spin_low":
+                case "sfx.pop.camera_warn": Set(0.95f, 0.1f, 2, 0f); break;   // these tell the player where to go, or not to
+                case "sfx.pop.platform_on":
+                case "sfx.pop.platform_off": Set(0.6f, 0.2f, 1, 0f); break;
+                case "sfx.pop.crash": Set(0.75f, 0.15f, 2, 0.06f); break;
+                case "sfx.remix.pop.spotlight_step":
+                case "sfx.remix.pop.tech_spotlight_step": Set(0.75f, 0.3f, 1, 0f); break;
+                case "sfx.remix.pop.flash_dance":
+                case "sfx.remix.pop.glitter_burst":
+                case "sfx.remix.pop.star_spin":
+                case "sfx.remix.pop.supernova_finale": Set(0.8f, 0.5f, 1, 0f); break;
+                case "sfx.ambience.studio":
+                case "sfx.ambience.club": e.volume = 0.6f; break;
+                case "sfx.pop.act_change":
+                case "sfx.pop.defeat":
                 case "sfx.owl.act_change":
                 case "sfx.owl.defeat":
                 case "sfx.punk.blowout":
@@ -270,6 +317,8 @@ namespace FunkyMonkey.EditorTools
                 case "sfx.remix.crow.special_hit":
                 case "sfx.remix.dub.special_hit":
                 case "sfx.remix.rap.special_hit":
+                case "sfx.remix.pop.special":
+                case "sfx.remix.pop.special_hit":
                 case "sfx.remix.owl.special":
                 case "sfx.remix.owl.special_hit":
                 case "sfx.remix.punk.special_hit": Set(1f, 0.5f, 1, 0f); break;   // the pitch must not move the impact

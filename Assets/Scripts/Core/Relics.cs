@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace FunkyMonkey
 {
     /// <summary>Things counted over every fight, won or lost, that challenges ask for.</summary>
-    public enum RelicChallenge { PerfectDodges, FlasksRegained, ClosersLanded, FlasksDrunk, Staggers, AirHits, StaggeredHits, RemixAttacks, TimesStaggered }
+    public enum RelicChallenge { PerfectDodges, FlasksRegained, ClosersLanded, FlasksDrunk, Staggers, AirHits, StaggeredHits, RemixAttacks, TimesStaggered, DamageDealt }
 
     /// <summary>What the equipped relics do together. All values are shares of one: 0.05 is 5%.</summary>
     public struct RelicEffects
@@ -31,6 +31,8 @@ namespace FunkyMonkey
         public int FlasksOnStagger;
         /// <summary>Added to the stagger Funky takes, and to how long he stays staggered.</summary>
         public float StaggerTaken, StaggeredLonger;
+        /// <summary>This share of what a boss really loses comes back as health.</summary>
+        public float Siphon;
 
         public void Add(in RelicEffects other)
         {
@@ -54,6 +56,7 @@ namespace FunkyMonkey
             FlasksOnStagger += other.FlasksOnStagger;
             StaggerTaken += other.StaggerTaken;
             StaggeredLonger += other.StaggeredLonger;
+            Siphon += other.Siphon;
         }
     }
 
@@ -82,14 +85,14 @@ namespace FunkyMonkey
             new RelicDefinition
             {
                 Id = RelicIds.Poison, Name = "Poison", Icon = "relic_poison",
-                Gain = "Every hit poisons for 5% of its damage over 10 seconds.", Cost = "You can no longer land criticals.",
+                Gain = "Your hits poison the boss: 5% of their damage again over 10 seconds.", Cost = "You no longer deal criticals.",
                 Condition = "Land 100 Closers", Challenge = RelicChallenge.ClosersLanded, Target = 100,
                 Effects = new RelicEffects { Poison = 0.05f, PoisonSeconds = 10f, NoCriticals = true }
             },
             new RelicDefinition
             {
                 Id = RelicIds.Regeneration, Name = "Health Regen", Icon = "relic_regen",
-                Gain = "Restores 1% health every second.", Cost = "10% less maximum health.",
+                Gain = "You regain 1% of your health every second.", Cost = "10% less maximum health.",
                 Condition = "Refill 10 flasks by attacking", Challenge = RelicChallenge.FlasksRegained, Target = 10,
                 Effects = new RelicEffects { Regeneration = 0.01f, MaxHealth = -0.1f }
             },
@@ -103,7 +106,7 @@ namespace FunkyMonkey
             new RelicDefinition
             {
                 Id = RelicIds.ExtraRefill, Name = "Extra Refill", Icon = "relic_refill",
-                Gain = "Refill up to 2 flasks per fight by attacking, not 1.", Cost = "Flasks heal 50% instead of 75%.",
+                Gain = "The refill works twice in every fight, not once.", Cost = "Flasks heal 50% instead of 75%.",
                 Condition = "Drink 30 flasks", Challenge = RelicChallenge.FlasksDrunk, Target = 30,
                 Effects = new RelicEffects { ExtraRefills = 1, FlaskHeal = 0.5f }
             },
@@ -145,9 +148,16 @@ namespace FunkyMonkey
             new RelicDefinition
             {
                 Id = RelicIds.SteadyFeet, Name = "Steady Feet", Icon = "relic_steady",
-                Gain = "Blows stagger you 25% less.", Cost = "When staggered, you stay staggered 25% longer.",
+                Gain = "Attacks stagger you 25% less.", Cost = "When staggered, you stay staggered 25% longer.",
                 Condition = "Get staggered 10 times", Challenge = RelicChallenge.TimesStaggered, Target = 10,
                 Effects = new RelicEffects { StaggerTaken = -0.25f, StaggeredLonger = 0.25f }
+            },
+            new RelicDefinition
+            {
+                Id = RelicIds.Siphon, Name = "Siphon", Icon = "relic_siphon",
+                Gain = "Heals you for 10% of the damage you deal to a boss.", Cost = "You deal 10% less damage.",
+                Condition = "Deal 15,000 damage to bosses", Challenge = RelicChallenge.DamageDealt, Target = 15000,
+                Effects = new RelicEffects { Siphon = 0.1f, Damage = -0.1f }
             }
         };
 

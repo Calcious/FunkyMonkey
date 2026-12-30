@@ -31,8 +31,10 @@ namespace FunkyMonkey.UI
             padColumn = UiKit.Group(Frame, "Gamepad", UiLayout.Full);
             DrawPad();
             back = UiKit.Button(Frame, "Back", UiLayout.Controls.Back, Close, true);
-            back.Link(null, null, null, null);
-            UiKit.Prompts(Frame).Add(PromptAction.Back, "Back", Close);
+            UiButton glossary = UiKit.Button(Frame, "Glossary", UiLayout.Controls.Glossary, () => UiKit.Ensure<GlossaryScreen>(gameObject).Open(), true);
+            back.Link(null, null, glossary, glossary);
+            glossary.Link(null, null, back, back);
+            UiKit.Prompts(Frame).Add(PromptAction.Confirm, "Select").Add(PromptAction.Back, "Back", Close);
         }
 
         protected override void Update()

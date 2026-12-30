@@ -75,9 +75,9 @@ namespace FunkyMonkey
         {
             switch (config)
             {
-                case BuildConfig.SoloAct: return "Style bonus 20% stronger, 5% more damage";
+                case BuildConfig.SoloAct: return "Build bonus 20% stronger, 5% more damage";
                 case BuildConfig.Featuring: return "The guest move deals 60% more damage";
-                case BuildConfig.Duet: return "Move Tech 25% faster, run 10% faster";
+                case BuildConfig.Duet: return "25% faster recharge, run 10% faster";
                 case BuildConfig.PowerTrio: return "6% attack speed on every step";
                 case BuildConfig.Supergroup: return "10% more damage, Remix Meter fills 20% faster";
                 default: return "";

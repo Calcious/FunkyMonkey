@@ -12,6 +12,8 @@ namespace FunkyMonkey
         Vector2 Aim { get; }
         /// <summary>Free distance before solid ground or a wall, up to maxDistance.</summary>
         float ClearDistance(Vector2 direction, float maxDistance);
+        /// <summary>The way from Funky's middle to the middle of the nearest boss. False when there is nobody he could strike.</summary>
+        bool FindFoe(out Vector2 way) { way = Vector2.zero; return false; }
     }
 
     /// <summary>The one equipped mobility or defensive technique. The controller calls it from FixedUpdate.</summary>

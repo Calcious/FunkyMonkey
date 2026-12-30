@@ -100,6 +100,38 @@ namespace FunkyMonkey.Tests
             Assert.AreEqual(expected, DuelGrading.Grade(DuelGrading.Score(Fight(seconds, hits, flasks), 300f)));
 
         [Test]
+        public void AnEasyRematchNeverReplacesTheRecordOfAHardOne()
+        {
+            GameProgress.NewGame();
+            try
+            {
+                RematchHeat.Choose(BossIds.MetalGoat, 3);
+                Assert.IsTrue(GameProgress.RecordDuel(BossIds.MetalGoat, Fight(400f, 12, 3), true, 300f).NewBest);
+                RematchHeat.Choose(BossIds.MetalGoat, 0);
+                DuelResult easy = GameProgress.RecordDuel(BossIds.MetalGoat, Fight(150f, 0, 0), true, 300f);
+                Assert.IsNull(easy.PreviousBest, "the first one of its own step");
+                Assert.IsFalse(easy.NewFastest);
+                Restart();
+                DuelRecord r = GameProgress.Record(BossIds.MetalGoat);
+                Assert.AreEqual(400f, r.At(4).best.stats.seconds);
+                Assert.AreEqual(150f, r.At(1).best.stats.seconds);
+                Assert.IsNull(r.At(2));
+                Assert.AreEqual("Unrehearsed", RematchHeat.NameOf(r.best.step));
+            }
+            finally { RematchHeat.Forget(); }
+        }
+
+        [Test]
+        public void ARecordFromBeforeTheStepsIsKeptWithoutOne()
+        {
+            var old = new DuelRecord { bossId = BossIds.MetalGoat, wins = 1, fastestSeconds = 200f, best = new DuelRun { stats = Fight(200f, 1, 0), score = 95, grade = DuelGrade.S }, steps = null };
+            old.Sanitize();
+            Assert.AreEqual(200f, old.At(0).best.stats.seconds);
+            Assert.IsNull(old.At(1));
+            Assert.AreEqual("", RematchHeat.NameOf(old.best.step));
+        }
+
+        [Test]
         public void RecordsKeepTheBestRunAndSurviveRestart()
         {
             GameProgress.NewGame();

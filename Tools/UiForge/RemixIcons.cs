@@ -11,10 +11,22 @@ static partial class Icons
     public static readonly Dictionary<string, (Rgba color, Action<Pen> draw)> RemixArt = new()
     {
         ["remix_goat"] = (K("FF7A1A"), BurningNote), ["remix_hawk"] = (K("9B6CFF"), Convertible), ["remix_crow"] = (K("C98A4B"), BulbAndStool),
-        ["remix_dub"] = (K("3FA9F5"), OneButton), ["remix_rap"] = (K("8CCB3F"), DroppedMic), ["remix_punk"] = (K("2EF58A"), BurningDumpster), ["remix_owl"] = (K("B83A5E"), DearDiary),
+        ["remix_dub"] = (K("3FA9F5"), OneButton), ["remix_rap"] = (K("8CCB3F"), DroppedMic), ["remix_punk"] = (K("2EF58A"), BurningDumpster), ["remix_owl"] = (K("B83A5E"), DearDiary), ["remix_pop"] = (K("FF9AC8"), CostumeChange),
     };
 
     public static PixelCanvas DrawRemix(string name, int size) => Draw(RemixArt[name].color, RemixArt[name].draw, size);
+
+    /// <summary>One jacket on a hanger that is already another one, under the light.</summary>
+    static void CostumeChange(Pen p)
+    {
+        Rgba pink = K("FF3DA5"), deep = K("B01E70"), white = K("FFF3F8"), shade = K("D9B8CC"), aqua = K("35E6FF");
+        p.Shape(K("6A2A58"), .3, .0, .7, .0, .98, .96, .02, .96); p.Dot(.5, .93, .4, .06, K("FF9AC8")); // the light
+        p.Line(.5, .08, .5, .2, .025, Gold); p.Line(.44, .06, .5, .08, .022, Gold); p.Line(.5, .19, .24, .32, .025, Gold); p.Line(.5, .19, .76, .32, .025, Gold);
+        p.Shape(pink, .5, .26, .4, .24, .24, .31, .1, .62, .23, .68, .31, .52, .28, .86, .5, .86); p.Shape(deep, .5, .26, .4, .24, .37, .32, .5, .56); p.Shape(deep, .1, .6, .23, .66, .22, .7, .09, .64);
+        p.Shape(white, .5, .26, .6, .24, .76, .31, .9, .62, .77, .68, .69, .52, .72, .86, .5, .86); p.Shape(shade, .5, .26, .6, .24, .63, .32, .5, .56); p.Shape(Gold, .9, .6, .77, .66, .78, .7, .91, .64); p.Line(.5, .5, .5, .86, .016, Ink);
+        foreach (double y in new[] { .64, .75 }) { p.Dot(.41, y, .024, .024, aqua); p.Dot(.59, y, .024, .024, Gold); }
+        foreach (var (x, y, r) in new[] { (.16, .2, .11), (.87, .16, .08) }) p.Shape(Cream, x, y - r, x + r * .25, y - r * .25, x + r, y, x + r * .25, y + r * .25, x, y + r, x - r * .25, y + r * .25, x - r, y, x - r * .25, y - r * .25);
+    }
 
     /// <summary>One note on fire in front of a wall of amps.</summary>
     static void BurningNote(Pen p)

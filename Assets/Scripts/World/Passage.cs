@@ -51,6 +51,7 @@ namespace FunkyMonkey
         [Tooltip("Fall only: free fall at once, without a platform to stand on.")] public bool plunge;
         [Tooltip("Something big that falls with them, such as a bell.")] public Sprite companion;
         [Tooltip("Half of what they can stand on.")] public float halfRide = 5.6f;
+        [Tooltip("Run only: a course to get over instead of a plain floor. It has a backdrop of its own, so there is no tile.")] public BridgeCourse course;
 
         public bool Upright => kind == PassageKind.Fall || kind == PassageKind.Launch;
         /// <summary>Which way the fighters go.</summary>
@@ -94,7 +95,7 @@ namespace FunkyMonkey
                 // Pictures are 2 units deeper than the floor line.
                 float at = -overlap;
                 at = Along(startEnd, at);
-                for (int i = 0; i < tiles; i++) at = Along(tile, at);
+                for (int i = 0; i < tiles; i++) at = course != null ? at + tileLength : Along(tile, at);
                 Along(finishEnd, at);
             }
         }

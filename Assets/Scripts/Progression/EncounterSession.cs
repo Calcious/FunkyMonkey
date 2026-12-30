@@ -16,7 +16,7 @@ namespace FunkyMonkey
             GameEvents.VictoryRecorded?.Invoke(bossId, firstClear);
         }
 
-        public int Rivals(string bossId) => GameProgress.Rivals(bossId);
+        public int Rivals(string bossId) => RematchHeat.Rivals(bossId, GameProgress.Rivals(bossId));
 
         public void ReturnToShrine() => SceneFlow.Load(ShrineScene);
     }
@@ -28,11 +28,12 @@ namespace FunkyMonkey
         public static bool StartInArena { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => StartInArena = false;
+        private static void ResetStatics() { StartInArena = false; RematchHeat.Forget(); }
 
         public static void Load(string sceneName, bool startInArena = false)
         {
             StartInArena = startInArena;
+            RematchHeat.Entering(sceneName);
             Time.timeScale = 1f;
             if (SceneTransitionManager.Instance != null) SceneTransitionManager.Instance.LoadScene(sceneName);
             else SceneManager.LoadScene(sceneName);

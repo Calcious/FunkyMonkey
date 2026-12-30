@@ -248,12 +248,11 @@ namespace FunkyMonkey.Tests
                 yield return null;
             }
             var ui = Object.FindFirstObjectByType<ShrineUi>();
-            ui.OpenRematches();
-            RematchScreen jukebox = ui.Rematch;
+            ui.OpenMusic();
+            JukeboxScreen jukebox = ui.Jukebox;
             yield return new WaitForSecondsRealtime(0.6f);
             yield return JourneyTests.Capture("R9_jukebox");
             while (jukebox.Shown.Id != BossIds.McBamboo) jukebox.Browse(1);
-            jukebox.Listen();
             yield return new WaitForSecondsRealtime(0.8f);
             yield return JourneyTests.Capture("R9_listen");
             jukebox.PlayTrack("music.rap.express");
@@ -261,7 +260,7 @@ namespace FunkyMonkey.Tests
             jukebox.Close();
             Assert.That(AudioDirector.Instance.CurrentMusic, Is.EqualTo("music.rap.express"), "it plays on in the Shrine");
             yield return null;
-            ui.OpenRematches();
+            ui.OpenMusic();
             Assert.That(jukebox.PlayingTrack, Is.EqualTo("music.rap.express"), "the jukebox remembers");
             jukebox.StopTrack();
             Assert.That(AudioDirector.Instance.CurrentMusic, Is.EqualTo(AudioRoutes.ShrineMusic));

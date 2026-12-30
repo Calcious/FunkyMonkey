@@ -92,8 +92,21 @@ namespace FunkyMonkey.Tests
             return screen;
         }
 
+        private JukeboxScreen OpenJukebox(params string[] cleared)
+        {
+            data.Cleared = data.Playable = cleared;
+            var screen = host.AddComponent<JukeboxScreen>();
+            screen.Open();
+            return screen;
+        }
+
+        private static object Inner(UiScreen screen, string property) => typeof(UiScreen).GetProperty(property, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(screen);
+        private static RectTransform RootOf(UiScreen screen) => (RectTransform)Inner(screen, "Root");
+        private static bool OnTop(UiScreen screen) => (bool)Inner(screen, "IsTop");
+        private UiControl Control(string name) => host.GetComponentsInChildren<UiControl>().Single(c => c.name == name);
+
         [Test]
-        public void JukeboxListsOnlyBeatenAndPlayableBosses()
+        public void CabinetListsOnlyBeatenAndPlayableBosses()
         {
             RematchScreen screen = OpenRematch(new[] { BossIds.MetalGoat, BossIds.McBamboo, BossIds.PunkRat }, new[] { BossIds.MetalGoat, BossIds.McBamboo, BossIds.SynthHawk });
             CollectionAssert.AreEqual(new[] { BossIds.MetalGoat, BossIds.McBamboo }, screen.Records.Select(r => r.Id));
@@ -105,8 +118,9 @@ namespace FunkyMonkey.Tests
         }
 
         [Test]
-        public void JukeboxBrowsesAroundAndPlaysTheShownBossOnce()
+        public void CabinetBrowsesAroundAndPlaysTheShownBossOnce()
         {
+            data.GrowthOf = id => 2;
             RematchScreen screen = OpenRematch(new[] { BossIds.MetalGoat, BossIds.McBamboo }, new[] { BossIds.MetalGoat, BossIds.McBamboo });
             Assert.AreEqual(BossIds.MetalGoat, screen.Shown.Id);
             screen.Browse(1);
@@ -115,14 +129,75 @@ namespace FunkyMonkey.Tests
             Assert.AreEqual(BossIds.MetalGoat, screen.Shown.Id);
             screen.Browse(-1);
             screen.Play();
-            screen.GetComponent<BossShowcase>()?.Finish();   // he is introduced first
-            Assert.AreEqual("Boss " + BossIds.McBamboo, data.LastRequest);
+            screen.GetComponent<BossShowcase>()?.Finish();   // the boss is introduced first
+            Assert.AreEqual("Rematch " + BossIds.McBamboo + " 2", data.LastRequest);
             screen.Browse(1);
-            Assert.AreEqual(BossIds.McBamboo, screen.Shown.Id, "nothing moves once the needle is down");
+            Assert.AreEqual(BossIds.McBamboo, screen.Shown.Id, "nothing moves once the fight is on its way");
         }
 
         [Test]
-        public void JukeboxWithOneRecordHasNoArrows()
+        public void PracticeStartsAtWhatTheBossIsNowAndCanBeChosen()
+        {
+            data.GrowthOf = id => id == BossIds.McBamboo ? 3 : 1;
+            data.RematchIntros = false;
+            RematchScreen screen = OpenRematch(new[] { BossIds.MetalGoat, BossIds.McBamboo }, new[] { BossIds.MetalGoat, BossIds.McBamboo });
+            Assert.AreEqual(1, screen.Heat);
+            screen.Browse(1);
+            Assert.AreEqual(3, screen.Heat);
+            foreach (string name in RematchHeat.Names) Assert.IsNotNull(Control("Heat " + name));
+            Call(Control("Heat Unrehearsed"), "Confirm");
+            Assert.AreEqual(0, screen.Heat);
+            screen.Play();
+            Assert.AreEqual("Rematch " + BossIds.McBamboo + " 0", data.LastRequest);
+        }
+
+        [Test]
+        public void WithoutIntrosTheFightLoadsAtOnce()
+        {
+            RematchScreen screen = OpenRematch(new[] { BossIds.MetalGoat }, new[] { BossIds.MetalGoat });
+            Assert.IsTrue(data.RematchIntros, "they play unless somebody skips them");
+            Call(Control("Button Boss intros"), "Confirm");
+            Assert.IsFalse(data.RematchIntros);
+            Assert.IsTrue(Words().Contains("Boss intros: Skip"));
+            screen.Play();
+            StringAssert.StartsWith("Rematch " + BossIds.MetalGoat, data.LastRequest);
+            Assert.IsNull(host.GetComponent<BossShowcase>());
+        }
+
+        [Test]
+        public void TheIntroStandsAboveTheCabinetAndHidesAllOfIt()
+        {
+            RematchScreen screen = OpenRematch(new[] { BossIds.MetalGoat }, new[] { BossIds.MetalGoat });
+            screen.Play();
+            var show = host.GetComponent<BossShowcase>();
+            Assert.IsTrue(show != null && show.IsOpen, "the boss is introduced");
+            Assert.IsNull(data.LastRequest, "the fight waits for the introduction");
+            int Order(UiScreen s) => RootOf(s).GetComponent<Canvas>().sortingOrder;
+            Assert.Greater(Order(show), Order(screen));
+            Assert.IsTrue(OnTop(show) && !OnTop(screen), "the introduction has the input");
+            RectTransform cover = RootOf(show).GetComponentsInChildren<Image>().Select(i => i.rectTransform).First(r => r.anchorMin == Vector2.zero && r.anchorMax == Vector2.one);
+            Assert.AreEqual(1f, cover.GetComponent<Image>().color.a, "nothing shines through");
+            show.Finish();
+            StringAssert.StartsWith("Rematch " + BossIds.MetalGoat, data.LastRequest);
+        }
+
+        [Test]
+        public void VentureAlwaysIntroducesTheBoss()
+        {
+            data.RematchIntros = false;
+            data.Playable = new[] { BossIds.MetalGoat };
+            var select = host.AddComponent<BossSelectScreen>();
+            select.Open();
+            Call(host.GetComponentsInChildren<UiControl>().First(c => c.GetComponentsInChildren<PixelText>().Any(t => t.Text == "Metal Goat")), "Confirm");
+            var show = host.GetComponentInChildren<BossShowcase>();
+            Assert.IsTrue(show != null && show.IsOpen);
+            Assert.Greater(RootOf(show).GetComponent<Canvas>().sortingOrder, RootOf(select).GetComponent<Canvas>().sortingOrder);
+            show.Finish();
+            Assert.AreEqual("Boss " + BossIds.MetalGoat, data.LastRequest);
+        }
+
+        [Test]
+        public void CabinetWithOneBossHasNoArrows()
         {
             RematchScreen screen = OpenRematch(new[] { BossIds.MetalGoat }, new[] { BossIds.MetalGoat });
             screen.Browse(1);
@@ -135,12 +210,10 @@ namespace FunkyMonkey.Tests
         {
             var asked = new System.Collections.Generic.List<string>();
             UiSignals.MusicRequested = id => asked.Add(id ?? "shrine");
-            RematchScreen screen = OpenRematch(new[] { BossIds.MetalGoat, BossIds.McBamboo }, new[] { BossIds.MetalGoat, BossIds.McBamboo });
-            Assert.IsFalse(screen.Listening);
-            screen.Listen();
-            Assert.IsTrue(screen.Listening);
-            CollectionAssert.AreEqual(new[] { "music.metal.lounge" }, asked);
-            CollectionAssert.AreEqual(TrackCatalog.Of(BossIds.MetalGoat).Select(t => t.Name).Append(RematchScreen.ShrineLine), screen.TrackRows.Select(r => r.Text));
+            JukeboxScreen screen = OpenJukebox(BossIds.MetalGoat, BossIds.McBamboo);
+            Assert.IsEmpty(asked, "opening it changes no song");
+            CollectionAssert.AreEqual(TrackCatalog.Of(BossIds.MetalGoat).Select(t => t.Name).Append(JukeboxScreen.ShrineLine), screen.TrackRows.Select(r => r.Text));
+            screen.PlayTrack("music.metal.lounge");
             Assert.IsTrue(screen.TrackRows[0].Playing);
             screen.PlayTrack("music.metal.inferno");
             Assert.IsTrue(screen.TrackRows[4].Playing && !screen.TrackRows[0].Playing);
@@ -156,7 +229,32 @@ namespace FunkyMonkey.Tests
         }
 
         [Test]
-        public void EmptyJukeboxExplainsItselfAndStartsNothing()
+        public void TheOwlsBridgeAndTheFlamingosSixSongsAreOnTheirRecords()
+        {
+            CollectionAssert.Contains(TrackCatalog.Of(BossIds.EmoOwl).Select(t => t.Id), "music.owl.bridge");
+            CollectionAssert.AreEquivalent(new[] { "lounge", "duel", "floor", "prism", "sky", "encore" }.Select(s => "music.pop." + s), TrackCatalog.Of(BossIds.ElectroPopFlamingo).Select(t => t.Id));
+            JukeboxScreen screen = OpenJukebox(BossIds.EmoOwl);
+            Assert.AreEqual(8, screen.TrackRows.Count, "seven songs and the way back");
+            Assert.IsTrue(screen.TrackRows.Any(r => r.TrackId == "music.owl.bridge"));
+            foreach (string boss in BossIds.Standard)
+            {
+                int rows = TrackCatalog.Of(boss).Length + 1;
+                Assert.LessOrEqual(UiLayout.Jukebox.TrackRow(rows - 1, rows).Bottom, UiLayout.Jukebox.Tracks.Bottom, boss);
+            }
+        }
+
+        [Test]
+        public void EmptyJukeboxExplainsItself()
+        {
+            JukeboxScreen screen = OpenJukebox();
+            Assert.IsNull(screen.Shown);
+            Assert.IsTrue(Words().Any(w => w.Contains("Venture")));
+            screen.Close();
+            Assert.IsFalse(screen.IsOpen);
+        }
+
+        [Test]
+        public void EmptyCabinetExplainsItselfAndStartsNothing()
         {
             RematchScreen screen = OpenRematch(new string[0], new[] { BossIds.MetalGoat });
             Assert.IsNull(screen.Shown);

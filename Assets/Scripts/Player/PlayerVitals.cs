@@ -96,6 +96,7 @@ namespace FunkyMonkey
             if (losses.Count > 0 && losses[0].at < clock - LossesKept) losses.RemoveAt(0);
             if (invulnerableLeft > 0f) invulnerableLeft -= Time.fixedDeltaTime;
             Regenerate(Time.fixedDeltaTime);
+            TickSiphon(Time.fixedDeltaTime);
             if (immuneLeft > 0f) immuneLeft -= Time.fixedDeltaTime;
             sinceBlow += Time.fixedDeltaTime;
             if (balance > 0f && sinceBlow >= balanceRest) balance = Mathf.Max(0f, balance - balanceRecovery * Time.fixedDeltaTime);
@@ -129,10 +130,46 @@ namespace FunkyMonkey
             GameEvents.PlayerHealthChanged?.Invoke(Health, maxHealth);
         }
 
-        private void Lose(float amount)
+        private void Lose(float amount, Vector2? at = null, DamageKind kind = DamageKind.Taken)
         {
             Health -= amount;
-            if (amount > 0f) losses.Add((clock, amount));
+            if (amount <= 0f) return;
+            losses.Add((clock, amount));
+            GameEvents.DamageShown?.Invoke(gameObject, amount, at ?? Head, kind);
+        }
+
+        private const float HeadHeight = 1.6f;
+        private Vector2 Head => (Vector2)transform.position + new Vector2(0f, HeadHeight);
+
+        /// <summary>Every way of getting health back ends here.</summary>
+        private void Gain(float amount)
+        {
+            float before = Health;
+            Health = Mathf.Min(maxHealth, Health + amount);
+            if (Health > before) GameEvents.DamageShown?.Invoke(gameObject, Health - before, Head, DamageKind.Healed);
+        }
+
+        // ---------- Siphon ----------
+
+        private const float SiphonStep = 0.5f;   // many small hits become at most two sips a second
+        private float siphoned, untilSiphon;
+
+        /// <summary>The boss tells him what he really lost, however it was done.</summary>
+        public void Dealt(float lost)
+        {
+            if (relics.Siphon > 0f && IsAlive && lost > 0f) siphoned += lost * relics.Siphon;
+        }
+
+        private void TickSiphon(float dt)
+        {
+            if (untilSiphon > 0f) untilSiphon -= dt;
+            if (siphoned <= 0f || untilSiphon > 0f) return;
+            float sip = siphoned;
+            siphoned = 0f;
+            if (!IsAlive || Health >= maxHealth) return;   // full: nothing is kept for later
+            untilSiphon = SiphonStep;
+            Gain(sip);
+            GameEvents.PlayerHealthChanged?.Invoke(Health, maxHealth);
         }
 
         /// <summary>Health lost in the last seconds, up to 30, whether it has been healed since or not.</summary>
@@ -148,7 +185,7 @@ namespace FunkyMonkey
         {
             if (!IsAlive || amount <= 0f) return;
             losses.Clear();
-            Health = Mathf.Min(maxHealth, Health + amount);
+            Gain(amount);
             GameEvents.PlayerHealthChanged?.Invoke(Health, maxHealth);
         }
 
@@ -178,7 +215,7 @@ namespace FunkyMonkey
             untilRegeneration -= dt;
             if (untilRegeneration > 0f) return;
             untilRegeneration += RegenerationStep;
-            Health = Mathf.Min(maxHealth, Health + maxHealth * relics.Regeneration * RegenerationStep);
+            Gain(maxHealth * relics.Regeneration * RegenerationStep);
             GameEvents.PlayerHealthChanged?.Invoke(Health, maxHealth);
             GameEvents.PlayerRegenerated?.Invoke(gameObject);
         }
@@ -197,7 +234,7 @@ namespace FunkyMonkey
             bool guarded = DamageTaken < 1f;
             float share = 1f - (hit.FromStage ? StageReduction : BossReduction) * 0.01f;
             share *= Mathf.Max(0f, 1f + relics.DamageTaken + (ExtraDamageTaken != null ? ExtraDamageTaken() : 0f));
-            Lose(Mathf.Clamp(hit.Amount * DamageTaken * share, 0f, Health));
+            Lose(Mathf.Clamp(hit.Amount * DamageTaken * share, 0f, Health), hit.Point == Vector2.zero ? Head : hit.Point, guarded ? DamageKind.Blocked : DamageKind.Taken);
             IsAlive = Health > 0f;
             GameEvents.PlayerHealthChanged?.Invoke(Health, maxHealth);
             if (!IsAlive)
@@ -228,7 +265,7 @@ namespace FunkyMonkey
         {
             if (!CanDrink) return false;
             Flasks--;
-            Health = Mathf.Min(maxHealth, Health + maxHealth * FlaskHeal);
+            Gain(maxHealth * FlaskHeal);
             Notify();
             return true;
         }
@@ -282,6 +319,7 @@ namespace FunkyMonkey
             losses.Clear();
             invulnerableLeft = 0f;
             balance = immuneLeft = 0f;
+            siphoned = untilSiphon = 0f;
             earned = 0f;
             flasksEarned = 0;
             DamageTaken = 1f;

@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c43f7d8669cc8194c979743fdc8ad3d6, type: 3}
+  m_Name: pop_remix_supernova_finale
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.MoveDefinition
+  id: pop_remix.supernova_finale
+  displayName: Supernova Finale Remix
+  description: Leap out of the spotlight, hold the pose at the top, land on one knee.
+    Everything goes off.
+  clip: remix_supernova_finale
+  eligibleSlots: 04000000
+  startup: 0.72
+  active: 0.24
+  recovery: 0.14
+  cancelWindow: 0.06
+  comboContinueWindow: 0
+  forwardDistance: 1.4
+  travelSeconds: 0.4
+  leapVelocity: 20
+  leapsInAir: 1
+  travelFrom: 0
+  vaults: 0
+  turnTime: 0
+  returns: 0
+  darts: 0
+  flies: 0
+  diveTime: 0.56
+  diveSpeed: 34
+  drift: 0
+  fallGravity: 0.03
+  evadeFrom: 0
+  evadeTo: 0
+  routines: []
+  hits:
+  - time: 0.72
+    duration: 0.1
+    offset: {x: 0, y: 1.2}
+    size: {x: 6.2, y: 3.4}
+    damage: 25
+    stagger: 24
+    knockback: 6
+    hitstop: 0.14
+    heavy: 1
+    madeAt: 0
+  - time: 0.84
+    duration: 0.1
+    offset: {x: 0, y: 1.2}
+    size: {x: 7.4, y: 3}
+    damage: 9
+    stagger: 8
+    knockback: 2
+    hitstop: 0.05
+    heavy: 0
+    madeAt: 0

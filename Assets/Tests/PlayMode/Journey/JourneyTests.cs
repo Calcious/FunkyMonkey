@@ -81,8 +81,8 @@ namespace FunkyMonkey.Tests
             yield return Seconds(0.3f);
             Assert.That(Time.timeScale, Is.EqualTo(1f), "Escape should resume");
 
-            // Venture gate at x = 26.5
-            yield return Walk(26.5f);
+            // Venture gate at x = 34.5
+            yield return Walk(34.5f);
             yield return Shot("06_venture");
             yield return Tap(Key.E);
             yield return Until(() => Scene("LevelSelect"), 12f, "The Venture gate should open boss select");

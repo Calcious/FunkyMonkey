@@ -134,7 +134,7 @@ namespace FunkyMonkey
         // ---------------------------------------------------------------- hazards
 
         protected BossHazard Hazard(BossHazardKind kind, BossAttackDefinition attack, float damage, Vector2 position, Vector2 velocity, Vector2 size, float warning, float life,
-            float fade = 0f, Vector2 hitOffset = default, bool flip = false, float lead = 0f, bool harmless = false)
+            float fade = 0f, Vector2 hitOffset = default, bool flip = false, float lead = 0f, bool harmless = false, float angle = 0f)
         {
             if (hazards == null || position.x < MinX - EdgeReach - 0.01f || position.x > MaxX + EdgeReach + 0.01f) return null;
             DamageInfo hit = MakeHit(attack, damage);
@@ -145,7 +145,7 @@ namespace FunkyMonkey
             hit.Knockback = Mathf.Min(hit.Knockback, 6f);
             return hazards.Spawn(new BossHazardSpec
             {
-                Kind = kind, Position = position, Velocity = velocity, Size = size, ArmDelay = warning, Life = life, Fade = fade, HitOffset = hitOffset, Flip = flip, Lead = lead, Harmless = harmless,
+                Kind = kind, Position = position, Velocity = velocity, Size = size, ArmDelay = warning, Life = life, Fade = fade, HitOffset = hitOffset, Flip = flip, Lead = lead, Harmless = harmless, Angle = angle,
                 Bounds = Rect.MinMaxRect(MinX - 3.5f, FloorY + 0.2f, MaxX + 3.5f, FloorY + 20f), Hit = hit
             });
         }

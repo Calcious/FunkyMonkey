@@ -9,7 +9,7 @@ namespace FunkyMonkey
         public const float GlintSeconds = 0.3f;
         private const float GlintFps = 30f, HoldHeight = 1.3f, PartnerSide = 1.25f, BellFall = 0.7f;
 
-        private AuraFx owlHold, owlEyes, waltzPartner, glideShadow, longPause;
+        private AuraFx owlHold, owlEyes, waltzPartner, glideShadow;
         private Transform eyesAt;
         private NightFx dark;
         private bool holding, gliding, owlHidden;
@@ -23,7 +23,6 @@ namespace FunkyMonkey
             owlEyes = AuraFx.Create(transform, "Owl Eyes");
             waltzPartner = AuraFx.Create(transform, "Waltz Partner");
             glideShadow = AuraFx.Create(transform, "Glide Shadow");
-            longPause = AuraFx.Create(transform, "Long Pause");
             dark = Child<NightFx>("Dark");
             eyesAt = new GameObject("Eyes At").transform;
             eyesAt.SetParent(transform, false);
@@ -54,7 +53,6 @@ namespace FunkyMonkey
             ClearOwl();
             waltzPartner.Hide();
             glideShadow.Hide();
-            longPause.Hide();
             dark.Clear();
             gliding = false;
         }
@@ -112,9 +110,6 @@ namespace FunkyMonkey
             else glideShadow.Hide();
             if (gliding && !now && alive) fx.Play(Vfx.GlideOut, (Vector2)player.transform.position + new Vector2(0f, 0.9f), facing, FxOrder.Dust);
             gliding = now;
-
-            if (alive && playerController.LongPauseReady) longPause.Show(Vfx.LongPauseAura, player.transform, Vector2.zero, FxOrder.UnderFunky);
-            else longPause.Hide();
         }
 
         // ---------------------------------------------------------------- the pause

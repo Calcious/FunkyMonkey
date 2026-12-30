@@ -18,6 +18,7 @@ namespace FunkyMonkey
         {
             GameEvents.EncounterStateChanged += OnState;
             GameEvents.HitResolved += OnHit;
+            GameEvents.DamageShown += OnDamage;
             GameEvents.FlasksChanged += OnFlasks;
             GameEvents.FlaskTaken += OnFlaskTaken;
             GameEvents.FlaskRefilled += OnFlaskRefilled;
@@ -32,6 +33,7 @@ namespace FunkyMonkey
         {
             GameEvents.EncounterStateChanged -= OnState;
             GameEvents.HitResolved -= OnHit;
+            GameEvents.DamageShown -= OnDamage;
             GameEvents.FlasksChanged -= OnFlasks;
             GameEvents.FlaskTaken -= OnFlaskTaken;
             GameEvents.FlaskRefilled -= OnFlaskRefilled;
@@ -82,7 +84,7 @@ namespace FunkyMonkey
                 if (outcome != HitOutcome.Hit && outcome != HitOutcome.Killed) return;
                 if (hit.Remix)
                 {
-                    if (!hit.Echo) stats.remixes++;
+                    if (!hit.Echo && !hit.Thrown) stats.remixes++;   // neither its echo nor its feathers count again
                     return;
                 }
                 if (hit.Thrown) return;   // the challenges are about the sword
@@ -97,6 +99,13 @@ namespace FunkyMonkey
             if (outcome != HitOutcome.Evaded || dodgeCounted) return;
             dodgeCounted = true;
             stats.perfectDodges++;
+        }
+
+        /// <summary>Only what the boss himself lost: no hologram, no bell, no bin.</summary>
+        private void OnDamage(GameObject who, float amount, Vector2 at, DamageKind kind)
+        {
+            if (!counting || amount <= 0f || kind == DamageKind.Healed || kind == DamageKind.Taken) return;
+            if (who != null && who.TryGetComponent(out BossController _)) stats.damageDealt += amount;
         }
 
         /// <summary>One press counts once, however many bolts it has.</summary>

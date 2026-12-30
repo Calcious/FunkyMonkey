@@ -18,7 +18,7 @@ namespace FunkyMonkey.Tests
         public void EveryNamedRouteHasARenderedSound()
         {
             HashSet<string> ids = RenderedIds();
-            IEnumerable<string> routes = typeof(AudioRoutes).GetFields().Where(f => f.IsLiteral && f.Name != nameof(AudioRoutes.FunkyMovePrefix))
+            IEnumerable<string> routes = typeof(AudioRoutes).GetFields().Where(f => f.IsLiteral && f.FieldType == typeof(string) && f.Name != nameof(AudioRoutes.FunkyMovePrefix))
                 .Select(f => (string)f.GetRawConstantValue());
             Assert.That(routes.Where(r => !ids.Contains(r)), Is.Empty);
         }
@@ -164,6 +164,73 @@ namespace FunkyMonkey.Tests
         }
 
         [Test]
+        public void EveryFlamingoAttackActAndHazardHasASound()
+        {
+            HashSet<string> ids = RenderedIds();
+            string voice = AudioRoutes.BossVoice(BossIds.ElectroPopFlamingo);
+            Assert.AreEqual("pop", voice);
+            var her = UnityEngine.ScriptableObject.CreateInstance<BossDefinition>();
+            ElectroPopFlamingoContent.Fill(her);
+            foreach (string id in her.attacks.Select(a => a.id).Append(ElectroPopFlamingoBoss.Paparazzi).Where(id => id != ElectroPopFlamingoBoss.NovaLanding))
+            {
+                Assert.That(ids, Does.Contain(AudioRoutes.BossAttack(voice, id, true)));
+                Assert.That(ids, Does.Contain(AudioRoutes.BossAttack(voice, id, false)));
+                for (int swing = 0; swing < 5; swing++) { string blow = AudioRoutes.BossSwing(voice, id, swing); if (blow != null) Assert.That(ids, Does.Contain(blow)); }
+            }
+            Assert.That(ids, Does.Contain(AudioRoutes.BossAttack(voice, ElectroPopFlamingoBoss.NovaLanding, true)));
+            for (int act = 1; act <= 5; act++) Assert.That(ids, Does.Contain(AudioRoutes.ActMusic(BossIds.ElectroPopFlamingo, act)));
+            Assert.That(Enumerable.Range(1, 5).Select(act => AudioRoutes.ActMusic(BossIds.ElectroPopFlamingo, act)), Is.Unique, "every act has a song of its own");
+            for (BossHazardKind kind = BossHazardKind.Star; kind <= BossHazardKind.FloorStar; kind++)
+            {
+                string born = AudioRoutes.HazardWarning(voice, kind, null), goes = AudioRoutes.Hazard(voice, kind);
+                Assert.IsTrue(born != null || goes != null, kind + " is silent");
+                foreach (string id in new[] { born, goes }) if (id != null) Assert.That(ids, Does.Contain(id), kind.ToString());
+            }
+            for (int light = 1; light <= AudioRoutes.Cheers; light++) Assert.That(ids, Does.Contain(AudioRoutes.Cheer(light)));
+            foreach (string name in new[] { "act_change", "defeat", "step", "copy_out", "copy_break", "panel", "miss", "perch_down", "slow", "camera_warn", "camera", "pose_ok", "spotlight_on", "platform_on", "platform_off", "spin_high", "spin_low", "crash", "floor_out" })
+                Assert.That(ids, Does.Contain(AudioRoutes.BossSound(voice, name)));
+            foreach (string id in new[] { AudioRoutes.Dialogue(voice), her.outerMusicId, her.duelMusicId, AudioRoutes.StudioAmbience, AudioRoutes.ClubAmbience, AudioRoutes.Travel(PassageKind.Ride, voice), AudioRoutes.TravelStart(PassageKind.Fall, voice), AudioRoutes.Showcase(BossIds.ElectroPopFlamingo), "sfx.remix.pop.special", "sfx.remix.pop.special_hit" }) Assert.That(ids, Does.Contain(id));
+            foreach (string id in MoveIds.Flamingo.Append(MoveTechIds.SpotlightStep)) Assert.That(ids, Does.Contain(AudioRoutes.Remix(id)), id);
+            Assert.AreEqual(her.outerMusicId, AudioRoutes.SceneMusic(BossIds.ElectroPopFlamingo));
+            Assert.AreEqual(her.duelMusicId, AudioRoutes.ActMusic(BossIds.ElectroPopFlamingo, 1));
+            UnityEngine.Object.DestroyImmediate(her);
+        }
+
+        [Test]
+        public void HerKicksAreCountedAndTheLastOneIsTheBigOne()
+        {
+            string[] Heard(string attack, int blows) => Enumerable.Range(0, blows).Select(i => AudioRoutes.BossSwing("pop", attack, i)).ToArray();
+            Assert.AreEqual(new[] { "sfx.pop.kick_1", "sfx.pop.kick_2", "sfx.pop.flash_dance.impact" }, Heard(ElectroPopFlamingoBoss.FlashDance, 3));
+            Assert.AreEqual(new[] { "sfx.pop.kick_1", "sfx.pop.kick_2", "sfx.pop.kick_3", "sfx.pop.supernova_finale.impact" }, Heard(ElectroPopFlamingoBoss.SupernovaFinale, 4));
+            Assert.AreEqual(new[] { "sfx.pop.copycat.impact", "sfx.pop.kick_1", "sfx.pop.kick_2", "sfx.pop.kick_3" }, Heard(ElectroPopFlamingoBoss.Copycat, 4));
+            Assert.AreEqual(new[] { "sfx.owl.last_song.impact", null }, new[] { AudioRoutes.BossSwing("owl", EmoOwlBoss.LastSong, 0), AudioRoutes.BossSwing("owl", EmoOwlBoss.LastSong, 1) });
+        }
+
+        /// <summary>Move and Move Tech have the same name. They must not share a sound.</summary>
+        [Test]
+        public void HerStepSoundsDifferentAsMoveAndAsMoveTech() =>
+            Assert.AreNotEqual(AudioRoutes.Remix(MoveIds.SpotlightStepRemix), AudioRoutes.Remix(MoveTechIds.SpotlightStep));
+
+        [Test]
+        public void SoundsTimedFromTheStartOfTheMoveStartWithIt()
+        {
+            foreach (string id in MoveIds.EmoOwl.Concat(MoveIds.Flamingo)) Assert.IsTrue(AudioRoutes.StartsWithTheMove(id), id);
+            Assert.IsFalse(AudioRoutes.StartsWithTheMove(MoveIds.HornRushRemix));
+            Assert.IsFalse(AudioRoutes.StartsWithTheMove(null));
+        }
+
+        [Test]
+        public void OnlyTheOwlsBridgeFallsApartOnTheRun()
+        {
+            HashSet<string> ids = RenderedIds();
+            Assert.IsTrue(AudioRoutes.IsBridge(PassageKind.Run, "owl"));
+            Assert.IsFalse(AudioRoutes.IsBridge(PassageKind.Fall, "owl"));
+            Assert.IsNull(AudioRoutes.Travel(PassageKind.Run, "goat"));
+            Assert.AreEqual(AudioRoutes.BridgeCollapse, AudioRoutes.Travel(PassageKind.Run, "owl"));
+            foreach (string id in new[] { AudioRoutes.BridgeMusic, AudioRoutes.BridgeCollapse, AudioRoutes.BridgeCrumble }) Assert.That(ids, Does.Contain(id));
+        }
+
+        [Test]
         public void NothingSoundsOverTheGlint()
         {
             Assert.IsNull(AudioRoutes.Telegraph("owl", EmoOwlBoss.FeatherLanding, EmoOwlBoss.FallingFeather));
@@ -225,7 +292,7 @@ namespace FunkyMonkey.Tests
         public void EveryBossRecordIsComplete()
         {
             HashSet<string> ids = RenderedIds();
-            foreach (string boss in new[] { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain, BossIds.BassPeacock, BossIds.McBamboo, BossIds.PunkRat, BossIds.EmoOwl })
+            foreach (string boss in new[] { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain, BossIds.BassPeacock, BossIds.McBamboo, BossIds.PunkRat, BossIds.EmoOwl, BossIds.ElectroPopFlamingo })
             {
                 string[] songs = UI.TrackCatalog.Of(boss).Select(t => t.Id).ToArray();
                 foreach (string song in songs) Assert.That(ids, Does.Contain(song));

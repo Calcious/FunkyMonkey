@@ -16,6 +16,7 @@ namespace FunkyMonkey
         private readonly List<OffHandThrow> thrown = new List<OffHandThrow>();
         private PressBuffer offHandPress;
         private int offHandCharges, movesTowardsCharge;
+        private int throwNumber;
         private float nextThrow, throwPose;
         private bool catchPays = true;           // a caught dubplate is ready again at once
         private bool moveCounted;                 // the move in progress has already paid
@@ -46,8 +47,17 @@ namespace FunkyMonkey
         /// <summary>The world moves on without them: what was still on its way comes back to him.</summary>
         private void TakeBackThrown()
         {
+            // Several things from one throw cost one charge.
             int back = 0;
-            foreach (OffHandThrow t in thrown) if (t != null && t.InUse && !t.HasHit) back++;
+            for (int i = 0; i < thrown.Count; i++)
+            {
+                OffHandThrow t = thrown[i];
+                if (t == null || !t.InUse || t.HasHit || t.IsFeather) continue;
+                bool first = true;
+                for (int k = 0; k < thrown.Count; k++)
+                    if (k != i && thrown[k] != null && !thrown[k].IsFeather && thrown[k].Throw == t.Throw && (thrown[k].HasHit || k < i && thrown[k].InUse)) first = false;
+                if (first) back++;
+            }
             ClearThrown();
             if (back == 0) return;
             offHandCharges = Mathf.Min(offHandCharges + back, offHand.Charges);
@@ -56,7 +66,34 @@ namespace FunkyMonkey
 
         private void ClearThrown()
         {
-            foreach (OffHandThrow t in thrown) if (t != null) t.Clear();
+            foreach (OffHandThrow t in thrown)
+            {
+                if (t == null) continue;
+                if (t.InUse && t.IsFeather && !t.HasHit) feathersOwed++;   // they come again as soon as the boss can be reached
+                t.Clear();
+            }
+        }
+
+        // ---------- The feathers of Dear Diary ----------
+
+        // Raven quills in everything but their damage.
+        private static readonly OffHand Feather = new OffHand
+        {
+            Id = OffHands.RavenQuill, Boss = BossIds.EmoOwl, Art = "raven_quill", Kind = OffHandKind.Hang, Name = "Feather", Damage = RemixAttacks.FeatherDamage, Speed = 22f, Size = 0.6f
+        };
+        private int feathersOwed;
+
+        /// <summary>They burst out of the boss to all sides above him, hang there, and go for him one after another.</summary>
+        private void LetFeathersLoose(Component target)
+        {
+            NearestFoe(target.transform.position, out Vector2 middle);
+            int count = feathersOwed;
+            feathersOwed = 0;
+            for (int i = 0; i < count; i++)
+            {
+                float angle = (count == 1 ? 90f : Mathf.Lerp(20f, 160f, i / (count - 1f))) * Mathf.Deg2Rad;
+                FreeThrow().BeginFeather(Feather, middle, new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), RemixAttacks.FeatherHang + i * RemixAttacks.FeatherEvery);
+            }
         }
 
         private void TickOffHand(float dt)
@@ -78,7 +115,10 @@ namespace FunkyMonkey
             Vector2 from = body.position + new Vector2(0.7f * Facing, 1.1f);
             // Up or down held throws at a slant. On the ground there is nothing below him to throw at.
             float slant = moveInput.y > 0.5f ? 1f : moveInput.y < -0.5f && !IsGrounded ? -1f : 0f;
-            FreeThrow().Begin(offHand, body.position + new Vector2(0f, from.y - body.position.y), from, Facing, slant, !IsGrounded);
+            throwNumber++;
+            int several = offHand.Kind == OffHandKind.Fan ? OffHands.FanCount : 1;
+            for (int i = 0; i < several; i++)
+                FreeThrow().Begin(offHand, body.position + new Vector2(0f, from.y - body.position.y), from, Facing, slant + (i - (several - 1) * 0.5f) * OffHands.FanSpread, !IsGrounded, throwNumber);
             if (State != PlayerState.Attacking)
             {
                 string clip = State == PlayerState.OnWall ? ThrowWallClip : IsGrounded ? ThrowClip : ThrowAirClip;
@@ -128,7 +168,8 @@ namespace FunkyMonkey
         }
 
         /// <summary>A thrown thing strikes everything in a box once. Returns the last thing it met, or null.</summary>
-        internal IDamageable ThrownStrike(OffHand hand, float damage, Vector2 center, Vector2 size, float facing, bool airborne, HashSet<IDamageable> already)
+        /// <param name="feather">Part of a Remix Attack: it is only after the boss himself.</param>
+        internal IDamageable ThrownStrike(OffHand hand, float damage, Vector2 center, Vector2 size, float facing, bool airborne, HashSet<IDamageable> already, bool feather = false)
         {
             IDamageable met = null;
             Physics2D.OverlapBox(center, size, 0f, Filter(tuning.hitMask, true), overlaps);
@@ -137,8 +178,9 @@ namespace FunkyMonkey
                 IDamageable target = c.GetComponentInParent<IDamageable>();
                 // What bosses throw is a matter for the sword, unless it is as frail as a moth.
                 var hazard = c.GetComponentInParent<BossHazard>();
+                if (feather && !(target is IFoe)) continue;
                 if (target == null || target.Team == Team.Player || !target.IsAlive || hazard != null && !hazard.IsFrail || !already.Add(target)) continue;
-                if (ThrownBlow(hand, damage, target, c.ClosestPoint(center), facing, airborne) != HitOutcome.Ignored) met = target;
+                if (ThrownBlow(hand, damage, target, c.ClosestPoint(center), facing, airborne, feather) != HitOutcome.Ignored) met = target;
             }
             return met;
         }
@@ -163,17 +205,18 @@ namespace FunkyMonkey
             return nearest;
         }
 
-        internal HitOutcome ThrownBlow(OffHand hand, float damage, IDamageable target, Vector2 at, float facing, bool airborne)
+        internal HitOutcome ThrownBlow(OffHand hand, float damage, IDamageable target, Vector2 at, float facing, bool airborne, bool feather = false)
         {
             var hit = new DamageInfo
             {
-                AttackId = hand.Id, Team = Team.Player, Thrown = true, Airborne = airborne, Amount = damage * (1f + DamageBonus + (airborne ? relics.AirDamage : 0f)),
+                AttackId = hand.Id, Team = Team.Player, Thrown = true, Remix = feather, Airborne = airborne,
+                Amount = damage * (feather ? RemixTimes : 1f + DamageBonus + (airborne ? relics.AirDamage : 0f)),
                 Stagger = hand.Stagger * StaggerTimes, StaggerTimes = StaggerTimes, OnStaggered = target is IStaggerable dazed && dazed.IsStaggered,
                 Point = at, Direction = new Vector2(facing, 0f), Source = gameObject
             };
             HitOutcome outcome = target.ReceiveHit(hit);
             Watch(target);
-            if (outcome == HitOutcome.Hit)
+            if (outcome == HitOutcome.Hit && !feather)
             {
                 vitals.EarnFlask(hit.Amount);
                 GainMeter(hit.Amount * OffHands.MeterShare);

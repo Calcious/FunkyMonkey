@@ -44,6 +44,11 @@ namespace FunkyMonkey.UI
         string EquippedTech { get; }
         bool CanAssign(ComboSlot slot, string moveId);
         void Assign(ComboSlot slot, string moveId);
+        /// <summary>Whether Funky knows all five moves of one owner. Null asks for his own.</summary>
+        bool OwnsSet(string bossId);
+        /// <summary>Puts all five moves of one owner into the combo at once and leaves everything else as it is.</summary>
+        /// <returns>False when nothing changed.</returns>
+        bool EquipSet(string bossId);
         void EquipTech(string techId);
 
         /// <summary>One Remix Attack per beaten boss. Empty before the first win.</summary>
@@ -120,6 +125,8 @@ namespace FunkyMonkey.UI
         void StartBoss(string bossId);
         /// <summary>Straight back into the arena: no leisure area and no opening dialogue.</summary>
         void RetryBoss(string bossId);
+        /// <summary>A beaten boss again, as well practiced as the player asked for: a step of RematchHeat.</summary>
+        void StartRematch(string bossId, int step);
         void Quit();
     }
 
@@ -138,6 +145,10 @@ namespace FunkyMonkey.UI
         bool ComboCallouts { get; set; }
         /// <summary>Remix Attacks play their scene. Without it they strike at once, just as hard.</summary>
         bool RemixCinematics { get; set; }
+        /// <summary>Numbers over whoever is hurt or healed.</summary>
+        bool DamageNumbers { get; set; }
+        /// <summary>A boss is introduced before a rematch. Venture always does it.</summary>
+        bool RematchIntros { get; set; }
         void Save();
     }
 

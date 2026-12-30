@@ -8,5 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../ForgeCore/ForgeCore.csproj" />
+    <!-- The course over the owl's bridge as plain numbers, so the review pictures show what is played. -->
+    <Compile Include="../../Assets/Scripts/World/BridgeLayout.cs" Link="BridgeLayout.cs" />
   </ItemGroup>
 </Project>

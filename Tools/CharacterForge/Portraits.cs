@@ -33,7 +33,7 @@ public static partial class Portraits
 
     public static void Save(string art, string prev)
     {
-        var all = new (string id, Func<PixelCanvas> draw)[] { ("funky", () => Funky(FunkyLook.Classic)), ("metal_goat", Goat), ("synth_hawk", Hawk), ("bass_peacock", Peacock), ("mc_bamboo", Bamboo), ("kurt_crowbain", Crowbain), ("emo_owl", OwlBust), ("punk_rat", PunkBust), ("electro_flamingo", Flamingo) };
+        var all = new (string id, Func<PixelCanvas> draw)[] { ("funky", () => Funky(FunkyLook.Classic)), ("metal_goat", Goat), ("synth_hawk", Hawk), ("bass_peacock", Peacock), ("mc_bamboo", Bamboo), ("kurt_crowbain", Crowbain), ("emo_owl", OwlBust), ("punk_rat", PunkBust), ("electro_flamingo", FlamingoBust), ("electro_pop_flamingo", FlamingoBust) };
         foreach (bool s in new[] { false, true }) { var h = HeadStudy(FunkyLook.Classic, s); h.SavePng(Path.Combine(prev, $"funky_head_{h.Width}.png")); }
         // the boss outfits, same three sizes
         foreach (var (id, l) in new[] { ("funky_tour", FunkyLook.TourShirt), ("funky_neon", FunkyLook.NeonRider), ("funky_flannel", FunkyLook.FlannelDrifter), ("funky_stage", FunkyLook.MainStage), ("funky_golden", FunkyLook.GoldenEra), ("funky_riot", FunkyLook.RiotGear) }) { string at = Path.Combine(art, "Portraits"); Funky(l).SavePng(Path.Combine(at, id + ".png")); HeadStudy(l, false).SavePng(Path.Combine(at, id + "_48.png")); HeadStudy(l, true).SavePng(Path.Combine(at, id + "_32.png")); }
@@ -275,29 +275,5 @@ public static partial class Portraits
         b.Flat(Ink, 52, 58, 66, 60, 78, 58, 88, 56, 82, 63, 70, 67, 58, 66); for (int i = 0; i < 6; i++) b.Flat(i == 3 ? Gold.Mid : White, 55 + i * 5, 59 + (i > 3 ? -1 : 0), 59 + i * 5, 59 + (i > 3 ? -1 : 0), 57 + i * 5, 63); b.Flat(White, 79, 57, 84, 57, 83, 67, 80, 66).Line(fur.Mid, 81, 58, 81, 66);
         b.Line(fur.Hi, 78, 55, 94, 62).Line(fur.Hi, 76, 56, 90, 69).Flat(st, 38, 55, 46, 52, 47, 55, 39, 58).Line(Ink, 41, 55, 42, 56).Line(Ink, 44, 54, 45, 55);
         return b.Done(Rgba.Hex("9CE83A"));
-    }
-
-    static PixelCanvas Flamingo()
-    {
-        var b = new Bust(); Ramp pink = Ramp.Of("4A0E3A", "B02A72", "F0569A", "FF92BE", "FFD6E8"), boa = Ramp.Of("2A1450", "6A3AB0", "A878F0", "D4B4FF", "FFF0FF"), cyan = Ramp.Of("0C2A4A", "1C7AA8", "3CD0E8", "A0F4FF", "FFFFFF"), beakB = Ramp.Of("0B0A14", "1A1626", "2E2840", "4A4260", "8A80A8"), beakP = Ramp.Of("4A2A3A", "C89AA0", "F4DCCC", "FFF4E8", "FFFFFF");
-        b.Hard(cyan, 2, 3, 1, 10, 97, 18, 82, 40, 76, 64, 78, 84, 86, 90, 97).Line(White, 20, 84, 30, 97).Line(Rgba.Hex("FF92BE"), 24, 82, 36, 97);
-        // S-curved neck
-        b.Tube(pink, new double[] { 10, 8.5, 7, 7, 8 }, 3, 3, 44, 98, 36, 82, 30, 64, 32, 46, 46, 34); for (int i = 0; i < 4; i++) b.Bend(pink.Dark, 26 + i, 56 + i * 8, 32 + i, 59 + i * 8, 36 + i * 1.5, 56 + i * 8);
-        // feather boa
-        foreach (var (x, y, r) in new[] { (12, 88, 10), (25, 82, 9), (62, 88, 9), (76, 86, 10), (50, 92, 9), (38, 90, 9), (88, 92, 8) }) { b.F.Add(Mat.Fur, boa.Line, t => { var p = new List<Pt>(); for (int i = 0; i < 18; i++) p.Add(new Pt(x, y) + Dir(i * 20 + x, i % 2 == 0 ? r + 2 : r - 2)); t.Shape(p).Form(boa, 2, 3, 1); }); }
-        // plume crest
-        b.Hard(pink, 2, 2, 1, 42, 26, 20, 20, 10, 6, 30, 12, 26, 0, 44, 12, 48, 1, 58, 20).Line(pink.Dark, 40, 22, 20, 12).Line(pink.Dark, 46, 20, 33, 6);
-        b.Soft(pink, 3, 4, 2, 32, 36, 36, 24, 48, 17, 62, 19, 70, 28, 70, 40, 60, 48, 44, 49, 35, 45);
-        // drooping two-tone beak
-        b.Soft(beakP, 2, 2, 1, 62, 28, 74, 28, 84, 34, 86, 44, 78, 46, 72, 42, 62, 43).Soft(beakB, 2, 2, 1, 80, 36, 88, 42, 90, 54, 84, 64, 78, 60, 78, 48).Bend(Ink, 64, 40, 74, 39, 80, 46, 81, 58);
-        // star shades
-        foreach (var (x, y, r) in new[] { (52.0, 32.0, 12.5), (71.0, 30.0, 9.0) })
-        {
-            List<Pt> Star(double q) { var p = new List<Pt>(); for (int i = 0; i < 10; i++) p.Add(new Pt(x, y) + Dir(-90 + i * 36, i % 2 == 0 ? q : q * .55)); return p; }
-            b.F.Add(Mat.Gold, Ink, t => { t.C.Poly(Star(r), Gold.Mid); t.C.Poly(Star(r - 3), (px, py) => { int d = (px + py) % 9; return d < 2 ? White : d < 5 ? Rgba.Hex("3CD0E8") : Rgba.Hex("7A5AE8"); }); });
-        }
-        b.Line(Gold.Mid, 34, 33, 42, 31);
-        b.Line(Gold.Mid, 36, 44, 36, 50); b.F.Add(Mat.Metal, Ink, t => t.Shape(new Pt[] { new(36, 49), new(40, 55), new(36, 62), new(32, 55) }).Form(cyan, 1, 1, 1)); b.Spot(Rgba.Hex("FF92BE"), 46, 43, 3, 1.6);
-        return b.Done(Rgba.Hex("3CD0E8"));
     }
 }

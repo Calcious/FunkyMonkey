@@ -4,6 +4,8 @@ namespace SoundForge;
 /// <summary>Original compositions. Each method returns a finished stereo track.</summary>
 public static partial class Songs
 {
+    /// <summary>Songs made outside this tool (see README). render leaves their files alone; the old versions below stay as sketches.</summary>
+    public static readonly HashSet<string> Recorded = new() { "music.title", "music.metal.chase", "music.punk.duel", "music.punk.riot", "music.rap.cypher" };
     public static readonly Dictionary<string, Func<Track>> All = new()
     {
         ["music.title"] = Title, ["music.shrine"] = Shrine, ["music.select"] = Select, ["music.metal.lounge"] = Lounge, ["music.metal.duel"] = Duel,
@@ -14,6 +16,8 @@ public static partial class Songs
         ["music.rap.lounge"] = RapLounge, ["music.rap.duel"] = RapDuel, ["music.rap.cypher"] = RapCypher, ["music.rap.express"] = RapExpress, ["music.rap.ring"] = RapRing, ["music.rap.verse"] = RapVerse,
         ["music.punk.lounge"] = PunkLounge, ["music.punk.duel"] = PunkDuel, ["music.punk.bins"] = PunkBins, ["music.punk.sewer"] = PunkSewer, ["music.punk.pit"] = PunkPit, ["music.punk.riot"] = PunkRiot,
         ["music.owl.lounge"] = OwlLounge, ["music.owl.duel"] = OwlDuel, ["music.owl.belfry"] = OwlBelfry, ["music.owl.nave"] = OwlNave, ["music.owl.spire"] = OwlSpire, ["music.owl.eclipse"] = OwlEclipse,
+        ["music.pop.lounge"] = PopLounge, ["music.pop.duel"] = PopDuel, ["music.pop.floor"] = PopFloor, ["music.pop.prism"] = PopPrism, ["music.pop.sky"] = PopSky, ["music.pop.encore"] = PopEncore,
+        ["music.owl.bridge"] = OwlBridge,
         ["sting.victory"] = Victory, ["sting.defeat"] = Defeat, ["sting.gate"] = Gate,
     };
 

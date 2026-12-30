@@ -6,11 +6,11 @@ namespace FunkyMonkey
     public enum Trait
     {
         None,
-        CountIn, Downbeat, TempoUp, Distortion, Crescendo, Call, OffBeat, Hush,            // Openers
-        Harmony, HeavyGroove, Sequencer, FeedbackLoop, Launch, Rest, Sixteenths, Suspension, // Grooves
-        Refrain, Breakdown, Arpeggio, Dissonance, Sustain, Backbeat, Sample, MinorKey,       // Choruses
-        Showboat, WallOfSound, KeyChange, Burnout, Resonance, Improvisation, Mosh, Rubato,   // Solos
-        Resolution, PowerChord, SignalBoost, Encore, TheDrop, FullVerse, NothingToLose, FadeOut // Closers
+        CountIn, Downbeat, TempoUp, Distortion, Crescendo, Call, OffBeat, Hush, Cue,            // Openers
+        Harmony, HeavyGroove, Sequencer, FeedbackLoop, Launch, Rest, Sixteenths, Suspension, Strobe, // Grooves
+        Refrain, Breakdown, Arpeggio, Dissonance, Sustain, Backbeat, Sample, MinorKey, Sparkle,       // Choruses
+        Showboat, WallOfSound, KeyChange, Burnout, Resonance, Improvisation, Mosh, Rubato, CenterStage,   // Solos
+        Resolution, PowerChord, SignalBoost, Encore, TheDrop, FullVerse, NothingToLose, FadeOut, BigFinish // Closers
     }
 
     public sealed class MoveTrait
@@ -28,50 +28,55 @@ namespace FunkyMonkey
     {
         public static readonly MoveTrait[] All =
         {
-            new MoveTrait(MoveIds.QuickDraw, Trait.CountIn, "Count-In", "Your next move is always a critical."),
-            new MoveTrait(MoveIds.HornRushRemix, Trait.Downbeat, "Downbeat", "The whole combo staggers 25% more."),
-            new MoveTrait(MoveIds.LaserDrawRemix, Trait.TempoUp, "Tempo Up", "+2 Tempo."),
-            new MoveTrait(MoveIds.RustCutRemix, Trait.Distortion, "Distortion", "Puts Discord on the boss."),
-            new MoveTrait(MoveIds.BassDropRemix, Trait.Crescendo, "Crescendo", "+1 Volume for every hit that lands."),
-            new MoveTrait(MoveIds.MicCheckRemix, Trait.Call, "Call", "The Closer answers: it adds the damage this move dealt."),
-            new MoveTrait(MoveIds.CheapShotRemix, Trait.OffBeat, "Off-Beat", "+4 Volume if it lands while the boss winds up or attacks."),
-            new MoveTrait(MoveIds.SilentWingRemix, Trait.Hush, "Hush", "+4 Volume if it is the first hit after a second without attacking."),
+            new MoveTrait(MoveIds.QuickDraw, Trait.CountIn, "Count-In", "Every hit of your next move is a critical."),
+            new MoveTrait(MoveIds.HornRushRemix, Trait.Downbeat, "Downbeat", "Every move of this combo staggers 25% more."),
+            new MoveTrait(MoveIds.LaserDrawRemix, Trait.TempoUp, "Tempo Up", "+2 Tempo when you start this move."),
+            new MoveTrait(MoveIds.RustCutRemix, Trait.Distortion, "Distortion", "Puts Discord on the boss when this move lands."),
+            new MoveTrait(MoveIds.BassDropRemix, Trait.Crescendo, "Crescendo", "+1 Volume for every hit of this move that lands."),
+            new MoveTrait(MoveIds.MicCheckRemix, Trait.Call, "Call", "Your Closer deals extra damage: as much as this move dealt."),
+            new MoveTrait(MoveIds.CheapShotRemix, Trait.OffBeat, "Off-Beat", "+4 Volume if this move lands while the boss winds up or attacks."),
+            new MoveTrait(MoveIds.SilentWingRemix, Trait.Hush, "Hush", "+3 Volume when this move lands."),
 
-            new MoveTrait(MoveIds.Rake, Trait.Harmony, "Harmony", "+2 Volume. +5 instead after an Opener of Funky's own."),
-            new MoveTrait(MoveIds.IronCleaveRemix, Trait.HeavyGroove, "Heavy Groove", "50% more damage while the boss is not staggered."),
-            new MoveTrait(MoveIds.NeonCrossRemix, Trait.Sequencer, "Sequencer", "+3 Tempo if all three cuts land."),
-            new MoveTrait(MoveIds.FeedbackRemix, Trait.FeedbackLoop, "Feedback Loop", "Against Discord: triple stagger, and Discord starts over."),
-            new MoveTrait(MoveIds.SubwooferSwingRemix, Trait.Launch, "Launch", "The next move deals 40% more damage in the air."),
-            new MoveTrait(MoveIds.FlowStateRemix, Trait.Rest, "Rest", "Leaning back under a blow gives +10 Volume."),
-            new MoveTrait(MoveIds.GnawRemix, Trait.Sixteenths, "Sixteenths", "Every hit that lands adds 5% critical chance to the rest of the combo."),
-            new MoveTrait(MoveIds.FallingFeatherRemix, Trait.Suspension, "Suspension", "If it hits from the air, your next move deals 35% more damage."),
+            new MoveTrait(MoveIds.SpotlightStepRemix, Trait.Cue, "Cue", "When this move lands, your Move Tech is ready 1 second sooner."),
+            new MoveTrait(MoveIds.Rake, Trait.Harmony, "Harmony", "+2 Volume when you start this move, or +5 if your Opener is one of Funky's own."),
+            new MoveTrait(MoveIds.IronCleaveRemix, Trait.HeavyGroove, "Heavy Groove", "This move deals 50% more damage while the boss is not staggered."),
+            new MoveTrait(MoveIds.NeonCrossRemix, Trait.Sequencer, "Sequencer", "+3 Tempo once three hits of this move have landed."),
+            new MoveTrait(MoveIds.FeedbackRemix, Trait.FeedbackLoop, "Feedback Loop", "If the boss has Discord: triple stagger, and Discord starts over."),
+            new MoveTrait(MoveIds.SubwooferSwingRemix, Trait.Launch, "Launch", "Your next move deals 40% more damage if you are in the air."),
+            new MoveTrait(MoveIds.FlowStateRemix, Trait.Rest, "Rest", "+10 Volume if an attack passes over you during this move."),
+            new MoveTrait(MoveIds.GnawRemix, Trait.Sixteenths, "Sixteenths", "Every hit of this move that lands adds 5% critical chance until the combo ends."),
+            new MoveTrait(MoveIds.FallingFeatherRemix, Trait.Suspension, "Suspension", "When this move lands, your next move deals 35% more damage."),
 
-            new MoveTrait(MoveIds.BananaBoogie, Trait.Refrain, "Refrain", "30% chance to go back to the Opener and keep everything the combo built."),
-            new MoveTrait(MoveIds.ForgeHammerRemix, Trait.Breakdown, "Breakdown", "Double stagger once the stagger bar is half full."),
-            new MoveTrait(MoveIds.AfterimageArrayRemix, Trait.Arpeggio, "Arpeggio", "Double damage at 10% attack speed or more."),
-            new MoveTrait(MoveIds.BrokenChordRemix, Trait.Dissonance, "Dissonance", "Puts Discord on the boss. 20% more damage for each other style before it."),
-            new MoveTrait(MoveIds.WubWubWaltzRemix, Trait.Sustain, "Sustain", "Volume counts three times for this move."),
-            new MoveTrait(MoveIds.BarBreakerRemix, Trait.Backbeat, "Backbeat", "The Closer staggers 60% more."),
-            new MoveTrait(MoveIds.DumpsterDiveRemix, Trait.Sample, "Sample", "Plays the Opener's attribute a second time."),
-            new MoveTrait(MoveIds.MoonlitLamentRemix, Trait.MinorKey, "Minor Key", "Puts Discord on the boss. +4 Volume instead if it is already there."),
+            new MoveTrait(MoveIds.FlashDanceRemix, Trait.Strobe, "Strobe", "+1 Tempo for every hit of this move that lands."),
+            new MoveTrait(MoveIds.BananaBoogie, Trait.Refrain, "Refrain", "30% chance that the combo jumps back to the Opener and keeps everything it built up."),
+            new MoveTrait(MoveIds.ForgeHammerRemix, Trait.Breakdown, "Breakdown", "This move staggers twice as much once the stagger bar is half full."),
+            new MoveTrait(MoveIds.AfterimageArrayRemix, Trait.Arpeggio, "Arpeggio", "This move deals double damage if you have 10% attack speed or more."),
+            new MoveTrait(MoveIds.BrokenChordRemix, Trait.Dissonance, "Dissonance", "Puts Discord on the boss. 20% more damage for each other style earlier in the combo."),
+            new MoveTrait(MoveIds.WubWubWaltzRemix, Trait.Sustain, "Sustain", "Volume adds three times as much damage to this move."),
+            new MoveTrait(MoveIds.BarBreakerRemix, Trait.Backbeat, "Backbeat", "The Closer of this combo staggers 60% more."),
+            new MoveTrait(MoveIds.DumpsterDiveRemix, Trait.Sample, "Sample", "The attribute of your Opener works a second time."),
+            new MoveTrait(MoveIds.MoonlitLamentRemix, Trait.MinorKey, "Minor Key", "When this move lands: Discord on the boss, or +4 Volume if the boss already has it."),
 
-            new MoveTrait(MoveIds.FunkyCyclone, Trait.Showboat, "Showboat", "60% more damage if nothing has hit you for 6 seconds."),
-            new MoveTrait(MoveIds.SteelTempestRemix, Trait.WallOfSound, "Wall of Sound", "Nothing interrupts it, and blows hurt half as much."),
-            new MoveTrait(MoveIds.PrismSpiralRemix, Trait.KeyChange, "Key Change", "+2 Volume for every point of Tempo."),
-            new MoveTrait(MoveIds.MeltdownRemix, Trait.Burnout, "Burnout", "80% more damage, but it costs 5 health."),
-            new MoveTrait(MoveIds.ResonanceSpinRemix, Trait.Resonance, "Resonance", "4% more damage for every hit landed earlier in the combo."),
-            new MoveTrait(MoveIds.FreestyleRemix, Trait.Improvisation, "Improvisation", "One at random: +5 Volume, +3 Tempo, or a sure critical Closer."),
-            new MoveTrait(MoveIds.StreetRiotRemix, Trait.Mosh, "Mosh", "70% more damage below half health."),
-            new MoveTrait(MoveIds.MidnightWaltzRemix, Trait.Rubato, "Rubato", "+2 Volume for every hit that lands."),
+            new MoveTrait(MoveIds.GlitterBurstRemix, Trait.Sparkle, "Sparkle", "+10% critical chance until the combo ends."),
+            new MoveTrait(MoveIds.FunkyCyclone, Trait.Showboat, "Showboat", "This move deals 60% more damage if nothing has hit you for 6 seconds."),
+            new MoveTrait(MoveIds.SteelTempestRemix, Trait.WallOfSound, "Wall of Sound", "Nothing interrupts this move, and attacks hurt you half as much during it."),
+            new MoveTrait(MoveIds.PrismSpiralRemix, Trait.KeyChange, "Key Change", "+2 Volume for every point of Tempo you have."),
+            new MoveTrait(MoveIds.MeltdownRemix, Trait.Burnout, "Burnout", "This move deals 80% more damage, but it costs you 5 health."),
+            new MoveTrait(MoveIds.ResonanceSpinRemix, Trait.Resonance, "Resonance", "This move deals 4% more damage for every hit landed earlier in the combo."),
+            new MoveTrait(MoveIds.FreestyleRemix, Trait.Improvisation, "Improvisation", "One of three at random: +5 Volume, +3 Tempo, or a critical Closer."),
+            new MoveTrait(MoveIds.StreetRiotRemix, Trait.Mosh, "Mosh", "This move deals 70% more damage while you are below half health."),
+            new MoveTrait(MoveIds.MidnightWaltzRemix, Trait.Rubato, "Rubato", "+2 Volume for every hit of this move that lands."),
 
-            new MoveTrait(MoveIds.Execution, Trait.Resolution, "Resolution", "Double damage against a staggered boss."),
-            new MoveTrait(MoveIds.ApocalypseRemix, Trait.PowerChord, "Power Chord", "Uses up Discord for 60% more damage and stagger."),
-            new MoveTrait(MoveIds.FinalTransmissionRemix, Trait.SignalBoost, "Signal Boost", "1.5% more damage for every 1% of attack speed, up to 60%."),
+            new MoveTrait(MoveIds.StarSpinRemix, Trait.CenterStage, "Center Stage", "This move deals 40% more damage during your Move Tech's recharge."),
+            new MoveTrait(MoveIds.Execution, Trait.Resolution, "Resolution", "This move deals double damage to a staggered boss."),
+            new MoveTrait(MoveIds.ApocalypseRemix, Trait.PowerChord, "Power Chord", "If the boss has Discord: 60% more damage and stagger, and Discord is used up."),
+            new MoveTrait(MoveIds.FinalTransmissionRemix, Trait.SignalBoost, "Signal Boost", "This move deals 1.5% more damage for every 1% attack speed you have, up to 60%."),
             new MoveTrait(MoveIds.LastEncoreRemix, Trait.Encore, "Encore", "Half of your Volume and Tempo carries over into the next combo."),
-            new MoveTrait(MoveIds.EarthshakerRemix, Trait.TheDrop, "The Drop", "Every point of Volume adds another 4% damage."),
-            new MoveTrait(MoveIds.FinalVerseRemix, Trait.FullVerse, "Full Verse", "If every step before it landed: 40% more damage, double stagger."),
-            new MoveTrait(MoveIds.AnarchyRemix, Trait.NothingToLose, "Nothing to Lose", "25% more damage for every flask that is gone."),
-            new MoveTrait(MoveIds.FinalGoodbyeRemix, Trait.FadeOut, "Fade Out", "Up to 60% more damage the lower the boss's health is.")
+            new MoveTrait(MoveIds.EarthshakerRemix, Trait.TheDrop, "The Drop", "Every point of Volume adds another 4% damage to this move."),
+            new MoveTrait(MoveIds.FinalVerseRemix, Trait.FullVerse, "Full Verse", "If all four moves before this one landed: 40% more damage, double stagger."),
+            new MoveTrait(MoveIds.AnarchyRemix, Trait.NothingToLose, "Nothing to Lose", "This move deals 25% more damage for every flask you have used up."),
+            new MoveTrait(MoveIds.FinalGoodbyeRemix, Trait.FadeOut, "Fade Out", "This move deals more damage the lower the boss's health is, up to 60%."),
+            new MoveTrait(MoveIds.SupernovaFinaleRemix, Trait.BigFinish, "Big Finish", "This move deals 12% more damage for every point of Tempo.")
         };
 
         private static readonly Dictionary<string, MoveTrait> ById = Index();
@@ -93,10 +98,8 @@ namespace FunkyMonkey
         public const int MaxVolume = 15, MaxTempo = 6, MaxRefrains = 2;
         /// <summary>Extra damage and attack speed per point.</summary>
         public const float PerVolume = 0.03f, PerTempo = 0.03f;
-        public const float DiscordSeconds = 6f, RefrainChance = 0.3f, ShowboatSeconds = 6f, BurnoutCost = 5f, PauseSeconds = 1f;
-
-        public const string VolumeText = "Volume: each point adds 3% damage until the combo ends.";
-        public const string TempoText = "Tempo: each point adds 3% attack speed until the combo ends.";
-        public const string DiscordText = "Discord: marks the boss for 6 seconds. Some moves feed on it.";
+        public const float DiscordSeconds = 6f, RefrainChance = 0.3f, ShowboatSeconds = 6f, BurnoutCost = 5f;
+        public const int HushVolume = 3;
+        public const float CueSeconds = 1f, SparkleChance = 10f, FinishPerTempo = 0.12f;
     }
 }

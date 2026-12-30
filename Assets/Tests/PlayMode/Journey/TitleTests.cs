@@ -10,7 +10,7 @@ using UnityEngine.TestTools;
 
 namespace FunkyMonkey.Tests
 {
-    /// <summary>The first thing anybody sees: the poster arriving, the menu at rest and with another button lit, and the story.</summary>
+    /// <summary>The first thing anybody sees: the crew arriving, the menu at rest and with another button lit, and the story.</summary>
     public class TitleTests
     {
         private string save;

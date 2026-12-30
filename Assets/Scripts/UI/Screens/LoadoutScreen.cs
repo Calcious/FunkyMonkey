@@ -17,6 +17,7 @@ namespace FunkyMonkey.UI
         private const float ShuffleStep = .05f, ShuffleFirst = .15f, ShuffleNext = .05f; // seconds: one change, until the first slot settles, then from slot to slot
         private readonly List<UiControl> slots = new List<UiControl>();
         private readonly List<MoveRow> rows = new List<MoveRow>();
+        private readonly List<SetButton> sets = new List<SetButton>();
         private readonly ListWindow window = new ListWindow(UiLayout.Loadout.ListRows);
         private LoadoutList list;
         private PixelText listTitle, infoName, infoSmallName, infoOwner, infoText, traitName, traitText, infoBonus, readOnlyText;
@@ -51,6 +52,8 @@ namespace FunkyMonkey.UI
             readOnlyText = UiKit.Label(Frame, "View only. Change moves at the Shrine.", UiLayout.Loadout.ReadOnly, Palette.Gold, TextAlign.End, TextAlign.Center, wrap: true);
             for (int i = 0; i <= LastRow; i++) slots.Add(BuildSlot(i));
             UiKit.LinkColumn(slots);
+            BuildSet(MoveBrand.Funky);
+            foreach (BossCard boss in BossCatalog.Bosses) BuildSet(MoveBrand.OfBoss(boss.Id));
             dice = TopButton("Shuffle", UiLayout.Loadout.Dice, Shuffle);
             dice.Icon = "dice_0";
             dice.ConfirmSound = null; // it has its own
@@ -67,10 +70,10 @@ namespace FunkyMonkey.UI
             infoSmallName = UiKit.Label(about, "", UiLayout.Loadout.InfoName, Palette.Gold);
             infoIcon = UiKit.Icon(about, "remix_goat", UiLayout.Loadout.RemixIcon);
             infoOwner = UiKit.Label(about, "", UiLayout.Loadout.InfoOwner, Palette.Cream);
-            infoText = UiKit.Label(about, "", UiLayout.Loadout.InfoText, Palette.Cream, TextAlign.Start, TextAlign.Start, wrap: true);
-            traitName = UiKit.Label(about, "", UiLayout.Loadout.TraitName, Palette.Gold);
-            traitText = UiKit.Label(about, "", UiLayout.Loadout.TraitText, Palette.Cream, TextAlign.Start, TextAlign.Start, wrap: true);
-            infoBonus = UiKit.Label(about, "", UiLayout.Loadout.InfoBonus, Palette.Gold);
+            infoText = UiTerms.On(UiKit.Label(about, "", UiLayout.Loadout.InfoText, Palette.Cream, TextAlign.Start, TextAlign.Start, wrap: true));
+            traitName = UiTerms.On(UiKit.Label(about, "", UiLayout.Loadout.TraitName, Palette.Gold));
+            traitText = UiTerms.On(UiKit.Label(about, "", UiLayout.Loadout.TraitText, Palette.Cream, TextAlign.Start, TextAlign.Start, wrap: true));
+            infoBonus = UiTerms.On(UiKit.Label(about, "", UiLayout.Loadout.InfoBonus, Palette.Gold));
             bonuses = new BonusPanel(Frame);
             prompts = UiKit.Prompts(Frame);
         }
@@ -90,6 +93,16 @@ namespace FunkyMonkey.UI
             slot.FocusGained += () => { Pick(false); SelectSlot(index); SetPrompts(-1); };
             slot.Submitted += EnterList;
             return slot;
+        }
+
+        private void BuildSet(MoveBrand brand)
+        {
+            UiRect r = UiLayout.Loadout.Set(sets.Count);
+            var set = UiKit.Group(Frame, "Set " + brand.Name, r).gameObject.AddComponent<SetButton>();
+            set.Build(brand, r);
+            set.FocusGained += () => { Pick(false); ShowSet(brand); SetPrompts(-1, readOnly || !UiServices.Loadout.OwnsSet(brand.BossId) ? null : "Equip all five", true); };
+            set.Submitted += () => EquipSet(brand);
+            sets.Add(set);
         }
 
         private MoveRow BuildRow(int index)
@@ -113,8 +126,9 @@ namespace FunkyMonkey.UI
             UiControl top = readOnly ? saves : dice, last = slots[LastRow];
             slots[0].Link(top, slots[1], null, null);
             last.Link(slots[LastRow - 1], top, null, null);
-            dice.Link(last, slots[0], slots[0], saves);
-            saves.Link(last, slots[0], readOnly ? slots[0] : dice, null);
+            int middle = sets.Count / 2;
+            dice.Link(last, sets[middle - 2], slots[0], saves);
+            saves.Link(last, sets[middle + 2], readOnly ? slots[0] : dice, null);
             RefreshSlots();
             SelectSlot(0);
             SetPrompts(-1);
@@ -132,6 +146,14 @@ namespace FunkyMonkey.UI
             {
                 MoveView m = Find(LoadoutList.Owned(UiServices.Loadout, i), list.EquippedId(i));
                 ((SlotRow)slots[i]).SetMove(m);
+            }
+            var now = new string[TechRow];
+            for (int i = 0; i < TechRow; i++) now[i] = list.EquippedId(i);
+            foreach (SetButton set in sets)
+            {
+                bool owned = UiServices.Loadout.OwnsSet(set.Brand.BossId);
+                set.Show(owned, owned && BuildBonuses.Count(now, set.Brand.BossId) == TechRow);
+                set.Locked = readOnly || !owned;
             }
         }
 
@@ -155,8 +177,10 @@ namespace FunkyMonkey.UI
                 if (entry < 0) continue;
                 rows[i].Show(list[entry], entry == equipped);
                 rows[i].Locked = readOnly || !list.CanEquip(entry);
-                rows[i].Link(rows[Mathf.Max(0, i - 1)], rows[Mathf.Min(shown - 1, i + 1)], slots[current], null);
+                rows[i].Link(i == 0 ? sets[sets.Count / 2] : (Selectable)rows[i - 1], rows[Mathf.Min(shown - 1, i + 1)], slots[current], null);
             }
+            for (int i = 0; i < sets.Count; i++)
+                sets[i].Link(readOnly || i > sets.Count / 2 ? saves : dice, shown > 0 ? rows[0] : null, i > 0 ? sets[i - 1] : slots[0], i + 1 < sets.Count ? sets[i + 1] : null);
             scrollbar.Set(window.Offset, window.Rows, window.Count);
             foreach (UiControl s in slots)
             {
@@ -194,6 +218,18 @@ namespace FunkyMonkey.UI
             if (readOnly || !list.TryEquip(window.At(row))) return;
             RefreshSlots();
             Focus(slots[current]); // focusing the slot redraws the list
+        }
+
+        /// <summary>All five moves of one owner at once. Move Tech, Remix Attack, off-hand and relics stay.</summary>
+        private void EquipSet(MoveBrand brand)
+        {
+            if (readOnly || !UiServices.Loadout.EquipSet(brand.BossId)) return;
+            UiSignals.LoadoutChanged?.Invoke();
+            shuffleTime = -1f; // a set chosen while the slots still spin wins
+            dice.Icon = "dice_0";
+            RefreshSlots();
+            SelectSlot(current);
+            ShowSet(brand);
         }
 
         /// <summary>Rolls a new combo. The slots spin and settle one after the other.</summary>
@@ -300,6 +336,35 @@ namespace FunkyMonkey.UI
             ShowBonuses(move);
         }
 
+        /// <summary>What pressing an emblem does: whose moves they are, which ones, and the build they make.</summary>
+        private void ShowSet(MoveBrand brand)
+        {
+            bool owned = UiServices.Loadout.OwnsSet(brand.BossId);
+            string[] ids = MoveIds.SetOf(brand.BossId), now = new string[TechRow];
+            string names = "";
+            for (int i = 0; i < TechRow; i++)
+            {
+                now[i] = list.EquippedId(i);
+                string name = brand.BossId != null ? RemixNames.Move(brand.BossId, (ComboSlot)i) : i < ids.Length ? Find(UiServices.Loadout.OwnedMoves, ids[i])?.Name ?? "" : "";
+                names += (i > 0 ? ", " : "") + MoveBrand.Headline(name);
+            }
+            bool complete = owned && BuildBonuses.Count(now, brand.BossId) == TechRow;
+            infoName.Text = "";
+            infoIcon.enabled = false;
+            UiKit.Place(infoSmallName, UiLayout.Loadout.InfoName);
+            UiKit.Place(infoOwner, UiLayout.Loadout.InfoOwner);
+            infoSmallName.Text = brand.BossId == null ? "All of Funky's own moves" : "All five " + brand.Name + " moves";
+            infoSmallName.color = infoBonus.color = owned ? UiTheme.Rgb(brand.TextColor) : UiTheme.Dim;
+            infoOwner.color = owned ? Palette.Gold : UiTheme.Dim;
+            infoOwner.Text = !owned ? "Not learned yet" : complete ? "Equipped" : "One press fills your whole combo";
+            infoText.color = owned ? UiTheme.Dim : Palette.Cream;
+            infoText.Text = owned ? names + "." : "Beat " + BossCatalog.Find(brand.BossId).Name + " to learn these moves.";
+            traitName.Text = BuildConfigs.Name(BuildConfig.SoloAct);
+            traitText.Text = BuildConfigs.Reward(BuildConfig.SoloAct) + ". Everything besides the five moves stays as it is.";
+            infoBonus.Text = BonusText.PerMove(brand.BossId);
+            bonuses.Show(now, owned && !complete && !readOnly ? ids : null, null, UiServices.Relics.CriticalsOff);
+        }
+
         /// <summary>The equipped build, or what it would become with the move being looked at.</summary>
         private void ShowBonuses(MoveView candidate)
         {
@@ -315,11 +380,13 @@ namespace FunkyMonkey.UI
         }
 
         /// <param name="entry">Focused list entry, or -1 while a slot has the focus.</param>
-        private void SetPrompts(int entry, string confirm = null)
+        /// <param name="set">An emblem has the focus: without "confirm" it cannot be pressed.</param>
+        private void SetPrompts(int entry, string confirm = null, bool set = false)
         {
             prompts.Clear();
-            if (entry < 0) prompts.Add(PromptAction.Confirm, confirm ?? (readOnly ? "Look" : "Change"));
+            if (entry < 0 && !(set && confirm == null)) prompts.Add(PromptAction.Confirm, confirm ?? (readOnly ? "Look" : "Change"));
             else if (!readOnly && list.CanEquip(entry)) prompts.Add(PromptAction.Confirm, "Equip");
+            prompts.Add(PromptAction.Terms, "Explain", NextTerm);
             if (!readOnly) prompts.Add(PromptAction.Dice, "Shuffle", Shuffle);
             prompts.Add(PromptAction.Saves, "Saved combos", OpenSaves);
             prompts.Add(PromptAction.Back, "Back", OnBack);
@@ -332,6 +399,39 @@ namespace FunkyMonkey.UI
         }
 
         private static readonly Color RemixTab = new Color32(0x9A, 0x2C, 0x6E, 255), HandTab = new Color32(0x8A, 0x5A, 0x1E, 255);
+
+        /// <summary>An owner's emblem: all five moves at once. Lit from below while the combo is all theirs, grey until they are learned.</summary>
+        private sealed class SetButton : UiControl
+        {
+            private static readonly Color LockedArt = new Color(.42f, .5f, .52f, 1f);
+            private Image body, glow, emblem;
+            private UiRect size;
+            private bool owned, complete;
+            public MoveBrand Brand { get; private set; }
+            /// <summary>The whole combo is this owner's.</summary>
+            public bool Complete => complete;
+
+            public void Build(MoveBrand brand, UiRect r)
+            {
+                Brand = brand;
+                size = r;
+                AddHitArea();
+                body = UiKit.Img(transform, "set_idle", new UiRect(0, 0, r.W, r.H));
+                glow = UiKit.Img(transform, "set_glow", new UiRect(0, 0, r.W, r.H), UiTheme.Rgb(brand.Color));
+                emblem = UiKit.Icon(transform, UiTheme.Emblem(brand), new UiRect(0, 0, r.W, r.H));
+                Refresh();
+            }
+
+            public void Show(bool isOwned, bool isComplete) { owned = isOwned; complete = isComplete; Refresh(); }
+
+            protected override void Refresh()
+            {
+                if (emblem == null) return;
+                UiKit.SetSprite(body, UiTheme.Get(Focused ? "set_focus" : owned ? "set_idle" : "set_off"));
+                glow.enabled = complete;
+                emblem.color = owned ? Color.white : LockedArt;
+            }
+        }
 
         /// <summary>One entry with its owner's emblem, color and name. Unlearned ones are greyed out behind a padlock.</summary>
         private sealed class MoveRow : UiControl

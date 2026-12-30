@@ -48,6 +48,11 @@ namespace FunkyMonkey.Tests
         [UnityTest, Timeout(280000)] public IEnumerator OwlAverage() => Duel("owl_average", 0.65f, scene: "Emo");
         [UnityTest, Timeout(280000)] public IEnumerator OwlRemixed() => Duel("owl_remixed", 0.65f, true, "Emo");
         [UnityTest, Timeout(280000)] public IEnumerator OwlCareless() => Duel("owl_careless", 0.25f, scene: "Emo");
+        [UnityTest, Timeout(280000)] public IEnumerator PopCareful() => Duel("pop_careful", 0.9f, scene: "Pop");
+        [UnityTest, Timeout(280000)] public IEnumerator PopAverage() => Duel("pop_average", 0.65f, scene: "Pop");
+        [UnityTest, Timeout(280000)] public IEnumerator PopRemixed() => Duel("pop_remixed", 0.65f, true, "Pop");
+        [UnityTest, Timeout(280000)] public IEnumerator PopCareless() => Duel("pop_careless", 0.25f, scene: "Pop");
+        [UnityTest, Timeout(280000)] public IEnumerator PopSet() => Duel("set_pop", 0.65f, scene: "Grunge", set: MoveIds.Flamingo);
         [UnityTest, Timeout(280000)] public IEnumerator OwlSet() => Duel("set_owl", 0.65f, scene: "Grunge", set: MoveIds.EmoOwl);
         [UnityTest, Timeout(280000)] public IEnumerator RatSet() => Duel("set_rat", 0.65f, scene: "Grunge", set: MoveIds.PunkRat);
         /// <summary>Two full sets against the same boss, to compare them.</summary>
@@ -55,7 +60,10 @@ namespace FunkyMonkey.Tests
         [UnityTest, Timeout(280000)] public IEnumerator CrowSet() => Duel("set_crow", 0.65f, scene: "Grunge", set: MoveIds.KurtCrowbain);
 
         /// <summary>Four and six rivals beaten: every boss has grown. Funky still fights with his first five moves.</summary>
-        [UnityTest, Timeout(280000)] public IEnumerator Grown([Values("Metal", "Synth", "Grunge", "Dub", "Rap", "Punk", "Emo")] string scene, [Values(4, 6)] int rivals) => Duel($"grown{rivals}_{scene.ToLowerInvariant()}", 0.9f, scene: scene, rivals: rivals);
+        [UnityTest, Timeout(280000)] public IEnumerator Grown([Values("Metal", "Synth", "Grunge", "Dub", "Rap", "Punk", "Emo", "Pop")] string scene, [Values(4, 6)] int rivals) => Duel($"grown{rivals}_{scene.ToLowerInvariant()}", 0.9f, scene: scene, rivals: rivals);
+
+        /// <summary>The same duel several times with other luck: one duel alone says little.</summary>
+        [UnityTest, Timeout(280000)] public IEnumerator Series([Values("Pop", "Emo", "Punk")] string scene, [Values(90, 65, 25)] int skill, [Values(1, 2, 3, 4)] int seed) => Duel($"series_{scene.ToLowerInvariant()}_{skill}_{seed}", skill * 0.01f, scene: scene, seed: seed);
 
         /// <summary>Act 2: stand where no skull is falling, hop over rollers, sidestep shots, drink when hurt.</summary>
         private static void Survive(PlayerController player, BossController goat, ScriptedPlayerInput input, float skill)
@@ -101,7 +109,7 @@ namespace FunkyMonkey.Tests
             }
         }
 
-        private static IEnumerator Duel(string label, float dodgeChance, bool goatMoves = false, string scene = "Metal", string[] set = null, int rivals = 0)
+        private static IEnumerator Duel(string label, float dodgeChance, bool goatMoves = false, string scene = "Metal", string[] set = null, int rivals = 0, int seed = 7)
         {
             string save = Path.Combine(Application.temporaryCachePath, "duel.json");
             GameProgress.UseStore(new ProgressStore(save, save + ".none"));
@@ -117,7 +125,7 @@ namespace FunkyMonkey.Tests
             var player = Object.FindFirstObjectByType<PlayerController>();
             var input = new ScriptedPlayerInput();
             player.Input = input;
-            Random.InitState(7);
+            Random.InitState(seed);
             Time.captureDeltaTime = 1f / 60f; // steady steps, as fast as the computer allows
 
             float until = Time.time + 25f;
@@ -136,7 +144,8 @@ namespace FunkyMonkey.Tests
             var acts = new List<string>();
             int act = 0;
             var outcomes = new Dictionary<string, int>();
-            void Tell(GameObject boss, string id, float seconds) { telegraphs++; dodgeAt = Random.value < dodgeChance ? Time.time + Mathf.Max(0.22f, seconds - 0.05f + Random.Range(-0.08f, 0.08f)) : -1f; }
+            var used = new Dictionary<string, int>();
+            void Tell(GameObject boss, string id, float seconds) { telegraphs++; used[id] = used.TryGetValue(id, out int times) ? times + 1 : 1; dodgeAt = Random.value < dodgeChance ? Time.time + Mathf.Max(0.22f, seconds - 0.05f + Random.Range(-0.08f, 0.08f)) : -1f; }
             void Hit(DamageInfo hit, HitOutcome outcome, GameObject target)
             {
                 if (hit.Team != Team.Boss) return;
@@ -154,7 +163,8 @@ namespace FunkyMonkey.Tests
             BambooPilot bambooPilot = goat is McBambooBoss ? new BambooPilot(dodgeChance) : null;
             RatPilot ratPilot = goat is PunkRatBoss ? new RatPilot(dodgeChance) : null;
             OwlPilot owlPilot = goat is EmoOwlBoss ? new OwlPilot(dodgeChance) : null;
-            bool pilot = owlPilot != null || ratPilot != null || hawkPilot != null || crowPilot != null || peacockPilot != null || bambooPilot != null;
+            PopPilot popPilot = goat is ElectroPopFlamingoBoss ? new PopPilot(dodgeChance) : null;
+            bool pilot = popPilot != null || owlPilot != null || ratPilot != null || hawkPilot != null || crowPilot != null || peacockPilot != null || bambooPilot != null;
             while ((director.State == EncounterState.Fighting || director.State == EncounterState.PhaseTransition) && Time.time - start < 420f)
             {
                 if (goat.Act != act)
@@ -165,13 +175,15 @@ namespace FunkyMonkey.Tests
                 float gap = goat.transform.position.x - player.transform.position.x;
                 bool opening = goat.State == BossState.Recovering || goat.State == BossState.Staggered || goat.State == BossState.Idle;
                 bool holdBack = crowPilot != null && goat.State == BossState.Telegraph && goat.CurrentAttackId == KurtCrowbainBoss.Feedback && dodgeChance > 0.5f
-                    || goat is McBambooBoss listener && (listener.IsListening || goat.State == BossState.Telegraph && goat.CurrentAttackId == McBambooBoss.FlowState) && dodgeChance > 0.5f;
+                    || goat is McBambooBoss listener && (listener.IsListening || goat.State == BossState.Telegraph && goat.CurrentAttackId == McBambooBoss.FlowState) && dodgeChance > 0.5f
+                    || goat is ElectroPopFlamingoBoss star && star.IsPosing && dodgeChance > 0.5f;
                 input.Move = Mathf.Abs(gap) > 1.7f ? new Vector2(Mathf.Sign(gap), 0f) : Vector2.zero;
                 if (pilot && goat.Act == SynthHawkBoss.GridAct) dodgeAt = -1f;
                 if (!pilot && goat.Act == 3) dodgeAt = -1f;
                 if (goat.stages != null && goat.stages.Under != null)
                 {
-                    if (goat.stages.Under.kind == PassageKind.Run) input.Move = new Vector2(goat.stages.Under.direction, 0f);
+                    if (goat.stages.Under.course != null) OwlBridgePilot.Step(player, goat.stages.Under.course, input);
+                    else if (goat.stages.Under.kind == PassageKind.Run) input.Move = new Vector2(goat.stages.Under.direction, 0f);
                     yield return null;
                     continue;
                 }
@@ -181,8 +193,8 @@ namespace FunkyMonkey.Tests
                 else if (!(pilot && goat.IsInvulnerable) && !holdBack && Mathf.Abs(gap) < 2.2f && Time.time >= nextPress) { input.PressAttack(); nextPress = Time.time + 0.14f; }
                 if (pilot)
                 {
-                    if (owlPilot != null) dodgeAt = -1f;   // he goes by the glint, not by the start of a swing
-                    bool busy = owlPilot != null ? owlPilot.Step(player, (EmoOwlBoss)goat, input) : ratPilot != null ? ratPilot.Step(player, (PunkRatBoss)goat, input) : hawkPilot != null ? hawkPilot.Step(player, goat, input) : crowPilot != null ? crowPilot.Step(player, goat, input) : peacockPilot != null ? peacockPilot.Step(player, goat, input) : bambooPilot.Step(player, (McBambooBoss)goat, input);
+                    if (owlPilot != null || popPilot != null) dodgeAt = -1f;   // he goes by the glint, not by the start of a swing
+                    bool busy = popPilot != null ? popPilot.Step(player, (ElectroPopFlamingoBoss)goat, input) : owlPilot != null ? owlPilot.Step(player, (EmoOwlBoss)goat, input) : ratPilot != null ? ratPilot.Step(player, (PunkRatBoss)goat, input) : hawkPilot != null ? hawkPilot.Step(player, goat, input) : crowPilot != null ? crowPilot.Step(player, goat, input) : peacockPilot != null ? peacockPilot.Step(player, goat, input) : bambooPilot.Step(player, (McBambooBoss)goat, input);
                     if (!busy && goat.Act == SynthHawkBoss.GridAct && player.Vitals.Health < 60f && player.Vitals.Flasks > 0 && !goat.hazards.All.Any(h => h != null && h.InUse)) { input.Move = Vector2.zero; input.PressHeal(); }
                     yield return null;
                     continue;
@@ -198,12 +210,14 @@ namespace FunkyMonkey.Tests
             GameEvents.BossStaggered -= Dazed;
             ratPilot?.Dispose();
             owlPilot?.Dispose();
+            popPilot?.Dispose();
             GameEvents.WordAnswered -= Answered;
 
             string report = $"{label}: {director.State} after {Time.time - start:0}s, boss {goat.Health:0}, Funky {player.Vitals.Health:0}, flasks left {player.Vitals.Flasks}, tells {telegraphs}, staggers {staggers}, words answered {answers}\n"
                 + "  " + string.Join("; ", acts) + "\n"
                 + "  damage taken: " + string.Join(", ", hurt.OrderByDescending(p => p.Value).Select(p => $"{p.Key} {p.Value:0}")) + "\n"
-                + "  contacts: " + string.Join(", ", outcomes.OrderBy(p => p.Key).Select(p => $"{p.Key} x{p.Value}"));
+                + "  contacts: " + string.Join(", ", outcomes.OrderBy(p => p.Key).Select(p => $"{p.Key} x{p.Value}")) + "\n"
+                + "  attacks used: " + string.Join(", ", used.OrderByDescending(p => p.Value).Select(p => $"{p.Key} x{p.Value}"));
             Directory.CreateDirectory("Logs");
             File.WriteAllText($"Logs/duel_{label}.txt", report);
             GameProgress.UseStore(null);

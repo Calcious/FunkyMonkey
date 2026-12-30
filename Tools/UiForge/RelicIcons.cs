@@ -12,10 +12,21 @@ static partial class Icons
         ["relic_poison"] = (Venom, PoisonDrop), ["relic_regen"] = (Heart, GrowingHeart), ["relic_speed"] = (Wind, WingedSandal),
         ["relic_refill"] = (Nectar, TwoGourds), ["relic_armor"] = (Plate, ArmoredFist), ["relic_air"] = (Sky, FeatheredBlade),
         ["relic_stagger"] = (Dizzy, RungBell),
-        ["relic_remix"] = (CorePalette.Magenta, ChargedRecord), ["relic_risk"] = (Rgba.Hex("E8435C"), SkullFlask), ["relic_steady"] = (Rgba.Hex("7CC24A"), RootedFoot)
+        ["relic_remix"] = (CorePalette.Magenta, ChargedRecord), ["relic_risk"] = (Rgba.Hex("E8435C"), SkullFlask), ["relic_steady"] = (Rgba.Hex("7CC24A"), RootedFoot),
+        ["relic_siphon"] = (Rgba.Hex("E8435C"), Siphon)
     };
 
     public static PixelCanvas DrawRelic(string name, int size) => Draw(RelicArt[name].color, RelicArt[name].draw, size);
+
+    /// <summary>What drips from the blade runs through a curled tube into a heart.</summary>
+    static void Siphon(Pen p)
+    {
+        Rgba deep = Rgba.Hex("9C1F3C"), steel = Rgba.Hex("DDE6EE"), dark = Rgba.Hex("6E8496"), glass = Rgba.Hex("9FE8E0");
+        p.Shape(steel, .04, .04, .17, .06, .62, .4, .56, .48, .1, .16); p.Line(.09, .08, .58, .45, .018, dark); p.Line(.5, .52, .68, .34, .035, CorePalette.Gold); p.Line(.62, .45, .78, .57, .045, CorePalette.Magenta);
+        foreach (var (x, y, x2, y2) in new[] { (.2, .24, .15, .44), (.15, .44, .12, .6), (.12, .6, .16, .78), (.16, .78, .3, .82), (.3, .82, .42, .76) }) p.Bar(x, y, x2, y2, .062, .062, glass);
+        foreach (var (x, y, x2, y2) in new[] { (.2, .26, .15, .44), (.15, .44, .12, .6), (.12, .6, .16, .78), (.16, .78, .3, .82), (.3, .82, .44, .76) }) p.Bar(x, y, x2, y2, .034, .034, Heart);
+        p.Dot(.53, .7, .15, .13, Heart); p.Dot(.76, .7, .15, .13, Heart); p.Shape(Heart, .39, .75, .9, .75, .645, .98); p.Shape(deep, .9, .74, .645, .98, .645, .89, .8, .77); p.Dot(.5, .67, .045, .04, Rgba.Hex("FFA3A3"));
+    }
 
     /// <summary>A fat drop with a skull's face.</summary>
     static void PoisonDrop(Pen p)

@@ -109,6 +109,7 @@ namespace FunkyMonkey
             underdog = AuraFx.Create(transform, "Underdog");
             dizzyStars = AuraFx.Create(transform, "Dizzy Funky");
             CreateOwl();
+            CreatePop();
             onHazardSpawned = OnHazardSpawned;
         }
 
@@ -160,6 +161,7 @@ namespace FunkyMonkey
             GameEvents.EncounterStateChanged += OnEncounterStateChanged;
             HookOffHand();
             HookOwl();
+            HookPop();
             PresentationSettings.Refresh();
             HookHazards();
         }
@@ -203,6 +205,7 @@ namespace FunkyMonkey
             GameEvents.EncounterStateChanged -= OnEncounterStateChanged;
             UnhookOffHand();
             UnhookOwl();
+            UnhookPop();
             UnhookHazards();
             burstsLeft = 0;
             telegraphs.CancelAll();
@@ -309,6 +312,7 @@ namespace FunkyMonkey
             ShowMoveBrand();
             TickOffHand();
             TickOwl();
+            TickPop();
             if (phasing) ShowArrival();
             if (bossController != null && bossController.IsPoisoned) poisonAura.Show(Vfx.RelicPoison, boss.transform, BossCenter() - (Vector2)boss.transform.position, FxOrder.Shield);
             else poisonAura.Hide();
@@ -356,6 +360,7 @@ namespace FunkyMonkey
             SetBoss(source);
             telegraphs.CancelAll();
             ClearOwl();
+            ClearPop();
             Bright(Vfx.StaggerBreak, BossCenter(), FxOrder.Spark);
             fx.Play(Vfx.HitRing, BossCenter());
             if (bossFlash != null) bossFlash.Flash(Palette.Cream, Palette.Gold, flashes.Allow(Time.unscaledTime));
@@ -386,7 +391,8 @@ namespace FunkyMonkey
                 case RemixAttacks.GuestList: Bright(Vfx.Earthshaker, feet, FxOrder.Slash); break;
                 case RemixAttacks.LastWord: Bright(Vfx.DropBoom3, feet, FxOrder.Slash); break;
                 case RemixAttacks.GarbageDayId: Bright(Vfx.HatBlast, feet, FxOrder.Slash); break;
-                case RemixAttacks.DearDiary: Bright(Vfx.SongLand, feet, FxOrder.Slash); fx.Play(Vfx.OwlFeathers, middle, 1f, FxOrder.Spark); break;
+                case RemixAttacks.DearDiary: BurstDiary(middle, feet); break;
+                case RemixAttacks.CostumeChange: EndCostumeChange(feet); break;
             }
             Bright(Vfx.FinisherFlash, middle, FxOrder.Behind);
             Shake(killShake);
@@ -604,7 +610,7 @@ namespace FunkyMonkey
             bool bright = flashes.Allow(Time.unscaledTime);
             bool crowded = style != null && !closer && Time.time - lastStar < style.StarGap;
             if (!crowded) lastStar = Time.time;
-            string star = crowded ? Vfx.HitLight : style != null ? style.HitStar : closer ? Vfx.HitHeavy : Vfx.HitLight;
+            string star = crowded ? hit.AttackId == MoveIds.StarSpinRemix ? Vfx.StarSpinHit : Vfx.HitLight : style != null ? style.HitStar : closer ? Vfx.HitHeavy : Vfx.HitLight;
             fx.Play(star, hit.Point, direction, FxOrder.Spark, null, bright ? 0 : fx.CalmStart(star));
             fx.Play(Vfx.HitSparks, hit.Point, direction);
             if (step >= 1 && IsMetal) fx.Play(Vfx.ChipsMetal, hit.Point, direction);
@@ -618,7 +624,7 @@ namespace FunkyMonkey
                 if (arenaCamera != null) arenaCamera.PunchIn(closerPunch);
             }
 
-            if (bossFlash != null) bossFlash.Flash(Palette.Cream, style != null ? style.AfterFlash : IsNeon ? Palette.NeonPink : IsGrunge ? Palette.Rust : IsDub ? Palette.Aqua : IsRap ? Palette.Lime : IsPunk ? Palette.RiotPurple : IsOwl ? OwlColors.Violet : bossAfterFlash, bright);
+            if (bossFlash != null) bossFlash.Flash(Palette.Cream, style != null ? style.AfterFlash : IsNeon ? Palette.NeonPink : IsGrunge ? Palette.Rust : IsDub ? Palette.Aqua : IsRap ? Palette.Lime : IsPunk ? Palette.RiotPurple : IsOwl ? OwlColors.Violet : IsPop ? PopColors.Hot : bossAfterFlash, bright);
             if (bossReact != null) bossReact.Hit(direction, Step(comboRecoil, step));
             Shake(Step(comboHitShake, step));
             if (!closer || killed) return; // a kill has its own, larger finish
@@ -684,7 +690,7 @@ namespace FunkyMonkey
             comboSlot = slot;
             style = MoveStyles.For(moveId);
             // The leap starts now, long before the blade comes down.
-            if (attacker != null && (moveId == MoveIds.BananaBoogie || moveId == MoveIds.ForgeHammerRemix || moveId == MoveIds.PrismSpiralRemix || moveId == MoveIds.FinalTransmissionRemix || moveId == MoveIds.LastEncoreRemix || moveId == MoveIds.WubWubWaltzRemix || moveId == MoveIds.BarBreakerRemix || moveId == MoveIds.FreestyleAirflare || moveId == MoveIds.DumpsterDiveRemix || moveId == MoveIds.FallingFeatherRemix || moveId == MoveIds.MoonlitLamentRemix || moveId == MoveIds.MidnightWaltzRemix)) FootDust(attacker, Vfx.DustJump);
+            if (attacker != null && (moveId == MoveIds.BananaBoogie || moveId == MoveIds.StarSpinRemix || moveId == MoveIds.SupernovaFinaleRemix || moveId == MoveIds.ForgeHammerRemix || moveId == MoveIds.PrismSpiralRemix || moveId == MoveIds.FinalTransmissionRemix || moveId == MoveIds.LastEncoreRemix || moveId == MoveIds.WubWubWaltzRemix || moveId == MoveIds.BarBreakerRemix || moveId == MoveIds.FreestyleAirflare || moveId == MoveIds.DumpsterDiveRemix || moveId == MoveIds.FallingFeatherRemix || moveId == MoveIds.MoonlitLamentRemix || moveId == MoveIds.MidnightWaltzRemix)) FootDust(attacker, Vfx.DustJump);
             if (attacker != null && playerController != null && moveId == MoveIds.BarBreakerRemix)
             {
                 fx.Play(Vfx.VaultArc, (Vector2)attacker.transform.position + new Vector2(playerController.Facing * 2.3f, 0f), playerController.Facing, FxOrder.UnderFunky);
@@ -720,6 +726,7 @@ namespace FunkyMonkey
                 Slash(attacker.transform, attackId, center, facing, swing++);
                 return;
             }
+            if (CopyKicks(attacker, center, facing)) return;
             SetBoss(attacker);
             telegraphs.AttackActive(attackId);
             BossStrike(attackId, attacker.transform.position, center, facing);
@@ -756,6 +763,7 @@ namespace FunkyMonkey
         private void Remix(Transform attacker, string moveId, Vector2 center, float facing, int hitNumber)
         {
             if (OwlRemix(attacker, moveId, center, facing, hitNumber)) return;
+            if (PopRemix(attacker, moveId, center, facing, hitNumber)) return;
             var side = new Vector2(attacker.position.x, center.y);
             Vector2 feet = attacker.position;
             switch (moveId)
@@ -943,6 +951,7 @@ namespace FunkyMonkey
         private void BossStrike(string attackId, Vector2 feet, Vector2 center, float facing)
         {
             if (IsOwl && OwlStrike(attackId, feet, center, facing)) return;
+            if (IsPop && PopStrike(attackId, feet, center, facing)) return;
             float floor = bossController != null ? bossController.FloorY : feet.y;
             // Swings sit behind both fighters: big and heavy, but never over Funky or a warning.
             var ground = new Vector2(feet.x, floor);
@@ -1269,6 +1278,7 @@ namespace FunkyMonkey
                 fx.Play(Vfx.OwlFeathers, (Vector2)user.transform.position + new Vector2(0f, 0.9f), 1f, FxOrder.UnderFunky, null, fx.CalmStart(Vfx.OwlFeathers));
                 return;   // the shadow itself follows him, see TickOwl
             }
+            if (techId == MoveTechIds.SpotlightStep) { StepIntoTheLight(user); return; }
             if (techId != MoveTechIds.Dodge) return;
             float facing = playerController != null ? playerController.Facing : 1f;
             fx.Play(Vfx.DustDodge, user.transform.position, facing, FxOrder.Dust);
@@ -1314,6 +1324,11 @@ namespace FunkyMonkey
                 fx.Play(Vfx.OwlFeathers, at + new Vector2(0f, 1.2f), 1f, FxOrder.Dust, null, fx.CalmStart(Vfx.OwlFeathers));
                 fx.Play(Vfx.DustSlam, at, 1f, FxOrder.Dust);
             }
+            else if (IsPop)
+            {
+                fx.Play(Vfx.PopHoloBreak, at + new Vector2(0f, 1.2f), 1f, FxOrder.Dust, null, fx.CalmStart(Vfx.PopHoloBreak));
+                fx.Play(Vfx.DustSlam, at, 1f, FxOrder.Dust);
+            }
             else if (IsGrunge)
             {
                 fx.Play(Vfx.BeamDust, at, 1f, FxOrder.Dust);
@@ -1324,7 +1339,7 @@ namespace FunkyMonkey
                 fx.Play(Vfx.DustSlam, at, 1f, FxOrder.Dust);
                 fx.Play(Vfx.EmberBurst, at, 1f);
             }
-            if (!IsNeon && !IsGrunge && !IsDub && !IsRap && !IsOwl)
+            if (!IsNeon && !IsGrunge && !IsDub && !IsRap && !IsOwl && !IsPop)
             {
                 fx.Play(Vfx.ChipsMetal, at, 1f);
                 fx.Play(Vfx.ChipsMetal, at, -1f);
@@ -1371,6 +1386,7 @@ namespace FunkyMonkey
         {
             telegraphs.CancelAll();
             ClearOwl();
+            ClearPop();
             if (player != null) fx.Play(Vfx.DeathBurst, (Vector2)player.transform.position + new Vector2(0f, 0.8f), 1f, FxOrder.Spark, null, fx.CalmStart(Vfx.DeathBurst));
             Shake(playerHeavyHurtShake);
             HitstopController.Request(killHitstop);
@@ -1381,6 +1397,7 @@ namespace FunkyMonkey
         private void OnHazardLaunched(BossHazard hazard)
         {
             BossHazardKind kind = hazard.Spec.Kind;
+            PopHazardLaunched(kind);
             if (kind == BossHazardKind.Crash || kind == BossHazardKind.Billboard) Shake(slamShake + 0.3f);
             else if (kind == BossHazardKind.ArcH) Shake(slamShake * 0.8f);
             else if (kind == BossHazardKind.Ghost || kind == BossHazardKind.Dark) Shake(swingShake);
@@ -1391,20 +1408,21 @@ namespace FunkyMonkey
         {
             SetBoss(source);
             if (attackId == PunkRatBoss.LidToss || attackId == PunkRatBoss.Billboard) fx.Play(Vfx.GumPop, BossCenter() + new Vector2(0f, 0.5f), 1f, FxOrder.Spark);
-            telegraphs.Begin(source, attackId, seconds, player != null ? player.transform : null);
+            telegraphs.Begin(source, attackId, seconds, LandingTarget(attackId));
         }
 
         private void OnBossDashMarked(GameObject source, Vector2 from, Vector2 to, float seconds)
         {
             SetBoss(source);
             if (bossController == null) return;
-            telegraphs.Dash(bossController, from.x, to.x, seconds);
-            images.Show(bossController.spriteRenderer, bossController.Position, to, to.x - from.x, IsDub ? Palette.Aqua : IsPunk ? Palette.RiotPurple : seconds % 0.9f < 0.45f ? Palette.NeonCyan : Palette.NeonPink, seconds);
+            telegraphs.Dash(bossController, from.x, to.x, seconds, IsPop ? Mathf.Max(0f, from.y - bossController.FloorY - 0.65f) : 0f);   // she spins low or high
+            images.Show(bossController.spriteRenderer, bossController.Position, to, to.x - from.x, IsDub ? Palette.Aqua : IsPunk ? Palette.RiotPurple : IsPop ? PopColors.Hot : seconds % 0.9f < 0.45f ? Palette.NeonCyan : Palette.NeonPink, seconds);
         }
 
         private void OnHazardSpawned(BossHazard hazard)
         {
             telegraphs.HazardSpawned(hazard, bossController != null ? bossController.FloorY : 0f);
+            PopHazardSpawned(hazard);
             BossHazardKind kind = hazard.Spec.Kind;
             if (kind != BossHazardKind.SignalLow && kind != BossHazardKind.SignalHigh || arenaCamera == null) return;
             // It waits off the screen, so its red outline shows at the edge at the height where it will come through.
@@ -1421,6 +1439,7 @@ namespace FunkyMonkey
             telegraphs.CancelAll();
             images.Clear();
             ClearOwl();
+            ClearPop();
             if (act < 2) return; // act 1 is only the start of the fight
             fx.Play(Vfx.PhaseRing, BossCenter(), 1f, FxOrder.Behind);
             Shake(actChangeShake);
@@ -1433,6 +1452,7 @@ namespace FunkyMonkey
         {
             SetBoss(source);
             if (IsOwl) { fx.Play(Vfx.OwlFeathers, BossCenter(), 1f, FxOrder.Spark, source.transform, fx.CalmStart(Vfx.OwlFeathers)); return; }
+            if (IsPop) { fx.Play(Vfx.PopRing, BossCenter(), 1f, FxOrder.Spark, source.transform, fx.CalmStart(Vfx.PopRing)); return; }
             if (IsRap) { Bright(Vfx.FlowCaught, BossCenter(), FxOrder.Spark); Shake(guardShake); return; }
             if (IsMetal)
             {
@@ -1450,6 +1470,7 @@ namespace FunkyMonkey
             telegraphs.CancelAll();
             images.Clear();
             ClearOwl();
+            ClearPop();
             burstCenter = BossCenter();
             burstsLeft = DefeatBursts;
             untilBurst = 0.2f;

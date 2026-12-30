@@ -17,6 +17,22 @@ namespace FunkyMonkey
             set => PlayerPrefs.SetInt(RemixCinematicsKey, value ? 1 : 0);
         }
 
+        private const string DamageNumbersKey = "display.damageNumbers", RematchIntrosKey = "display.rematchIntros";
+
+        /// <summary>Numbers over whoever is hurt. On by default.</summary>
+        public static bool DamageNumbers
+        {
+            get => PlayerPrefs.GetInt(DamageNumbersKey, 1) != 0;
+            set => PlayerPrefs.SetInt(DamageNumbersKey, value ? 1 : 0);
+        }
+
+        /// <summary>A boss is introduced before a rematch too. On by default; Venture never asks.</summary>
+        public static bool RematchIntros
+        {
+            get => PlayerPrefs.GetInt(RematchIntrosKey, 1) != 0;
+            set => PlayerPrefs.SetInt(RematchIntrosKey, value ? 1 : 0);
+        }
+
         /// <summary>Combo names pop up over Funky. On by default.</summary>
         public static bool ComboCallouts
         {

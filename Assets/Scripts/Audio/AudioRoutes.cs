@@ -24,19 +24,25 @@ namespace FunkyMonkey
         public const string HandDenied = "sfx.hand.denied", HandCharge = "sfx.hand.charge", WallGrab = "sfx.player.wall_grab", WallSlide = "sfx.player.wall_slide", WallJump = "sfx.player.wall_jump",
             BossGrown = "sfx.boss.grown", BossEchoed = "sfx.boss.echoed";
 
-        public const string RoofRainAmbience = "sfx.ambience.roof_rain", BelfryAmbience = "sfx.ambience.belfry", BinBlowout = "sfx.punk.blowout";
+        public const string RoofRainAmbience = "sfx.ambience.roof_rain", BelfryAmbience = "sfx.ambience.belfry", BinBlowout = "sfx.punk.blowout",
+            StudioAmbience = "sfx.ambience.studio", ClubAmbience = "sfx.ambience.club", BridgeCrumble = "sfx.owl.bridge_crumble", BridgeCollapse = "sfx.owl.bridge_collapse", BridgeMusic = "music.owl.bridge";
 
         public const string TravelBreak = "sfx.travel.break", TravelLand = "sfx.travel.land", RunArrow = "sfx.travel.arrow";
 
         /// <summary>The stinger that introduces a boss. Its hit comes 1.4 s in, with the pose.</summary>
         public static string Showcase(string bossId) => "sfx.intro." + BossVoice(bossId);
 
-        /// <summary>What a trip sounds like. Null when Funky runs himself. The crow travels by water.</summary>
+        /// <summary>What a trip sounds like. Null when Funky runs himself, unless the bridge comes down behind him. The crow travels by water, the flamingo on a parade float.</summary>
         public static string Travel(PassageKind kind, string voice) => kind == PassageKind.Fall ? "sfx.travel.fall" : kind == PassageKind.Launch ? "sfx.travel.launch"
-            : kind == PassageKind.Ride ? voice == BossVoice(BossIds.KurtCrowbain) ? "sfx.travel.water" : "sfx.travel.train" : null;
+            : kind == PassageKind.Ride ? voice == BossVoice(BossIds.KurtCrowbain) ? "sfx.travel.water" : voice == BossVoice(BossIds.ElectroPopFlamingo) ? "sfx.travel.float" : "sfx.travel.train"
+            : IsBridge(kind, voice) ? BridgeCollapse : null;
 
-        /// <summary>The moment the floor gives way. In the owl's tower it is the great bell that comes down.</summary>
-        public static string TravelStart(PassageKind kind, string voice) => kind == PassageKind.Fall && voice == BossVoice(BossIds.EmoOwl) ? BossSound(voice, "bell_break") : TravelBreak;
+        /// <summary>The only run over something that falls: from the owl's nave to his spire.</summary>
+        public static bool IsBridge(PassageKind kind, string voice) => kind == PassageKind.Run && voice == BossVoice(BossIds.EmoOwl);
+
+        /// <summary>The moment the floor gives way. In the owl's tower it is the great bell that comes down, in the studio the floor goes dark panel by panel.</summary>
+        public static string TravelStart(PassageKind kind, string voice) => kind == PassageKind.Fall && voice == BossVoice(BossIds.EmoOwl) ? BossSound(voice, "bell_break")
+            : kind == PassageKind.Fall && voice == BossVoice(BossIds.ElectroPopFlamingo) ? BossSound(voice, "floor_out") : TravelBreak;
 
         /// <summary>The band waits until the street has finished falling, or the bell.</summary>
         public static float ActChangeDelay(string bossId, int act) => act != 3 ? 0f : bossId == BossIds.PunkRat ? 0.9f : bossId == BossIds.EmoOwl ? 1.6f : 0f;
@@ -63,7 +69,7 @@ namespace FunkyMonkey
         }
 
         public static string SceneAmbience(string scene) =>
-            scene == "Hub" ? ShrineAmbience : scene == BossIds.MetalGoat ? LavaAmbience : scene == BossIds.SynthHawk ? RainAmbience : scene == BossIds.KurtCrowbain ? SeaAmbience : scene == BossIds.McBamboo ? SubwayAmbience : scene == BossIds.EmoOwl ? RoofRainAmbience : null;
+            scene == "Hub" ? ShrineAmbience : scene == BossIds.MetalGoat ? LavaAmbience : scene == BossIds.SynthHawk ? RainAmbience : scene == BossIds.KurtCrowbain ? SeaAmbience : scene == BossIds.McBamboo ? SubwayAmbience : scene == BossIds.EmoOwl ? RoofRainAmbience : scene == BossIds.ElectroPopFlamingo ? StudioAmbience : null;
 
         public static bool IsBoss(string id) => Array.IndexOf(BossIds.Standard, id) >= 0;
         public static string LoungeMusic(string bossId) => Song(bossId, "lounge");
@@ -86,16 +92,18 @@ namespace FunkyMonkey
                 return "music.punk." + (act == 2 ? "bins" : act == 3 ? "sewer" : act == 4 ? "pit" : "riot");
             if (bossId == BossIds.EmoOwl && act >= 2)
                 return "music.owl." + (act == 2 ? "belfry" : act == 3 ? "nave" : act == 4 ? "spire" : "eclipse");
+            if (bossId == BossIds.ElectroPopFlamingo && act >= 2)
+                return "music.pop." + (act == 2 ? "floor" : act == 3 ? "prism" : act == 4 ? "sky" : "encore");
             if (bossId != BossIds.MetalGoat || act < 3) return DuelMusic(bossId);
             return "music.metal." + (act == 3 ? "chase" : act == 4 ? "concert" : "inferno");
         }
 
         /// <summary>Background sound for one act, or null to keep the scene's own.</summary>
-        public static string ActAmbience(string bossId, int act) => bossId == BossIds.McBamboo && act == 3 ? TrainAmbience : bossId == BossIds.PunkRat && act == 3 ? SewerAmbience : bossId == BossIds.EmoOwl && act >= 2 ? BelfryAmbience : act < 4 ? null
-            : bossId == BossIds.BassPeacock ? FestivalAmbience : bossId == BossIds.MetalGoat || bossId == BossIds.SynthHawk || bossId == BossIds.McBamboo || bossId == BossIds.PunkRat ? CrowdAmbience : null;
+        public static string ActAmbience(string bossId, int act) => bossId == BossIds.McBamboo && act == 3 ? TrainAmbience : bossId == BossIds.PunkRat && act == 3 ? SewerAmbience : bossId == BossIds.EmoOwl && act >= 2 ? BelfryAmbience : bossId == BossIds.ElectroPopFlamingo && act == 2 ? ClubAmbience : bossId == BossIds.ElectroPopFlamingo && act == 3 ? StudioAmbience : act < 4 ? null
+            : bossId == BossIds.BassPeacock ? FestivalAmbience : bossId == BossIds.MetalGoat || bossId == BossIds.SynthHawk || bossId == BossIds.McBamboo || bossId == BossIds.PunkRat || bossId == BossIds.ElectroPopFlamingo ? CrowdAmbience : null;
 
-        /// <summary>Does a crowd greet the new act? Nobody cheers on the roof of a train, and nobody has ever visited the owl.</summary>
-        public static bool IsCheered(string ambience) => ambience != null && ambience != TrainAmbience && ambience != BelfryAmbience;
+        /// <summary>Does a crowd greet the new act? Nobody cheers on the roof of a train, nobody has ever visited the owl, and a studio has to be quiet.</summary>
+        public static bool IsCheered(string ambience) => ambience != null && ambience != TrainAmbience && ambience != BelfryAmbience && ambience != StudioAmbience;
 
         /// <summary>The name a boss uses inside sound ids: sfx.goat.*, sfx.dialogue.goat.</summary>
         public static string BossVoice(string bossId) => bossId == BossIds.MetalGoat ? "goat" : bossId == BossIds.SynthHawk ? "hawk" : bossId == BossIds.KurtCrowbain ? "crow" : bossId == BossIds.BassPeacock ? "dub" : bossId == BossIds.EmoOwl ? "owl" : (bossId ?? "").ToLowerInvariant();
@@ -114,6 +122,19 @@ namespace FunkyMonkey
         /// <summary>Is this swing of an attack heard? Two files of the owl hold all swings of the attack and start with the first.</summary>
         public static bool IsSwingHeard(string attackId, bool first) =>
             first || attackId != EmoOwlBoss.LastSong && attackId != EmoOwlBoss.MoonlitLament;
+
+        /// <summary>What a blow of a boss sounds like; swing counts from 0 for every attack. Null for silence. The flamingo's kicks each have a file of their own, because their rhythm belongs to the fight.</summary>
+        public static string BossSwing(string voice, string attackId, int swing)
+        {
+            if (attackId == ElectroPopFlamingoBoss.FlashDance && swing < 2 || attackId == ElectroPopFlamingoBoss.SupernovaFinale && swing < 3) return Kick(swing + 1);
+            if (attackId == ElectroPopFlamingoBoss.Copycat && swing > 0) return Kick(swing);
+            return IsSwingHeard(attackId, swing == 0) ? BossAttack(voice, attackId, false) : null;
+        }
+        public static string Kick(int number) => "sfx.pop.kick_" + Math.Max(1, Math.Min(3, number));
+
+        /// <summary>The dance floor cheers a little higher and louder every time.</summary>
+        public const int Cheers = 6;
+        public static string Cheer(int count) => "sfx.pop.cheer_" + Math.Max(1, Math.Min(Cheers, count));
 
         /// <summary>The three great bells of the belfry, each deeper than the last.</summary>
         public const string AnyBell = "sfx.owl.bell";
@@ -147,6 +168,12 @@ namespace FunkyMonkey
                 case BossHazardKind.ArcH: return BossSound(voice, "cut_h");
                 case BossHazardKind.ArcV: return BossSound(voice, "cut_v");
                 case BossHazardKind.Shade: return BossSound(voice, "glide");
+                case BossHazardKind.Star:
+                case BossHazardKind.Petals: return null;   // heard as they leave her, see HazardWarning
+                case BossHazardKind.StarBurst: return BossSound(voice, "star_burst");
+                case BossHazardKind.Searchlight: return BossSound(voice, "beam");
+                case BossHazardKind.NovaRay: return BossSound(voice, "nova_ray");
+                case BossHazardKind.NovaMark: return BossSound(voice, "nova_mark");
                 default: return BossSound(voice, kind.ToString().ToLowerInvariant());
             }
         }
@@ -154,7 +181,8 @@ namespace FunkyMonkey
         /// <summary>A hazard while it is only announced, or null for silence.</summary>
         public static string HazardWarning(string voice, BossHazardKind kind) =>
             kind == BossHazardKind.Geyser ? BossSound(voice, "geyser_warn") : kind == BossHazardKind.BinRat ? BossSound(voice, "rattle")
-            : kind == BossHazardKind.Cracker || kind == BossHazardKind.Grenade ? BossSound(voice, "fuse") : null;
+            : kind == BossHazardKind.Cracker || kind == BossHazardKind.Grenade ? BossSound(voice, "fuse")
+            : kind == BossHazardKind.Star ? BossSound(voice, "star") : kind == BossHazardKind.Petals ? BossSound(voice, "cascade") : null;
 
         /// <summary>The same for one blow: the pictures of the rat's smoke are crackers, but nothing burns there.</summary>
         public static string HazardWarning(string voice, BossHazardKind kind, string blowId) =>
@@ -171,11 +199,22 @@ namespace FunkyMonkey
         public static string Swing(string moveId) =>
             moveId == MoveIds.Execution || moveId == MoveIds.BananaBoogie || moveId == MoveIds.FunkyCyclone ? SwingHeavy : SwingLight;
 
+        /// <summary>
+        /// Most remix sounds start with the first blow. Those of the later teachers are timed from the start of the move, silences included,
+        /// so they start with the move and its blows are silent.
+        /// </summary>
+        public static bool StartsWithTheMove(string moveId)
+        {
+            string teacher = MoveIds.BossOf(moveId);
+            return teacher == BossIds.BassPeacock || teacher == BossIds.McBamboo || teacher == BossIds.PunkRat || teacher == BossIds.EmoOwl || teacher == BossIds.ElectroPopFlamingo;
+        }
+
         /// <summary>Sound of a move or Move Tech learned from a boss, or null for Funky's own.</summary>
         public static string Remix(string id)
         {
             string boss = MoveIds.BossOf(id);
-            return boss == null ? null : "sfx.remix." + BossVoice(boss) + "." + ShortName(id);
+            // Her step is a move and a Move Tech, and both are called the same.
+            return boss == null ? null : "sfx.remix." + BossVoice(boss) + "." + (id == MoveTechIds.SpotlightStep ? "tech_" : "") + ShortName(id);
         }
 
         /// <summary>The off-hand's own sounds: throw, hit, burst, bounce, caught. Null for an unknown one, or when it makes no such sound.</summary>
@@ -183,7 +222,7 @@ namespace FunkyMonkey
         {
             OffHand hand = OffHands.Find(handId);
             if (hand == null) return null;
-            bool has = what == "throw" || what == "hit" || what == "bounce" && (handId == OffHands.LaserDisc || handId == OffHands.Cowbell || handId == OffHands.Kunai || handId == OffHands.RavenQuill) || what == "caught" && handId == OffHands.Dubplate
+            bool has = what == "throw" || what == "hit" || what == "bounce" && (handId == OffHands.LaserDisc || handId == OffHands.Cowbell || handId == OffHands.Kunai || handId == OffHands.RavenQuill || handId == OffHands.GlowSticks) || what == "caught" && handId == OffHands.Dubplate
                 || what == "burst" && (handId == OffHands.GuitarPick || handId == OffHands.MirrorBall || handId == OffHands.CherryBomb || handId == OffHands.RavenQuill);
             return has ? "sfx.hand." + hand.Art + "." + what : null;
         }

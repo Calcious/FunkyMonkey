@@ -39,7 +39,7 @@ namespace FunkyMonkey.Tests
         {
             SceneManager.LoadScene("Hub");
             yield return Wait(1f);
-            foreach (string boss in Bosses)
+            foreach (string boss in BossIds.Standard)
             {
                 var show = new GameObject("Showcase").AddComponent<BossShowcase>();
                 int over = 0;
@@ -105,7 +105,8 @@ namespace FunkyMonkey.Tests
             yield return Wait(.5f);
             yield return JourneyTests.Capture("L_loadout");
             loadout.Close();
-            foreach (System.Type type in new[] { typeof(SavedCombosScreen), typeof(RelicScreen), typeof(ClosetScreen), typeof(BossSelectScreen) })
+            GameProgress.RecordDuel(BossIds.EmoOwl, new DuelStats { seconds = 263f, hitsTaken = 7, flasksUsed = 1, act = 5 }, true, 290f);
+            foreach (System.Type type in new[] { typeof(SavedCombosScreen), typeof(RelicScreen), typeof(ClosetScreen), typeof(BossSelectScreen), typeof(RematchScreen), typeof(JukeboxScreen), typeof(GlossaryScreen) })
             {
                 var screen = (UiScreen)Object.FindFirstObjectByType(type, FindObjectsInactive.Include) ?? (UiScreen)new GameObject(type.Name).AddComponent(type);
                 screen.Open();
@@ -114,6 +115,31 @@ namespace FunkyMonkey.Tests
                 screen.Close();
                 yield return null;
             }
+            GameObject.FindGameObjectWithTag("Player").transform.position = new Vector3(25.5f, 0.1f);
+            yield return Wait(1.5f);
+            yield return JourneyTests.Capture("L_devices");
+            GameProgress.RecordVictory(BossIds.ElectroPopFlamingo);
+            var board = new GameObject("Board").AddComponent<BossSelectScreen>();
+            board.Open();
+            yield return Wait(.5f);
+            yield return JourneyTests.Capture("L_all_beaten");
+        }
+
+        /// <summary>The introduction must be seen above the cabinet that opened it.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator ARematchShowsItsIntroduction()
+        {
+            SceneManager.LoadScene("Hub");
+            yield return Wait(1f);
+            var ui = Object.FindFirstObjectByType<ShrineUi>();
+            ui.OpenRematches();
+            yield return Wait(.5f);
+            Object.FindFirstObjectByType<RematchScreen>().Play();
+            yield return Wait(2.2f);
+            yield return JourneyTests.Capture("L_rematch_intro");
+            Assert.That(Object.FindFirstObjectByType<BossShowcase>().IsOpen);
+            yield return Wait(4f);
+            Assert.That(SceneManager.GetActiveScene().name, Is.Not.EqualTo("Hub"), "and then the duel loads");
         }
     }
 }

@@ -20,6 +20,7 @@ namespace FunkyMonkey
         [Tooltip("Hits on the boss while he was staggered.")] public int staggeredHits;
         [Tooltip("Remix Attacks that hit the boss.")] public int remixes;
         [Tooltip("Times Funky lost his balance.")] public int timesStaggered;
+        [Tooltip("Health the boss really lost.")] public float damageDealt;
         [Tooltip("The act the fight ended in.")] public int act;
     }
 
@@ -28,6 +29,7 @@ namespace FunkyMonkey
     public class ChallengeCounts
     {
         public int perfectDodges, flasksRegained, closers, flasksDrunk, staggers, airHits, staggeredHits, remixes, timesStaggered;
+        public int damageDealt;   // missing in saves from before 0.13, so it starts at zero there
 
         public void Add(in DuelStats fight)
         {
@@ -40,7 +42,10 @@ namespace FunkyMonkey
             staggeredHits += fight.staggeredHits;
             remixes += fight.remixes;
             timesStaggered += fight.timesStaggered;
+            damageDealt = (int)Mathf.Clamp(damageDealt + Mathf.Max(0f, fight.damageDealt), 0f, MostDamage);
         }
+
+        private const float MostDamage = 1e9f;   // far from the end of an int
 
         public int Of(RelicChallenge challenge)
         {
@@ -54,6 +59,7 @@ namespace FunkyMonkey
                 case RelicChallenge.StaggeredHits: return staggeredHits;
                 case RelicChallenge.RemixAttacks: return remixes;
                 case RelicChallenge.TimesStaggered: return timesStaggered;
+                case RelicChallenge.DamageDealt: return damageDealt;
                 default: return closers;
             }
         }
@@ -69,6 +75,7 @@ namespace FunkyMonkey
             staggeredHits = Mathf.Max(0, staggeredHits);
             remixes = Mathf.Max(0, remixes);
             timesStaggered = Mathf.Max(0, timesStaggered);
+            damageDealt = Mathf.Max(0, damageDealt);
         }
     }
 
@@ -79,7 +86,18 @@ namespace FunkyMonkey
         public DuelStats stats;
         public DuelGrade grade;
         public int score;
+        /// <summary>How far the boss had grown, counted from 1. 0 for fights from before it was written down.</summary>
+        public int step;
         public bool Won => grade != DuelGrade.None;
+    }
+
+    /// <summary>The best of the wins against a boss at one step of his growth, so an easy rematch never replaces a hard one.</summary>
+    [Serializable]
+    public class StepRecord
+    {
+        public int step;
+        public DuelRun best;
+        public float fastestSeconds;
     }
 
     /// <summary>Everything remembered about fights with one boss. Part of the save file.</summary>
@@ -93,11 +111,15 @@ namespace FunkyMonkey
         public DuelRun best;                    // highest score, then fastest; grade None when never won
         public float fastestSeconds;            // 0 when never won
         public List<DuelRun> recent = new List<DuelRun>();   // newest first
+        public List<StepRecord> steps = new List<StepRecord>();
 
         public bool HasWin => best != null && best.Won;
         public int Fights => wins + losses;
 
-        /// <returns>True when this run is the new best.</returns>
+        /// <returns>Null when he was never beaten at this step. Steps count from 1.</returns>
+        public StepRecord At(int step) => steps.Find(s => s.step == step);
+
+        /// <returns>True when this run is the new best of its step.</returns>
         public bool Add(DuelRun run)
         {
             recent.Insert(0, run);
@@ -105,10 +127,16 @@ namespace FunkyMonkey
             if (!run.Won) { losses++; return false; }
             wins++;
             if (fastestSeconds <= 0f || run.stats.seconds < fastestSeconds) fastestSeconds = run.stats.seconds;
-            if (HasWin && (run.score < best.score || run.score == best.score && run.stats.seconds >= best.stats.seconds)) return false;
-            best = run;
+            if (!HasWin || Beats(run, best)) best = run;
+            StepRecord at = At(run.step);
+            if (at == null) steps.Add(at = new StepRecord { step = run.step, fastestSeconds = run.stats.seconds });
+            else at.fastestSeconds = Mathf.Min(at.fastestSeconds, run.stats.seconds);
+            if (at.best != null && at.best.Won && !Beats(run, at.best)) return false;
+            at.best = run;
             return true;
         }
+
+        private static bool Beats(DuelRun run, DuelRun old) => run.score > old.score || run.score == old.score && run.stats.seconds < old.stats.seconds;
 
         public void Sanitize()
         {
@@ -118,6 +146,9 @@ namespace FunkyMonkey
             recent.RemoveAll(r => r == null);
             if (recent.Count > RecentLimit) recent.RemoveRange(RecentLimit, recent.Count - RecentLimit);
             if (float.IsNaN(fastestSeconds) || fastestSeconds < 0f) fastestSeconds = 0f;
+            steps = steps ?? new List<StepRecord>();
+            steps.RemoveAll(s => s == null || s.best == null || !s.best.Won);
+            if (HasWin && steps.Count == 0) steps.Add(new StepRecord { step = best.step, best = best, fastestSeconds = fastestSeconds });   // from before 0.13
         }
     }
 
@@ -125,7 +156,7 @@ namespace FunkyMonkey
     public sealed class DuelResult
     {
         public DuelRun Run;
-        /// <summary>The best run before this fight. Null when there was none.</summary>
+        /// <summary>The best run at the same step before this fight. Null when there was none.</summary>
         public DuelRun PreviousBest;
         public bool NewBest, NewFastest;
         /// <summary>Relics whose challenge this fight completed.</summary>

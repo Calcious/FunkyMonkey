@@ -12,7 +12,7 @@ namespace FunkyMonkey
         public const string TitleScene = "MainMenu", BossSelectScene = "LevelSelect";
 
         /// <summary>Bosses whose encounter is finished and playable. The rest show as not ready.</summary>
-        private static readonly string[] Playable = { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain, BossIds.BassPeacock, BossIds.McBamboo, BossIds.PunkRat, BossIds.EmoOwl };
+        private static readonly string[] Playable = { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain, BossIds.BassPeacock, BossIds.McBamboo, BossIds.PunkRat, BossIds.EmoOwl, BossIds.ElectroPopFlamingo };
 
         public static event Action LoadoutChanged, ControlsChanged, OutfitChanged;
 
@@ -28,7 +28,8 @@ namespace FunkyMonkey
             new MoveView(MoveTechIds.BassLeap, "Bass Drop", "Leap high out of reach, steer, and crash back down. The landing sends out a shockwave."),
             new MoveView(MoveTechIds.Parry, "Parry", "Flick the blade just as a hit lands. It stops cold, staggers the boss and powers up your next attack."),
             new MoveView(MoveTechIds.Scurry, "Scurry", "One press, three short bolts. Steer each with the stick. Barely safe, never still."),
-            new MoveView(MoveTechIds.ShadowGlide, "Shadow Glide", "Turn into a shadow and glide far ahead, up or down, right through the boss. Slow to come back.")
+            new MoveView(MoveTechIds.ShadowGlide, "Shadow Glide", "Turn into a shadow and glide far ahead, up or down, right through the boss. Its recharge is long."),
+            new MoveView(MoveTechIds.SpotlightStep, "Spotlight Step", "A curved step that ends behind the boss when he is near, and out of harm's way all along. Attack right out of it.")
         };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -126,6 +127,22 @@ namespace FunkyMonkey
             UiSignals.GameSaved?.Invoke();
         }
 
+        public bool OwnsSet(string bossId)
+        {
+            string[] set = MoveIds.SetOf(bossId);
+            for (int i = 0; i < set.Length; i++) if (!CanAssign((ComboSlot)i, set[i])) return false;
+            return set.Length == GameProgress.Loadout.Count;
+        }
+
+        public bool EquipSet(string bossId)
+        {
+            string[] set = MoveIds.SetOf(bossId);
+            if (!OwnsSet(bossId) || set.SequenceEqual(GameProgress.Loadout)) return false;
+            GameProgress.SetLoadout(set);   // all five in one go, so it is saved once
+            Announce();
+            return true;
+        }
+
         public void EquipTech(string techId)
         {
             if (EquippedTech == techId || !GameProgress.Knows(techId) || !techs.Exists(t => t.Id == techId)) return;
@@ -203,7 +220,8 @@ namespace FunkyMonkey
             Dress(OutfitIds.MainStage, "Main Stage", "Midnight violet, a collar of teal feathers and a hat that lights up. Doors open at nine."),
             Dress(OutfitIds.GoldenEra, "Golden Era", "Black haori, gold brocade and a rope of beads as thick as a wrist. Never out of style."),
             Dress(OutfitIds.RiotGear, "Riot Gear", "Studs, tartan and more safety pins than stitches. The hat has been thrown at people."),
-            Dress(OutfitIds.Nocturne, "Nocturne", "A long black coat with a feathered hem, striped sleeves and a plum scarf. It is not a phase.")
+            Dress(OutfitIds.Nocturne, "Nocturne", "A long black coat with a feathered hem, striped sleeves and a plum scarf. It is not a phase."),
+            Dress(OutfitIds.Headliner, "Headliner", "White tails with gold star buttons, feathered shoulders and star-shaped shades. The plume has its own dressing room.")
         };
 
         private static OutfitView Dress(string id, string name, string description)
@@ -248,7 +266,19 @@ namespace FunkyMonkey
         public void Continue() { GameProgress.Continue(); GoToShrine(); }
         public void GoToShrine() => SceneFlow.Load(EncounterSession.ShrineScene);
         public void GoToTitle() => SceneFlow.Load(TitleScene);
-        public void StartBoss(string bossId) { if (IsAvailable(bossId)) SceneFlow.Load(bossId); }
+        public void StartBoss(string bossId)
+        {
+            if (!IsAvailable(bossId)) return;
+            RematchHeat.Forget();   // a Venture is always the real thing
+            SceneFlow.Load(bossId);
+        }
+
+        public void StartRematch(string bossId, int step)
+        {
+            if (!IsAvailable(bossId) || !IsCleared(bossId)) return;
+            RematchHeat.Choose(bossId, step);
+            SceneFlow.Load(bossId);
+        }
 
         public void RetryBoss(string bossId) { if (IsAvailable(bossId)) SceneFlow.Load(bossId, true); }
 
@@ -298,6 +328,9 @@ namespace FunkyMonkey
             get => GameplaySettings.RemixCinematics;
             set { GameplaySettings.RemixCinematics = value; ControlsChanged?.Invoke(); }
         }
+
+        public bool DamageNumbers { get => GameplaySettings.DamageNumbers; set => GameplaySettings.DamageNumbers = value; }
+        public bool RematchIntros { get => GameplaySettings.RematchIntros; set => GameplaySettings.RematchIntros = value; }
 
         public void Save() => PlayerPrefs.Save();
     }

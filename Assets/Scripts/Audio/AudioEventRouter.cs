@@ -9,7 +9,7 @@ namespace FunkyMonkey
     /// Menus ask through UiSignals.SoundRequested, or call AudioDirector.Play directly.
     /// </summary>
     [RequireComponent(typeof(AudioDirector))]
-    public class AudioEventRouter : MonoBehaviour
+    public partial class AudioEventRouter : MonoBehaviour
     {
         private const float BlipSeconds = 0.07f, CharactersPerBlip = 3f;
         private const int MaxBlips = 16;
@@ -86,6 +86,7 @@ namespace FunkyMonkey
             GameEvents.MothCut += OnMothCut;
             GameEvents.CandleSnuffed += OnCandleSnuffed;
             GameEvents.BinBlownOut += OnBinBlownOut;
+            ListenToPop();
             GameEvents.EncounterStateChanged += OnEncounter;
             GameEvents.DialogueLine += OnDialogue;
             UiSignals.SoundRequested += OnUiSound;
@@ -157,6 +158,7 @@ namespace FunkyMonkey
             GameEvents.MothCut -= OnMothCut;
             GameEvents.CandleSnuffed -= OnCandleSnuffed;
             GameEvents.BinBlownOut -= OnBinBlownOut;
+            LeavePop();
             GameEvents.EncounterStateChanged -= OnEncounter;
             GameEvents.DialogueLine -= OnDialogue;
             UiSignals.SoundRequested -= OnUiSound;
@@ -201,6 +203,7 @@ namespace FunkyMonkey
             WatchHazards(null);
             breath.End();
             rings = 0;
+            onBridge = false;
             string track = AudioRoutes.SceneMusic(scene.name);
             if (SceneFlow.StartInArena) track = null; // a retry skips the lounge; the duel track starts with the fight
             if (track == null || !director.PlayMusic(track)) director.StopMusic();
@@ -277,23 +280,24 @@ namespace FunkyMonkey
                 director.PlayOneShot(AudioRoutes.Swing(attackId));
             else if (AudioRoutes.Remix(attackId) is string remix)
             {
+                if (AudioRoutes.StartsWithTheMove(attackId)) return;       // it has been playing since the move began
                 if (attackId != remixPlaying) director.PlayOneShot(remix); // one sound covers every hit of the move
                 remixPlaying = attackId;
             }
             else
             {
-                if (AudioRoutes.IsSwingHeard(attackId, !swung)) director.PlayOneShot(AudioRoutes.BossAttack(bossVoice, attackId, false));
-                swung = true;
+                director.PlayOneShot(AudioRoutes.BossSwing(bossVoice, attackId, swings));
+                swings++;
             }
         }
 
         private string announced;   // the last attack he wound up for
-        private bool swung;         // and whether a blow of it was heard
+        private int swings;         // and how many blows of it there have been
 
         private void OnTelegraph(GameObject boss, string attackId, float seconds)
         {
             if (AudioRoutes.IsGlinted(attackId)) return;
-            swung = false;
+            if (attackId != ElectroPopFlamingoBoss.NovaLanding) swings = 0;   // her landing is the last blow of the attack that is still going on
             breath.End();
             director.PlayOneShot(AudioRoutes.Telegraph(bossVoice, attackId, announced));
             announced = attackId;
@@ -306,6 +310,7 @@ namespace FunkyMonkey
         private void OnDashMarked(GameObject boss, Vector2 from, Vector2 to, float seconds)
         {
             if (bossVoice == AudioRoutes.BossVoice(BossIds.BassPeacock)) director.PlayOneShot(AudioRoutes.BossSound(bossVoice, "gleam"));
+            else if (IsPop) OnSpinMarked(boss, from);
         }
 
         private void OnStaggered(GameObject boss)
@@ -469,6 +474,7 @@ namespace FunkyMonkey
         private void OnHazardLaunched(BossHazard hazard)
         {
             if (hazard.Spec.Kind == BossHazardKind.BinRat) director.PlayOneShot(AudioRoutes.BossSound(bossVoice, "laugh"), 0.35f);
+            if (hazard.Spec.Kind == BossHazardKind.Searchlight && hazard.Spec.Harmless) return;   // the outline that runs ahead of the light
             bool skull = hazard.Spec.Kind == BossHazardKind.Skull;
             director.PlayOneShot(AudioRoutes.Hazard(bossVoice, hazard.Spec.Kind));
             director.PlayOneShot(AudioRoutes.HazardExtra(bossVoice, hazard.Spec.Kind, hazard.Spec.Hit.AttackId));
@@ -507,15 +513,11 @@ namespace FunkyMonkey
         {
             remixPlaying = null;
             criticalHeard = chargeHeard = false;
-            string teacher = MoveIds.BossOf(moveId);
-            if (teacher != BossIds.BassPeacock && teacher != BossIds.McBamboo && teacher != BossIds.PunkRat) return;
-            // His sounds are timed from the start of the move, silences included.
-            director.PlayOneShot(AudioRoutes.Remix(moveId));
-            remixPlaying = moveId;
+            if (AudioRoutes.StartsWithTheMove(moveId)) director.PlayOneShot(AudioRoutes.Remix(moveId));
         }
         private void OnJumped(GameObject player) => director.PlayOneShot(AudioRoutes.Jump);
         private void OnAirJumped(GameObject player) => director.PlayOneShot(AudioRoutes.AirJump);
-        private void OnSceneryBroken(Vector2 at) => director.PlayOneShot(AudioRoutes.BossSound(bossVoice, "crash"));
+        private void OnSceneryBroken(Vector2 at) => director.PlayOneShot(onBridge ? AudioRoutes.BridgeCrumble : AudioRoutes.BossSound(bossVoice, "crash"));
         private void OnLanded(GameObject player) => director.PlayOneShot(AudioRoutes.Land);
         private void OnFootstep(GameObject player) => director.PlayOneShot(AudioRoutes.Footstep);
         private void OnPlayerDied() => director.PlayOneShot(AudioRoutes.Death);
@@ -536,15 +538,21 @@ namespace FunkyMonkey
             if (Time.unscaledTime - blownAt > 1.5f) director.PlayOneShot(AudioRoutes.TravelStart(kind, bossVoice));   // the bin has torn the street open already
             string way = AudioRoutes.Travel(kind, bossVoice);
             if (way != null) director.PlayAmbience(way, 0.15f);
+            onBridge = AudioRoutes.IsBridge(kind, bossVoice);
+            if (onBridge) director.PlayMusic(AudioRoutes.BridgeMusic, 0.2f);   // until the next act begins to fight
         }
 
         private void OnArrived(PassageKind kind)
         {
-            if (kind == PassageKind.Run) return;
-            director.PlayOneShot(AudioRoutes.TravelLand);
+            bool ran = kind == PassageKind.Run;
+            if (ran && !onBridge) return;
+            onBridge = false;
+            if (!ran) director.PlayOneShot(AudioRoutes.TravelLand);
             string scene = SceneManager.GetActiveScene().name;
             director.PlayAmbience(AudioRoutes.ActAmbience(scene, act) ?? AudioRoutes.SceneAmbience(scene), 0.3f);
         }
+
+        private bool onBridge;   // the owl's bridge is coming down behind Funky
 
         private void OnRunSignal(int way) { if (way != 0) director.PlayOneShot(AudioRoutes.RunArrow); }
         private void OnSaved() => director.PlayOneShot(AudioRoutes.UiSave);

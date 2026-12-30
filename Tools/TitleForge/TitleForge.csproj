@@ -1,3 +1,4 @@
+<!-- Builds the title picture and the story pictures from the game's own sprites. Usage is described in Program.cs. -->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -8,7 +9,32 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../ForgeCore/ForgeCore.csproj" />
-    <!-- The layers are cut and the previews drawn with the game's own numbers. -->
+    <!-- Places and timing are the game's own numbers, so the previews cannot drift from the real menu. -->
     <Compile Include="../../Assets/Scripts/UI/Screens/TitleMotion.cs" LinkBase="Shared" />
+    <Compile Include="../../Assets/Scripts/UI/Shared/PixelFont.cs" LinkBase="Shared" />
+    <!-- Everybody's close-up figure (Scaled.cs draws them at the size of the title), the scenery brushes and the PNG reader of the neighbour tools. -->
+    <Compile Include="../RemixForge/Doll.cs;../RemixForge/Stage.cs;../RemixForge/Goat.cs;../RemixForge/Plume.cs;../RemixForge/Intro*.cs" Exclude="../RemixForge/IntroDub.cs;../RemixForge/IntroPop.cs" LinkBase="Remix" />
+    <Compile Include="../EnvironmentForge/Kit.cs" LinkBase="Environment" />
+    <Compile Include="../UiForge/PngReader.cs" LinkBase="Ui" />
   </ItemGroup>
+  <!-- Most of RemixForge draws through PixelCanvas and follows Scaled.cs by itself. These three files also walk over pixels; their copies in obj are told where a pixel lies on the unscaled figure. -->
+  <Target Name="ScaledCopies" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <Forge>$(MSBuildProjectDirectory)/../RemixForge/</Forge>
+      <Paint0>$([System.IO.File]::ReadAllText('$(Forge)Paint.cs'))</Paint0>
+      <Paint1>$(Paint0.Replace('f(x, y, C.Px', 'f(PixelCanvas.Own(x), PixelCanvas.Own(y), C.Px'))</Paint1>
+      <Paint2>$(Paint1.Replace('!where(x, y)', '!where(PixelCanvas.Own(x), PixelCanvas.Own(y))'))</Paint2>
+      <Dub0>$([System.IO.File]::ReadAllText('$(Forge)IntroDub.cs'))</Dub0>
+      <Dub1>$(Dub0.Replace('var s = Curve(c, 3);', 'w *= PixelCanvas.Scale; eye *= PixelCanvas.Scale; var s = Curve(c.Select(PixelCanvas.Moved).ToArray(), 3);'))</Dub1>
+      <Dub2>$(Dub1.Replace('Pt h = Skull + P(2, -14);', 'Pt h = PixelCanvas.Moved(Skull + P(2, -14));').Replace('Smooth(34, 84, ', 'Smooth(34 * PixelCanvas.Scale, 84 * PixelCanvas.Scale, '))</Dub2>
+      <Pop0>$([System.IO.File]::ReadAllText('$(Forge)IntroPop.cs'))</Pop0>
+      <Pop1>$(Pop0.Replace('(P(x, y) - Nape)', '(P(PixelCanvas.Own(x), PixelCanvas.Own(y)) - Nape)'))</Pop1>
+    </PropertyGroup>
+    <Error Condition="'$(Paint0)' == '$(Paint1)' Or '$(Paint1)' == '$(Paint2)' Or '$(Dub0)' == '$(Dub1)' Or '$(Dub1)' == '$(Dub2)' Or '$(Pop0)' == '$(Pop1)'" Text="Paint.cs, IntroDub.cs or IntroPop.cs of RemixForge has changed: ScaledCopies in TitleForge.csproj no longer finds the places it replaces." />
+    <WriteLinesToFile File="$(IntermediateOutputPath)ScaledPaint.cs" Lines="$([MSBuild]::Escape($(Paint2)))" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)ScaledDub.cs" Lines="$([MSBuild]::Escape($(Dub2)))" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)ScaledPop.cs" Lines="$([MSBuild]::Escape($(Pop1)))" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup><Compile Include="$(IntermediateOutputPath)ScaledPaint.cs;$(IntermediateOutputPath)ScaledDub.cs;$(IntermediateOutputPath)ScaledPop.cs" /></ItemGroup>
+  </Target>
 </Project>
+

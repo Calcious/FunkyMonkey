@@ -91,7 +91,7 @@ namespace FunkyMonkey.Tests
             var stages = Object.FindFirstObjectByType<BossStages>();
             float next = 0f;
             int taken = 0;
-            for (float t = 0f; t < 15f && !(owl.Act == act && owl.State != BossState.PhaseTransition); t += Time.deltaTime)
+            for (float t = 0f; t < (act == EmoOwlBoss.SpireAct ? 60f : 15f) && !(owl.Act == act && owl.State != BossState.PhaseTransition); t += Time.deltaTime)
             {
                 player.Vitals.RefillForEncounter();
                 Assert.That(player.State, Is.Not.EqualTo(PlayerState.Locked), "Funky keeps control on the way");
@@ -187,7 +187,8 @@ namespace FunkyMonkey.Tests
         {
             while (true)
             {
-                input.Move = owl.stages != null && owl.stages.Under != null && owl.stages.Under.kind == PassageKind.Run ? Vector2.right : Vector2.zero;
+                input.Move = Vector2.zero;
+                if (OwlBridgePilot.On(owl) != null) OwlBridgePilot.Step(player, OwlBridgePilot.On(owl), input);
                 yield return null;
             }
         }
@@ -248,12 +249,11 @@ namespace FunkyMonkey.Tests
                 yield return null;
             }
             var ui = Object.FindFirstObjectByType<ShrineUi>();
-            ui.OpenRematches();
-            RematchScreen jukebox = ui.Rematch;
+            ui.OpenMusic();
+            JukeboxScreen jukebox = ui.Jukebox;
             yield return new WaitForSecondsRealtime(0.6f);
             yield return JourneyTests.Capture("W9_jukebox");
             while (jukebox.Shown.Id != BossIds.EmoOwl) jukebox.Browse(1);
-            jukebox.Listen();
             yield return new WaitForSecondsRealtime(0.8f);
             yield return JourneyTests.Capture("W9_listen");
             jukebox.PlayTrack("music.owl.nave");
@@ -261,7 +261,7 @@ namespace FunkyMonkey.Tests
             jukebox.Close();
             Assert.That(AudioDirector.Instance.CurrentMusic, Is.EqualTo("music.owl.nave"), "it plays on in the Shrine");
             yield return null;
-            ui.OpenRematches();
+            ui.OpenMusic();
             Assert.That(jukebox.PlayingTrack, Is.EqualTo("music.owl.nave"), "the jukebox remembers");
             jukebox.StopTrack();
             Assert.That(AudioDirector.Instance.CurrentMusic, Is.EqualTo(AudioRoutes.ShrineMusic));

@@ -52,14 +52,20 @@ namespace FunkyMonkey.UI
 
         private static readonly Track[] EmoOwl =
         {
-            new Track("music.owl.lounge", "Midnight Attic"), new Track("music.owl.duel", "Crimson Nocturne"), new Track("music.owl.belfry", "The Belfry"),
+            new Track("music.owl.lounge", "Midnight Attic"), new Track("music.owl.duel", "Crimson Nocturne"), new Track("music.owl.belfry", "The Belfry"), new Track("music.owl.bridge", "The Falling Bridge"),
             new Track("music.owl.nave", "The Silent Nave"), new Track("music.owl.spire", "The Moonlit Spire"), new Track("music.owl.eclipse", "Eclipse")
+        };
+
+        private static readonly Track[] Flamingo =
+        {
+            new Track("music.pop.lounge", "Prism Lounge"), new Track("music.pop.duel", "Hologlam Studio"), new Track("music.pop.floor", "The Dance Floor"),
+            new Track("music.pop.prism", "Hall of Holograms"), new Track("music.pop.sky", "Sky Stage"), new Track("music.pop.encore", "Encore")
         };
 
         /// <summary>Empty while a boss has no music yet.</summary>
         public static Track[] Of(string bossId) =>
             bossId == BossIds.MetalGoat ? MetalGoat : bossId == BossIds.SynthHawk ? SynthHawk : bossId == BossIds.KurtCrowbain ? KurtCrowbain
-            : bossId == BossIds.BassPeacock ? BassPeacock : bossId == BossIds.McBamboo ? McBamboo : bossId == BossIds.PunkRat ? PunkRat : bossId == BossIds.EmoOwl ? EmoOwl : None;
+            : bossId == BossIds.BassPeacock ? BassPeacock : bossId == BossIds.McBamboo ? McBamboo : bossId == BossIds.PunkRat ? PunkRat : bossId == BossIds.EmoOwl ? EmoOwl : bossId == BossIds.ElectroPopFlamingo ? Flamingo : None;
 
         /// <summary>The name of a song, or null when it is on nobody's record, such as the Shrine's own.</summary>
         public static string NameOf(string trackId)

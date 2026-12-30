@@ -121,7 +121,14 @@ namespace FunkyMonkey
             FeatherFall = "feather_fall", FeatherLand = "feather_land", LamentRingSmall = "lament_ring_small", LamentRing = "lament_ring", LamentRingBig = "lament_ring_big", WaltzCut = "waltz_cut", GoodbyeX = "goodbye_x",
             SongLand = "song_land", BellWave = "bell_wave", BellDull = "bell_dull", MothDust = "moth_dust", CandleOut = "candle_out", OwlFeathers = "owl_feathers",
             LateCut = "late_cut", QuillDrop = "quill_drop", LamentSmall = "lament_small", LamentMid = "lament_mid", LamentBig = "lament_big", WaltzPartner = "waltz_partner", WaltzA = "waltz_a", WaltzB = "waltz_b",
-            GoodbyeCut = "goodbye_cut", GoodbyeLate = "goodbye_late", GlideShadow = "glide_shadow", GlideOut = "glide_out", LongPauseAura = "long_pause_aura", QuillTurn = "quill_turn";
+            GoodbyeCut = "goodbye_cut", GoodbyeLate = "goodbye_late", GlideShadow = "glide_shadow", GlideOut = "glide_out", QuillTurn = "quill_turn";
+
+        /// <summary>Electro Pop Flamingo, the moves Funky remixed from her, and the Glow Sticks (Tools/VfxForge/Pop.cs).</summary>
+        public const string MarkFlamingo = "mark_flamingo", HitPop = "hit_pop", PopStepMark = "pop_step_mark", PopRibbonLow = "pop_ribbon_low", PopRibbonHigh = "pop_ribbon_high", PopRing = "pop_ring", PopRayFlash = "pop_ray_flash",
+            PopSpin = "pop_spin", PopHoloBreak = "pop_holo_break", PopCopyOut = "pop_copy_out", PopCheer = "pop_cheer", PopMiss = "pop_miss", PopCascade = "pop_cascade", PopNova = "pop_nova", PopCameraFlash = "pop_camera_flash",
+            PopPoseRing = "pop_pose_ring", PopPoseOk = "pop_pose_ok", PopDazzle = "pop_dazzle", PopSpotlight = "pop_spotlight",
+            SpotKick = "spot_kick", RibbonA = "ribbon_a", RibbonB = "ribbon_b", RibbonC = "ribbon_c", RibbonTail = "ribbon_tail", GlitterRing = "glitter_ring", GlitterGo = "glitter_go", StarSpinLoop = "star_spin_loop",
+            StarSpinHit = "star_spin_hit", NovaLand = "nova_land", NovaStars = "nova_stars", SpotOut = "spot_out", SpotIn = "spot_in", SpotlightAura = "spotlight_aura", GlowFan = "glow_fan", GlowPop = "glow_pop";
 
         /// <summary>The off-hand, walls, and bosses who have been practicing (Tools/VfxForge/OffHand.cs). The thrown things are "hand_" and OffHand.Art.</summary>
         public const string HandFlash = "hand_flash", HandHit = "hand_hit", PickBurst = "pick_burst", MirrorPulse = "mirror_pulse", CherryBlast = "cherry_blast", WallDust = "wall_dust", WallKick = "wall_kick",

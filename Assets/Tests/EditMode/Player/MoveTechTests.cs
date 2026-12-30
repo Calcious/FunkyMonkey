@@ -16,6 +16,8 @@ namespace FunkyMonkey.Tests
             public bool IsGrounded { get; set; } = true;
             public Vector2 Velocity { get; set; }
             public Vector2 Aim { get; set; }
+            public float? Foe;
+            public bool FindFoe(out Vector2 way) { way = new Vector2((Foe ?? 0f) - Position.x, 0f); return Foe.HasValue; }
             public float ClearDistance(Vector2 direction, float maxDistance) =>
                 direction.x > 0f ? Mathf.Clamp(Wall - Position.x, 0f, maxDistance) : direction.y < 0f ? Mathf.Clamp(Position.y, 0f, maxDistance) : maxDistance;
         }
@@ -36,6 +38,45 @@ namespace FunkyMonkey.Tests
             for (; tech.IsActive && t < limit; t += Dt) Step(tech);
             Assert.IsFalse(tech.IsActive, "it ends");
             return t;
+        }
+
+        [TestCase(3f, 4.8f)]
+        [TestCase(-6f, -7.8f)]
+        [TestCase(12f, 4f)]    // too far away: just a few steps
+        public void SpotlightStepEndsBehindTheBoss(float foe, float end)
+        {
+            var tech = new SpotlightStepTech();
+            funky.Foe = foe;
+            tech.Begin(funky, 1f);
+            float top = 0f, seconds = 0f;
+            while (tech.IsActive && seconds < 2f) { Step(tech); seconds += Dt; top = Mathf.Max(top, funky.Position.y); }
+            Assert.AreEqual(end, funky.Position.x, 0.05f);
+            Assert.AreEqual(0f, funky.Position.y, 0.05f);
+            Assert.AreEqual(0.7f, top, 0.1f, "along a curve");
+            Assert.AreEqual(foe < 8f, tech.ClaimArrival());
+            Assert.IsFalse(tech.CanUse(funky), "then it rests");
+            for (float t = 0f; t < 1.95f; t += Dt) tech.TickCooldown(funky, Dt);
+            Assert.IsTrue(tech.CanUse(funky));
+        }
+
+        [Test]
+        public void SpotlightStepFollowsABossWhoMovesAndStopsAtAWall()
+        {
+            var tech = new SpotlightStepTech();
+            funky.Foe = 3f;
+            tech.Begin(funky, 1f);
+            for (int i = 0; i < 5; i++) Step(tech);
+            funky.Foe = 4f;
+            Run(tech);
+            Assert.AreEqual(5.8f, funky.Position.x, 0.05f);
+
+            tech = new SpotlightStepTech();
+            funky.Position = Vector2.zero;
+            funky.Foe = 3f;
+            funky.Wall = 4f;
+            tech.Begin(funky, 1f);
+            Run(tech);
+            Assert.AreEqual(4f, funky.Position.x, 0.01f);
         }
 
         [Test]

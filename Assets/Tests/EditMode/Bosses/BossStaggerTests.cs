@@ -28,7 +28,7 @@ namespace FunkyMonkey.Tests.BossEdit
         [Test]
         public void BuildupFadesAQuarterFasterThanBefore()
         {
-            foreach (System.Action<BossDefinition> fill in new System.Action<BossDefinition>[] { MetalGoatContent.Fill, SynthHawkContent.Fill, KurtCrowbainContent.Fill, BassPeacockContent.Fill, McBambooContent.Fill, PunkRatContent.Fill, EmoOwlContent.Fill })
+            foreach (System.Action<BossDefinition> fill in new System.Action<BossDefinition>[] { MetalGoatContent.Fill, SynthHawkContent.Fill, KurtCrowbainContent.Fill, BassPeacockContent.Fill, McBambooContent.Fill, PunkRatContent.Fill, EmoOwlContent.Fill, ElectroPopFlamingoContent.Fill })
             {
                 var boss = ScriptableObject.CreateInstance<BossDefinition>();
                 fill(boss);

@@ -77,6 +77,8 @@ namespace FunkyMonkey
         public float ImmunityShare => Mathf.Clamp01(staggerImmuneLeft / StaggerImmunity);
         public bool IsCommitted => State == BossState.Telegraph || State == BossState.Attacking;
         public virtual bool CanBeRemixed => IsFighting && IsAlive && !IsInvulnerable;
+        /// <summary>Poison waits while this is true.</summary>
+        protected virtual bool PoisonWaits => IsInvulnerable;
         public virtual bool CanBeReached => IsFighting && IsAlive && !IsInvulnerable;
         private bool pendingStagger;
         private bool paused;
@@ -213,7 +215,7 @@ namespace FunkyMonkey
             if (IsInvulnerable) return HitOutcome.Guarded;
 
             float share = hit.Remix ? 1f : DamageShare(hit);
-            HitOutcome outcome = Lose(hit.Amount * share * (GrowthLevel >= BossGrowth.Passive ? PassiveHide : 1f), out bool actEnded);
+            HitOutcome outcome = Lose(hit.Amount * share * (GrowthLevel >= BossGrowth.Passive ? PassiveHide : 1f), hit.Point == Vector2.zero ? Middle : hit.Point, KindOf(hit, share), out bool actEnded);
             if (share < 1f && outcome == HitOutcome.Hit)
             {
                 if (!actEnded) OnAbsorbed(hit);
@@ -236,10 +238,28 @@ namespace FunkyMonkey
         /// <summary>Blows cannot take him below this, whatever they are worth.</summary>
         protected virtual float HealthFloor => 0f;
 
-        private HitOutcome Lose(float amount, out bool actEnded)
+        private Vector2 Middle => Position + new Vector2(0f, definition.bodySize.y * 0.6f);
+        private static DamageKind KindOf(in DamageInfo hit, float share) =>
+            share < 1f ? DamageKind.Blocked : hit.Echo ? DamageKind.Small : hit.Critical ? DamageKind.Critical : DamageKind.Dealt;
+
+        private float poisonShown;   // poison gathers until there is a number worth showing
+
+        private HitOutcome Lose(float amount, Vector2 at, DamageKind kind, out bool actEnded, bool poison = false)
         {
-            float actEnd = definition.ActEndHealth(Act);
-            Health = Mathf.Max(actEnd, HealthFloor, Health - Mathf.Max(0f, amount));
+            float actEnd = definition.ActEndHealth(Act), before = Health;
+            Health = Mathf.Min(before, Mathf.Max(actEnd, HealthFloor, before - Mathf.Max(0f, amount)));
+            float lost = before - Health;
+            if (lost > 0f)
+            {
+                if (target != null && target.TryGetComponent(out PlayerVitals funky)) funky.Dealt(lost);
+                if (poison) poisonShown += lost;
+                else GameEvents.DamageShown?.Invoke(gameObject, lost, at, kind);
+            }
+            if (poisonShown >= 1f || poisonShown > 0f && (doses.Count == 0 || Health <= 0f))
+            {
+                GameEvents.DamageShown?.Invoke(gameObject, poisonShown, Middle, DamageKind.Small);
+                poisonShown = 0f;
+            }
             RaiseHealth();
             actEnded = Health > 0f && actEnd > 0f && Health <= actEnd;
             if (actEnded) BeginNextAct();
@@ -252,13 +272,15 @@ namespace FunkyMonkey
 
         public void Poison(float total, float seconds)
         {
-            if (total > 0f && seconds > 0f && IsFighting && IsAlive) doses.Add(new Dose { perSecond = total / seconds, left = seconds });
+            if (total <= 0f || seconds <= 0f || !IsFighting || !IsAlive) return;
+            if (doses.Count == 0 && poisonOwed <= 0f) untilPoison = PoisonStep;
+            doses.Add(new Dose { perSecond = total / seconds, left = seconds });
         }
 
         /// <summary>Poison waits while he is untouchable, so no part of the fight wastes it. It can end an act or the fight.</summary>
         private void TickPoison(float dt)
         {
-            if (doses.Count == 0 || IsInvulnerable) return;
+            if (doses.Count == 0 && poisonOwed <= 0f || PoisonWaits) return;
             for (int i = doses.Count - 1; i >= 0; i--)
             {
                 Dose dose = doses[i];
@@ -267,11 +289,11 @@ namespace FunkyMonkey
                 if (dose.left <= 0f) doses.RemoveAt(i); else doses[i] = dose;
             }
             untilPoison -= dt;
-            if (untilPoison > 0f && doses.Count > 0) return;
+            if (untilPoison > 0f) return;
             untilPoison = PoisonStep;
             float amount = poisonOwed;
             poisonOwed = 0f;
-            Lose(amount, out _);
+            Lose(amount, Middle, DamageKind.Small, out _, true);
         }
 
         private void Die()
@@ -562,7 +584,9 @@ namespace FunkyMonkey
         {
             float top = definition.maxHealth;
             for (int act = 1; act < Act; act++) if (definition.ActEndHealth(act) > 0f) top = definition.ActEndHealth(act);
+            float before = Health;
             Health = Mathf.Max(Health, Mathf.Min(top, Health + amount));
+            if (Health > before) GameEvents.DamageShown?.Invoke(gameObject, Health - before, Middle, DamageKind.Healed);
             RaiseHealth();
         }
 

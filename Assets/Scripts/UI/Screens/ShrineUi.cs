@@ -7,6 +7,8 @@ namespace FunkyMonkey.UI
     {
         public LoadoutScreen Loadout { get; private set; }
         public RematchScreen Rematch { get; private set; }
+        public JukeboxScreen Jukebox { get; private set; }
+        public RelicScreen Relics { get; private set; }
         public ClosetScreen Closet { get; private set; }
         public PauseMenu Pause { get; private set; }
         public AreaTitleCard AreaTitle { get; private set; }
@@ -15,6 +17,8 @@ namespace FunkyMonkey.UI
         {
             Loadout = gameObject.AddComponent<LoadoutScreen>();
             Rematch = gameObject.AddComponent<RematchScreen>();
+            Jukebox = gameObject.AddComponent<JukeboxScreen>();
+            Relics = gameObject.AddComponent<RelicScreen>();
             Closet = gameObject.AddComponent<ClosetScreen>();
             gameObject.AddComponent<MoveCallout>();
             gameObject.AddComponent<MoveTechRing>();
@@ -36,8 +40,14 @@ namespace FunkyMonkey.UI
         /// <summary>Call from the Shrine's loadout spot.</summary>
         public void OpenLoadout() => Loadout.Show(false);
 
-        /// <summary>Call from the Shrine's jukebox.</summary>
+        /// <summary>Call from the Shrine's arcade cabinet.</summary>
         public void OpenRematches() => Rematch.Open();
+
+        /// <summary>Call from the Shrine's jukebox.</summary>
+        public void OpenMusic() => Jukebox.Open();
+
+        /// <summary>Call from the Shrine's relic shelf.</summary>
+        public void OpenRelics() => Relics.Show(false);
 
         /// <summary>Call from the Shrine's closet.</summary>
         public void OpenCloset() => Closet.Open();

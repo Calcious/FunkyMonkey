@@ -32,7 +32,9 @@ namespace FunkyMonkey.UI
             UiKit.Heading(Frame, "Choose your duel");
             BuildDetails();
             for (int i = 0; i < 9; i++) cells.Add(BuildCell(i));
-            if (System.Array.Exists(BossCatalog.Bosses, b => Heat(b) > 0)) UiKit.Label(Frame, Rumor, UiLayout.Select.Rumor, Palette.Gold, TextAlign.End);
+            if (System.Array.TrueForAll(BossCatalog.Bosses, b => UiServices.Progress.IsCleared(b.Id)))
+                UiKit.Label(Frame, "All beaten! Rematches are at the Shrine.", UiLayout.Select.Rumor, Palette.Gold, TextAlign.End);
+            else if (System.Array.Exists(BossCatalog.Bosses, b => Heat(b) > 0)) UiKit.Label(Frame, Rumor, UiLayout.Select.Rumor, Palette.Gold, TextAlign.End);
             UiKit.LinkGrid(cells, 3);
             first = cells.Find(c => !c.Locked && c != cells[4]) ?? cells[4];
             UiKit.Prompts(Frame).Add(PromptAction.Navigate, "Choose").Add(PromptAction.Confirm, "Go").Add(PromptAction.Back, "Shrine", BackToShrine);

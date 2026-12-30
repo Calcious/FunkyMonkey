@@ -64,6 +64,13 @@ namespace FunkyMonkey.UI
         public string EquippedTech { get; private set; } = MoveTechIds.Dodge;
         public bool CanAssign(ComboSlot slot, string moveId) => true;
         public void Assign(ComboSlot slot, string moveId) => slots[(int)slot] = moveId;
+        public bool OwnsSet(string bossId) => bossId == null || samples && (bossId == BossIds.MetalGoat || IsCleared(bossId));
+        public bool EquipSet(string bossId)
+        {
+            if (!OwnsSet(bossId)) return false;
+            MoveIds.SetOf(bossId).CopyTo(slots, 0);
+            return true;
+        }
         public void EquipTech(string techId) => EquippedTech = techId;
 
         /// <summary>Sample growth for every boss, 0 to 3. Null is level 1.</summary>
@@ -109,7 +116,7 @@ namespace FunkyMonkey.UI
 
         private readonly List<string> relicsWorn = new List<string>();
         /// <summary>Sample progress in the order of Relics.All; at or above the target counts as unlocked.</summary>
-        public int[] RelicProgress { get; set; } = { 100, 4, 63, 30, 9, 80, 41, 3, 25, 2 };
+        public int[] RelicProgress { get; set; } = { 100, 4, 63, 30, 9, 80, 41, 3, 25, 2, 8240 };
         IReadOnlyList<RelicView> IRelicsView.Relics
         {
             get
@@ -144,6 +151,7 @@ namespace FunkyMonkey.UI
         public void GoToTitle() => Report("Title");
         public void StartBoss(string bossId) => Report("Boss " + bossId);
         public void RetryBoss(string bossId) => Report("Retry " + bossId);
+        public void StartRematch(string bossId, int step) => Report("Rematch " + bossId + " " + step);
         public void Quit() => Report("Quit");
         private void Report(string action)
         {
@@ -160,6 +168,8 @@ namespace FunkyMonkey.UI
         public bool HoldToAttack { get; set; }
         public bool ComboCallouts { get; set; } = true;
         public bool RemixCinematics { get; set; } = true;
+        public bool DamageNumbers { get; set; } = true;
+        public bool RematchIntros { get; set; } = true;
         public void Save() { }
 
         public void UseTech() => techUsedAt = Time.time;

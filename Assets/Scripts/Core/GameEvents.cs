@@ -5,6 +5,8 @@ namespace FunkyMonkey
 {
     public enum EncounterState { Inactive, OuterArea, GateOpening, Intro, Fighting, PhaseTransition, Victory, Defeat, Leaving }
 
+    public enum DamageKind { Dealt, Critical, Small, Blocked, Taken, Healed }
+
     /// <summary>
     /// One-way notifications from gameplay to presentation (effects, audio, UI).
     /// Gameplay raises them; listeners must never use them to change gameplay state.
@@ -58,6 +60,9 @@ namespace FunkyMonkey
         public static Action<GameObject, float> WallGrabbed;                       // player, side of the wall
         public static Action<GameObject, Vector2, float> WallJumped;               // player, where on the wall, direction he leaves in
 
+        /// <summary>What somebody really lost or got back, after armor and bonuses: who, how much, where, what kind.</summary>
+        public static Action<GameObject, float, Vector2, DamageKind> DamageShown;
+
         // Boss
         /// <summary>He has been practicing: boss, growth level from 1. At the start of a fight.</summary>
         public static Action<GameObject, int> BossGrown;
@@ -83,6 +88,19 @@ namespace FunkyMonkey
         public static Action<Vector2> MothCut;
         public static Action<Vector2> CandleSnuffed;
         public static Action<Vector2> BinBlownOut;                                 // the last catch: the bin takes the whole street with it
+        // Electro Pop Flamingo
+        /// <summary>The spotlight of the dance floor jumps: middle of the panel on the floor, seconds until it flashes.</summary>
+        public static Action<Vector2, float> SpotMoved;
+        public static Action<Vector2, bool, int> SpotFlashed;                      // where, whether Funky stood in it, how many so far
+        public static Action<GameObject, Vector2, float> StepMarked;               // she will step to this spot: boss, where, seconds until the kick
+        public static Action<GameObject, Vector2> CopyAppeared, CopyBroken;        // a hologram
+        public static Action<GameObject, float> FunkySlowed;                       // player, seconds of slow motion
+        public static Action<float> PoseCalled;                                    // cameras are up for so many seconds; 0 when they are gone
+        public static Action<GameObject, bool, float> PoseTaken;                   // a flash is coming in so many seconds (> 0), or went off (0): player, whether he held still
+        public static Action<GameObject, float> BossSpotlit;                       // the light stays on her for so many seconds, 0 when it goes out
+        public static Action<Vector2, bool> HoloPlatform;                          // where, true when it is solid again
+        /// <summary>Funky stands in his own spotlight for so many seconds, and the extra damage in percent. 0 when it goes out.</summary>
+        public static Action<float, int> PlayerSpotlit;
         public static Action<Vector2> LidBounced;                                  // his lid comes back from a wall
         public static Action<GameObject, Vector2, float> BossCaught;                // he was dragged out of a bin: boss, where, share of the catches needed
         public static Action<GameObject, bool, float> PipeWarned;                  // he will shoot out of a pipe: boss, high mouth, seconds until then
@@ -114,6 +132,7 @@ namespace FunkyMonkey
             EncounterStateChanged = null; DialogueLine = null; VictoryRecorded = null; DuelFinished = null; LocationEntered = null; RelicUnlocked = null; PlayerRegenerated = null;
             ComboFlowChanged = null; TraitFired = null; ComboRefrained = null; DiscordChanged = null; RemixMeterChanged = null; RemixAttackStarted = null; RemixAttackImpact = null; RemixAttackEnded = null; RemixAttackDenied = null; PlayerBalanceChanged = null; PlayerStaggered = null;
             OffHandThrown = null; OffHandBurst = null; OffHandBounced = null; OffHandChanged = null; OffHandDenied = OffHandCaught = null; WallGrabbed = null; WallJumped = null; BossGrown = null; BossEchoed = null;
+            DamageShown = null; SpotMoved = null; SpotFlashed = null; StepMarked = null; CopyAppeared = CopyBroken = null; FunkySlowed = null; PoseCalled = null; PoseTaken = null; BossSpotlit = null; HoloPlatform = null; PlayerSpotlit = null;
             BossHeld = null; BossGlint = null; SilenceBroken = null; BellRung = null; EyesOpened = null; MothCut = null; CandleSnuffed = null; BinBlownOut = null; ShowtimeChanged = null; AttackEchoed = null; EchoBegan = null; MoveTechStruck = null; WordReturned = null; WordAnswered = null; VinylTurned = null; SignalWarned = null; BossWinded = null; LidBounced = null; BossCaught = null; PipeWarned = null; FlaskTaken = null; FlaskRefilled = null; FlaskDrunk = null;
         }
     }

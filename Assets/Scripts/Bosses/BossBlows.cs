@@ -14,11 +14,12 @@ namespace FunkyMonkey
             BassPeacockBoss.PeacockDrop, BassPeacockBoss.FreezeFrame,
             McBambooBoss.BarBreaker, McBambooBoss.FlowAnswer, McBambooBoss.FinalVerse,
             PunkRatBoss.Anarchy, PunkRatBoss.AnarchyCrash + "_crash", PunkRatBoss.Billboard + "_billboard",
-            EmoOwlBoss.LastSong, EmoOwlBoss.BleedingMoon + "_arch", EmoOwlBoss.BleedingMoon + "_arcv"
+            EmoOwlBoss.LastSong, EmoOwlBoss.BleedingMoon + "_arch", EmoOwlBoss.BleedingMoon + "_arcv",
+            ElectroPopFlamingoBoss.SupernovaFinale
         };
 
-        /// <param name="scale">Only the last slam of Anarchy floors him, not the punches before it.</param>
-        public static bool Floors(string blowId, float scale = 1f) => (blowId != PunkRatBoss.Anarchy && blowId != EmoOwlBoss.LastSong || scale > 1.2f) && Array.IndexOf(Floorers, blowId) >= 0;
+        /// <param name="scale">Only the last slam of a long finale floors him, not the blows before it.</param>
+        public static bool Floors(string blowId, float scale = 1f) => (blowId != PunkRatBoss.Anarchy && blowId != EmoOwlBoss.LastSong && blowId != ElectroPopFlamingoBoss.SupernovaFinale || scale > 1.2f) && Array.IndexOf(Floorers, blowId) >= 0;
 
         public static float Stagger(string bossId, float damage, bool heavy)
         {

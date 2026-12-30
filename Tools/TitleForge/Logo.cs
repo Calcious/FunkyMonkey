@@ -51,8 +51,27 @@ public static class Logo
         var power = f.Power; f.Power = .5;
         f.Add(Tone.Of(.25, "7A1030", "C8321E", "F07A22", "FFB936", "FFE07C", "FFF6CE", "FFFFFF"), 7, Letters, p =>
         {
-            for (int j = 0; j < p.H; j++) for (int i = 0; i < p.W; i++) { double gx = (i + p.X0) / f.S - Poster.BleedX, gy = (j + p.Y0) / f.S - Poster.BleedY, a = (gx - x) / Radius, top = y + (1 - Math.Cos(a)) * Radius, t = (gy - top) / high; p.V[j * p.W + i] += (float)(.27 - t * .5 + (t > .56 && t < .585 ? .3 : 0) - (t >= .585 ? .06 : 0)); }
+            for (int j = 0; j < p.H; j++) for (int i = 0; i < p.W; i++) { double gx = (i + p.X0) / f.S - 0, gy = (j + p.Y0) / f.S - 0, a = (gx - x) / Radius, top = y + (1 - Math.Cos(a)) * Radius, t = (gy - top) / high; p.V[j * p.W + i] += (float)(.27 - t * .5 + (t > .56 && t < .585 ? .3 : 0) - (t >= .585 ? .06 : 0)); }
         }, 0, 0);
         f.Power = power;
+    }
+}
+
+/// <summary>The words cut down to the menu's own pixels: hard edges and a short list of colours.</summary>
+public static class LogoPixels
+{
+    static readonly Rgba[] ink = "0A0610 F0227A 1C8C84 14686A 0E4A50 7A1030 A8241A D8461C EC6A20 F68A24 FCAA30 FFC448 FFDC78 FFF0B8 FFFFFF".Split(' ').Select(Rgba.Hex).ToArray();
+    static PixelCanvas Take(Fig f) { var big = f.Out(); var o = new PixelCanvas(f.W / 2, f.H / 2); for (int y = 0; y < o.Height; y++) for (int x = 0; x < o.Width; x++) o.Px[y * o.Width + x] = big.Px[y * 2 * f.W + x * 2]; return o; }
+    public static PixelCanvas Art()
+    {
+        var f = new Fig(960, 200) { S = 1 }; Logo.Draw(f, 480, 20, 96); var o = Take(f);
+        for (int i = 0; i < o.Px.Length; i++) { var p = o.Px[i]; o.Px[i] = p.A < 128 ? Rgba.Clear : ink.MinBy(q => (p.R - q.R) * (p.R - q.R) * 2 + (p.G - q.G) * (p.G - q.G) * 4 + (p.B - q.B) * (p.B - q.B)); }
+        return o;
+    }
+    /// <summary>White where the letters are, for the light that runs over them.</summary>
+    public static PixelCanvas Mask()
+    {
+        var f = new Fig(960, 200) { S = 1 }; Logo.Mask(f, 480, 20, 96); var o = Take(f);
+        for (int i = 0; i < o.Px.Length; i++) o.Px[i] = o.Px[i].A < 128 ? Rgba.Clear : new Rgba(255, 255, 255); return o;
     }
 }

@@ -16,7 +16,9 @@ namespace FunkyMonkey
         // Punk Rat
         Lid, Cracker, Blast, Scrap, BinRat, BinBomb, Geyser, Bottle, Grenade, Crash, Billboard,
         // Emo Owl
-        Quill, Moth, ArcH, ArcV, Ghost, Dark, Shade }
+        Quill, Moth, ArcH, ArcV, Ghost, Dark, Shade,
+        // Electro Pop Flamingo
+        Star, StarBurst, Ray, Petals, Searchlight, NovaRay, NovaMark, FloorStar }
 
     public struct BossHazardSpec
     {
@@ -30,6 +32,7 @@ namespace FunkyMonkey
         public float Fade;          // harmless time after Life, for the picture to finish
         public Vector2 HitOffset;   // middle of the danger, seen from Position
         public bool Flip;           // mirrored although it does not move
+        public float Angle;         // degrees: a ray lies along it, and so does its danger
         public float TurnAfter;     // seconds of rolling before it stops and comes back; zero never does
         public float TurnPause, TurnSpeed;
         public float Gravity;       // pulls it down while it flies
@@ -182,6 +185,21 @@ namespace FunkyMonkey
             pool.Fit(this);
         }
 
+        /// <summary>Its boss moves it by hand, for example a searchlight.</summary>
+        public void CarryTo(Vector2 position)
+        {
+            Position = position;
+            transform.position = position;
+        }
+
+        /// <summary>Harmless for as long as this is true. The picture stays the same.</summary>
+        public void Spare(bool on)
+        {
+            BossHazardSpec spec = Spec;
+            spec.Harmless = on;
+            Spec = spec;
+        }
+
         internal void Begin(BossHazardPool owner, in BossHazardSpec spec)
         {
             pool = owner;
@@ -230,7 +248,8 @@ namespace FunkyMonkey
             Position += Spec.Velocity * dt;
             transform.position = Position;
             HitOutcome outcome = Spec.Harmless || Spec.Fade > 0f && age >= Spec.ArmDelay + Spec.Life ? HitOutcome.Ignored
-                : BossHits.Strike(Position + Spec.HitOffset, Spec.Size, Spec.Hit, Position - Spec.Velocity, struck);
+                : BossHits.Strike(Position + Spec.HitOffset, Spec.Size, Spec.Hit, Position - Spec.Velocity, struck, Spec.Angle);
+            if (outcome != HitOutcome.Ignored) pool.Struck?.Invoke(this, outcome);
             if (outcome == HitOutcome.Parried && CanReturn) { Return(Parrier(), ParrierStagger()); return; }
             bool spent = BreaksOnHit && (outcome == HitOutcome.Hit || outcome == HitOutcome.Guarded || outcome == HitOutcome.Killed || outcome == HitOutcome.Parried);
             Rect b = Spec.Bounds;

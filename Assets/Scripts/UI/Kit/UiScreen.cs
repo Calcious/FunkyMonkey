@@ -17,6 +17,7 @@ namespace FunkyMonkey.UI
 
         private CanvasGroup group;
         private GameObject focus;
+        private UiTermCard termCard;
         private float openedAt;
         private int openedFrame;
 
@@ -31,6 +32,9 @@ namespace FunkyMonkey.UI
         /// <summary>Seconds to fade in.</summary>
         protected virtual float FadeTime => .12f;
         protected virtual UiControl DefaultFocus => null;
+
+        /// <summary>Explains the words this screen lights up.</summary>
+        public UiTermCard TermCard => termCard;
 
         public bool IsOpen { get; private set; }
         public event Action Closed;
@@ -55,6 +59,7 @@ namespace FunkyMonkey.UI
             Root = UiKit.Canvas(transform, GetType().Name, Order, out CanvasGroup g);
             group = g;
             Frame = UiKit.Frame(Root, UiKit.Center);
+            termCard = UiTermCard.Create(Root, Frame);
             Build();
             Root.gameObject.SetActive(false);
         }
@@ -86,6 +91,7 @@ namespace FunkyMonkey.UI
         {
             if (!IsOpen) return;
             IsOpen = false;
+            if (termCard != null) termCard.Hide();
             if (Root != null) Root.gameObject.SetActive(false);
             if (Modal)
             {
@@ -107,7 +113,11 @@ namespace FunkyMonkey.UI
             GameObject selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
             if (selected != null && selected.transform.IsChildOf(Root)) focus = selected;
             group.interactable = group.blocksRaycasts = false;
+            termCard.Hide();
         }
+
+        /// <summary>Explains the next lit up word on this screen; after the last one the card closes.</summary>
+        protected void NextTerm() { if (termCard.Step()) UiSignals.PlaySound(UiSignals.SoundMove); }
 
         protected void Focus(UiControl control)
         {
@@ -125,7 +135,11 @@ namespace FunkyMonkey.UI
             if (!group.interactable) group.interactable = group.blocksRaycasts = true;
             Cursor.visible = UiInput.PointerLast;
             KeepFocus();
-            if (UiInput.TakeBack()) OnBack();
+            if (UiInput.TakeTerms()) NextTerm();
+            if (UiInput.TakeBack())
+            {
+                if (termCard.Unpin()) UiSignals.PlaySound(UiSignals.SoundBack); else OnBack();
+            }
         }
 
         // Clicking empty space, losing a device or closing a child screen must never leave a pad player without a highlight.

@@ -36,6 +36,7 @@ namespace FunkyMonkey.UI
             if (Loadout != null) Item(InShrine ? "Loadout" : "View Loadout", () => Loadout.Show(!InShrine));
             Item(InShrine ? "Relics" : "View Relics", () => UiKit.Ensure<RelicScreen>(gameObject).Show(!InShrine));
             if (InShrine) Item("Records", () => UiKit.Ensure<RecordsScreen>(gameObject).Open());
+            Item("Glossary", () => UiKit.Ensure<GlossaryScreen>(gameObject).Open());
             Item("Options", () => options.Open());
             Item("Controls", () => UiKit.Ensure<ControlsScreen>(gameObject).Open());
             if (!InShrine) Item("Return to Shrine", () => confirm.Ask("Leave this duel and return to the Shrine?", "Leave", "Stay", () => Leave(() => UiServices.Navigation.GoToShrine())));

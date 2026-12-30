@@ -21,8 +21,10 @@ namespace FunkyMonkey
 
         private static readonly string[] EmoOwl = { "Silent Wing Remix", "Falling Feather Remix", "Moonlit Lament Remix", "Midnight Waltz Remix", "Final Goodbye Remix" };
 
+        private static readonly string[] Flamingo = { "Spotlight Step Remix", "Flash Dance Remix", "Glitter Burst Remix", "Star Spin Remix", "Supernova Finale Remix" };
+
         public static string Move(string bossId, ComboSlot slot) =>
-            bossId == BossIds.MetalGoat ? MetalGoat[(int)slot] : bossId == BossIds.SynthHawk ? SynthHawk[(int)slot] : bossId == BossIds.KurtCrowbain ? KurtCrowbain[(int)slot] : bossId == BossIds.BassPeacock ? BassPeacock[(int)slot] : bossId == BossIds.McBamboo ? McBamboo[(int)slot] : bossId == BossIds.PunkRat ? PunkRat[(int)slot] : bossId == BossIds.EmoOwl ? EmoOwl[(int)slot] : Unknown;
+            bossId == BossIds.MetalGoat ? MetalGoat[(int)slot] : bossId == BossIds.SynthHawk ? SynthHawk[(int)slot] : bossId == BossIds.KurtCrowbain ? KurtCrowbain[(int)slot] : bossId == BossIds.BassPeacock ? BassPeacock[(int)slot] : bossId == BossIds.McBamboo ? McBamboo[(int)slot] : bossId == BossIds.PunkRat ? PunkRat[(int)slot] : bossId == BossIds.EmoOwl ? EmoOwl[(int)slot] : bossId == BossIds.ElectroPopFlamingo ? Flamingo[(int)slot] : Unknown;
 
         public static string Tech(string bossId)
         {

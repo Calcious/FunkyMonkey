@@ -127,6 +127,56 @@ namespace FunkyMonkey.Tests
         }
 
         [Test]
+        public void OneEmblemEquipsAllFiveMovesAndNothingElse()
+        {
+            GameProgress.NewGame();
+            GameProgress.RecordVictory(BossIds.MetalGoat);
+            GameProgress.RecordVictory(BossIds.PunkRat);
+            var services = new GameServices();
+            GameProgress.SetMoveTech(MoveTechIds.IronGuard);
+            GameProgress.SetOffHand(OffHands.Cowbell);
+            GameProgress.SetRemixAttack(RemixAttacks.HellOfASolo);
+            string[] relics = ((IRelicsView)services).Worn.ToArray();
+            int changed = 0, saved = 0;
+            void Changed() => changed++;
+            void Saved() => saved++;
+            GameServices.LoadoutChanged += Changed;
+            UiSignals.GameSaved += Saved;
+            try
+            {
+                Assert.IsTrue(services.OwnsSet(BossIds.PunkRat));
+                Assert.IsTrue(services.EquipSet(BossIds.PunkRat));
+                CollectionAssert.AreEqual(MoveIds.PunkRat, GameProgress.Loadout);
+                Assert.AreEqual(1, changed, "the fighter hears of it once");
+                Assert.AreEqual(1, saved, "saved once, not five times");
+            }
+            finally { GameServices.LoadoutChanged -= Changed; UiSignals.GameSaved -= Saved; }
+            Assert.AreEqual(MoveTechIds.IronGuard, services.EquippedTech);
+            Assert.AreEqual(OffHands.Cowbell, services.EquippedOffHand);
+            Assert.AreEqual(RemixAttacks.HellOfASolo, services.EquippedRemix);
+            CollectionAssert.AreEqual(relics, ((IRelicsView)services).Worn);
+            Restart();
+            CollectionAssert.AreEqual(MoveIds.PunkRat, GameProgress.Loadout, "it is in the save");
+            Assert.IsTrue(services.EquipSet(null), "Funky's own moves are a set too");
+            CollectionAssert.AreEqual(MoveIds.Starting, GameProgress.Loadout);
+        }
+
+        [Test]
+        public void MovesOfABossWhoIsNotBeatenCannotBeEquippedAsASet()
+        {
+            GameProgress.NewGame();
+            GameProgress.RecordVictory(BossIds.MetalGoat);
+            var services = new GameServices();
+            foreach (string boss in BossIds.Standard.Where(b => b != BossIds.MetalGoat))
+            {
+                Assert.IsFalse(services.OwnsSet(boss), boss);
+                Assert.IsFalse(services.EquipSet(boss), boss);
+            }
+            CollectionAssert.AreEqual(MoveIds.Starting, GameProgress.Loadout);
+            foreach (string boss in BossIds.Standard) Assert.AreEqual(5, MoveIds.SetOf(boss).Length, boss);
+        }
+
+        [Test]
         public void TheDiceOnlyPickWhatFunkyKnowsAndWhereItBelongs()
         {
             GameProgress.NewGame();
@@ -140,7 +190,7 @@ namespace FunkyMonkey.Tests
                 {
                     string id = GameProgress.Loadout[i];
                     Assert.IsTrue(GameProgress.Knows(id), id);
-                    Assert.AreEqual(i, System.Array.IndexOf(MoveTraits.All, MoveTraits.Of(id)) / 8, id);
+                    Assert.AreEqual(i, System.Array.IndexOf(MoveTraits.All, MoveTraits.Of(id)) / (MoveTraits.All.Length / 5), id);
                 }
                 Assert.IsTrue(GameProgress.Knows(services.EquippedTech));
                 Assert.AreEqual(RemixAttacks.GarbageDayId, services.EquippedRemix);

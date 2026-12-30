@@ -159,16 +159,16 @@ namespace FunkyMonkey.UI
 
         public static class Pause
         {
-            public static readonly UiRect Panel = new UiRect(220, 58, 200, 240);
-            public static readonly UiRect Items = new UiRect(238, 104, 164, 22);
+            public static readonly UiRect Panel = new UiRect(220, 40, 200, 276);
+            public static readonly UiRect Items = new UiRect(238, 88, 164, 22);
             public const int Step = 27;
         }
 
         public static class Options
         {
             public static readonly UiRect Panel = new UiRect(110, 48, 420, 278);
-            public static readonly UiRect Rows = new UiRect(130, 55, 380, 23);
-            public const int Step = 23;
+            public static readonly UiRect Rows = new UiRect(130, 52, 380, 23);
+            public const int Step = 21;
             public static readonly UiRect Note = new UiRect(154, 267, 350, 12);
             public static readonly UiRect Controls = new UiRect(134, 284, 170, 22);
             public static readonly UiRect Back = new UiRect(326, 284, 170, 22);
@@ -181,10 +181,13 @@ namespace FunkyMonkey.UI
             public const int SlotStep = 20, TechGap = 3;
             public static UiRect Slot(int index) => new UiRect(Slots.X, Slots.Y + index * SlotStep + (index >= 5 ? TechGap : 0), Slots.W, Slots.H);
             public static readonly UiRect Dice = new UiRect(392, 15, 92, 22), Saves = new UiRect(496, 15, 116, 22), ReadOnly = new UiRect(340, 12, 146, 28);
-            public static readonly UiRect ListPanel = new UiRect(316, 46, 308, 144);
-            public static readonly UiRect List = new UiRect(328, 71, 268, 22);
-            public static readonly UiRect Bar = new UiRect(613, 73, 4, 110);
-            public const int ListStep = 23, ListRows = 5;
+            /// <summary>One button per owner: all five moves at once. Funky and eight bosses fill the row.</summary>
+            public static UiRect Set(int index) => new UiRect(316 + index * SetStep, 45, 34, 22);
+            public const int SetStep = 34;
+            public static readonly UiRect ListPanel = new UiRect(316, 71, 308, 121);
+            public static readonly UiRect List = new UiRect(328, 96, 268, 22);
+            public static readonly UiRect Bar = new UiRect(613, 98, 4, 87);
+            public const int ListStep = 23, ListRows = 4;
             public static readonly UiRect Info = new UiRect(316, 196, 308, 130);
             // Inside Info:
             public const int TextLines = 2;
@@ -200,6 +203,13 @@ namespace FunkyMonkey.UI
             public static readonly UiRect BonusEmblem = new UiRect(80, 1, 15, 22), BonusCount = new UiRect(98, 0, 16, 24), BonusFirst = new UiRect(117, 0, 161, 12), BonusSecond = new UiRect(117, 12, 161, 12);
             public static readonly UiRect BonusPie = new UiRect(10, 40, 64, 64);                         // inside Bonus
             public static readonly UiRect TightName = new UiRect(80, 0, 16, 12), TightText = new UiRect(98, 0, 178, 12);
+        }
+
+        /// <summary>The card that explains a glossary term. Name and text are inside it; it is as high as its text.</summary>
+        public static class TermCard
+        {
+            public const int Width = 216, Gap = 6, Edge = 4, Bottom = 12;
+            public static readonly UiRect Name = new UiRect(12, 7, 192, 14), Text = new UiRect(12, 24, 192, 12);
         }
 
         /// <summary>The window with the saved combos: ten slots on the left, one of them in full on the right.</summary>
@@ -232,7 +242,7 @@ namespace FunkyMonkey.UI
             public static readonly UiRect Name = new UiRect(126, 22, 170, 46), State = new UiRect(126, 78, 170, 12);
             public static readonly UiRect Gain = new UiRect(16, 122, 276, 28), Cost = new UiRect(16, 154, 276, 28);
             public static readonly UiRect GoalTitle = new UiRect(16, 192, 276, 12), Goal = new UiRect(16, 208, 276, 12);
-            public static readonly UiRect Bar = new UiRect(16, 228, 200, 16), Count = new UiRect(222, 228, 74, 16);
+            public static readonly UiRect Bar = new UiRect(16, 228, 180, 16), Count = new UiRect(200, 228, 96, 16);
         }
 
         public static class Controls
@@ -242,7 +252,28 @@ namespace FunkyMonkey.UI
             public static readonly UiRect Keyboard = new UiRect(190, 74, 214, 16);
             public static readonly UiRect Gamepad = new UiRect(424, 74, 186, 16);
             public const int HeaderY = 54, Step = 20, Gap = 5, LineUp = 2;
-            public static readonly UiRect Back = new UiRect(240, 298, 160, 22);
+            public static readonly UiRect Glossary = new UiRect(150, 298, 160, 22), Back = new UiRect(330, 298, 160, 22);
+        }
+
+        /// <summary>Every term in groups on the left, the one being looked at on the right.</summary>
+        public static class Glossary
+        {
+            public static readonly UiRect Row = new UiRect(16, 50, 214, 20);
+            public const int RowStep = 23, Rows = 12;
+            public static readonly UiRect Bar = new UiRect(247, 52, 4, 270);
+            public static readonly UiRect Panel = new UiRect(264, 50, 360, 188);
+            // Inside the panel:
+            public static readonly UiRect Group = new UiRect(18, 14, 240, 12), Name = new UiRect(18, 30, 322, 24), Text = new UiRect(18, 66, 322, 110), Picture = new UiRect(296, 12, 48, 48);
+            /// <summary>The five steps as bars, for the words that name one.</summary>
+            public static readonly UiRect Step = new UiRect(18, 152, 60, 18);
+            public const int StepStep = 65;
+            public static readonly UiRect Hint = new UiRect(264, 254, 360, 28);
+        }
+
+        /// <summary>Damage and healing over the fighters.</summary>
+        public static class Numbers
+        {
+            public const int DigitW = 9, DigitH = 13, DigitStep = 8, Rise = 24, Side = 12, Bottom = 40, Top = 62;
         }
 
         public static class Patch
@@ -256,17 +287,37 @@ namespace FunkyMonkey.UI
             public const int BulletIndent = 12, ScrollStep = 26;
         }
 
+        /// <summary>The arcade cabinet for rematches. Everything around the controls is painted in bg_arcade, drawn from the same numbers.</summary>
+        public static class Arcade
+        {
+            public static readonly UiRect Sign = new UiRect(180, 6, 280, 34);
+            public static readonly UiRect Screen = new UiRect(36, 48, 568, 190);
+            public static readonly UiRect Panel = new UiRect(20, 244, 600, 84);
+            public static readonly UiRect Portrait = new UiRect(50, 58, 108, 108);
+            public static readonly UiRect Fire = new UiRect(7, 0, Flames.Width, 104);  // inside the portrait
+            public static readonly UiRect Name = new UiRect(174, 58, 416, 24), Genre = new UiRect(174, 86, 320, 12);
+            public static readonly UiRect Grade = new UiRect(506, 86, 84, 84);
+            public static readonly UiRect Best = new UiRect(174, 106, 150, 14), BestValue = new UiRect(258, 106, 60, 14), All = new UiRect(340, 106, 150, 14), AllValue = new UiRect(430, 106, 60, 14);
+            public const int LineStep = 15;
+            public static readonly UiRect Note = new UiRect(174, 112, 330, 40);
+            public const int RackY = 182, RackSize = 48, RackStep = 56, RackLift = 3;
+            public static UiRect Rival(int index, int count) => new UiRect((Width - (count * RackStep - RackStep + RackSize)) / 2 + index * RackStep, RackY, RackSize, RackSize);
+            public static readonly UiRect HeatTitle = new UiRect(36, 248, 440, 14), Heat = new UiRect(36, 265, 109, 24);
+            public const int HeatStep = 112;
+            public static readonly UiRect HeatName = new UiRect(9, 0, 80, 24), Spark = new UiRect(97, 0, 8, 24); // inside a heat button; the sparks go left from there
+            public static readonly UiRect Intros = new UiRect(36, 297, 228, 22);
+            public static readonly UiRect Start = new UiRect(488, 254, 116, 62);
+            public static readonly UiRect EmptyTitle = new UiRect(150, 92, 340, 24), EmptyText = new UiRect(180, 126, 290, 56), EmptyBack = new UiRect(240, 276, 160, 22);
+        }
+
         /// <summary>The Shrine jukebox. Its cabinet is painted in bg_jukebox, drawn from the same numbers.</summary>
-        public static class Rematch
+        public static class Jukebox
         {
             public static readonly UiRect Sign = new UiRect(212, 8, 216, 34);
             public const int CabinetInset = 6, ArchRadius = 110, WindowInset = 29, WindowBottom = 326;
 
             public static readonly UiRect Sleeve = new UiRect(40, 70, 150, 150);
             public static readonly UiRect Portrait = new UiRect(27, 16, 96, 96), SleeveName = new UiRect(8, 111, 134, 22); // inside the sleeve
-            /// <summary>Inside the sleeve: two fires side by side, standing on the name.</summary>
-            public static readonly UiRect Fire = new UiRect(2, 0, Flames.Width, 111);
-            public const int FireStep = 52, FrontFire = 1;
             public static readonly UiRect Record = new UiRect(151, 74, 142, 142);
             public static readonly UiRect Label = new UiRect(47, 47, 48, 48);  // inside the record
             public const int SlideFrom = -107;                                // record offset while still in its sleeve
@@ -274,19 +325,11 @@ namespace FunkyMonkey.UI
 
             public static readonly UiRect Name = new UiRect(328, 48, 178, 68); // grows upward from the genre
             public static readonly UiRect Genre = new UiRect(328, 121, 182, 12);
-            public static readonly UiRect Stamp = new UiRect(512, 52, 82, 82);
-            public static readonly UiRect Card = new UiRect(326, 138, 274, 78);
-            public static readonly UiRect CardHead = new UiRect(4, 4, 266, 16);  // inside the card, as are the rows
-            public static readonly UiRect BestLabel = new UiRect(14, 26, 60, 12), BestValue = new UiRect(84, 26, 44, 12);
-            public static readonly UiRect AllLabel = new UiRect(144, 26, 72, 12), AllValue = new UiRect(222, 26, 44, 12);
-            public static readonly UiRect CardNote = new UiRect(14, 26, 246, 40);
-            public const int RowStep = 16;
-            public static readonly UiRect Play = new UiRect(326, 219, 180, 19), Listen = new UiRect(326, 239, 180, 19);
 
-            // The track list takes the place of the card and both buttons. Six songs and one line to stop them.
-            public static readonly UiRect Tracks = new UiRect(326, 138, 274, 120);
-            public const int TrackStep = 17;
-            public static UiRect TrackRow(int index) => new UiRect(Tracks.X, Tracks.Y + index * TrackStep, Tracks.W, TrackStep);
+            // Six or seven songs and one line to stop them. Eight lines stand a little closer.
+            public static readonly UiRect Tracks = new UiRect(326, 142, 274, 120);
+            public static int TrackStep(int rows) => rows <= 7 ? 17 : (Tracks.H - 6) / rows;
+            public static UiRect TrackRow(int index, int rows) => new UiRect(Tracks.X, Tracks.Y + index * TrackStep(rows), Tracks.W, TrackStep(rows));
 
             public static readonly UiRect Caption = new UiRect(40, 226, 240, 12), Playing = new UiRect(40, 241, 270, 12);
             public static readonly UiRect Hints = new UiRect(-6, 335, 608, 16); // the footer, moved in from the neon tubes

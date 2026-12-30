@@ -20,7 +20,8 @@ namespace FunkyMonkey.UI
         private Action done;
         private float time;
 
-        protected override int Order => 40;
+        /// <summary>Over everything it can be opened from, cards and toasts included.</summary>
+        protected override int Order => 90;
         protected override float FadeTime => 0f;
         /// <summary>Which of the boss's eight frames is up.</summary>
         public int BossFrame { get; private set; }

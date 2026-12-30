@@ -779,6 +779,8 @@ namespace FunkyMonkey.Tests
             yield return new WaitForSeconds(1.5f);
             boss.Hits.Clear();
             StepUp();
+            boss.transform.position = new Vector3(1.2f, 2f);   // the cut meets him however early in the jump it comes
+            Physics2D.SyncTransforms();
             yield return new WaitForFixedUpdate();
             input.PressJump();
             yield return Until(() => player.State == PlayerState.Airborne, 0.5f);

@@ -18,5 +18,8 @@
     <Compile Include="..\..\Assets\Scripts\Core\BuildConfigs.cs" LinkBase="Shared" />
     <Compile Include="..\..\Assets\Scripts\Core\MoveTraits.cs" LinkBase="Shared" />
     <Compile Include="..\..\Assets\Scripts\Core\RemixAttacks.cs" LinkBase="Shared" />
+    <Compile Include="..\..\Assets\Scripts\Core\Glossary.cs" LinkBase="Shared" />
+    <Compile Include="..\..\Assets\Scripts\Core\BossGrowth.cs" LinkBase="Shared" />
+    <Compile Include="..\..\Assets\Scripts\Progression\RematchHeat.cs" LinkBase="Shared" />
   </ItemGroup>
 </Project>

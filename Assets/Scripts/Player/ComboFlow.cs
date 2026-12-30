@@ -20,8 +20,6 @@ namespace FunkyMonkey
     public struct FunkyNow
     {
         public float UnhitSeconds, HealthShare;
-        /// <summary>How long he had not attacked before.</summary>
-        public float PauseSeconds;
         public int FlasksGone;
     }
 
@@ -38,6 +36,10 @@ namespace FunkyMonkey
         public event Action<string> Fired;
         /// <summary>Discord was put on the boss or taken away.</summary>
         public event Action<bool> DiscordChanged;
+        /// <summary>So many seconds of the Move Tech's recharge are over at once.</summary>
+        public event Action<float> TechHastened;
+        /// <summary>Set by the controller: his Move Tech is not ready yet.</summary>
+        public bool TechRecharging { get; set; }
 
         private readonly List<string> played = new List<string>();
         private readonly List<Trait> active = new List<Trait>();   // of the move in progress: its own and a sampled one
@@ -47,7 +49,6 @@ namespace FunkyMonkey
         private int openerVolume;                 // waits for the next combo
         private float downbeat, callDamage, closerStagger = 1f, criticalChance, discordLeft;
         private bool nextCritical, closerCritical, nextLaunched, nextSuspended;
-        private bool quiet;                       // the combo began after a pause
         private bool landed, launched, suspended, powerChord, restFired, offBeatFired;
         private int hitsBefore, hitsNow, stepsLanded, steps, refrains;
         private float moveSpeed = 1f;
@@ -101,7 +102,6 @@ namespace FunkyMonkey
             landed = powerChord = restFired = offBeatFired = Refraining = false;
             launched = nextLaunched;
             suspended = nextSuspended;
-            if (at == ComboSlot.Opener) quiet = funky.PauseSeconds >= ComboRules.PauseSeconds;
             SureCritical = nextCritical || at == ComboSlot.Closer && closerCritical;
             nextLaunched = nextSuspended = nextCritical = false;
 
@@ -128,6 +128,7 @@ namespace FunkyMonkey
                 case Trait.Backbeat: closerStagger = 1.6f; break;
                 case Trait.Launch: nextLaunched = true; break;
                 case Trait.KeyChange: if (Tempo > 0) AddVolume(Tempo * 2); break;
+                case Trait.Sparkle: criticalChance += ComboRules.SparkleChance; Fire(); break;
                 case Trait.Harmony: AddVolume(MoveIds.BossOf(Opener) == null && Opener != null ? 5 : 2); break;
                 case Trait.Improvisation:
                     int pick = Mathf.Min(2, Mathf.FloorToInt(Roll() * 3f));
@@ -259,6 +260,8 @@ namespace FunkyMonkey
                     case Trait.FullVerse: if (IsFullVerse) times *= 1.4f; break;
                     case Trait.NothingToLose: times *= 1f + 0.25f * Mathf.Max(0, now.FlasksGone); break;
                     case Trait.FadeOut: times *= 1f + 0.6f * (1f - Mathf.Clamp01(foeHealth)); break;
+                    case Trait.CenterStage: if (TechRecharging) times *= 1.4f; break;
+                    case Trait.BigFinish: times *= 1f + ComboRules.FinishPerTempo * Tempo; break;
                 }
             return times;
         }
@@ -310,8 +313,7 @@ namespace FunkyMonkey
 
         /// <summary>A blow of the move in progress hurt the boss.</summary>
         /// <param name="foeCommitted">He was winding up or attacking.</param>
-        /// <param name="airborne">Funky was off the ground.</param>
-        public void Land(float damage, bool foeCommitted, bool airborne = false)
+        public void Land(float damage, bool foeCommitted)
         {
             if (moveId == null) return;
             bool first = !landed;
@@ -328,10 +330,12 @@ namespace FunkyMonkey
                     case Trait.Distortion:
                     case Trait.Dissonance: if (first) MarkDiscord(); break;
                     case Trait.FeedbackLoop: if (HasDiscord) MarkDiscord(); break;
-                    case Trait.Hush: if (first && quiet) AddVolume(4); break;
+                    case Trait.Hush: if (first) AddVolume(ComboRules.HushVolume); break;
+                    case Trait.Cue: if (first) { TechHastened?.Invoke(ComboRules.CueSeconds); Fire(); } break;
+                    case Trait.Strobe: AddTempo(1); break;
                     case Trait.Rubato: AddVolume(2); break;
                     case Trait.Suspension:
-                        if (!airborne || nextSuspended) break;
+                        if (nextSuspended) break;
                         nextSuspended = true;
                         Fire();
                         break;

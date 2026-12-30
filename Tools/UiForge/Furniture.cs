@@ -1,7 +1,7 @@
 using ForgeCore;
 using FunkyMonkey.UI;
 using static ForgeCore.CorePalette;
-using R = FunkyMonkey.UI.UiLayout.Rematch;
+using R = FunkyMonkey.UI.UiLayout.Jukebox;
 using C = FunkyMonkey.UI.UiLayout.Closet;
 
 namespace UiForge;
@@ -61,19 +61,6 @@ static class Jukebox
         double g = Math.Clamp(y / 330, 0, 1); Rgba warm = Rgba.Lerp(Rgba.Hex("FFB43A"), Rgba.Hex("FF6A2A"), g), pink = Rgba.Lerp(Rgba.Hex("FF3D8E"), Rgba.Hex("C71E8C"), g), body = outer ? pink : warm;
         double off = Math.Abs(t - .42); return off < .1 ? Rgba.Lerp(body, White, .75) : off < .28 ? Rgba.Lerp(body, White, .3) : off < .42 ? body : Rgba.Lerp(body, Wood.Shadow, .45);
     }
-    /// <summary>Riot Gear has a cut of its own: a sleeveless studded leather haori with its purple lining torn out at the arms, a chain with a padlock for the beads, and tartan hakama held together with straps and a zip.</summary>
-    static PixelCanvas RiotGear(int w, int h)
-    {
-        var c = new PixelCanvas(w, h); double m = w / 2.0; Rgba leather = Rgba.Hex("2B2B34"), dark = Rgba.Hex("17171C"), shine = Rgba.Hex("5C5C6A"), stud = Rgba.Hex("C7C7D1"), lining = Rgba.Hex("A020F0"), red = Rgba.Hex("A81E3C"), wine = Rgba.Hex("5E1226"), thread = Rgba.Hex("E8B4A0");
-        foreach (int s in new[] { -1, 1 }) c.Poly([new(m + s * 10, 17), new(m + s * 21, 21), new(m + s * 17, 26), new(m + s * 22, 30), new(m + s * 16, 33), new(m + s * 19, 39), new(m + s * 12, 40)], (x, y) => (x + y) % 5 == 0 ? Rgba.Hex("6A14A2") : lining); // torn lining
-        c.Poly([new(m - 13, 50), new(m + 13, 50), new(m + 18, h - 3), new(m + 2, h - 3), new(m, 66), new(m - 2, h - 3), new(m - 18, h - 3)], (x, y) => { int u = ((x - (int)m) % 9 + 9) % 9, v = y % 9; return u == 1 || v == 1 ? thread : u > 4 && v > 4 ? dark : u > 4 || v > 4 ? wine : red; });
-        c.Rect((int)m - 14, 63, 11, 2, dark); c.Rect((int)m - 9, 62, 3, 4, stud); c.Rect((int)m + 4, 71, 12, 2, dark); c.Rect((int)m + 8, 70, 3, 4, stud); for (int y = 58; y < h - 8; y += 2) c.Rect((int)m + 4 + (y - 58) / 9, y, 2, 1, stud); // straps, zip
-        c.Poly([new(m - 6, 15), new(m + 6, 15), new(m + 16, 19), new(m + 13, 30), new(m + 14, 56), new(m + 9, 53), new(m + 5, 57), new(m, 53), new(m - 5, 57), new(m - 9, 53), new(m - 14, 56), new(m - 13, 30), new(m - 16, 19)], (x, y) => x < m - 9 ? shine : x > m + 8 ? dark : leather);
-        c.Poly([new(m - 7, 15), new(m + 7, 15), new(m, 47)], Rgba.Hex("6A14A2")); foreach (int s in new[] { -1, 1 }) { c.Poly([new(m + s * 5, 14), new(m + s * 13, 20), new(m + s * 10, 28), new(m, 49), new(m + s, 40)], s < 0 ? shine : leather); c.Line(new(m + s * 13 - (s > 0 ? 1 : 0), 21), new(m, 49), stud); for (int k = 0; k < 4; k++) c.Rect((int)(m + s * (12.5 - k * 1.8)) - 1, 32 + k * 5, 2, 2, stud); c.Poly([new(m + s * 13, 19), new(m + s * 19, 13), new(m + s * 16.5, 22)], stud); }
-        for (int k = 0; k < 7; k++) { double q = (k - 3) / 3.0; c.Rect((int)(m + q * 6) - 1, (int)(25 - q * q * 8), 2, 2, k % 2 == 0 ? stud : shine); } c.Rect((int)m - 3, 28, 6, 6, Gold); c.Rect((int)m - 1, 30, 2, 2, Ink); // chain and padlock
-        c.Rect((int)m - 14, 47, 28, 6, dark); for (int x = -12; x < 13; x += 4) c.Rect((int)m + x, 49, 2, 2, stud); c.Outline(Ink);
-        var hook = new PixelCanvas(w, h); hook.Line(new(m, 5), new(m, 13), Gold); hook.Line(new(m - 4, 2), new(m, 5), Gold); hook.Rect((int)m - 4, 1, 1, 3, Gold); hook.Line(new(m, 12), new(m - 15, 18), Rgba.Hex("A0643A")); hook.Line(new(m, 12), new(m + 15, 18), Rgba.Hex("A0643A")); hook.Outline(Ink); hook.Blit(c, 0, 0); return hook;
-    }
     static readonly Rgba White = Wood.White;
 
     public static PixelCanvas Backdrop()
@@ -123,7 +110,7 @@ static class Jukebox
             Sprites.Add(gold ? "sleeve_gold" : "sleeve_frame", f, 6, 6, 6, 6);
         }
         var shelf = new PixelCanvas(24, 10); for (int y = 0; y < 10; y++) for (int x = 0; x < 24; x++) shelf.Set(x, y, y == 9 ? Ink : y < 3 ? Wood.Bar(y / 3.0) : Wood.Plank(x, y + 1, Cabinet, 9, true)); foreach (int x in new[] { 0, 23 }) shelf.Rect(x, 0, 1, 10, Ink); foreach (int x in new[] { 4, 19 }) shelf.Rect(x, 5, 2, 2, Gold); Sprites.Add("shelf", shelf, 8, 0, 8, 0);
-        Sprites.Add("title_strip", TitleStrip(), 10, 10, 10, 24); Sprites.Add("stamp", Stamp(R.Stamp.W));
+
         var bubble = new PixelCanvas(6, 6); bubble.Ellipse(new(3, 3), 3, 3, (u, v) => u < 0 && v < 0 ? White : Rgba.Hex("FFE0A0")); Sprites.Add("bubble", bubble);
     }
 
@@ -165,26 +152,6 @@ static class Jukebox
         return c;
     }
 
-    /// <summary>The paper card behind the glass, with a red band for its headings.</summary>
-    static PixelCanvas TitleStrip()
-    {
-        var c = new PixelCanvas(40, 44); Rgba red = Rgba.Hex("A81F35"), paper = Cream;
-        c.Rect(0, 0, 40, 44, Ink); c.Rect(1, 1, 38, 42, paper); c.Rect(2, 2, 36, 40, red); c.Rect(3, 3, 34, 38, paper); c.Rect(4, 4, 32, 16, red); c.Rect(4, 18, 32, 2, Rgba.Hex("7D1427")); c.Rect(3, 40, 34, 1, Rgba.Hex("D9C6A2"));
-        return c;
-    }
-
-    static PixelCanvas Stamp(int size)
-    {
-        var c = new PixelCanvas(size, size); double r = size / 2.0;
-        c.Shade(0, 0, size - 1, size - 1, (x, y) =>
-        {
-            double dx = x + .5 - r, dy = y + .5 - r, d = Math.Sqrt(dx * dx + dy * dy), a = Math.Atan2(dy, dx); double rim = r - 2 - (Math.Cos(a * 24) > 0 ? 0 : 2.5);
-            if (d > rim) return Rgba.Clear; if (d > r - 8) return White; if (d is > 29 and < 31) return White;
-            return d <= 29 ? new Rgba(42, 34, 36, 235) : Rgba.Clear;
-        });
-        for (int i = 0; i < 12; i++) { double a = i * Math.PI / 6; c.Rect((int)(r + Math.Cos(a) * 32.4 - .5), (int)(r + Math.Sin(a) * 32.4 - .5), 2, 2, White); }
-        c.Outline(Ink); return c;
-    }
 }
 
 /// <summary>The closet: an open wardrobe, a standing mirror and the clothes on the rail.</summary>
@@ -239,6 +206,7 @@ static class Closet
         Sprites.Add("robe_golden_era", Robe(r.W, r.H, Rgba.Hex("24212B"), Rgba.Hex("14110F"), Rgba.Hex("453F50"), Rgba.Hex("F2B63C"), Rgba.Hex("FFF3D6"), Rgba.Hex("7FB03A"), true));
         Sprites.Add("robe_riot_gear", RiotGear(r.W, r.H));
         Sprites.Add("robe_nocturne", Nocturne(r.W, r.H));
+        Sprites.Add("robe_headliner", Headliner(r.W, r.H));
         var glow = new PixelCanvas(68, 90); glow.Ellipse(new(34, 45), 33, 44, (u, v) => u * u + v * v < 1 - PixelCanvas.Bayer((int)((u + 1) * 33), (int)((v + 1) * 44)) * .75 ? Gold.WithAlpha(70) : Rgba.Clear); Sprites.Add("hanger_glow", glow);
     }
 
@@ -275,6 +243,25 @@ static class Closet
         c.Poly([new(m - 5, 22), new(m + 5, 22), new(m, 42)], iron);
         c.Poly([new(m - 9, 15), new(m, 18), new(m + 9, 15), new(m + 9, 21), new(m, 26), new(m - 9, 21)], (x, y) => (x + y * 2) % 7 == 0 ? deep : scarf); c.Poly([new(m + 1, 23), new(m + 6, 22), new(m + 8, 41), new(m + 3, 42)], (x, y) => y > 37 ? x % 2 == 0 ? scarf : deep : x > m + 4 ? deep : scarf);
         c.Outline(Ink); c.Outline(plum.WithAlpha(255)); c.Outline(Ink);
+        var hook = new PixelCanvas(w, h); hook.Line(new(m, 5), new(m, 13), Gold); hook.Line(new(m - 4, 2), new(m, 5), Gold); hook.Rect((int)m - 4, 1, 1, 3, Gold); hook.Line(new(m, 12), new(m - 15, 18), Rgba.Hex("A0643A")); hook.Line(new(m, 12), new(m + 15, 18), Rgba.Hex("A0643A")); hook.Outline(Ink); hook.Blit(c, 0, 0); return hook;
+    }
+
+    /// <summary>Headliner: a short white tailcoat with feathers on the shoulders and stars for buttons, a hot pink sash, black hakama full of sequins, and the hat and the glasses hung over it.</summary>
+    static PixelCanvas Headliner(int w, int h)
+    {
+        var c = new PixelCanvas(w, h); double m = w / 2.0; Rgba white = Rgba.Hex("FFF6FA"), fold = Rgba.Hex("E6CDDD"), dim = Rgba.Hex("C9A3BC"), pink = Rgba.Hex("FF3DA5"), deep = Rgba.Hex("B01E70"), soft = Rgba.Hex("FF9AC8"), night = Rgba.Hex("1C1626"), sheen = Rgba.Hex("3A2E4C");
+        c.Poly([new(m - 11, 50), new(m + 11, 50), new(m + 18, h - 4), new(m + 2, h - 4), new(m, 66), new(m - 2, h - 4), new(m - 18, h - 4)], (x, y) => { int n = (x * 7 + y * 13) % 29; return n == 0 ? white : n == 9 ? soft : n == 18 ? Rgba.Hex("35E6FF") : (x + y) % 6 == 0 ? sheen : night; });
+        foreach (int s in new[] { -1, 1 })
+        {
+            c.Poly([new(m + s * 7, 44), new(m + s * 14, 40), new(m + s * 22, 74), new(m + s * 17, 71)], (x, y) => s < 0 ? fold : dim); // tails
+            c.Poly([new(m + s * 11, 18), new(m + s * 17, 20), new(m + s * 27, 48), new(m + s * 18, 53), new(m + s * 11, 34)], (x, y) => { double end = y + Math.Abs(x + .5 - m) * -.35; return y > 47 - (Math.Abs(x - m) - 18) * .4 ? pink : s < 0 ? white : fold; });
+        }
+        c.Poly([new(m - 6, 15), new(m + 6, 15), new(m + 15, 19), new(m + 12, 48), new(m + 4, 50), new(m, 46), new(m - 4, 50), new(m - 12, 48), new(m - 15, 19)], (x, y) => x > m + 7 ? fold : white);
+        c.Poly([new(m - 6, 15), new(m + 6, 15), new(m, 38)], night); foreach (int s in new[] { -1, 1 }) c.Poly([new(m + s * 5, 14), new(m + s * 11, 20), new(m + s * 9, 25), new(m, 41), new(m + s, 33)], s < 0 ? soft : pink); // lapels
+        c.Rect((int)m - 12, 46, 24, 7, pink); c.Rect((int)m - 12, 46, 24, 1, soft); c.Rect((int)m - 12, 52, 24, 1, deep); c.Rect((int)m + 4, 52, 5, 15, pink); c.Rect((int)m + 8, 52, 1, 15, deep); c.Rect((int)m + 4, 65, 5, 2, Gold); // sash
+        foreach (int s in new[] { -1, 1 }) for (int k = 0; k < 2; k++) { int x = (int)(m + s * (8 - k * 1.5)) - 1, y = 32 + k * 7; c.Rect(x, y, 3, 1, Gold); c.Rect(x + 1, y - 1, 1, 3, Rgba.Hex("FFE3A0")); } // star buttons
+        c.Outline(Ink);
+        foreach (int s in new[] { -1, 1 }) { var f = new PixelCanvas(w, h); for (int k = 0; k < 5; k++) { double a = -.5 + k * .42; f.Limb(new(m + s * 13, 20), new(m + s * (13 + Math.Cos(a) * 9), 20 + Math.Sin(a) * 8 - 1), 2.6, 1.1, k % 2 == 0 ? soft : white); } f.Outline(Ink); c.Blit(f, 0, 0); } // feathers
         var hook = new PixelCanvas(w, h); hook.Line(new(m, 5), new(m, 13), Gold); hook.Line(new(m - 4, 2), new(m, 5), Gold); hook.Rect((int)m - 4, 1, 1, 3, Gold); hook.Line(new(m, 12), new(m - 15, 18), Rgba.Hex("A0643A")); hook.Line(new(m, 12), new(m + 15, 18), Rgba.Hex("A0643A")); hook.Outline(Ink); hook.Blit(c, 0, 0); return hook;
     }
 

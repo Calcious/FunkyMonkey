@@ -20,7 +20,7 @@ static partial class Mocks
         void Fits(PixelFont f, string s, UiRect r, bool wrap)
         {
             int widest = (wrap ? s.Split(' ') : [s]).Max(f.Measure);
-            if (widest > r.W || f.MeasureHeight(s, wrap ? r.W : 0) > r.H) throw new InvalidOperationException($"[{f.Measure(s)}] Text does not fit {r.W}x{r.H}: {s}");
+            if (widest > r.W || f.MeasureHeight(s, wrap ? r.W : 0) > r.H) Bad($"[{f.Measure(s)}] Text does not fit {r.W}x{r.H}: {s}");
         }
         foreach (var h in OffHands.All)
         {
@@ -28,7 +28,7 @@ static partial class Mocks
             foreach (var kind in Enum.GetValues<InputKind>())
             {
                 int tech = L.Hud.TechKey.X + PieceWidth(ControlsGuide.Hint(PromptAction.Dash, kind), kind) + 10; var plate = L.Hud.HandPlateFor(tech, h.Charges, PieceWidth(ControlsGuide.Hint(PromptAction.OffHand, kind), kind));
-                if (plate.Right > L.Hud.Discord.X) throw new InvalidOperationException($"The off-hand runs into the boss at {plate.Right}: {h.Name}, {kind}");
+                if (plate.Right > L.Hud.Discord.X) Bad($"The off-hand runs into the boss at {plate.Right}: {h.Name}, {kind}");
             }
         }
         Fits(body, "Throw it any time, even in the middle of a combo", L.Loadout.InfoBonus, false); Fits(body, "Off-hand", L.Saves.Step, false); Fits(body, Rumor, L.Select.Rumor, false);

@@ -26,7 +26,7 @@ namespace FunkyMonkey.Tests.BossEdit
         }
 
         private static System.Action<BossDefinition> Fill(string id) =>
-            id == BossIds.BassPeacock ? BassPeacockContent.Fill : id == BossIds.McBamboo ? McBambooContent.Fill : id == BossIds.EmoOwl ? EmoOwlContent.Fill : (System.Action<BossDefinition>)PunkRatContent.Fill;
+            id == BossIds.BassPeacock ? BassPeacockContent.Fill : id == BossIds.McBamboo ? McBambooContent.Fill : id == BossIds.EmoOwl ? EmoOwlContent.Fill : id == BossIds.ElectroPopFlamingo ? ElectroPopFlamingoContent.Fill : (System.Action<BossDefinition>)PunkRatContent.Fill;
 
         private void Meet(string id, int rivals)
         {
@@ -74,6 +74,7 @@ namespace FunkyMonkey.Tests.BossEdit
         [TestCase(BossIds.McBamboo)]
         [TestCase(BossIds.PunkRat)]
         [TestCase(BossIds.EmoOwl)]
+        [TestCase(BossIds.ElectroPopFlamingo)]
         public void OneRivalOnlyMakesHimTougher(string id)
         {
             Meet(id, 1);
@@ -87,6 +88,7 @@ namespace FunkyMonkey.Tests.BossEdit
         [TestCase(BossIds.McBamboo)]
         [TestCase(BossIds.PunkRat)]
         [TestCase(BossIds.EmoOwl)]
+        [TestCase(BossIds.ElectroPopFlamingo)]
         public void GrowingLeavesTheSharedDefinitionAlone(string id)
         {
             Meet(id, 0);

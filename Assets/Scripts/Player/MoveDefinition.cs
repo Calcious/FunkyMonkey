@@ -42,6 +42,8 @@ namespace FunkyMonkey
         [Tooltip("Seconds that travel takes. Zero spreads it over startup and active.")] public float travelSeconds;
         [Tooltip("Upward speed at the start; zero for none.")] public float leapVelocity;
 
+        [Tooltip("Leaps when he is already off the ground too, a little lower.")] public bool leapsInAir;
+
         [Tooltip("The travel starts this late.")] public float travelFrom;
         [Tooltip("Goes over whoever is in the way instead of stopping in front of him.")] public bool vaults;
         [Tooltip("From this moment he faces the nearest boss. Zero never turns him.")] public float turnTime;

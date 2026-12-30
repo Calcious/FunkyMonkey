@@ -238,6 +238,7 @@ public static partial class Sfx
         OffHand(); // Sfx.OffHand.cs, likewise: what he throws, walls, and bosses that have been practicing
         Grown(); // Sfx.Grown.cs, likewise: the new ability of every boss, the goat's hide and his hammer's answer
         Owls(); // Sfx.Owl.cs, likewise, with the quill he leaves behind and the last trash bin of the rat
+        Pops(); // Sfx.Pop.cs, likewise, with the Glow Sticks, the parade float and the bridge of the owl
     }
     /// <summary>A crowd roaring: a swell of breathy noise with separate voices inside it. peak = loudest point, 0..1.</summary>
     static void Cheer(S s, double t, double dur, int voices, double g, double peak)

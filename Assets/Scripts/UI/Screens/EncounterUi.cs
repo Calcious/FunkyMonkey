@@ -34,6 +34,8 @@ namespace FunkyMonkey.UI
             gameObject.AddComponent<RunSign>();
             gameObject.AddComponent<RemixCinema>();
             gameObject.AddComponent<StaggerCallout>();
+            gameObject.AddComponent<DamageNumbers>();
+            gameObject.AddComponent<PoseSign>();
             gameObject.AddComponent<DialogueBox>();
             victory = gameObject.AddComponent<VictoryScreen>();
             defeat = gameObject.AddComponent<DefeatScreen>();

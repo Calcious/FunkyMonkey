@@ -297,7 +297,7 @@ namespace FunkyMonkey.Tests
         }
 
         [Test]
-        public void JukeboxSleeveBurnsWithItsBoss()
+        public void CabinetBurnsWithItsBoss()
         {
             data.Playable = data.Cleared = new[] { BossIds.MetalGoat, BossIds.McBamboo };
             data.GrowthOf = id => id == BossIds.McBamboo ? 3 : 0;
@@ -305,7 +305,7 @@ namespace FunkyMonkey.Tests
             screen.Open();
             Assert.IsTrue(host.GetComponentsInChildren<UiFlames>().All(f => f.Level == 0));
             screen.Browse(1);
-            CollectionAssert.AreEquivalent(new[] { 3, 3, 1, 1 }, host.GetComponentsInChildren<UiFlames>().Select(f => f.Level));
+            CollectionAssert.AreEquivalent(new[] { 3, 1 }, host.GetComponentsInChildren<UiFlames>().Select(f => f.Level));
         }
     }
 }
