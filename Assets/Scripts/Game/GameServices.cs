@@ -12,7 +12,7 @@ namespace FunkyMonkey
         public const string TitleScene = "MainMenu", BossSelectScene = "LevelSelect";
 
         /// <summary>Bosses whose encounter is finished and playable. The rest show as not ready.</summary>
-        private static readonly string[] Playable = { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain, BossIds.BassPeacock, BossIds.McBamboo, BossIds.PunkRat, BossIds.EmoOwl, BossIds.ElectroPopFlamingo };
+        private static readonly string[] Playable = { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain, BossIds.BassPeacock, BossIds.McBamboo, BossIds.PunkRat, BossIds.EmoOwl, BossIds.ElectroPopFlamingo, BossIds.MainstreamMantis };
 
         public static event Action LoadoutChanged, ControlsChanged, OutfitChanged;
 
@@ -29,7 +29,8 @@ namespace FunkyMonkey
             new MoveView(MoveTechIds.Parry, "Parry", "Flick the blade just as a hit lands. It stops cold, staggers the boss and powers up your next attack."),
             new MoveView(MoveTechIds.Scurry, "Scurry", "One press, three short bolts. Steer each with the stick. Barely safe, never still."),
             new MoveView(MoveTechIds.ShadowGlide, "Shadow Glide", "Turn into a shadow and glide far ahead, up or down, right through the boss. Its recharge is long."),
-            new MoveView(MoveTechIds.SpotlightStep, "Spotlight Step", "A curved step that ends behind the boss when he is near, and out of harm's way all along. Attack right out of it.")
+            new MoveView(MoveTechIds.SpotlightStep, "Spotlight Step", "A curved step that ends behind the boss when he is near, and out of harm's way all along. Attack right out of it."),
+            new MoveView(MoveTechIds.StandStill, "Stand Still", "Freeze for a moment. A blow that lands then only cuts a leaf, and you strike the boss from behind.")
         };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -86,25 +87,25 @@ namespace FunkyMonkey
             return dressed != null ? dressed : portraits.Find(id, size);
         }
         public string RewardText(string bossId) =>
-            Array.IndexOf(Playable, bossId) < 0 ? "" : "Learned five remixed moves, " + RemixNames.Tech(bossId) + ", the Remix Attack " + RemixAttacks.OfBoss(bossId)?.Name + " and a new throw, " + OffHands.OfBoss(bossId)?.Name + ".";
+            Array.IndexOf(Playable, bossId) < 0 ? "" : "Learned five remixed moves, " + RemixNames.Tech(bossId) + ", the Remix Attack " + RemixAttacks.OfBoss(bossId)?.Name + " and a new throw, " + OffHands.OfBoss(bossId)?.Name + "." + (bossId == BossIds.MainstreamMantis ? " Funky's own five moves have found their true style. New in the Shrine: the outfit Hitmaker and the relic Royalties." : "");
 
         // ---------------------------------------------------------------- loadout
 
         public IReadOnlyList<MoveView> OwnedMoves => moves.FindAll(m => GameProgress.Knows(m.Id));
         public IReadOnlyList<MoveView> OwnedTechs => techs.FindAll(t => GameProgress.Knows(t.Id));
         // Each boss teaches Funky a remix in its style. Lessons already learned leave this list.
-        public IReadOnlyList<LockedView> LockedMoves(ComboSlot slot) => Lessons(id => RemixNames.Move(id, slot));
-        public IReadOnlyList<LockedView> LockedTechs => Lessons(RemixNames.Tech);
+        public IReadOnlyList<LockedView> LockedMoves(ComboSlot slot) => Lessons(id => RemixNames.Move(id, slot), id => moves.Find(m => m.Id == MoveIds.SetOf(id)[(int)slot]));
+        public IReadOnlyList<LockedView> LockedTechs => Lessons(RemixNames.Tech, id => techs.Find(t => MoveIds.BossOf(t.Id) == id));
 
-        private static List<LockedView> Lessons(Func<string, string> name)
+        private static List<LockedView> Lessons(Func<string, string> name, Func<string, MoveView> lesson)
         {
             var list = new List<LockedView>();
             // Bosses that can be fought today come first, so their lessons are the ones a player sees.
-            foreach (BossCard boss in BossCatalog.Bosses.OrderByDescending(b => Array.IndexOf(Playable, b.Id) >= 0))
+            foreach (BossCard boss in BossCatalog.Bosses.Append(BossCatalog.Mantis).OrderByDescending(b => Array.IndexOf(Playable, b.Id) >= 0))
             {
                 bool playable = Array.IndexOf(Playable, boss.Id) >= 0;
                 if (playable && GameProgress.IsCleared(boss.Id)) continue;   // learned: it is among the owned moves
-                list.Add(new LockedView(boss.Id, name(boss.Id), "Beat " + boss.Name + " to learn it." + (playable ? "" : " Coming in a later update.")));
+                list.Add(new LockedView(boss.Id, name(boss.Id), "Beat " + boss.Name + " to learn it." + (playable ? "" : " Coming in a later update."), lesson(boss.Id)));
             }
             return list;
         }
@@ -152,7 +153,7 @@ namespace FunkyMonkey
         }
 
         public IReadOnlyList<MoveView> OwnedRemixes => Array.ConvertAll(Array.FindAll(RemixAttacks.All, a => GameProgress.OwnsRemix(a.Id)), a => new MoveView(a.Id, a.Name, a.Text));
-        public IReadOnlyList<LockedView> LockedRemixes => Lessons(id => RemixAttacks.OfBoss(id)?.Name ?? "A Remix Attack");
+        public IReadOnlyList<LockedView> LockedRemixes => Lessons(id => RemixAttacks.OfBoss(id)?.Name ?? "A Remix Attack", id => RemixAttacks.OfBoss(id) is RemixAttack a ? new MoveView(a.Id, a.Name, a.Text) : null);
         public string EquippedRemix => string.IsNullOrEmpty(GameProgress.RemixAttack) ? null : GameProgress.RemixAttack;
 
         public void EquipRemix(string remixId)
@@ -161,7 +162,7 @@ namespace FunkyMonkey
         }
 
         public IReadOnlyList<MoveView> OwnedOffHands => Array.ConvertAll(Array.FindAll(OffHands.All, h => GameProgress.OwnsOffHand(h.Id)), h => new MoveView(h.Id, h.Name, h.Text));
-        public IReadOnlyList<LockedView> LockedOffHands => Lessons(id => OffHands.OfBoss(id)?.Name ?? "Something to throw");
+        public IReadOnlyList<LockedView> LockedOffHands => Lessons(id => OffHands.OfBoss(id)?.Name ?? "Something to throw", id => OffHands.OfBoss(id) is OffHand h ? new MoveView(h.Id, h.Name, h.Text) : null);
         public string EquippedOffHand => GameProgress.OffHand;
 
         public void EquipOffHand(string offHandId)
@@ -188,6 +189,22 @@ namespace FunkyMonkey
             Announce();
         }
 
+        private BuildShuffle suggested;
+
+        public Suggestion Suggest(Term keyword)
+        {
+            suggested = suggested ?? new BuildShuffle(library);
+            var pool = new ShufflePool { Moves = OwnedMoves, Techs = OwnedTechs, Remixes = OwnedRemixes, OffHands = OwnedOffHands, Relics = GameProgress.EquippedRelics, Equipped = GameProgress.Loadout };
+            Suggestion found = suggested.Roll(pool, keyword, () => Dice());
+            if (found == null) return null;
+            GameProgress.SetLoadout(found.Moves);
+            if (found.Tech != null) GameProgress.SetMoveTech(found.Tech);
+            if (found.Remix != null) GameProgress.SetRemixAttack(found.Remix);
+            if (found.OffHand != null) GameProgress.SetOffHand(found.OffHand);
+            Announce();
+            return found;
+        }
+
         private static string Pick(List<string> from, string otherwise) => from.Count == 0 ? otherwise : from[Mathf.Clamp(Mathf.FloorToInt(Dice() * from.Count), 0, from.Count - 1)];
 
         public int SavedSlots => ProgressData.MaxSaved;
@@ -199,6 +216,14 @@ namespace FunkyMonkey
             if (!GameProgress.LoadLoadout(slot)) return false;
             Announce();
             return true;
+        }
+
+        /// <summary>The tutorial has lent him something, or taken it back: everybody looks again. Nothing is saved.</summary>
+        public static void AnnounceLent()
+        {
+            LoadoutChanged?.Invoke();
+            OutfitChanged?.Invoke();
+            UiSignals.LoadoutChanged?.Invoke();
         }
 
         private static void Announce()
@@ -221,7 +246,8 @@ namespace FunkyMonkey
             Dress(OutfitIds.GoldenEra, "Golden Era", "Black haori, gold brocade and a rope of beads as thick as a wrist. Never out of style."),
             Dress(OutfitIds.RiotGear, "Riot Gear", "Studs, tartan and more safety pins than stitches. The hat has been thrown at people."),
             Dress(OutfitIds.Nocturne, "Nocturne", "A long black coat with a feathered hem, striped sleeves and a plum scarf. It is not a phase."),
-            Dress(OutfitIds.Headliner, "Headliner", "White tails with gold star buttons, feathered shoulders and star-shaped shades. The plume has its own dressing room.")
+            Dress(OutfitIds.Headliner, "Headliner", "White tails with gold star buttons, feathered shoulders and star-shaped shades. The plume has its own dressing room."),
+            Dress(OutfitIds.Hitmaker, "Hitmaker", "His white jacket, two sizes too long, over gold trousers, with one gold record on the shoulder. Every hit is his own.")
         };
 
         private static OutfitView Dress(string id, string name, string description)
@@ -246,11 +272,12 @@ namespace FunkyMonkey
 
         IReadOnlyList<RelicView> IRelicsView.Relics => Array.ConvertAll(Relics.All, r => new RelicView
         {
-            Relic = r, Progress = GameProgress.ChallengeCount(r.Challenge),
+            Relic = r, Progress = r.Boss != null ? GameProgress.IsCleared(r.Boss) ? r.Target : 0 : GameProgress.ChallengeCount(r.Challenge),
             Unlocked = GameProgress.HasRelic(r.Id), Equipped = GameProgress.EquippedRelics.Contains(r.Id)
         });
         IReadOnlyList<string> IRelicsView.Worn => GameProgress.EquippedRelics;
         public bool CriticalsOff => Relics.Total(GameProgress.EquippedRelics).NoCriticals;
+        public int BonusCap => Relics.Total(GameProgress.EquippedRelics).BonusCap;
 
         public bool Toggle(string relicId)
         {
@@ -266,6 +293,7 @@ namespace FunkyMonkey
         public void Continue() { GameProgress.Continue(); GoToShrine(); }
         public void GoToShrine() => SceneFlow.Load(EncounterSession.ShrineScene);
         public void GoToTitle() => SceneFlow.Load(TitleScene);
+        public void GoToTutorial() => SceneFlow.Load(TutorialDirector.SceneName);
         public void StartBoss(string bossId)
         {
             if (!IsAvailable(bossId)) return;
@@ -331,6 +359,7 @@ namespace FunkyMonkey
 
         public bool DamageNumbers { get => GameplaySettings.DamageNumbers; set => GameplaySettings.DamageNumbers = value; }
         public bool RematchIntros { get => GameplaySettings.RematchIntros; set => GameplaySettings.RematchIntros = value; }
+        public bool SuggestedShuffle { get => GameplaySettings.SuggestedShuffle; set => GameplaySettings.SuggestedShuffle = value; }
 
         public void Save() => PlayerPrefs.Save();
     }

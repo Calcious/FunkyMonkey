@@ -16,16 +16,25 @@ namespace FunkyMonkey.UI
         protected override int Order => 72;
         protected override bool Modal => false;
 
-        private void OnEnable() => GameEvents.RelicUnlocked += Show;
-        private void OnDisable() => GameEvents.RelicUnlocked -= Show;
+        private RectTransform box;
+        private bool ending, speaking;
+
+        private void OnEnable() { GameEvents.RelicUnlocked += Show; GameEvents.EncounterStateChanged += OnEncounter; GameEvents.DialogueLine += OnLine; }
+        private void OnDisable() { GameEvents.RelicUnlocked -= Show; GameEvents.EncounterStateChanged -= OnEncounter; GameEvents.DialogueLine -= OnLine; }
+
+        /// <summary>The last words follow the last blow, so the note makes room for them from the start instead of moving later.</summary>
+        private void OnEncounter(string bossId, EncounterState state) { ending = state == EncounterState.Victory || state == EncounterState.Defeat; MakeRoom(); }
+        private void OnLine(string who, string text) { speaking = !string.IsNullOrEmpty(text); MakeRoom(); }
+        private void MakeRoom() { if (box != null) UiKit.Place(box, ending || speaking ? UiLayout.RelicNote.Lower : UiLayout.RelicNote.Box); }
 
         protected override void Build()
         {
-            RectTransform box = UiKit.Group(UiKit.Frame(Root, new Vector2(.5f, 1f)), "Note", UiLayout.RelicNote.Box);
+            box = UiKit.Group(UiKit.Frame(Root, new Vector2(.5f, 1f)), "Note", UiLayout.RelicNote.Box);
             UiKit.Panel(box, new UiRect(0, 0, UiLayout.RelicNote.Box.W, UiLayout.RelicNote.Box.H));
             icon = UiKit.Icon(box, Relics.All[0].Icon + "_48", UiLayout.RelicNote.Icon);
             UiKit.Label(box, "Relic unlocked", UiLayout.RelicNote.Title, Palette.Gold);
             relicName = UiKit.Label(box, "", UiLayout.RelicNote.Name, Palette.Cream);
+            MakeRoom();
         }
 
         public void Show(string relicId)

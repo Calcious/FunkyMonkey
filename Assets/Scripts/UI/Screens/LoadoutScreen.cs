@@ -10,6 +10,7 @@ namespace FunkyMonkey.UI
     /// A picked slot stays picked until a move is equipped, Back is pressed or another slot is clicked, so moving the
     /// pointer across the other slots on the way to the list cannot change it.
     /// Moves a boss has yet to teach follow the owned ones, greyed out: they can be read but never equipped.
+    /// The dice roll anything, or with the switch beside them a build that works together. A keyword limits the list, and then the build is about it.
     /// </summary>
     public sealed class LoadoutScreen : UiScreen
     {
@@ -20,10 +21,15 @@ namespace FunkyMonkey.UI
         private readonly List<SetButton> sets = new List<SetButton>();
         private readonly ListWindow window = new ListWindow(UiLayout.Loadout.ListRows);
         private LoadoutList list;
-        private PixelText listTitle, infoName, infoSmallName, infoOwner, infoText, traitName, traitText, infoBonus, readOnlyText;
+        private PixelText listTitle, infoName, infoSmallName, infoOwner, infoText, traitName, traitText, infoBonus, readOnlyText, emptyText;
         private Image infoIcon;
         private UiButton dice, saves;
+        private ModeSwitch mode;
+        private FilterButton filter;
         private SavedCombosScreen savedCombos;
+        private KeywordScreen keywords;
+        private Term keyword;
+        private Suggestion suggestion; // until the combo changes some other way
         private float shuffleTime = -1f;
         private int shuffleTick;
         private BonusPanel bonuses;
@@ -33,6 +39,7 @@ namespace FunkyMonkey.UI
         private bool readOnly, choosing;
 
         protected override int Order => 50;
+        protected override bool ShowsItsSaves => true;
         protected override UiControl DefaultFocus => slots[current];
 
         /// <param name="viewOnly">True outside the Shrine.</param>
@@ -54,15 +61,26 @@ namespace FunkyMonkey.UI
             UiKit.LinkColumn(slots);
             BuildSet(MoveBrand.Funky);
             foreach (BossCard boss in BossCatalog.Bosses) BuildSet(MoveBrand.OfBoss(boss.Id));
+            BuildSet(MoveBrand.OfBoss(BossIds.MainstreamMantis));
+            BuildSet(MoveBrand.True);
             dice = TopButton("Shuffle", UiLayout.Loadout.Dice, Shuffle);
             dice.Icon = "dice_0";
             dice.ConfirmSound = null; // it has its own
-            saves = TopButton("Saved combos", UiLayout.Loadout.Saves, OpenSaves);
+            mode = UiKit.Group(Frame, "Shuffle mode", UiLayout.Loadout.Mode).gameObject.AddComponent<ModeSwitch>();
+            mode.Build(UiLayout.Loadout.Mode);
+            mode.FocusGained += () => { Pick(false); ShowMode(); SetPrompts(-1, "Switch"); };
+            mode.Submitted += SwitchMode;
+            saves = TopButton("Saved", UiLayout.Loadout.Saves, OpenSaves);
 
             UiRect panel = UiLayout.Loadout.ListPanel, info = UiLayout.Loadout.Info;
             UiKit.Img(Frame, "panel_teal", panel);
             listTitle = UiKit.Label(Frame, "", new UiRect(panel.X + 14, panel.Y + 7, 280, 14), Palette.Gold);
+            filter = UiKit.Group(Frame, "Keyword filter", UiLayout.Loadout.Filter).gameObject.AddComponent<FilterButton>();
+            filter.Build(UiLayout.Loadout.Filter);
+            filter.FocusGained += () => SetPrompts(-1, keyword == null ? "Choose" : "Clear");   // it is on the way to the list, so a picked slot stays picked
+            filter.Submitted += UseFilter;
             for (int i = 0; i < UiLayout.Loadout.ListRows; i++) rows.Add(BuildRow(i));
+            emptyText = UiKit.Label(Frame, "", UiLayout.Loadout.List, UiTheme.Dim);
             scrollbar = UiScrollbar.Create(Frame, UiLayout.Loadout.Bar);
             UiKit.Panel(Frame, info);
             RectTransform about = UiKit.Group(Frame, "Info", info);
@@ -81,7 +99,7 @@ namespace FunkyMonkey.UI
         private UiButton TopButton(string text, UiRect r, System.Action onSubmit)
         {
             UiButton button = UiKit.Button(Frame, text, r, onSubmit);
-            button.FocusGained += () => { Pick(false); ShowInfo(list.EquippedIndex); SetPrompts(-1, "Choose"); };
+            button.FocusGained += () => { Pick(false); if (suggestion != null) ShowSuggestion(); else ShowEquipped(); SetPrompts(-1, "Choose"); };
             return button;
         }
 
@@ -98,9 +116,9 @@ namespace FunkyMonkey.UI
         private void BuildSet(MoveBrand brand)
         {
             UiRect r = UiLayout.Loadout.Set(sets.Count);
-            var set = UiKit.Group(Frame, "Set " + brand.Name, r).gameObject.AddComponent<SetButton>();
+            var set = UiKit.Group(Frame, "Set " + (brand == MoveBrand.True ? "True " : "") + brand.Name, r).gameObject.AddComponent<SetButton>();
             set.Build(brand, r);
-            set.FocusGained += () => { Pick(false); ShowSet(brand); SetPrompts(-1, readOnly || !UiServices.Loadout.OwnsSet(brand.BossId) ? null : "Equip all five", true); };
+            set.FocusGained += () => { Pick(false); ShowSet(brand); SetPrompts(-1, readOnly || !UiServices.Loadout.OwnsSet(brand.Set) ? null : "Equip all five", true); };
             set.Submitted += () => EquipSet(brand);
             sets.Add(set);
         }
@@ -121,14 +139,18 @@ namespace FunkyMonkey.UI
             list = new LoadoutList(UiServices.Loadout);
             readOnlyText.enabled = readOnly;
             dice.gameObject.SetActive(!readOnly);
+            mode.gameObject.SetActive(!readOnly);
+            mode.On = UiServices.Settings.SuggestedShuffle;
+            suggestion = null;
+            SetKeyword(null);
             shuffleTime = -1f;
             dice.Icon = "dice_0";
             UiControl top = readOnly ? saves : dice, last = slots[LastRow];
             slots[0].Link(top, slots[1], null, null);
             last.Link(slots[LastRow - 1], top, null, null);
-            int middle = sets.Count / 2;
-            dice.Link(last, sets[middle - 2], slots[0], saves);
-            saves.Link(last, sets[middle + 2], readOnly ? slots[0] : dice, null);
+            dice.Link(last, SetAt(UiLayout.Loadout.Dice), slots[0], mode);
+            mode.Link(last, SetAt(UiLayout.Loadout.Mode), dice, saves);
+            saves.Link(last, SetAt(UiLayout.Loadout.Saves), readOnly ? slots[0] : (Selectable)mode, null);
             RefreshSlots();
             SelectSlot(0);
             SetPrompts(-1);
@@ -151,8 +173,8 @@ namespace FunkyMonkey.UI
             for (int i = 0; i < TechRow; i++) now[i] = list.EquippedId(i);
             foreach (SetButton set in sets)
             {
-                bool owned = UiServices.Loadout.OwnsSet(set.Brand.BossId);
-                set.Show(owned, owned && BuildBonuses.Count(now, set.Brand.BossId) == TechRow);
+                bool owned = UiServices.Loadout.OwnsSet(set.Brand.Set);
+                set.Show(owned, owned && Same(now, set.Brand));
                 set.Locked = readOnly || !owned;
             }
         }
@@ -164,12 +186,32 @@ namespace FunkyMonkey.UI
             list.Fill(index);
             window.Reset(list.Count);
             RefreshList();
-            ShowInfo(list.EquippedIndex);
+            ShowEquipped();
+        }
+
+        private static int Middle(UiRect r) => r.X + r.W / 2;
+
+        /// <summary>The set button under or over something, for moving without a mouse.</summary>
+        private UiControl SetAt(UiRect r) => sets[Mathf.Clamp((Middle(r) - UiLayout.Loadout.Set(0).X) / UiLayout.Loadout.SetStep, 0, sets.Count - 1)];
+
+        private Selectable Above(UiRect set)
+        {
+            int x = Middle(set);
+            return readOnly || x >= UiLayout.Loadout.Saves.X ? saves : x >= UiLayout.Loadout.Mode.X ? mode : (Selectable)dice;
+        }
+
+        /// <summary>Both of Funky's styles have him as their owner, so only the moves themselves tell them apart.</summary>
+        private static bool Same(IReadOnlyList<string> combo, MoveBrand brand)
+        {
+            string[] set = MoveIds.SetOf(brand.Set);
+            for (int i = 0; i < combo.Count; i++) if (i >= set.Length || combo[i] != set[i]) return false;
+            return true;
         }
 
         private void RefreshList()
         {
             int equipped = list.EquippedIndex, shown = Mathf.Min(rows.Count, list.Count);
+            emptyText.Text = shown > 0 ? "" : "Nothing here uses " + (keyword != null ? "\"" + keyword.Name + "\"" : "this");
             for (int i = 0; i < rows.Count; i++)
             {
                 int entry = window.At(i);
@@ -177,15 +219,16 @@ namespace FunkyMonkey.UI
                 if (entry < 0) continue;
                 rows[i].Show(list[entry], entry == equipped);
                 rows[i].Locked = readOnly || !list.CanEquip(entry);
-                rows[i].Link(i == 0 ? sets[sets.Count / 2] : (Selectable)rows[i - 1], rows[Mathf.Min(shown - 1, i + 1)], slots[current], null);
+                rows[i].Link(i == 0 ? filter : (Selectable)rows[i - 1], rows[Mathf.Min(shown - 1, i + 1)], slots[current], null);
             }
+            filter.Link(SetAt(UiLayout.Loadout.Filter), shown > 0 ? rows[0] : null, slots[current], null);
             for (int i = 0; i < sets.Count; i++)
-                sets[i].Link(readOnly || i > sets.Count / 2 ? saves : dice, shown > 0 ? rows[0] : null, i > 0 ? sets[i - 1] : slots[0], i + 1 < sets.Count ? sets[i + 1] : null);
+                sets[i].Link(Above(UiLayout.Loadout.Set(i)), filter, i > 0 ? sets[i - 1] : slots[0], i + 1 < sets.Count ? sets[i + 1] : null);
             scrollbar.Set(window.Offset, window.Rows, window.Count);
             foreach (UiControl s in slots)
             {
                 Navigation n = s.navigation;
-                n.selectOnRight = shown > 0 ? rows[0] : null;
+                n.selectOnRight = shown > 0 ? rows[0] : (Selectable)filter;
                 s.navigation = n;
             }
         }
@@ -207,7 +250,7 @@ namespace FunkyMonkey.UI
 
         private void EnterList()
         {
-            if (list.Count == 0) return;
+            if (list.Count == 0) { Focus(filter); return; }
             int row = window.Reveal(Mathf.Max(0, list.EquippedIndex));
             RefreshList();
             Focus(rows[row]);
@@ -216,6 +259,7 @@ namespace FunkyMonkey.UI
         private void Choose(int row)
         {
             if (readOnly || !list.TryEquip(window.At(row))) return;
+            suggestion = null;
             RefreshSlots();
             Focus(slots[current]); // focusing the slot redraws the list
         }
@@ -223,7 +267,8 @@ namespace FunkyMonkey.UI
         /// <summary>All five moves of one owner at once. Move Tech, Remix Attack, off-hand and relics stay.</summary>
         private void EquipSet(MoveBrand brand)
         {
-            if (readOnly || !UiServices.Loadout.EquipSet(brand.BossId)) return;
+            if (readOnly || !UiServices.Loadout.EquipSet(brand.Set)) return;
+            suggestion = null;
             UiSignals.LoadoutChanged?.Invoke();
             shuffleTime = -1f; // a set chosen while the slots still spin wins
             dice.Icon = "dice_0";
@@ -236,12 +281,14 @@ namespace FunkyMonkey.UI
         private void Shuffle()
         {
             if (readOnly) return;
-            UiServices.Loadout.Randomize();
+            suggestion = UiServices.Settings.SuggestedShuffle ? UiServices.Loadout.Suggest(keyword) : null;
+            if (suggestion == null) UiServices.Loadout.Randomize();
             UiSignals.LoadoutChanged?.Invoke();
             UiSignals.PlaySound(AudioRoutes.Dice);
             if (choosing) Focus(slots[current]);
             Pick(false);
             SelectSlot(current);
+            if (suggestion != null) ShowSuggestion();
             shuffleTime = 0f;
             shuffleTick = -1;
             if (UiServices.Settings.ReducedFlashing) shuffleTime = ShuffleEnd;
@@ -266,12 +313,61 @@ namespace FunkyMonkey.UI
             }
         }
 
+        /// <summary>The dice's two states, kept with the player's settings.</summary>
+        private void SwitchMode()
+        {
+            mode.On = !mode.On;
+            UiServices.Settings.SuggestedShuffle = mode.On;
+            UiServices.Settings.Save();
+            ShowMode();
+        }
+
+        /// <summary>One press shows everything again; without a keyword it lets the player choose one.</summary>
+        private void UseFilter()
+        {
+            if (keyword != null)
+            {
+                UiSignals.PlaySound(UiSignals.SoundBack);
+                Limit(null);
+                return;
+            }
+            UiSignals.PlaySound(UiSignals.SoundConfirm);
+            if (keywords == null) keywords = UiKit.Ensure<KeywordScreen>(gameObject);
+            keywords.Show(Limit);
+        }
+
+        private void Limit(Term term)
+        {
+            SetKeyword(term);
+            bool onFilter = filter.Focused, onList = !onFilter && choosing;
+            list.Fill(current);
+            window.Reset(list.Count);
+            RefreshList();
+            if (onList) Focus(slots[current]);   // the row under the focus is another one now
+            else if (onFilter) SetPrompts(-1, keyword == null ? "Choose" : "Clear");
+            else SetPrompts(-1);
+        }
+
+        private void SetKeyword(Term term)
+        {
+            keyword = term;
+            list.Keyword = term;
+            filter.Show(term?.Name);
+        }
+
+        /// <summary>Whether the combo is no longer the suggested one.</summary>
+        private bool Changed()
+        {
+            if (suggestion != null) for (int i = 0; i < TechRow; i++) if (list.EquippedId(i) != suggestion.Moves[i]) return true;
+            return false;
+        }
+
         private void OpenSaves()
         {
             if (savedCombos == null)
             {
                 savedCombos = UiKit.Ensure<SavedCombosScreen>(gameObject);
-                savedCombos.Closed += () => { if (!IsOpen) return; Pick(false); RefreshSlots(); SelectSlot(current); };
+                savedCombos.Closed += () => { if (!IsOpen) return; if (Changed()) suggestion = null; Pick(false); RefreshSlots(); SelectSlot(current); };
             }
             savedCombos.Show(readOnly);
         }
@@ -299,6 +395,7 @@ namespace FunkyMonkey.UI
             if (IsOpen && shuffleTime >= 0f) { shuffleTime += Time.unscaledDeltaTime; Spin(); }
             if (!IsTop || !Ready) return;
             if (!readOnly && UiInput.TakeDice()) Shuffle();
+            else if (UiInput.TakeFilter()) { UseFilter(); return; }
             else if (UiInput.TakeSaves()) { UiSignals.PlaySound(UiSignals.SoundConfirm); OpenSaves(); return; }
             float wheel = UnityEngine.InputSystem.Mouse.current != null ? UnityEngine.InputSystem.Mouse.current.scroll.ReadValue().y : 0f;
             if (wheel != 0f) ScrollList(wheel > 0f ? -1 : 1);
@@ -306,11 +403,13 @@ namespace FunkyMonkey.UI
 
         private void ShowEntry(int entry) { ShowInfo(entry); SetPrompts(entry); }
 
-        private void ShowInfo(int entry)
+        private void ShowInfo(int entry) => ShowInfo(entry >= 0 ? list[entry].Move : null, entry >= 0 ? list[entry].Locked : null);
+        /// <summary>What the slot holds, whether the list shows it or not.</summary>
+        private void ShowEquipped() => ShowInfo(list.Equipped, null);
+
+        private void ShowInfo(MoveView move, LockedView locked)
         {
-            bool any = entry >= 0;
-            LockedView locked = any ? list[entry].Locked : null;
-            MoveView move = any ? list[entry].Move : null;
+            bool any = move != null || locked != null;
             MoveBrand brand = move != null ? MoveBrand.Of(move.Id) : null;
             RemixAttack remix = move != null ? RemixAttacks.Find(move.Id) : null;
             OffHand hand = move != null ? OffHands.Find(move.Id) : null;
@@ -336,11 +435,40 @@ namespace FunkyMonkey.UI
             ShowBonuses(move);
         }
 
+        /// <summary>What the build that was just rolled is about.</summary>
+        private void ShowSuggestion()
+        {
+            Say("Suggested build", suggestion.Line, "How it works", BonusText.Fit(suggestion.How, UiTheme.Body, UiLayout.Loadout.TraitText.W, 2), BonusText.Fit(suggestion.Fits, UiTheme.Body, UiLayout.Loadout.InfoBonus.W, 1));
+            ShowBonuses(null);
+        }
+
+        private void ShowMode()
+        {
+            Say(mode.On ? "Suggested shuffle" : "Random shuffle", mode.On ? "The dice pick moves that work together." : "The dice pick anything you know.",
+                "Tip", mode.On ? "Choose a keyword first, and the build will be about it." : "Switch to Suggested for moves that work together.", "");
+            ShowBonuses(null);
+        }
+
+        private void Say(string name, string line, string more, string text, string last)
+        {
+            infoName.Text = infoOwner.Text = "";
+            infoIcon.enabled = false;
+            UiKit.Place(infoSmallName, UiLayout.Loadout.InfoName);
+            infoSmallName.Text = name;
+            infoSmallName.color = Palette.Gold;
+            infoText.Text = line;
+            infoText.color = Palette.Cream;
+            traitName.Text = text == "" ? "" : more;
+            traitText.Text = text;
+            infoBonus.Text = last;
+            infoBonus.color = UiTheme.Dim;
+        }
+
         /// <summary>What pressing an emblem does: whose moves they are, which ones, and the build they make.</summary>
         private void ShowSet(MoveBrand brand)
         {
-            bool owned = UiServices.Loadout.OwnsSet(brand.BossId);
-            string[] ids = MoveIds.SetOf(brand.BossId), now = new string[TechRow];
+            bool owned = UiServices.Loadout.OwnsSet(brand.Set);
+            string[] ids = MoveIds.SetOf(brand.Set), now = new string[TechRow];
             string names = "";
             for (int i = 0; i < TechRow; i++)
             {
@@ -348,17 +476,17 @@ namespace FunkyMonkey.UI
                 string name = brand.BossId != null ? RemixNames.Move(brand.BossId, (ComboSlot)i) : i < ids.Length ? Find(UiServices.Loadout.OwnedMoves, ids[i])?.Name ?? "" : "";
                 names += (i > 0 ? ", " : "") + MoveBrand.Headline(name);
             }
-            bool complete = owned && BuildBonuses.Count(now, brand.BossId) == TechRow;
+            bool complete = owned && Same(now, brand);
             infoName.Text = "";
             infoIcon.enabled = false;
             UiKit.Place(infoSmallName, UiLayout.Loadout.InfoName);
             UiKit.Place(infoOwner, UiLayout.Loadout.InfoOwner);
-            infoSmallName.Text = brand.BossId == null ? "All of Funky's own moves" : "All five " + brand.Name + " moves";
+            infoSmallName.Text = brand == MoveBrand.True ? "All five of his true style" : brand.BossId == null ? "All of Funky's own moves" : "All five " + brand.Name + " moves";
             infoSmallName.color = infoBonus.color = owned ? UiTheme.Rgb(brand.TextColor) : UiTheme.Dim;
             infoOwner.color = owned ? Palette.Gold : UiTheme.Dim;
             infoOwner.Text = !owned ? "Not learned yet" : complete ? "Equipped" : "One press fills your whole combo";
             infoText.color = owned ? UiTheme.Dim : Palette.Cream;
-            infoText.Text = owned ? names + "." : "Beat " + BossCatalog.Find(brand.BossId).Name + " to learn these moves.";
+            infoText.Text = owned ? names + "." : "Beat " + (brand == MoveBrand.True ? BossCatalog.Mantis : BossCatalog.Find(brand.BossId)).Name + " to learn these moves.";
             traitName.Text = BuildConfigs.Name(BuildConfig.SoloAct);
             traitText.Text = BuildConfigs.Reward(BuildConfig.SoloAct) + ". Everything besides the five moves stays as it is.";
             infoBonus.Text = BonusText.PerMove(brand.BossId);
@@ -387,8 +515,9 @@ namespace FunkyMonkey.UI
             if (entry < 0 && !(set && confirm == null)) prompts.Add(PromptAction.Confirm, confirm ?? (readOnly ? "Look" : "Change"));
             else if (!readOnly && list.CanEquip(entry)) prompts.Add(PromptAction.Confirm, "Equip");
             prompts.Add(PromptAction.Terms, "Explain", NextTerm);
+            prompts.Add(PromptAction.Filter, keyword == null ? "Keyword" : "All moves", UseFilter);
             if (!readOnly) prompts.Add(PromptAction.Dice, "Shuffle", Shuffle);
-            prompts.Add(PromptAction.Saves, "Saved combos", OpenSaves);
+            prompts.Add(PromptAction.Saves, "Saved", OpenSaves);
             prompts.Add(PromptAction.Back, "Back", OnBack);
         }
 
@@ -399,6 +528,77 @@ namespace FunkyMonkey.UI
         }
 
         private static readonly Color RemixTab = new Color32(0x9A, 0x2C, 0x6E, 255), HandTab = new Color32(0x8A, 0x5A, 0x1E, 255);
+
+        /// <summary>Random or Suggested, side by side; the one that counts is lit.</summary>
+        private sealed class ModeSwitch : UiControl
+        {
+            private Image body, lit;
+            private PixelText random, suggested;
+            private UiRect size;
+            private bool on;
+            public bool On { get => on; set { on = value; Refresh(); } }
+
+            public void Build(UiRect r)
+            {
+                size = r;
+                AddHitArea();
+                body = UiKit.Img(transform, "btn_idle", new UiRect(0, 0, r.W, r.H));
+                lit = UiKit.Img(transform, "tab_white", UiLayout.Loadout.ModeRandom);
+                random = UiKit.Label(transform, "Random", UiLayout.Loadout.ModeRandom, Palette.Cream, TextAlign.Center);
+                suggested = UiKit.Label(transform, "Suggested", UiLayout.Loadout.ModeSuggested, Palette.Cream, TextAlign.Center);
+                Refresh();
+            }
+
+            protected override void Refresh()
+            {
+                if (suggested == null) return;
+                UiKit.SetSprite(body, UiTheme.Get(Focused ? "btn_press" : "btn_idle"));
+                UiKit.Place(lit, on ? UiLayout.Loadout.ModeSuggested : UiLayout.Loadout.ModeRandom);
+                lit.color = Focused ? Palette.Magenta : Palette.BrightTeal;
+                random.color = on ? UiTheme.Dim : Palette.Cream;
+                suggested.color = on ? Palette.Cream : UiTheme.Dim;
+            }
+        }
+
+        /// <summary>Says which keyword limits the list. Lit while one does.</summary>
+        public sealed class FilterButton : UiControl
+        {
+            private Image body;
+            private PixelText label;
+            private bool on;
+
+            public void Build(UiRect r)
+            {
+                AddHitArea();
+                body = UiKit.Img(transform, "tab_off", new UiRect(0, 0, r.W, r.H));
+                label = UiKit.Label(transform, "", new UiRect(0, 0, r.W, r.H), Palette.Cream, TextAlign.Center);
+                ConfirmSound = null; // opening and clearing have their own
+                Refresh();
+            }
+
+            /// <summary>The longest keywords only fit without the first word.</summary>
+            public static string Words(string word)
+            {
+                string all = "Only " + word + "  x";
+                return UiTheme.Body.Measure(all) <= UiLayout.Loadout.Filter.W - 10 ? all : word + "  x";
+            }
+
+            /// <param name="word">Null shows everything.</param>
+            public void Show(string word)
+            {
+                on = word != null;
+                label.Text = on ? Words(word) : "Keyword: any";
+                Refresh();
+            }
+
+            protected override void Refresh()
+            {
+                if (label == null) return;
+                UiKit.SetSprite(body, UiTheme.Get(on || Focused ? "tab_white" : "tab_off"));
+                body.color = Focused ? Palette.Magenta : on ? Palette.BrightTeal : Color.white;
+                label.color = Palette.Cream;
+            }
+        }
 
         /// <summary>An owner's emblem: all five moves at once. Lit from below while the combo is all theirs, grey until they are learned.</summary>
         private sealed class SetButton : UiControl

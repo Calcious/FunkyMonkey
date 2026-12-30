@@ -1,0 +1,191 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 998f13f8f3d0c774aa4bfef2390b5d5c, type: 3}
+  m_Name: TutorialSamurai
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.BossDefinition
+  id: tutorial_samurai
+  displayName: Dummy Samurai
+  titleLine: 
+  sceneName: 
+  moveTechRewardId: 
+  outerMusicId: 
+  duelMusicId: 
+  targetSeconds: 100
+  maxHealth: 1300
+  actThresholds:
+  - 0.68
+  - 0.36
+  - 0
+  actTuning:
+  - telegraphScale: 1
+    recoveryScale: 1
+    idleScale: 1
+    moveScale: 1
+    comboChance: 0
+    chain: 0
+  - telegraphScale: 1
+    recoveryScale: 1
+    idleScale: 1
+    moveScale: 1
+    comboChance: 0
+    chain: 0
+  - telegraphScale: 1
+    recoveryScale: 1
+    idleScale: 0.9
+    moveScale: 1
+    comboChance: 0
+    chain: 0
+  transitionSeconds: 1.1
+  staggerMax: 150
+  staggerSeconds: 3
+  staggerDecayPerSecond: 3.75
+  staggerInterruptsAttacks: 0
+  bodySize: {x: 1.2, y: 2.6}
+  moveSpeed: 2.4
+  stopDistance: 1.9
+  idleSeconds: 0.9
+  maxApproachSeconds: 2.5
+  minTelegraphSeconds: 0.45
+  minRecoverySeconds: 0.45
+  maxComboLength: 1
+  breathPerAttack: 0
+  patience: 0
+  answerId: 
+  contact:
+    enabled: 0
+    damage: 5
+    knockback: 5
+    interval: 1
+  attacks:
+  - id: bonk
+    telegraph: 1
+    active: 0.42
+    recovery: 1.1
+    cooldown: 0.5
+    windows:
+    - start: 0
+      end: 0.12
+      offset: {x: 1.3, y: 1}
+      size: {x: 2.6, y: 2}
+      damageScale: 1
+    damage: 10
+    knockback: 6
+    hitstop: 0.06
+    heavy: 1
+    minRange: 0
+    maxRange: 2.8
+    weight: 1
+    acts: 0100000002000000030000000400000005000000
+    followUps: []
+    moveSpeed: 0
+  - id: sweep
+    telegraph: 1
+    active: 0.43
+    recovery: 1
+    cooldown: 2
+    windows:
+    - start: 0
+      end: 0.35
+      offset: {x: 0, y: 0.42}
+      size: {x: 5.6, y: 0.84}
+      damageScale: 1
+    damage: 9
+    knockback: 6
+    hitstop: 0.06
+    heavy: 0
+    minRange: 0
+    maxRange: 3
+    weight: 1
+    acts: 0100000002000000030000000400000005000000
+    followUps: []
+    moveSpeed: 0
+  - id: straw_express
+    telegraph: 1
+    active: 0.8
+    recovery: 1.2
+    cooldown: 3
+    windows:
+    - start: 0
+      end: 0.8
+      offset: {x: 1.3, y: 1}
+      size: {x: 2.6, y: 1.2}
+      damageScale: 1
+    damage: 11
+    knockback: 6
+    hitstop: 0.06
+    heavy: 0
+    minRange: 3
+    maxRange: 12
+    weight: 2
+    acts: 0200000003000000
+    followUps: []
+    moveSpeed: 10
+  - id: pogo
+    telegraph: 0.8
+    active: 1.15
+    recovery: 1
+    cooldown: 3
+    windows:
+    - start: 0.75
+      end: 0.87
+      offset: {x: 0, y: 0.8}
+      size: {x: 2.4, y: 1.6}
+      damageScale: 1
+    damage: 12
+    knockback: 6
+    hitstop: 0.06
+    heavy: 1
+    minRange: 0
+    maxRange: 12
+    weight: 1.5
+    acts: 0200000003000000
+    followUps: []
+    moveSpeed: 0
+  - id: straw_encore
+    telegraph: 1.2
+    active: 2
+    recovery: 0.6
+    cooldown: 9
+    windows:
+    - start: 0
+      end: 0.4
+      offset: {x: 0, y: 1}
+      size: {x: 4.4, y: 2}
+      damageScale: 1
+    - start: 0.5
+      end: 0.9
+      offset: {x: 0, y: 1}
+      size: {x: 4.4, y: 2}
+      damageScale: 1
+    - start: 1
+      end: 1.4
+      offset: {x: 0, y: 1}
+      size: {x: 4.4, y: 2}
+      damageScale: 1
+    - start: 1.5
+      end: 1.9
+      offset: {x: 0, y: 1}
+      size: {x: 4.4, y: 2}
+      damageScale: 1
+    damage: 8
+    knockback: 6
+    hitstop: 0.06
+    heavy: 0
+    minRange: 0
+    maxRange: 12
+    weight: 5
+    acts: 03000000
+    followUps: []
+    moveSpeed: 3.4
+  introLines: []
+  defeatLines: []
+  playerLostLines: []

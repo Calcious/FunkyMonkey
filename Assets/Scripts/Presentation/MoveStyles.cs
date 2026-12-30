@@ -55,11 +55,27 @@ namespace FunkyMonkey
             Mark = Vfx.MarkFlamingo, HitStar = Vfx.HitPop, StarGap = 0.2f, Rim = PopColors.Pink, AfterFlash = PopColors.Hot
         };
 
+        private static readonly MoveStyle MainstreamMantis = new MoveStyle
+        {
+            Mark = Vfx.MarkMantis, HitStar = Vfx.SwarmCut, StarGap = 0.12f, Rim = Palette.Lime, AfterFlash = Palette.Gold
+        };
+
+        /// <summary>Funky's own moves at their best: his gold and his magenta.</summary>
+        private static readonly MoveStyle True = new MoveStyle
+        {
+            Mark = Vfx.MarkFunky, HitStar = Vfx.TrueHit, StarGap = 0.1f, Rim = Palette.Gold, AfterFlash = Palette.Magenta
+        };
+
         /// <returns>Null for Funky's own moves, which need no rim or borrowed star.</returns>
         public static MoveStyle For(string moveOrTechId)
         {
-            string boss = MoveIds.BossOf(moveOrTechId);
-            return boss == BossIds.MetalGoat ? MetalGoat : boss == BossIds.SynthHawk ? SynthHawk : boss == BossIds.KurtCrowbain ? KurtCrowbain : boss == BossIds.BassPeacock ? BassPeacock : boss == BossIds.McBamboo ? McBamboo : boss == BossIds.PunkRat ? PunkRat : boss == BossIds.EmoOwl ? EmoOwl : boss == BossIds.ElectroPopFlamingo ? ElectroPopFlamingo : null;
+            return MoveIds.IsTrue(moveOrTechId) ? True : OfBoss(MoveIds.BossOf(moveOrTechId));
+        }
+
+        /// <summary>Null for nobody.</summary>
+        public static MoveStyle OfBoss(string boss)
+        {
+            return boss == BossIds.MetalGoat ? MetalGoat : boss == BossIds.SynthHawk ? SynthHawk : boss == BossIds.KurtCrowbain ? KurtCrowbain : boss == BossIds.BassPeacock ? BassPeacock : boss == BossIds.McBamboo ? McBamboo : boss == BossIds.PunkRat ? PunkRat : boss == BossIds.EmoOwl ? EmoOwl : boss == BossIds.ElectroPopFlamingo ? ElectroPopFlamingo : boss == BossIds.MainstreamMantis ? MainstreamMantis : null;
         }
 
         /// <summary>The large emblem for any move: the boss it came from, or Funky's own.</summary>

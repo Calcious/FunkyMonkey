@@ -95,7 +95,7 @@ static class Sprites
         foreach (string name in Icons.HandArt.Keys) { Add(name, Icons.DrawHand(name, 32)); Add(name + "_16", Icons.DrawHand(name, 16)); }
         foreach (string name in Icons.RelicArt.Keys) foreach (int size in new[] { 15, 48, 96 }) Add($"{name}_{size}", Icons.DrawRelic(name, size));
         Add("slash", Slash(88, 58)); Add("slash_big", Slash(108, 104));
-        AddBrand(); AddHand(); Flames.AddSprites(); Jukebox.AddSprites(); Closet.AddSprites(); Arcade.AddSprites();
+        AddBrand(); AddHand(); Flames.AddSprites(); Jukebox.AddSprites(); Closet.AddSprites(); Arcade.AddSprites(); Icons.AddMantis();
         Pack(Path.Combine(dir, "ui_atlas"));
         Jukebox.Backdrop().SavePng(Path.Combine(dir, "bg_jukebox.png")); Closet.Backdrop().SavePng(Path.Combine(dir, "bg_closet.png")); Arcade.Backdrop().SavePng(Path.Combine(dir, "bg_arcade.png"));
         Backdrop().SavePng(Path.Combine(dir, "bg_sunburst.png"));

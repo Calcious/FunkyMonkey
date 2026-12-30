@@ -27,7 +27,7 @@ namespace FunkyMonkey.Tests
                 Assert.IsNotNull(p, hand.Id);
                 Assert.IsTrue(p.loop, hand.Id);
                 Assert.IsTrue(File.Exists(VfxFolder + p.file), hand.Id);
-                Assert.AreEqual(p.frameWidth * 0.5f, p.pivotX, 1.5f, hand.Id);
+                Assert.AreEqual(p.frameWidth * 0.5f, p.pivotX, hand.Id == OffHands.GoldRecord ? 2.5f : 1.5f, hand.Id);   // the record pulls a short trail behind it
             }
         }
 

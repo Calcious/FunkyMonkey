@@ -14,6 +14,8 @@ namespace FunkyMonkey
         bool CanBeRemixed { get; }
         /// <summary>A blow would land on him now, even where a Remix Attack has no room.</summary>
         bool CanBeReached => CanBeRemixed;
+        /// <summary>Nothing done to him counts: he is only there to be practiced on.</summary>
+        bool IsPractice => false;
     }
 
     /// <summary>What a move needs to know about Funky when it starts.</summary>
@@ -129,6 +131,7 @@ namespace FunkyMonkey
                 case Trait.Launch: nextLaunched = true; break;
                 case Trait.KeyChange: if (Tempo > 0) AddVolume(Tempo * 2); break;
                 case Trait.Sparkle: criticalChance += ComboRules.SparkleChance; Fire(); break;
+                case Trait.Medley: { int styles = OtherStyles(BossIds.MainstreamMantis); if (styles > 0) AddVolume(styles * ComboRules.MedleyVolume); break; }
                 case Trait.Harmony: AddVolume(MoveIds.BossOf(Opener) == null && Opener != null ? 5 : 2); break;
                 case Trait.Improvisation:
                     int pick = Mathf.Min(2, Mathf.FloorToInt(Roll() * 3f));
@@ -249,7 +252,7 @@ namespace FunkyMonkey
                 {
                     case Trait.HeavyGroove: if (!foeStaggered) times *= 1.5f; break;
                     case Trait.Arpeggio: if (moveSpeed >= 1.1f - 0.0001f) times *= 2f; break;
-                    case Trait.Dissonance: times *= 1f + 0.2f * OtherStyles(); break;
+                    case Trait.Dissonance: times *= 1f + 0.2f * OtherStyles(BossIds.KurtCrowbain); break;
                     case Trait.Showboat: if (now.UnhitSeconds >= ComboRules.ShowboatSeconds) times *= 1.6f; break;
                     case Trait.Burnout: times *= 1.8f; break;
                     case Trait.Resonance: times *= 1f + 0.04f * hitsBefore; break;
@@ -262,6 +265,8 @@ namespace FunkyMonkey
                     case Trait.FadeOut: times *= 1f + 0.6f * (1f - Mathf.Clamp01(foeHealth)); break;
                     case Trait.CenterStage: if (TechRecharging) times *= 1.4f; break;
                     case Trait.BigFinish: times *= 1f + ComboRules.FinishPerTempo * Tempo; break;
+                    case Trait.HeavyRotation: times *= 1f + ComboRules.RotationPerHit * hitsNow; break;
+                    case Trait.ChartTopper: if (Volume >= ComboRules.TopperVolume) times *= 1f + ComboRules.TopperDamage; break;
                 }
             return times;
         }
@@ -298,13 +303,13 @@ namespace FunkyMonkey
 
         private bool IsFullVerse => steps >= 5 && stepsLanded >= steps - 1;
 
-        private int OtherStyles()
+        private int OtherStyles(string own)
         {
             var styles = new List<string>();
             foreach (string id in played)
             {
                 string style = MoveIds.BossOf(id) ?? "";
-                if (style != BossIds.KurtCrowbain && !styles.Contains(style)) styles.Add(style);
+                if (style != own && !styles.Contains(style)) styles.Add(style);
             }
             return styles.Count;
         }
@@ -332,6 +337,8 @@ namespace FunkyMonkey
                     case Trait.FeedbackLoop: if (HasDiscord) MarkDiscord(); break;
                     case Trait.Hush: if (first) AddVolume(ComboRules.HushVolume); break;
                     case Trait.Cue: if (first) { TechHastened?.Invoke(ComboRules.CueSeconds); Fire(); } break;
+                    case Trait.Advance: if (first) { AddVolume(ComboRules.AdvanceVolume); AddTempo(ComboRules.AdvanceTempo); } break;
+                    case Trait.TheCatch: if (hitsNow == ComboRules.CatchHits) { nextCritical = true; Fire(); } break;
                     case Trait.Strobe: AddTempo(1); break;
                     case Trait.Rubato: AddVolume(2); break;
                     case Trait.Suspension:

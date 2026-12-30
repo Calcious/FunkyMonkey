@@ -1,7 +1,7 @@
 namespace FunkyMonkey.UI
 {
     public enum InputKind { KeyboardMouse, Xbox, PlayStation }
-    public enum PromptAction { Confirm, Back, Navigate, Interact, Pause, Heal, Dash, Remix, Dice, Saves, OffHand, Terms }
+    public enum PromptAction { Confirm, Back, Navigate, Interact, Pause, Heal, Dash, Remix, Dice, Saves, OffHand, Terms, Filter, Move, Jump, Attack, Down }
 
     /// <summary>One key cap, pad glyph or word on the Controls screen, with the bindings it stands for.</summary>
     public sealed class ControlPiece
@@ -49,7 +49,7 @@ namespace FunkyMonkey.UI
             South = ControlPiece.Pad("pad_a", "ps_cross", "Jump", G + "buttonSouth"), East = ControlPiece.Pad("pad_b", "ps_circle", "Dash", G + "buttonEast"),
             West = ControlPiece.Pad("pad_x", "ps_square", "Attack", G + "buttonWest"), North = ControlPiece.Pad("pad_y", "ps_triangle", "Interact", G + "buttonNorth"),
             Shoulder = ControlPiece.Pad("pad_lb", "ps_l1", "Heal", G + "leftShoulder"), Trigger = ControlPiece.Pad("pad_lt", "ps_l2", "Remix", G + "leftTrigger"), RKey = ControlPiece.Cap("R", "Remix", K + "r"), FKey = ControlPiece.Cap("F", null), Start = ControlPiece.Pad("pad_start", "pad_start", "Pause", G + "start"),
-            LKey = ControlPiece.Cap("L", "Offhand", K + "l"), RightMouse = ControlPiece.Pad("mouse_right", "mouse_right", "Offhand", "<Mouse>/rightButton"), RightTrigger = ControlPiece.Pad("pad_rt", "ps_r2", "Offhand", G + "rightTrigger"),
+            LKey = ControlPiece.Cap("L", "Offhand", K + "l"), SKey = ControlPiece.Cap("S", "Move", K + "s"), LeftMouse = ControlPiece.Pad("mouse_left", "mouse_left", "Attack", "<Mouse>/leftButton"), RightMouse = ControlPiece.Pad("mouse_right", "mouse_right", "Offhand", "<Mouse>/rightButton"), RightTrigger = ControlPiece.Pad("pad_rt", "ps_r2", "Offhand", G + "rightTrigger"),
             AKey = ControlPiece.Cap("A", "Move", K + "a"), DKey = ControlPiece.Cap("D", "Move", K + "d"),
             TKey = ControlPiece.Cap("T", null), RightShoulder = ControlPiece.Pad("pad_rb", "ps_r1", null),
             MenuPad = ControlPiece.Pad("pad_dpad", "pad_dpad", "Move", G + "dpad"),
@@ -91,6 +91,12 @@ namespace FunkyMonkey.UI
                 case PromptAction.Dice: return keys ? RKey : West;   // these two only exist in the loadout
                 case PromptAction.Saves: return keys ? FKey : North;
                 case PromptAction.Terms: return keys ? TKey : RightShoulder;   // menus only: explains the lit up words
+                case PromptAction.Filter: return keys ? QKey : Shoulder;   // the loadout again
+                // These four are only for the tutorial, which shows the one button to learn first.
+                case PromptAction.Move: return keys ? Wasd : Stick;
+                case PromptAction.Jump: return keys ? Space : South;
+                case PromptAction.Attack: return keys ? LeftMouse : West;
+                case PromptAction.Down: return keys ? SKey : Stick;
                 default: return keys ? Wasd : MenuPad;
             }
         }

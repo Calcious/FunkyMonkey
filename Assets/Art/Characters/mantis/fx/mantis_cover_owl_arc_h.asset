@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c9dcbf2409fb814faa77679cf89223e, type: 3}
+  m_Name: mantis_cover_owl_arc_h
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.SpriteAnimSet
+  clips:
+  - name: loop
+    frames:
+    - {fileID: 1163276320, guid: 4e72e55e76a4a8e4f90241d78fe9b508, type: 3}
+    - {fileID: -99129801, guid: 4e72e55e76a4a8e4f90241d78fe9b508, type: 3}
+    - {fileID: -1551959087, guid: 4e72e55e76a4a8e4f90241d78fe9b508, type: 3}
+    - {fileID: 859574016, guid: 4e72e55e76a4a8e4f90241d78fe9b508, type: 3}
+    - {fileID: -163289198, guid: 4e72e55e76a4a8e4f90241d78fe9b508, type: 3}
+    - {fileID: -870020086, guid: 4e72e55e76a4a8e4f90241d78fe9b508, type: 3}
+    - {fileID: 1905329433, guid: 4e72e55e76a4a8e4f90241d78fe9b508, type: 3}
+    - {fileID: 34743989, guid: 4e72e55e76a4a8e4f90241d78fe9b508, type: 3}
+    fps: 14
+    loop: 1

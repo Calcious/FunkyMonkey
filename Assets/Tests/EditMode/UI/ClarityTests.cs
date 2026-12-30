@@ -156,7 +156,7 @@ namespace FunkyMonkey.Tests
         {
             var screen = host.AddComponent<LoadoutScreen>();
             screen.Show(false);
-            Assert.AreEqual(BossIds.Standard.Length + 1, host.GetComponentsInChildren<UiControl>().Count(c => c.name.StartsWith("Set ")), "Funky and every boss");
+            Assert.AreEqual(BossIds.Standard.Length + 3, host.GetComponentsInChildren<UiControl>().Count(c => c.name.StartsWith("Set ")), "Funky, every boss and his true style");
             UiControl goat = Control("Set Metal Goat"), rat = Control("Set Punk Rat");
             goat.OnSelect(null);
             CollectionAssert.AreEqual(MoveIds.Starting, Combo(), "looking changes nothing");

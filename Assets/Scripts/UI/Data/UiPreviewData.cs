@@ -58,7 +58,7 @@ namespace FunkyMonkey.UI
             new MoveView(MoveTechIds.Dodge, "Dodge", "A low sidestep that slips through attacks. Cancels straight into a slash."),
             new MoveView(MoveTechIds.IronGuard, "Iron Guard", "Plant the blade and turn to iron.")
         };
-        public IReadOnlyList<LockedView> LockedMoves(ComboSlot slot) => System.Array.ConvertAll(BossCatalog.Bosses, b => new LockedView(b.Id, RemixNames.Move(b.Id, slot), "Beat " + b.Name + " to learn it."));
+        public IReadOnlyList<LockedView> LockedMoves(ComboSlot slot) => System.Array.ConvertAll(BossCatalog.Bosses, b => new LockedView(b.Id, RemixNames.Move(b.Id, slot), "Beat " + b.Name + " to learn it.", new MoveView(MoveIds.SetOf(b.Id)[(int)slot], RemixNames.Move(b.Id, slot), "")));
         public IReadOnlyList<LockedView> LockedTechs { get; } = System.Array.ConvertAll(BossCatalog.Bosses, b => new LockedView(b.Id, "Unknown technique", "Beat " + b.Name + " to learn it."));
         public string MoveIn(ComboSlot slot) => slots[(int)slot];
         public string EquippedTech { get; private set; } = MoveTechIds.Dodge;
@@ -91,6 +91,18 @@ namespace FunkyMonkey.UI
             if (slots[0] == first) slots[0] = first == MoveIds.Rake ? MoveIds.QuickDraw : MoveIds.Rake; // always a change, like the game
             EquippedTech = OwnedTechs[Random.Range(0, OwnedTechs.Count)].Id;
             EquippedOffHand = OwnedOffHands[Random.Range(0, OwnedOffHands.Count)].Id;
+        }
+        private BuildShuffle suggested;
+        public Suggestion Suggest(Term keyword)
+        {
+            suggested = suggested ?? new BuildShuffle(MoveLibrary.CreateStarting());
+            Suggestion found = suggested.Roll(new ShufflePool { Moves = OwnedMoves, Techs = OwnedTechs, Remixes = OwnedRemixes, OffHands = OwnedOffHands, Relics = relicsWorn, Equipped = slots }, keyword, () => Random.value);
+            if (found == null) return null;
+            found.Moves.CopyTo(slots, 0);
+            EquippedTech = found.Tech ?? EquippedTech;
+            EquippedRemix = found.Remix ?? EquippedRemix;
+            EquippedOffHand = found.OffHand ?? EquippedOffHand;
+            return found;
         }
         private readonly SavedLoadout[] saved = new SavedLoadout[ProgressData.MaxSaved];
         public int SavedSlots => saved.Length;
@@ -133,6 +145,7 @@ namespace FunkyMonkey.UI
         }
         IReadOnlyList<string> IRelicsView.Worn => relicsWorn;
         public bool CriticalsOff => Relics.Total(relicsWorn).NoCriticals;
+        public int BonusCap => Relics.Total(relicsWorn).BonusCap;
         public bool Toggle(string relicId)
         {
             if (relicsWorn.Remove(relicId)) return true;
@@ -149,6 +162,7 @@ namespace FunkyMonkey.UI
         public void Continue() => Report("Continue");
         public void GoToShrine() => Report("Shrine");
         public void GoToTitle() => Report("Title");
+        public void GoToTutorial() => Report("Tutorial");
         public void StartBoss(string bossId) => Report("Boss " + bossId);
         public void RetryBoss(string bossId) => Report("Retry " + bossId);
         public void StartRematch(string bossId, int step) => Report("Rematch " + bossId + " " + step);
@@ -170,6 +184,7 @@ namespace FunkyMonkey.UI
         public bool RemixCinematics { get; set; } = true;
         public bool DamageNumbers { get; set; } = true;
         public bool RematchIntros { get; set; } = true;
+        public bool SuggestedShuffle { get; set; }
         public void Save() { }
 
         public void UseTech() => techUsedAt = Time.time;

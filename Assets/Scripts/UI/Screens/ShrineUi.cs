@@ -12,6 +12,11 @@ namespace FunkyMonkey.UI
         public ClosetScreen Closet { get; private set; }
         public PauseMenu Pause { get; private set; }
         public AreaTitleCard AreaTitle { get; private set; }
+        /// <summary>Only up while Funky stands at the practice dummy.</summary>
+        public BattleHud Hud { get; private set; }
+
+        private PracticeDummy dummy;
+        private bool practicing;
 
         private void Awake()
         {
@@ -20,21 +25,39 @@ namespace FunkyMonkey.UI
             Jukebox = gameObject.AddComponent<JukeboxScreen>();
             Relics = gameObject.AddComponent<RelicScreen>();
             Closet = gameObject.AddComponent<ClosetScreen>();
+            Hud = gameObject.AddComponent<BattleHud>();
+            Hud.BossStagger = () => dummy != null ? dummy.StaggerShare : 0f;
+            Hud.BossShowsStagger = () => dummy != null;
+            Hud.BossDazed = () => dummy != null && dummy.IsStaggered;
+            Hud.BossImmunity = () => dummy != null ? dummy.ImmunityShare : 0f;
             gameObject.AddComponent<MoveCallout>();
             gameObject.AddComponent<MoveTechRing>();
+            gameObject.AddComponent<RemixCinema>();
+            gameObject.AddComponent<StaggerCallout>();
+            gameObject.AddComponent<DamageNumbers>();
             Pause = gameObject.AddComponent<PauseMenu>();
             Pause.InShrine = true;
             Pause.Loadout = Loadout;
             AreaTitle = gameObject.AddComponent<AreaTitleCard>();
             gameObject.AddComponent<LocationLabel>();
             gameObject.AddComponent<InteractionPrompt>();
+            gameObject.AddComponent<DialogueBox>();
             gameObject.AddComponent<SaveToast>();
         }
 
         private void Start()
         {
+            dummy = FindFirstObjectByType<PracticeDummy>();
             AreaTitle.Show(BossCatalog.Shrine.Name, "Home of style");
             GameEvents.LocationEntered?.Invoke(BossCatalog.Shrine.Name);
+        }
+
+        private void Update()
+        {
+            bool now = dummy != null && dummy.InUse;
+            if (now == practicing) return;
+            practicing = now;
+            Hud.Practice(now);
         }
 
         /// <summary>Call from the Shrine's loadout spot.</summary>

@@ -57,14 +57,14 @@ static partial class Mocks
         Field(); HudParts(); PixelCanvas First(string set) { var strip = PngReader.Load(Path.Combine(pictures, "Characters", set, set + "_idle.png")); var f = new PixelCanvas(Math.Min(strip.Width, set == "goat" ? 256 : 192), strip.Height); f.Blit(strip, 0, 0); return f; }
         var funky = First("funky"); c.Blit(funky, 180 - funky.Width / 2, 290 - funky.Height); var goat = First("goat"); c.Blit(goat, 380 - goat.Width / 2, 290 - goat.Height, true);
         int[] hits = [18, 18, 36, 22, 9]; string[] text = ["18", "24", "17", "31", "26"]; for (int i = 0; i < 5; i++) Number(text[i], 1, 380 + NumberText.LaneX(i), 200 - NumberText.LaneY(i) - i * 3, White); Number("86", 2, 408, 140, Gold);
-        Number("3", 0, 340, 182, AquaWord); Number("Blocked", 0, 420, 226, Rgba.Hex("C4CCD6")); Number("-24", 1, 180, 206, Rgba.Hex("FF5A4A")); Number("+75", 1, 214, 190, Rgba.Hex("7CE05A")); Save("numbers"); c = new PixelCanvas(320, 30); c.Fill(Midnight); for (int i = 0; i < 9; i++) { var b = i == 0 ? MoveBrand.Funky : MoveBrand.OfBoss(BossCatalog.Bosses[i - 1].Id); var r = new UiRect(6 + i * 34, 4, 34, 22); Img("set_idle", r); Img("set_glow", r, Hex(b.Color)); Icon(b.Emblem, r); } c.Upscale(4).SavePng(Path.Combine(outDir, "set_complete.png"));
+        Number("3", 0, 340, 182, AquaWord); Number("Blocked", 0, 420, 226, Rgba.Hex("C4CCD6")); Number("-24", 1, 180, 206, Rgba.Hex("FF5A4A")); Number("+75", 1, 214, 190, Rgba.Hex("7CE05A")); Save("numbers"); c = new PixelCanvas(320, 30); c.Fill(Midnight); for (int i = 0; i < 9; i++) { var b = i == 0 ? MoveBrand.Funky : MoveBrand.OfBoss(BossCatalog.Bosses[i - 1].Id); var r = new UiRect(6 + i * 28, 4, 28, 22); Img("set_idle", r); Img("set_glow", r, Hex(b.Color)); Icon(b.Emblem, r); } c.Upscale(4).SavePng(Path.Combine(outDir, "set_complete.png"));
         c = new PixelCanvas(130, 40); c.Fill(Rgba.Hex("5A4638")); Number("0123456789", 1, 48, 10, White); Number("-24", 1, 112, 10, Rgba.Hex("FF5A4A")); Number("+75", 1, 112, 28, Rgba.Hex("7CE05A")); Number("148", 1, 20, 28, Gold); c.Upscale(6).SavePng(Path.Combine(outDir, "number_font.png"));
     }
 
     /// <summary>The row of emblems. One press equips all five moves of an owner.</summary>
     static void SetRow(int owned, int focus, int complete)
     {
-        for (int i = 0; i <= BossCatalog.Bosses.Length; i++) { var b = i == 0 ? MoveBrand.Funky : MoveBrand.OfBoss(BossCatalog.Bosses[i - 1].Id); var r = L.Loadout.Set(i); bool open = i <= owned; Img(i == focus ? "set_focus" : open ? "set_idle" : "set_off", r); if (i == complete) Img("set_glow", r, Hex(b.Color)); Icon(b.Emblem, r, open ? null : Rgba.Hex("6B8085")); }
+        for (int i = 0; i <= BossCatalog.Bosses.Length + 2; i++) { var b = i == 0 ? MoveBrand.Funky : i > BossCatalog.Bosses.Length + 1 ? MoveBrand.True : MoveBrand.OfBoss(i > BossCatalog.Bosses.Length ? BossIds.MainstreamMantis : BossCatalog.Bosses[i - 1].Id); var r = L.Loadout.Set(i); bool open = i <= owned; Img(i == focus ? "set_focus" : open ? "set_idle" : "set_off", r); if (i == complete) Img("set_glow", r, Hex(b.Color)); Icon(b.Emblem, r, open ? null : Rgba.Hex("6B8085")); }
     }
 
     /// <summary>The loadout while the pointer rests on an emblem.</summary>

@@ -86,7 +86,7 @@ static partial class Mocks
     static void LoadoutButtons(bool viewOnly)
     {
         if (viewOnly) Text("View only. Change moves at the Shrine.", L.Loadout.ReadOnly, Gold, A.End, A.Center, wrap: true); else IconButton("dice_0", "Shuffle", L.Loadout.Dice);
-        Button("Saved combos", L.Loadout.Saves);
+        Button("Saved", L.Loadout.Saves); if (!viewOnly) { var m = L.Loadout.Mode; Img("btn_idle", m); Img("tab_white", Off(L.Loadout.ModeSuggested, m), BrightTeal); Text("Random", Off(L.Loadout.ModeRandom, m), Dim, A.Center); Text("Suggested", Off(L.Loadout.ModeSuggested, m), Cream, A.Center); }
     }
     static void IconButton(string icon, string text, UiRect r) { Img("btn_idle", r); Icon(icon, new(r.X + 11, r.Y, 20, r.H)); Text(text, new(r.X + 35, r.Y, r.W - 40, r.H), Cream); }
 

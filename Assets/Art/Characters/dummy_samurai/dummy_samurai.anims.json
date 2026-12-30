@@ -1,0 +1,26 @@
+{
+  "id":"dummy_samurai","frameWidth":192,"frameHeight":144,"footY":8,
+  "clips":[
+    {"name":"idle","file":"dummy_samurai_idle.png","frames":8,"fps":8,"loop":true},
+    {"name":"walk","file":"dummy_samurai_walk.png","frames":8,"fps":10,"loop":true},
+    {"name":"turn","file":"dummy_samurai_turn.png","frames":5,"fps":14,"loop":false},
+    {"name":"intro","file":"dummy_samurai_intro.png","frames":14,"fps":10,"loop":false},
+    {"name":"hit","file":"dummy_samurai_hit.png","frames":7,"fps":16,"loop":false},
+    {"name":"spin","file":"dummy_samurai_spin.png","frames":12,"fps":18,"loop":false},
+    {"name":"stagger","file":"dummy_samurai_stagger.png","frames":8,"fps":8,"loop":true},
+    {"name":"recover","file":"dummy_samurai_recover.png","frames":7,"fps":14,"loop":false},
+    {"name":"phase","file":"dummy_samurai_phase.png","frames":12,"fps":12,"loop":false},
+    {"name":"defeat","file":"dummy_samurai_defeat.png","frames":18,"fps":10,"loop":false},
+    {"name":"telegraph_bonk","file":"dummy_samurai_telegraph_bonk.png","frames":8,"fps":12,"loop":false},
+    {"name":"attack_bonk","file":"dummy_samurai_attack_bonk.png","frames":5,"fps":12,"loop":false},
+    {"name":"telegraph_sweep","file":"dummy_samurai_telegraph_sweep.png","frames":8,"fps":12,"loop":false},
+    {"name":"attack_sweep","file":"dummy_samurai_attack_sweep.png","frames":6,"fps":14,"loop":false},
+    {"name":"telegraph_express","file":"dummy_samurai_telegraph_express.png","frames":8,"fps":12,"loop":false},
+    {"name":"attack_express","file":"dummy_samurai_attack_express.png","frames":4,"fps":14,"loop":true},
+    {"name":"telegraph_pogo","file":"dummy_samurai_telegraph_pogo.png","frames":8,"fps":12,"loop":false},
+    {"name":"attack_pogo","file":"dummy_samurai_attack_pogo.png","frames":4,"fps":12,"loop":true},
+    {"name":"land_pogo","file":"dummy_samurai_land_pogo.png","frames":5,"fps":14,"loop":false},
+    {"name":"telegraph_encore","file":"dummy_samurai_telegraph_encore.png","frames":8,"fps":12,"loop":false},
+    {"name":"attack_encore","file":"dummy_samurai_attack_encore.png","frames":6,"fps":14,"loop":true}
+  ]
+}

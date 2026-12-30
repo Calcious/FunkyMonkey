@@ -44,7 +44,136 @@ namespace FunkyMonkey.EditorTools
             BuildPunk();
             BuildOwl();
             BuildPop();
+            BuildMain();
+            BuildTutorial();
+            EndingBuilder.Build();
             UpdateBuildList();
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Everything Funky can wear, throw and play, without touching a scene.</summary>
+        [MenuItem("Funky Monkey/Rebuild Rewards")]
+        public static void BuildRewards()
+        {
+            AssetDatabase.Refresh();
+            CharacterArtImporter.ImportAll();
+            VfxContentBuilder.Build();
+            MoveContentBuilder.Build();
+            AudioContentBuilder.Build();
+            BuildResources();
+            AssetDatabase.SaveAssets();
+        }
+
+        private const string DummyPath = "Assets/Data/Practice/PracticeDummy.asset";
+
+        /// <summary>Only the Shrine, for work on it. The other scenes stay as they are.</summary>
+        [MenuItem("Funky Monkey/Rebuild Shrine")]
+        public static void BuildHub()
+        {
+            AssetDatabase.Refresh();
+            EnvironmentBuilder.ClearCache();
+            BuildShrine();
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Only the tutorial. The other scenes stay as they are.</summary>
+        [MenuItem("Funky Monkey/Rebuild Tutorial")]
+        public static void BuildTutorialOnly()
+        {
+            AssetDatabase.Refresh();
+            EnvironmentBuilder.ClearCache();
+            BuildTutorial();
+            UpdateBuildList();
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>The rehearsal room with everything the tape needs. The room itself moves its pieces (TutorialRoom).</summary>
+        private static void BuildTutorial()
+        {
+            CharacterArtImporter.Import("dummy_tutor", "dummy_tutor");
+            CharacterArtImporter.Import("dummy_samurai", "dummy_samurai");
+            BossDefinition dummyData = PracticeData("Assets/Data/Practice/TutorialDummy.asset", TutorialDummy.Fill);
+            BossDefinition samuraiData = PracticeData("Assets/Data/Practice/TutorialSamurai.asset", ShowtimeDummy.Fill);
+            AddPortrait(ShowtimeDummy.Id, "dummy_samurai");
+
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var area = new EnvironmentBuilder("tutorial_room", 0f);
+            PlayerController player = Player(area.At(area.Data.spawns.player));
+            View(player.transform, area.CameraRect, area.CameraRect);
+            Common(1f);
+
+            EnvironmentBuilder.Prop gateProp = area.FindProp("arena");
+            GameObject gateObject = area.FindObject(gateProp.id);
+            var gate = gateObject.AddComponent<BossGate>();
+            GateFrames(gateObject, gate, area, gateProp);
+            var blocker = new GameObject("GateBlocker") { layer = 8 };
+            blocker.transform.position = new Vector3(gateProp.x - 0.6f, 9f, 0f);
+            var blockerBox = blocker.AddComponent<BoxCollider2D>();
+            blockerBox.size = new Vector2(0.4f, 24f);
+
+            var dummyObject = new GameObject("TutorialDummy", typeof(TutorialDummy));
+            dummyObject.transform.position = area.At(area.Data.spawns.dummy);
+            BossFactory.Configure(dummyObject, dummyData, Anims("dummy_tutor"));
+
+            var samuraiObject = new GameObject("DummySamurai", typeof(ShowtimeDummy));
+            samuraiObject.transform.position = area.At(area.Data.spawns.boss);
+            BossController samurai = BossFactory.Configure(samuraiObject, samuraiData, Anims("dummy_samurai"));
+            samurai.arena = Limits(area);
+            samuraiObject.SetActive(false);
+
+            Vector2 top = new Vector2(0.5f, 1f), bottom = new Vector2(0.5f, 0f), middle = new Vector2(0.5f, 0.5f);
+            var room = new GameObject("Room").AddComponent<TutorialRoom>();
+            room.gate = gate;
+            room.platform = area.Loose("riser_platform.png", 1, 128, 22, top)[0];
+            room.chain = area.Loose("riser_chain.png", 1, 8, 64, bottom)[0];
+            room.wall = area.Loose("tall_wall.png", 1, 48, 224, bottom)[0];
+            room.rail = area.Loose("rail.png", 1, 960, 12, top)[0];
+            room.modelBase = area.Loose("model_base.png", 1, 352, 20, bottom)[0];
+            room.devices = area.Loose("model_devices.png", TutorialRoom.Devices * 2, 64, 80, bottom);
+            room.cassette = area.Loose("cassette.png", 8, 32, 28, middle);
+            room.marker = area.Loose("marker.png", 6, 24, 24, middle);
+
+            var director = new GameObject("Tutorial").AddComponent<TutorialDirector>();
+            director.player = player;
+            director.dummy = dummyObject.GetComponent<TutorialDummy>();
+            director.samuraiTemplate = samuraiObject.GetComponent<ShowtimeDummy>();
+            director.room = room;
+            Save(TutorialDirector.SceneName);
+        }
+
+        private static BossDefinition PracticeData(string path, System.Action<BossDefinition> fill)
+        {
+            var definition = AssetDatabase.LoadAssetAtPath<BossDefinition>(path);
+            if (definition == null)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                AssetDatabase.Refresh();
+                definition = ScriptableObject.CreateInstance<BossDefinition>();
+                AssetDatabase.CreateAsset(definition, path);
+            }
+            fill(definition);
+            EditorUtility.SetDirty(definition);
+            return definition;
+        }
+
+        /// <summary>One picture more in the library, without building the others again.</summary>
+        private static void AddPortrait(string id, string file)
+        {
+            var portraits = AssetDatabase.LoadAssetAtPath<PortraitLibrary>("Assets/Resources/PortraitLibrary.asset");
+            if (portraits == null) return;
+            Sprite sprite = CharacterArtImporter.SliceStrip($"Assets/Art/Portraits/{file}.png", 1, 96, 96, new Vector2(0.5f, 0.5f))[0];
+            portraits.entries.RemoveAll(e => e.id == id);
+            portraits.entries.Add(new PortraitLibrary.Entry { id = id, size = 96, sprite = sprite });
+            EditorUtility.SetDirty(portraits);
+        }
+
+        /// <summary>Only the flamingo's scene, for work on her places and the parade.</summary>
+        [MenuItem("Funky Monkey/Rebuild Flamingo")]
+        public static void BuildFlamingo()
+        {
+            AssetDatabase.Refresh();
+            EnvironmentBuilder.ClearCache();
+            BuildPop();
             AssetDatabase.SaveAssets();
         }
 
@@ -78,7 +207,96 @@ namespace FunkyMonkey.EditorTools
             Device(area, "relics", ShrineSpotKind.Relics, "Relics", ui);
             Device(area, "rematch", ShrineSpotKind.Rematch, "Rematch", ui);
             Device(area, "closet", ShrineSpotKind.Closet, "Closet", ui);
+            Gathering(area, player, view, ui);
+            Practice(area);
             Save("Hub");
+        }
+
+        /// <summary>The terrace past the Venture gate. It is closed until all eight are beaten (ShrineGathering).</summary>
+        private static void Gathering(EnvironmentBuilder area, PlayerController player, ArenaCamera view, UI.ShrineUi ui)
+        {
+            BuildGuests(area);
+            float edge = area.FindObject("home_wall").transform.position.x;
+            var wall = new GameObject("HomeWall") { layer = 8 };
+            wall.transform.position = new Vector3(edge, 0f, 0f);
+            var box = wall.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(1f, 24f);
+            box.offset = new Vector2(0f, 8f);
+            area.FindObject("home_wall").transform.SetParent(wall.transform, true);
+
+            var gathering = new GameObject("Gathering").AddComponent<ShrineGathering>();
+            gathering.player = player;
+            gathering.view = view;
+            gathering.ui = ui;
+            gathering.homeWall = wall;
+            gathering.sun = GameObject.Find("Global Light 2D").GetComponent<Light2D>();
+            gathering.sky = area.Root.transform.Find("Background/sky").GetComponent<SpriteRenderer>();
+            gathering.far = area.Root.transform.Find("Background/far").GetComponent<SpriteRenderer>();
+            gathering.doorX = area.Data.spawns.mantisDoor.x;
+            gathering.wideBounds = area.CameraRect;
+            Rect home = area.CameraRect;
+            home.xMax = edge - 0.5f;
+            view.outerBounds = view.arenaBounds = home;
+        }
+
+        /// <summary>Two files in Resources: what stays, and what only the one scene needs. Only the clips named here are ever loaded.</summary>
+        private static void BuildGuests(EnvironmentBuilder area)
+        {
+            var staying = ScriptableObject.CreateInstance<ShrineGuests>();
+            var arrivals = ScriptableObject.CreateInstance<ShrineGuests>();
+            foreach (var (boss, idle, arrive) in new[]
+            {
+                (BossIds.MetalGoat, "idle", "attack_stampede"), (BossIds.PunkRat, "idle", "walk"), (BossIds.KurtCrowbain, "sit", null), (BossIds.EmoOwl, "idle", "glide"),
+                (BossIds.ElectroPopFlamingo, "idle", "rise"), (BossIds.SynthHawk, "idle", "hover"), (BossIds.McBamboo, "idle", "walk"), (BossIds.BassPeacock, "idle", "display")
+            })
+            {
+                SpriteAnimSet set = Anims(AudioRoutes.BossVoice(boss));
+                staying.guests.Add(new ShrineGuests.Guest { bossId = boss, clip = Copy(set, idle, true) });
+                if (arrive == null) continue;
+                SpriteClip clip = Copy(set, arrive, arrive != "rise" && arrive != "display");
+                if (arrive == "rise") System.Array.Reverse(clip.frames);   // the beam that takes her away brings her too
+                arrivals.guests.Add(new ShrineGuests.Guest { bossId = boss, clip = clip });
+            }
+            var foot = new Vector2(0.5f, 0f);
+            staying.duskSky = Whole(area, "dusk_sky.png", "sky");
+            staying.duskFar = Whole(area, "dusk_far.png", "far");
+            staying.doorOpening = area.Loose("mantis_door.png", 12, 160, 224, foot);
+            staying.doorOpen = area.Loose("mantis_door_idle.png", 8, 160, 224, foot);
+            arrivals.doorRising = area.Loose("mantis_door_rise.png", 12, 160, 224, foot);
+            AssetDatabase.CreateAsset(staying, "Assets/Resources/" + ShrineGuests.StayingPath + ".asset");
+            AssetDatabase.CreateAsset(arrivals, "Assets/Resources/" + ShrineGuests.ArrivalsPath + ".asset");
+        }
+
+        private static Sprite Whole(EnvironmentBuilder area, string file, string layer)
+        {
+            EnvironmentBuilder.Layer l = System.Array.Find(area.Data.layers, x => x.id == layer);
+            return area.Loose(file, 1, Mathf.RoundToInt(l.width * 32f), Mathf.RoundToInt(l.height * 32f), Vector2.zero)[0];
+        }
+
+        private static SpriteClip Copy(SpriteAnimSet set, string clip, bool loop)
+        {
+            SpriteClip from = set.Find(clip);
+            if (from == null) throw new System.Exception(set.name + " has no clip " + clip);
+            return new SpriteClip { name = clip, frames = (Sprite[])from.frames.Clone(), fps = from.fps, loop = loop };
+        }
+
+        /// <summary>The straw dummy on its mat. It is built like a boss, for it takes hits like one.</summary>
+        private static void Practice(EnvironmentBuilder area)
+        {
+            CharacterArtImporter.Import("dummy", "dummy");
+            var definition = AssetDatabase.LoadAssetAtPath<BossDefinition>(DummyPath);
+            if (definition == null)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(DummyPath));
+                AssetDatabase.Refresh();
+                definition = ScriptableObject.CreateInstance<BossDefinition>();
+                AssetDatabase.CreateAsset(definition, DummyPath);
+            }
+            PracticeDummy.Fill(definition);
+            EditorUtility.SetDirty(definition);
+            var dummy = new GameObject("PracticeDummy", typeof(PracticeDummy));
+            dummy.transform.position = area.At(area.Data.spawns.dummy);
+            BossFactory.Configure(dummy, definition, Anims("dummy"));
         }
 
         /// <summary>One device of the Shrine, one thing it does.</summary>
@@ -287,7 +505,9 @@ namespace FunkyMonkey.EditorTools
             stages.firstRoot = duel.Arena.Root;
             stages.view = duel.View;
             stages.stages.Add(Stage(ElectroPopFlamingoBoss.FloorAct, "The Dance Floor", club, dance, Plunge("pop_drop")));
-            stages.stages.Add(Stage(ElectroPopFlamingoBoss.PrismAct, "Hall of Holograms", prisms, Limits(prisms), Way("pop_float", PassageKind.Ride, 1)));
+            Passage parade = Way("pop_float", PassageKind.Run, 1);
+            ParadeBuilder.Build(parade);
+            stages.stages.Add(Stage(ElectroPopFlamingoBoss.PrismAct, "Hall of Holograms", prisms, Limits(prisms), parade));
             stages.stages.Add(Stage(ElectroPopFlamingoBoss.SkyAct, "Sky Stage", sky, top, Way("pop_lift", PassageKind.Launch)));
             stages.stages.Add(Stage(ElectroPopFlamingoBoss.EncoreAct, "Encore", encore, top, StageEntrance.Ignite));
             duel.Boss.stages = stages;
@@ -379,6 +599,154 @@ namespace FunkyMonkey.EditorTools
             stages.stages.Add(Stage(BassPeacockBoss.HeadlineAct, "The Headliner", headline, show, StageEntrance.Ignite));
             duel.Boss.stages = stages;
             Save("Dub");
+        }
+
+        // ---------------------------------------------------------------- the final boss
+
+        /// <summary>Only the scene of the final boss, and its place in the build list.</summary>
+        [MenuItem("Funky Monkey/Rebuild Mantis")]
+        public static void BuildMantis()
+        {
+            AssetDatabase.Refresh();
+            EnvironmentBuilder.ClearCache();
+            CharacterArtImporter.Import("mantis", "mantis");
+            BossContentBuilder.BuildMantis();
+            BuildMain();
+            UpdateBuildList();
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Places that change without a journey lie on the same middle, so nobody has to be moved.</summary>
+        private const float AwardsOffset = ArenaOffset - 1f, StudioOffset = ConcertOffset + 3f, ChartOffset = ConcertOffset + 2f, FinaleOffset = ConcertOffset - 1f;
+
+        private static void BuildMain()
+        {
+            const string fx = "Assets/Art/Characters/mantis/fx/";
+            var middle = new Vector2(0.5f, 0.5f);
+            Duel duel = BuildDuel("main_lounge", "main_office", BossContentBuilder.MainstreamMantisPath, "mantis",
+                File.Exists(fx + "mantis_cover_skull.png") ? Strips(BossHazardKind.Skull, fx + "mantis_cover_skull.png", 8, 32, 32, middle)
+                    : Sized(Strips(BossHazardKind.Skull, "Assets/Art/Passages/main_plant/record_roll.png", 8, 56, 56, middle), 0.6f),
+                Cover(BossHazardKind.Grenade, "punk_grenade", 4, 64, 64, 0),
+                Cover(BossHazardKind.Column, "hawk_vline", 8, 32, 360, 4), Cover(BossHazardKind.Ripple, "hawk_ripple", 4, 32, 24, 0),
+                Cover(BossHazardKind.WaveLow, "crow_wave_low", 4, 48, 40, 0), Cover(BossHazardKind.WaveHigh, "crow_wave_high", 4, 48, 40, 0),
+                Cover(BossHazardKind.BarTall, "dub_bar_tall", 8, 64, 128, 4), Cover(BossHazardKind.Word, "rap_word", 8, 64, 40, 0),
+                Sized(Cover(BossHazardKind.Crash, "punk_crash", 8, 448, 192, 4), CrashScale),
+                Cover(BossHazardKind.ArcH, "owl_arc_h", 8, 960, 64, 4), Cover(BossHazardKind.ArcV, "owl_arc_v", 8, 64, 384, 4),
+                Cover(BossHazardKind.Petals, "pop_petals", 6, 64, 64, 0, 0.5f, 0f),
+                new HazardArt
+                {
+                    kind = BossHazardKind.Print, fps = 20f,
+                    warning = CharacterArtImporter.SliceStrip(fx + "mantis_line_steep_warn.png", 6, 176, 208, middle), frames = CharacterArtImporter.SliceStrip(fx + "mantis_line_steep_close.png", 6, 176, 208, middle)
+                },
+                new HazardArt
+                {
+                    kind = BossHazardKind.Contract, fps = 8f,
+                    warning = CharacterArtImporter.SliceStrip(fx + "mantis_contract_fall.png", 8, 32, 40, new Vector2(0.5f, 0.05f)), frames = CharacterArtImporter.SliceStrip(fx + "mantis_contract_stuck.png", 4, 32, 40, new Vector2(0.5f, 0.05f))
+                });
+            duel.Boss.hazards.returnedWord = Cover(BossHazardKind.Word, "rap_word_back", 4, 64, 40, 0).frames;
+            var mantis = (MainstreamMantisBoss)duel.Boss;
+            mantis.pulseArt = Cover(BossHazardKind.WaveLow, "rap_pulse", 4, 48, 40, 0);
+            // Hits refill flasks, and he has more than twice the health of the others: at the usual price the longest duel would also be the one with the most to drink.
+            Object.FindFirstObjectByType<PlayerVitals>().flaskEarnDamage = MainstreamMantisContent.FlaskPrice;
+            foreach (string clip in new[] { "idle", "telegraph_cover", "attack_cover", "hook", "vest_idle", "throne", "true_idle", "attack_swarm", "final_cut_close" })
+                if (mantis.animator == null || mantis.animator.set == null || mantis.animator.set.Find(clip) == null) Debug.LogError("Mantis has no clip " + clip);
+
+            var awards = new EnvironmentBuilder("main_awards", AwardsOffset);
+            var roof = new EnvironmentBuilder("main_roof", ConcertOffset);
+            var studio = new EnvironmentBuilder("main_studio", StudioOffset);
+            var chart = new EnvironmentBuilder("main_chart", ChartOffset);
+            var finale = new EnvironmentBuilder("main_finale", FinaleOffset);
+            mantis.chart = MantisChartBuilder.Build(chart);
+
+            var stages = duel.Encounter.AddComponent<BossStages>();
+            stages.firstRoot = duel.Arena.Root;
+            stages.view = duel.View;
+            BossStage show = Stage(MainstreamMantisBoss.SideAAct, "The Hitmaker Awards", awards, Limits(awards), StageEntrance.Drain);
+            show.prelude = SetSwing(duel);
+            stages.stages.Add(show);
+            stages.stages.Add(PlantBuilder.Stage(Way("main_plant", PassageKind.Run, 1), awards.CameraRect));
+            const string lift = "main_lift", standIn = "hawk_rise";
+            bool drawn = File.Exists("Assets/Art/Passages/" + lift + "/shaft.png");
+            if (!drawn) Debug.LogWarning("No art for the freight lift (Assets/Art/Passages/" + lift + "): the tower lift of the Synth Hawk stands in.");
+            Passage climb = Way(drawn ? lift : standIn, PassageKind.Launch);
+            if (drawn)
+            {   // one picture for the whole way instead of a tile shown twice: from the dirt of the plant to gold and marble
+                climb.tile = CharacterArtImporter.SliceStrip("Assets/Art/Passages/" + lift + "/climb.png", 1, 960, 1440, middle)[0];
+                climb.tiles = 1;
+                climb.tileLength = 45f;
+            }
+            stages.stages.Add(Stage(MainstreamMantisBoss.SideBAct, "The Tower Roof", roof, Limits(roof), climb));
+            BossStage page = Stage(MainstreamMantisBoss.CoverAct, "Cover Version", studio, Limits(studio), StageEntrance.Travel);
+            page.prelude = Page(duel, roof);
+            stages.stages.Add(page);
+            stages.stages.Add(Stage(MainstreamMantisBoss.ChartAct, "Number One", chart, Limits(chart), StageEntrance.Drain));
+            stages.stages.Add(Stage(MainstreamMantisBoss.FinaleAct, "Off the Record", finale, Limits(finale), StageEntrance.Ignite));
+            duel.Boss.stages = stages;
+
+            var pictures = new GameObject("Mantis Pictures").AddComponent<MantisPictures>();
+            pictures.boss = mantis;
+            pictures.view = duel.View;
+            pictures.glint = CharacterArtImporter.SliceStrip(fx + "mantis_glint_loop.png", 6, 64, 64, middle);
+            pictures.torn = CharacterArtImporter.SliceStrip(fx + "mantis_contract_torn.png", 6, 32, 40, new Vector2(0.5f, 0.05f));
+            foreach (var (boss, file) in new[]
+            {
+                (BossIds.MetalGoat, "metal_goat"), (BossIds.SynthHawk, "synth_hawk"), (BossIds.KurtCrowbain, "kurt_crowbain"), (BossIds.BassPeacock, "bass_peacock"),
+                (BossIds.McBamboo, "mc_bamboo"), (BossIds.PunkRat, "punk_rat"), (BossIds.EmoOwl, "emo_owl"), (BossIds.ElectroPopFlamingo, "electro_pop_flamingo")
+            })
+                pictures.records.Add(new MantisPictures.Record
+                {
+                    bossId = boss, flip = CharacterArtImporter.SliceStrip(fx + "mantis_record_" + file + "_flip.png", 10, 96, 96, middle),
+                    loop = CharacterArtImporter.SliceStrip(fx + "mantis_record_" + file + "_loop.png", 12, 96, 96, middle), away = CharacterArtImporter.SliceStrip(fx + "mantis_record_" + file + "_away.png", 6, 96, 96, middle)
+                });
+            Save("Main");
+        }
+
+        /// <summary>His blast is smaller than the rat's, and so is the picture of it: 14 units drawn for 13.5, he needs 7.5.</summary>
+        private const float CrashScale = 7.8f / 14f;
+
+        /// <summary>What he plays is somebody else's, in his white and gold. Without that picture it is the original's own.</summary>
+        private static HazardArt Cover(BossHazardKind kind, string original, int count, int width, int height, int warningFrames, float pivotX = 0.5f, float pivotY = 0.5f)
+        {
+            string his = "mantis_cover_" + original;
+            bool drawn = File.Exists("Assets/Art/Characters/mantis/fx/" + his + ".png");
+            if (!drawn) Debug.LogWarning("No picture " + his + ": the original's stands in.");
+            return Hazard(kind, drawn ? his : original, count, width, height, warningFrames, pivotX, pivotY);
+        }
+
+        private static HazardArt Strips(BossHazardKind kind, string path, int count, int width, int height, Vector2 pivot) =>
+            new HazardArt { kind = kind, frames = CharacterArtImporter.SliceStrip(path, count, width, height, pivot) };
+        private static HazardArt Sized(HazardArt art, float scale) { art.scale = scale; return art; }
+
+        private static MantisSetSwing SetSwing(Duel duel)
+        {
+            EnvironmentBuilder office = duel.Arena;
+            var swing = duel.Encounter.AddComponent<MantisSetSwing>();
+            SpriteRenderer Layer(string id) => office.Root.GetComponentsInChildren<SpriteRenderer>(true).First(r => r.name == id);
+            swing.left = Layer("set_left");
+            swing.right = Layer("set_right");
+            swing.near = Layer("near");
+            swing.backLeft = office.Loose("set_back_left.png", 1, 480, 416, Vector2.zero)[0];
+            swing.backRight = office.Loose("set_back_right.png", 1, 480, 416, Vector2.zero)[0];
+            swing.onRight = new[] { office.FindObject("desk").GetComponent<SpriteRenderer>(), office.FindObject("record_player").GetComponent<SpriteRenderer>() };
+            swing.windows = office.Root.GetComponentsInChildren<SpriteRenderer>(true).Where(r => r.sortingOrder <= -85 && r.sortingOrder >= -100).ToArray();
+            swing.stage = Picture("Stage Behind", office.Root.transform, office.Loose("stage.png", 1, 960, 416, Vector2.zero)[0], office.At(new Vector2(-1f, -2.5f)), -84);
+            swing.stage.gameObject.SetActive(false);
+            swing.hingeLeft = office.Offset;
+            swing.hingeRight = office.Offset + office.Data.widthUnits;
+            return swing;
+        }
+
+        private static MantisPage Page(Duel duel, EnvironmentBuilder roof)
+        {
+            var page = duel.Encounter.AddComponent<MantisPage>();
+            page.billboard = roof.FindObject("billboard").GetComponent<SpriteRenderer>();
+            page.paper = Picture("Page", duel.View.transform, duel.Curtain.sprite, Vector3.zero, 900);
+            page.paper.transform.localPosition = new Vector3(0f, 0f, 10f);
+            page.paper.transform.localScale = new Vector3(320f, 96f, 1f);   // the picture is 4 pixels wide
+            ColorUtility.TryParseHtmlString("#E8E2D0", out Color pearl);
+            page.paper.color = pearl;
+            page.paper.gameObject.SetActive(false);
+            return page;
         }
 
         private static void Pad(EnvironmentBuilder place, EnvironmentBuilder.Prop prop)
@@ -595,8 +963,8 @@ namespace FunkyMonkey.EditorTools
         }
 
         /// <summary>The player build holds only finished scenes. Prototype scenes stay in the project.</summary>
-        private static void UpdateBuildList() => EditorBuildSettings.scenes =
-            new[] { "MainMenu", "Hub", "LevelSelect", "Metal", "Synth", "Grunge", "Dub", "Rap", "Punk", "Emo", "Pop" }.Select(n => new EditorBuildSettingsScene($"Assets/Scenes/{n}.unity", true)).ToArray();
+        internal static void UpdateBuildList() => EditorBuildSettings.scenes =
+            new[] { "MainMenu", "Hub", "LevelSelect", "Metal", "Synth", "Grunge", "Dub", "Rap", "Punk", "Emo", "Pop", "Main", EndingDirector.SceneName, TutorialDirector.SceneName }.Select(n => new EditorBuildSettingsScene($"Assets/Scenes/{n}.unity", true)).ToArray();
 
         /// <summary>Data the menus look up at runtime.</summary>
         private static void BuildResources()
@@ -607,7 +975,8 @@ namespace FunkyMonkey.EditorTools
                 (UI.BossCatalog.FunkyId, "funky"), (UI.BossCatalog.FunkyId + "." + OutfitIds.SaturdayNight, "funky_saturday"), (UI.BossCatalog.FunkyId + "." + OutfitIds.TourShirt, "funky_tour"), (UI.BossCatalog.FunkyId + "." + OutfitIds.NeonRider, "funky_neon"), (UI.BossCatalog.FunkyId + "." + OutfitIds.FlannelDrifter, "funky_flannel"), (UI.BossCatalog.FunkyId + "." + OutfitIds.MainStage, "funky_stage"), (UI.BossCatalog.FunkyId + "." + OutfitIds.GoldenEra, "funky_golden"), (UI.BossCatalog.FunkyId + "." + OutfitIds.RiotGear, "funky_riot"), (UI.BossCatalog.FunkyId + "." + OutfitIds.Nocturne, "funky_nocturne"), (BossIds.MetalGoat, "metal_goat"), (BossIds.ElectroPopFlamingo, "electro_flamingo"),
                 (BossIds.BassPeacock, "bass_peacock"), (BossIds.McBamboo, "mc_bamboo"), (BossIds.KurtCrowbain, "kurt_crowbain"),
                 (BossIds.SynthHawk, "synth_hawk"), (BossIds.EmoOwl, "emo_owl"), (BossIds.PunkRat, "punk_rat"), (BossIds.ElectroPopFlamingo, "electro_pop_flamingo"),
-                (UI.BossCatalog.FunkyId + "." + OutfitIds.Headliner, "funky_headliner")
+                (BossIds.MainstreamMantis, "mainstream_mantis"), (BossIds.MainstreamMantis + ".true", "mainstream_mantis_true"),
+                (UI.BossCatalog.FunkyId + "." + OutfitIds.Headliner, "funky_headliner"), (UI.BossCatalog.FunkyId + "." + OutfitIds.Hitmaker, "funky_hitmaker"), (ShowtimeDummy.Id, "dummy_samurai")
             };
             foreach (var (id, file) in files)
             {
@@ -627,6 +996,7 @@ namespace FunkyMonkey.EditorTools
             outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.RiotGear, animations = Anims("funky_riot") });
             outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.Nocturne, animations = Anims("funky_nocturne") });
             outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.Headliner, animations = Anims("funky_headliner") });
+            outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.Hitmaker, animations = Anims("funky_hitmaker") });
             AssetDatabase.CreateAsset(outfits, "Assets/Resources/OutfitLibrary.asset");
 
             var scenes = ScriptableObject.CreateInstance<UI.RemixArtLibrary>();
@@ -652,7 +1022,7 @@ namespace FunkyMonkey.EditorTools
         {
             var intros = ScriptableObject.CreateInstance<UI.IntroArtLibrary>();
             var middle = new Vector2(0.5f, 0.5f);
-            foreach (string boss in new[] { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain, BossIds.BassPeacock, BossIds.McBamboo, BossIds.PunkRat, BossIds.EmoOwl, BossIds.ElectroPopFlamingo })
+            foreach (string boss in new[] { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain, BossIds.BassPeacock, BossIds.McBamboo, BossIds.PunkRat, BossIds.EmoOwl, BossIds.ElectroPopFlamingo, BossIds.MainstreamMantis })
             {
                 string folder = "Assets/Art/Intros/" + AudioRoutes.BossVoice(boss) + "/";
                 if (!new[] { "back", "front", "boss", "flash" }.All(f => File.Exists(folder + f + ".png"))) { Debug.LogWarning("No showcase for " + boss); continue; }

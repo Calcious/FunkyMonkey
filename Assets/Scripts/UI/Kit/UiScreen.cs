@@ -27,6 +27,9 @@ namespace FunkyMonkey.UI
 
         protected abstract int Order { get; }
         protected virtual bool Modal => true;
+        /// <summary>What is saved here can be seen here, so the "Game saved" note would only cover something.</summary>
+        protected virtual bool ShowsItsSaves => false;
+        public static bool SavesAreShown => stack.Exists(s => s != null && s.ShowsItsSaves);
         /// <summary>Seconds before a new screen accepts input, so a mashed attack cannot dismiss it.</summary>
         protected virtual float InputGuard => 0f;
         /// <summary>Seconds to fade in.</summary>

@@ -20,25 +20,29 @@ namespace FunkyMonkey
         public const float StepLock = 0.32f;
 
         [Header("Choreography")]
-        [Tooltip("Longest chain, by act.")] public int[] chain = { 2, 1, 3, 3, 4 };
+        [Tooltip("Longest chain, by act.")] public int[] chain = { 2, 1, 3, 4, 4 };
         [Tooltip("Quick, quick, slow: how long the warnings of a chain are, compared to the first.")] public float[] beats = { 1f, 0.8f, 0.8f, 1.25f };
         public float shortestTelegraph = 0.38f;
 
         [Header("Steps")]
         public float stepBehind = 1.8f, stepSeconds = 0.15f, stepHeight = 1.1f;
+        [Tooltip("From the third act on she steps twice: behind him, and then into his way. In the last act once more behind him. Seconds from one to the next, and the length of the attack before that.")] public float secondStep = 0.72f, singleStep = 0.6f;
+        [Tooltip("While the searchlights wander she steps in herself: when, in the fourth act once, in the fifth twice.")] public float[] beamSteps = { 1.2f, 2.4f };
+        [Tooltip("Room Funky has to every light before she dares to.")] public float beamRoom = 0.6f;
 
         [Header("Glitter")]
-        public float starsLeave = 0.42f, starFlight = 0.35f, starHang = 0.9f, starDamage = 11f;
+        public float starsLeave = 0.42f, starFlight = 0.35f, starHang = 0.9f, starDamage = 13f;
+        [Tooltip("From the third act on she does not wait for her stars: seconds after which her next move may come.")] public float leavesStars = 0.8f;
         public Vector2 burstSize = new Vector2(2.2f, 2.2f);
         [Tooltip("Where the stars hang, on both sides of her.")] public Vector2[] starSpots = { new Vector2(2.3f, 0.9f), new Vector2(5.7f, 0.9f), new Vector2(4f, 3.1f), new Vector2(1.3f, 4.1f) };
 
         [Header("Prism fan")]
         public Vector2 fanAt = new Vector2(1.1f, 2.7f);
         [Tooltip("Degrees, seen to her front. Between the second and the third there is room to stand.")] public float[] rayAngles = { -72f, -39f, -11.5f, 6f, 28f };
-        public float rayWarning = 0.55f, rayEvery = 0.14f, rayBurn = 0.13f, rayLength = 12f, rayThick = 0.3f, rayDamage = 13f;
+        public float rayWarning = 0.55f, rayEvery = 0.14f, rayBurn = 0.13f, rayLength = 12f, rayThick = 0.3f, rayDamage = 14f;
 
         [Header("Star spin")]
-        public float spinSpeed = 20f, spinHigh = 2f, spinStart = 0.2f, spinPause = 0.4f, spinDamage = 14f;
+        public float spinSpeed = 20f, spinHigh = 2f, spinStart = 0.2f, spinPause = 0.4f, spinDamage = 16f;
         public Vector2 spinSize = new Vector2(2.4f, 1.3f);
 
         [Header("The dance floor")]
@@ -46,9 +50,9 @@ namespace FunkyMonkey
         public int hitsNeeded = 6;
         public float panelWidth = 3.4f;
         [Tooltip("Seconds until the flash, by hits so far.")] public float[] fill = { 1.5f, 1.5f, 1.35f, 1.2f, 1.2f, 1.05f };
-        public float betweenSpots = 0.35f, patienceSeconds = 0.4f, missDamage = 11f, dropSeconds = 0.6f, felledSeconds = 3.4f;
+        public float betweenSpots = 0.35f, patienceSeconds = 0.4f, missDamage = 10f, dropSeconds = 0.6f, felledSeconds = 3.4f;
         [Tooltip("How fast somebody is trusted to get to the next light.")] public float trustedSpeed = 6.3f;
-        public float floorStarSpeed = 9f, floorStarWarning = 0.6f, floorStarDamage = 7f;
+        public float floorStarSpeed = 9f, floorStarWarning = 0.6f, floorStarDamage = 6f;
         public Vector2 floorStarSize = new Vector2(0.7f, 0.7f);
 
         [Header("Holograms")]
@@ -56,14 +60,14 @@ namespace FunkyMonkey
         [Tooltip("The stars that count who kicks when: lit for the next one, dark for those who wait.")] public Sprite countStar, countWaits;
         [Tooltip("Room between the three of them.")] public float castApart = 3.4f;
         [Tooltip("How far in front of Funky a dancer lands who steps in his way.")] public float copyAhead = 2.6f;
-        public float firstCue = 0.55f, cueEvery = 0.85f, kickSeconds = 0.1f, copyDamage = 12f, stumbleSeconds = 1.6f;
+        public float firstCue = 0.5f, cueEvery = 0.75f, kickSeconds = 0.1f, copyDamage = 14f, stumbleSeconds = 1.6f;
 
         [Header("Searchlights")]
         public float beamAhead = 0.5f, beamSpeed = 5f, beamWidth = 2.2f, beamDamage = 13f, beamsFrom = 0.3f;
 
         [Header("Cascade")]
         public float[] snaps = { 0.26f, 0.99f, 1.43f };
-        public float petalSpeed = 11f, petalWarning = 0.25f, petalDamage = 12f;
+        public float petalSpeed = 11f, petalWarning = 0.25f, petalDamage = 13f;
         public Vector2 petalSize = new Vector2(0.9f, 1f);
         public float slowTo = 0.45f, slowSeconds = 1.6f;
         [Tooltip("After slow motion nobody is slowed again for so long.")] public float slowImmunity = 3f;
@@ -100,8 +104,9 @@ namespace FunkyMonkey
 
         private Show show;
         private float showLeft, fillSeconds = 1f, annoyedLeft, clock, slowReadyAt, spotlitLeft, spinEnd, spinTop, waitUntil, beamWay, stillFor;
-        private int panel = -1, spots, misses, fired, mine, novaStage;
-        private bool listening, felled, spinsHighFirst, stepped;
+        private int stepsTaken, panel = -1, spots, misses, fired, mine, novaStage;
+        private bool listening, felled, spinsHighFirst, stepped, stepLanded, stepKicked;
+        private float stepCue = -1f;
         private Vector2 from, to, seen;
         private readonly HashSet<IDamageable> met = new HashSet<IDamageable>();
         private readonly List<PopHologram> copies = new List<PopHologram>();
@@ -226,11 +231,16 @@ namespace FunkyMonkey
             novaStage = 0;
             stepped = false;
             met.Clear();
+            stepCue = -1f;
+            stepsTaken = 0;
             base.OnAttackStarted(attack);
             from = to = Position;
             switch (attack.id)
             {
-                case SpotlightStep: Cue(gameObject, true); break;
+                case SpotlightStep:
+                    Play("attack_" + SpotlightStep, singleStep);
+                    Cue(gameObject, true);
+                    break;
                 case FollowSpot:
                     Hits = spots = misses = 0;
                     panel = -1;
@@ -249,18 +259,23 @@ namespace FunkyMonkey
         {
             switch (attack.id)
             {
-                case SpotlightStep: StepTo(time); break;
+                case SpotlightStep: return StepTwice(attack, time);
                 case FlashDance: Dance(attack, time, dt, 3); break;
                 case GlitterBurst:
                     if (fired == 0 && time >= starsLeave) { fired++; Scatter(attack); }
-                    break;
+                    return Act >= PrismAct && time >= leavesStars;
                 case PrismFan:
                     if (fired == 0) { fired++; OpenFan(attack); }
                     break;
                 case StarSpin: return Spin(attack, time, dt);
                 case FollowSpot: Conduct(attack, dt); break;
-                case Copycat: PlayCopies(attack, time); break;
-                case Searchlights: Sweep(attack, time); break;
+                case Copycat:
+                    PlayCopies(attack, time);
+                    return fired >= 9 && LeadsOn(attack, time);
+                case Searchlights:
+                    Sweep(attack, time);
+                    StepIntoTheBeams(attack, time);
+                    break;
                 case StarlightCascade:
                     if (fired < snaps.Length && time >= snaps[fired]) { fired++; Cascade(attack); }
                     break;
@@ -305,6 +320,53 @@ namespace FunkyMonkey
             if (stepped || time < stepSeconds) return;
             stepped = true;
             FaceTarget();
+        }
+
+        /// <summary>One step in the first act. Later a second one follows, in front of him: whoever turns around and stays, or runs on, meets it. The last act has a third.</summary>
+        private bool StepTwice(BossAttackDefinition attack, float time)
+        {
+            if (stepCue < 0f && fired == 0) StepTo(time);
+            if (Act < PrismAct) return time >= singleStep;
+            int more = Act > SkyAct ? 2 : 1;
+            if (fired < more && time >= secondStep * (fired + 1)) { fired++; StepIn(time, fired == 2); }
+            if (fired > 0) TickStep(attack, time);
+            return time >= secondStep * more + singleStep;
+        }
+
+        /// <summary>A step in the middle of something else, marked and timed like every other one.</summary>
+        private void StepIn(float time, bool behind)
+        {
+            Cue(gameObject, behind);
+            stepCue = time;
+            stepLanded = stepKicked = false;
+            Play("step", stepSeconds);
+        }
+
+        private void TickStep(BossAttackDefinition attack, float time)
+        {
+            if (stepCue < 0f) return;
+            float t = time - stepCue;
+            if (!stepLanded)
+            {
+                Position = Arc(from, to, stepHeight, t / stepSeconds);
+                if (t < stepSeconds) return;
+                stepLanded = true;
+                FaceTarget();
+                Play("attack_" + SpotlightStep, singleStep);
+            }
+            if (t < StepLock) return;
+            BossAttackDefinition kick = definition.FindAttack(SpotlightStep);
+            if (kick == null) { stepCue = -1f; return; }
+            Vector2 at = WorldPoint(new Vector2(1.3f, 1f));
+            if (!stepKicked)
+            {
+                stepKicked = true;
+                met.Clear();
+                GameEvents.AttackActive?.Invoke(gameObject, SpotlightStep, at, Facing);
+            }
+            else if (t >= StepLock + kickSeconds) { stepCue = -1f; return; }
+            HitOutcome outcome = BossHits.Strike(at, new Vector2(2.8f, 1f), MakeHit(kick, kick.damage), Position, met);
+            if (outcome != HitOutcome.Ignored) OnSwingAnswered(attack, outcome);
         }
 
         // ---------------------------------------------------------------- flash dance
@@ -623,6 +685,17 @@ namespace FunkyMonkey
             CallNext(turn + 1);
         }
 
+        /// <summary>The number is over. In the last act she adds a beat of her own, behind him, marked like the others.</summary>
+        /// <returns>True when that is over too.</returns>
+        private bool LeadsOn(BossAttackDefinition attack, float time)
+        {
+            if (Act <= SkyAct) return true;
+            float from = firstCue + 3f * cueEvery;
+            if (stepsTaken == 0 && time >= from) { stepsTaken++; StepIn(time, true); }
+            TickStep(attack, time);
+            return time >= from + singleStep;
+        }
+
         // ---------------------------------------------------------------- searchlights
 
         /// <summary>He stands on something, or is in the air right over it: the light stops there.</summary>
@@ -660,6 +733,29 @@ namespace FunkyMonkey
                 beams[i].CarryTo(new Vector2(Middle + (i - 1) * apart + beamWay * Wander(since - beamAhead, swing), FloorY));
                 if (beams[i].Launched) beams[i].Spare(safe);
             }
+        }
+
+        /// <summary>A light is here, or will be within half a second: everything between it and the line that runs ahead.</summary>
+        private bool LightComes(float x)
+        {
+            for (int i = 0; i < beams.Count && i < outlines.Count; i++)
+            {
+                if (!beams[i].InUse || !outlines[i].InUse) continue;
+                float reach = beamWidth * 0.5f + beamRoom, light = beams[i].Position.x, line = outlines[i].Position.x;
+                if (x > Mathf.Min(light, line) - reach && x < Mathf.Max(light, line) + reach) return true;
+            }
+            return false;
+        }
+
+        /// <summary>She joins her own lights, but only while no light is close to him: two dangers, never both at once in the same place.</summary>
+        private void StepIntoTheBeams(BossAttackDefinition attack, float time)
+        {
+            if (stepCue >= 0f) { TickStep(attack, time); return; }
+            int step = stepsTaken;
+            if (step >= Mathf.Min(beamSteps.Length, Act - SkyAct + 1) || time < beamSteps[step] || time > attack.active - StepLock - kickSeconds - 0.1f) return;
+            if (LightComes(TargetPosition.x)) return;
+            stepsTaken++;
+            StepIn(time, step % 2 == 0);
         }
 
         /// <summary>Out to one side, across to the other, and so on, always at the same speed.</summary>

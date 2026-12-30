@@ -590,6 +590,9 @@ namespace FunkyMonkey
             RaiseHealth();
         }
 
+        /// <summary>As good as new at once, without a number to read. Only for somebody who is not really fighting.</summary>
+        protected void Renew() => Health = definition.maxHealth;
+
         /// <summary>Below 1 the blow is swallowed: it counts as guarded, and OnAbsorbed follows.</summary>
         protected virtual float DamageShare(in DamageInfo hit) => 1f;
         protected virtual void OnAbsorbed(in DamageInfo hit) { }
@@ -619,7 +622,7 @@ namespace FunkyMonkey
 
         /// <summary>Funky is staggered and could not get out of the way.</summary>
         protected bool TargetIsDown => target != null && target.TryGetComponent(out PlayerController funky) && funky.State == PlayerState.Staggered;
-        protected bool CanAct => IsFighting && target != null && (targetHealth == null || targetHealth.IsAlive);
+        protected virtual bool CanAct => IsFighting && target != null && (targetHealth == null || targetHealth.IsAlive);
         protected float DistanceToTarget => target != null ? Mathf.Abs(target.position.x - Position.x) : float.MaxValue;
         protected Vector2 TargetPosition => target != null ? (Vector2)target.position : Position;
 

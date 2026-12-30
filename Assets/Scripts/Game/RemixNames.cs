@@ -23,8 +23,10 @@ namespace FunkyMonkey
 
         private static readonly string[] Flamingo = { "Spotlight Step Remix", "Flash Dance Remix", "Glitter Burst Remix", "Star Spin Remix", "Supernova Finale Remix" };
 
+        private static readonly string[] Mantis = { "Sign Here Remix", "Fine Print Remix", "Leaf Sway Remix", "Swarm Remix", "Final Cut Remix" };
+
         public static string Move(string bossId, ComboSlot slot) =>
-            bossId == BossIds.MetalGoat ? MetalGoat[(int)slot] : bossId == BossIds.SynthHawk ? SynthHawk[(int)slot] : bossId == BossIds.KurtCrowbain ? KurtCrowbain[(int)slot] : bossId == BossIds.BassPeacock ? BassPeacock[(int)slot] : bossId == BossIds.McBamboo ? McBamboo[(int)slot] : bossId == BossIds.PunkRat ? PunkRat[(int)slot] : bossId == BossIds.EmoOwl ? EmoOwl[(int)slot] : bossId == BossIds.ElectroPopFlamingo ? Flamingo[(int)slot] : Unknown;
+            bossId == BossIds.MainstreamMantis ? Mantis[(int)slot] : bossId == BossIds.MetalGoat ? MetalGoat[(int)slot] : bossId == BossIds.SynthHawk ? SynthHawk[(int)slot] : bossId == BossIds.KurtCrowbain ? KurtCrowbain[(int)slot] : bossId == BossIds.BassPeacock ? BassPeacock[(int)slot] : bossId == BossIds.McBamboo ? McBamboo[(int)slot] : bossId == BossIds.PunkRat ? PunkRat[(int)slot] : bossId == BossIds.EmoOwl ? EmoOwl[(int)slot] : bossId == BossIds.ElectroPopFlamingo ? Flamingo[(int)slot] : Unknown;
 
         public static string Tech(string bossId)
         {
@@ -38,6 +40,7 @@ namespace FunkyMonkey
                 case BossIds.PunkRat: return "Scurry";
                 case BossIds.MetalGoat: return "Iron Guard";
                 case BossIds.ElectroPopFlamingo: return "Spotlight Step";
+                case BossIds.MainstreamMantis: return "Stand Still";
                 default: return "Unknown technique";
             }
         }

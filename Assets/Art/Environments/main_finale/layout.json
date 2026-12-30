@@ -1,0 +1,397 @@
+{
+  "id": "main_finale",
+  "displayName": "Off the Record",
+  "pixelsPerUnit": 32,
+  "widthUnits": 32,
+  "parallaxRule": "x = layout.x + (camera.x - parallaxOriginX) * parallax. 0 = fixed in the world, 1 = locked to the camera, negative = foreground. Horizontal only.",
+  "parallaxOriginX": 10,
+  "positionRule": "Layers: x,y is the bottom-left corner. Props: x,y is the pivot. Platforms: x is the left end, y is the walkable top (sprite top edge). Draw characters at order 0 to 9. After a non-looping prop finishes, loop idleFile if it is set.",
+  "cameraBounds": {
+    "minX": 0,
+    "minY": -2,
+    "maxX": 32,
+    "maxY": 10
+  },
+  "spawns": {
+    "player": {
+      "x": 5.5,
+      "y": 0
+    },
+    "boss": {
+      "x": 25.5,
+      "y": 0
+    },
+    "bossStage": {
+      "x": 16,
+      "y": 0
+    },
+    "gate": {
+      "x": 0.8,
+      "y": 0
+    },
+    "exit": {
+      "x": 0.8,
+      "y": 0
+    }
+  },
+  "layers": [
+    {
+      "id": "sky",
+      "file": "sky.png",
+      "parallax": 0.94,
+      "x": -1,
+      "y": -2.5,
+      "width": 23,
+      "height": 13,
+      "order": -100
+    },
+    {
+      "id": "clouds_far",
+      "file": "clouds_far.png",
+      "parallax": 0,
+      "x": -1,
+      "y": -1,
+      "width": 40,
+      "height": 6.25,
+      "order": -90,
+      "scrollX": 0.35,
+      "tileWidth": 40
+    },
+    {
+      "id": "clouds_mid",
+      "file": "clouds_mid.png",
+      "parallax": 0,
+      "x": -1,
+      "y": -1.4,
+      "width": 40,
+      "height": 5.3125,
+      "order": -80,
+      "scrollX": 0.8,
+      "tileWidth": 40
+    },
+    {
+      "id": "clouds_near",
+      "file": "clouds_near.png",
+      "parallax": 0,
+      "x": -1,
+      "y": -1.5,
+      "width": 40,
+      "height": 4.375,
+      "order": -70,
+      "scrollX": 1.5,
+      "tileWidth": 40
+    },
+    {
+      "id": "wreck",
+      "file": "wreck.png",
+      "parallax": 0.12,
+      "x": -1,
+      "y": -2.5,
+      "width": 33,
+      "height": 13,
+      "order": -60
+    },
+    {
+      "id": "near",
+      "file": "near.png",
+      "parallax": 0,
+      "x": -1,
+      "y": -2.5,
+      "width": 34,
+      "height": 13,
+      "order": -40
+    },
+    {
+      "id": "ground",
+      "file": "ground.png",
+      "parallax": 0,
+      "x": -1,
+      "y": -2.5,
+      "width": 34,
+      "height": 2.5,
+      "order": -5
+    },
+    {
+      "id": "foreground",
+      "file": "foreground.png",
+      "parallax": -0.25,
+      "x": -1,
+      "y": -2.5,
+      "width": 37,
+      "height": 13,
+      "order": 50
+    }
+  ],
+  "platformSprites": {
+    "slab": {
+      "left": "slab_left.png",
+      "middle": "slab_mid.png",
+      "right": "slab_right.png",
+      "tileWidth": 1,
+      "height": 0.875
+    }
+  },
+  "platforms": [
+    {
+      "id": "floor",
+      "x": 0,
+      "y": 0,
+      "width": 32,
+      "collision": "ground",
+      "sprite": null,
+      "order": -10
+    },
+    {
+      "id": "slab_left",
+      "x": 3.5,
+      "y": 2.6,
+      "width": 5,
+      "collision": "oneway",
+      "sprite": "slab",
+      "order": -10
+    },
+    {
+      "id": "slab_right",
+      "x": 23.5,
+      "y": 2.6,
+      "width": 5,
+      "collision": "oneway",
+      "sprite": "slab",
+      "order": -10
+    },
+    {
+      "id": "slab_top",
+      "x": 13,
+      "y": 5.2,
+      "width": 6,
+      "collision": "oneway",
+      "sprite": "slab",
+      "order": -10
+    }
+  ],
+  "props": [
+    {
+      "id": "wind_a",
+      "file": "wind.png",
+      "x": 7,
+      "y": 5.2,
+      "pivot": "center",
+      "order": -45,
+      "frames": 24,
+      "fps": 11,
+      "loop": true,
+      "autoplay": true,
+      "parallax": 0,
+      "flipX": false,
+      "width": 10,
+      "height": 6.25,
+      "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "wind_b",
+      "file": "wind.png",
+      "x": 19,
+      "y": 6.6,
+      "pivot": "center",
+      "order": -45,
+      "frames": 24,
+      "fps": 10,
+      "loop": true,
+      "autoplay": true,
+      "parallax": 0,
+      "flipX": false,
+      "width": 10,
+      "height": 6.25,
+      "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "wind_c",
+      "file": "wind.png",
+      "x": 28,
+      "y": 4.6,
+      "pivot": "center",
+      "order": -45,
+      "frames": 24,
+      "fps": 12,
+      "loop": true,
+      "autoplay": true,
+      "parallax": 0,
+      "flipX": false,
+      "width": 10,
+      "height": 6.25,
+      "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "contracts_0",
+      "file": "contracts.png",
+      "x": 6,
+      "y": 3.4,
+      "pivot": "bottom-center",
+      "order": -44,
+      "frames": 32,
+      "fps": 9,
+      "loop": true,
+      "autoplay": true,
+      "parallax": 0,
+      "flipX": false,
+      "width": 8,
+      "height": 4.6875,
+      "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "contracts_1",
+      "file": "contracts.png",
+      "x": 16,
+      "y": 4.6,
+      "pivot": "bottom-center",
+      "order": -44,
+      "frames": 32,
+      "fps": 10,
+      "loop": true,
+      "autoplay": true,
+      "parallax": 0,
+      "flipX": false,
+      "width": 8,
+      "height": 4.6875,
+      "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "contracts_2",
+      "file": "contracts.png",
+      "x": 26,
+      "y": 3,
+      "pivot": "bottom-center",
+      "order": -44,
+      "frames": 32,
+      "fps": 11,
+      "loop": true,
+      "autoplay": true,
+      "parallax": 0,
+      "flipX": false,
+      "width": 8,
+      "height": 4.6875,
+      "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "shards_l",
+      "file": "shards.png",
+      "x": 9.2,
+      "y": 5.6,
+      "pivot": "center",
+      "order": -42,
+      "frames": 24,
+      "fps": 5,
+      "loop": true,
+      "autoplay": true,
+      "parallax": 0,
+      "flipX": false,
+      "width": 6.25,
+      "height": 5.3125,
+      "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "shards_r",
+      "file": "shards.png",
+      "x": 22.8,
+      "y": 5.9,
+      "pivot": "center",
+      "order": -42,
+      "frames": 24,
+      "fps": 4.4,
+      "loop": true,
+      "autoplay": true,
+      "parallax": 0,
+      "flipX": false,
+      "width": 6.25,
+      "height": 5.3125,
+      "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "wall_left",
+      "file": "edge_wall.png",
+      "x": -0.4,
+      "y": -2.5,
+      "pivot": "bottom-center",
+      "order": 20,
+      "frames": 1,
+      "fps": 0,
+      "loop": false,
+      "autoplay": false,
+      "parallax": 0,
+      "flipX": false,
+      "width": 2,
+      "height": 13,
+      "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "wall_right",
+      "file": "edge_wall.png",
+      "x": 32.4,
+      "y": -2.5,
+      "pivot": "bottom-center",
+      "order": 20,
+      "frames": 1,
+      "fps": 0,
+      "loop": false,
+      "autoplay": false,
+      "parallax": 0,
+      "flipX": true,
+      "width": 2,
+      "height": 13,
+      "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    }
+  ],
+  "lights": [
+    {
+      "x": 16,
+      "y": 7.4,
+      "color": "#FFE9B0",
+      "radius": 9,
+      "intensity": 0.55
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "color": "#8488A6",
+      "radius": 6,
+      "intensity": 0.35
+    },
+    {
+      "x": 26,
+      "y": 3,
+      "color": "#8488A6",
+      "radius": 6,
+      "intensity": 0.35
+    }
+  ]
+}

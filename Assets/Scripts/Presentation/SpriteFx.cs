@@ -46,7 +46,8 @@ namespace FunkyMonkey
         /// <param name="tint">For sheets drawn in greys, such as the shield.</param>
         /// <param name="seconds">How long a clip drawn as a loop stays. One round if left out, so nothing played here can stay for good.</param>
         /// <param name="velocity">Moves the effect, in units per second.</param>
-        public void Play(string effect, Vector2 position, float facing = 1f, int order = FxOrder.Spark, Transform follow = null, int startFrame = 0, Color? tint = null, float seconds = 0f, Vector2 velocity = default)
+        /// <param name="angle">Turns the effect, in degrees.</param>
+        public void Play(string effect, Vector2 position, float facing = 1f, int order = FxOrder.Spark, Transform follow = null, int startFrame = 0, Color? tint = null, float seconds = 0f, Vector2 velocity = default, float angle = 0f)
         {
             Prepare();
             VfxClip clip = library != null ? library.Find(effect) : null;
@@ -69,6 +70,7 @@ namespace FunkyMonkey
             slot.left = seconds > 0f ? seconds : clip.frames.Length / Mathf.Max(1f, clip.fps);
             slot.velocity = velocity;
             slot.renderer.flipX = facing < 0f;
+            slot.renderer.transform.rotation = Quaternion.Euler(0f, 0f, angle);
             slot.renderer.sortingOrder = order;
             slot.renderer.color = tint ?? Color.white;
             slot.renderer.enabled = true;

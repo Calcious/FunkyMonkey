@@ -45,6 +45,7 @@ public static partial class FlamingoClips
         yield return Make("recover", 10, true, Recover()); yield return Make("stagger", 14, false, Stagger()); yield return Make("defeat", 8, false, Defeat());
         yield return Make("conduct", 12, true, Conduct()); yield return Make("annoyed", 20, false, Annoyed()); yield return Make("tumble", 16, true, Tumble()); yield return Make("rise", 20, false, Rise()); yield return Make("step", 20, false, Step());
         foreach (var c in Attacks()) yield return c;
+        yield return Make("play_loop", 12, true, Play());
     }
     /// <summary>What her copies can do.</summary>
     public static IEnumerable<Clip> ForCopies() { yield return Make("idle", 12, true, Idle()); yield return Make("step", 20, false, Step()); yield return Make("telegraph_spotlight_step", 20, false, Warn(9, StepTell, 4)); yield return Make("attack_spotlight_step", 25, false, SpotlightStep()); }

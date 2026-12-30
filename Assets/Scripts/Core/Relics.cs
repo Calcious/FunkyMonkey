@@ -33,6 +33,11 @@ namespace FunkyMonkey
         public float StaggerTaken, StaggeredLonger;
         /// <summary>This share of what a boss really loses comes back as health.</summary>
         public float Siphon;
+        /// <summary>Added to all damage dealt while the combo has moves of TeachersNeeded different bosses or more.</summary>
+        public float TeachersDamage;
+        public const int TeachersNeeded = 3;
+        /// <summary>No build bonus counts more moves of one owner than this. 0 is no limit.</summary>
+        public int BonusCap;
 
         public void Add(in RelicEffects other)
         {
@@ -57,6 +62,8 @@ namespace FunkyMonkey
             StaggerTaken += other.StaggerTaken;
             StaggeredLonger += other.StaggeredLonger;
             Siphon += other.Siphon;
+            TeachersDamage += other.TeachersDamage;
+            if (other.BonusCap > 0) BonusCap = BonusCap > 0 ? Math.Min(BonusCap, other.BonusCap) : other.BonusCap;
         }
     }
 
@@ -67,13 +74,15 @@ namespace FunkyMonkey
         public string Gain, Cost;
         /// <summary>How to unlock it, in player words.</summary>
         public string Condition;
+        /// <summary>The boss who hands it over when he is beaten, at once and without a challenge. Null for the others.</summary>
+        public string Boss;
         public RelicChallenge Challenge;
         public int Target;
         public RelicEffects Effects;
     }
 
     /// <summary>
-    /// Global effects earned by completing challenges. Every relic gives something and takes something.
+    /// Global effects earned by completing challenges, and one that a boss leaves behind. Every relic gives something and takes something.
     /// Engine-free and data only: a new relic is one entry here and one icon in UiForge. Numbers are provisional.
     /// </summary>
     public static class Relics
@@ -106,7 +115,7 @@ namespace FunkyMonkey
             new RelicDefinition
             {
                 Id = RelicIds.ExtraRefill, Name = "Extra Refill", Icon = "relic_refill",
-                Gain = "The refill works twice in every fight, not once.", Cost = "Flasks heal 50% instead of 75%.",
+                Gain = "Your attacks refill up to 2 flasks, not 1.", Cost = "Flasks heal 50% instead of 75%.",
                 Condition = "Drink 30 flasks", Challenge = RelicChallenge.FlasksDrunk, Target = 30,
                 Effects = new RelicEffects { ExtraRefills = 1, FlaskHeal = 0.5f }
             },
@@ -158,6 +167,13 @@ namespace FunkyMonkey
                 Gain = "Heals you for 10% of the damage you deal to a boss.", Cost = "You deal 10% less damage.",
                 Condition = "Deal 15,000 damage to bosses", Challenge = RelicChallenge.DamageDealt, Target = 15000,
                 Effects = new RelicEffects { Siphon = 0.1f, Damage = -0.1f }
+            },
+            new RelicDefinition
+            {
+                Id = RelicIds.Royalties, Name = "Royalties", Icon = "relic_royalties",
+                Gain = "15% more damage with moves of 3 or more bosses in your combo.", Cost = "No build bonus counts more than 2 of your moves.",
+                Condition = "Beat Mainstream Mantis", Boss = BossIds.MainstreamMantis, Target = 1,
+                Effects = new RelicEffects { TeachersDamage = 0.15f, BonusCap = 2 }
             }
         };
 

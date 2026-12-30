@@ -23,14 +23,21 @@ if (args.Length > 0 && args[0] == "pop") { Mock.Pop(root, args[1], [.. Pop.All()
 // And for the owl: emo <folder> [scenes, or part of an effect name].
 if (args.Length > 0 && args[0] == "emo") { Mock.Emo(root, args[1], [.. Emo.All()], args.Length > 2 ? args[2] : ""); return; }
 
+// The rewards of Mainstream Mantis: "mantis <file.png>" only looks, "mantis_save" writes these pictures and the list.
+if (args.Length > 1 && args[0] == "mantis") { MantisGifts.Look(args[1]); return; }
+// His moves and Funky's true style: "signed <folder>" only looks, "signed_save" writes them.
+if (args.Length > 1 && args[0] == "signed") { MantisGifts.Look(Path.Combine(args[1], "mantis_moves_3x.png"), MantisMoves.All()); MantisGifts.Look(Path.Combine(args[1], "true_style_3x.png"), TrueStyle.All()); var old = Slashes.All().ToList(); MantisGifts.Look(Path.Combine(args[1], "true_style_against_normal_3x.png"), TrueStyle.All().SelectMany(e => old.Where(o => o.Name == e.Name.Replace("true_", "slash_")).Append(e)).Where(e => e.Name.StartsWith("slash_") || old.Any(o => o.Name == e.Name.Replace("true_", "slash_")))); return; }
+bool signedOnly = args.Length > 0 && args[0] == "signed_save";
+bool giftsOnly = args.Length > 0 && args[0] == "mantis_save";
+
 // Off-hand and walls: "hands <folder>" only looks, "hands_save" writes these pictures and the list, and leaves all others alone.
 if (args.Length > 1 && args[0] == "hands") { OffHand.Look(args[1]); return; }
 bool handsOnly = args.Length > 0 && args[0] == "hands_save";
 // "pop_save" does the same for the flamingo.
 bool popOnly = args.Length > 0 && args[0] == "pop_save";
 
-List<Effect> all = [.. Slashes.All(), .. Impacts.All(), .. Dust.All(), .. Telegraphs.All(), .. Axe.All(), .. Shield.All(), .. Hurt.All(), .. Metal.All(), .. Funk.All(), .. Neon.All(), .. Metal.Charged(), .. Relics.All(), .. Grunge.All(), .. Grunge.Wrecks(), .. Dub.All(), .. Grunge.Echo(), .. Rap.All(), .. Punk.All(), .. OffHand.All(), .. Emo.All(), .. Pop.All()];
-foreach (Effect e in handsOnly ? OffHand.All() : popOnly ? Pop.All() : all) PixelCanvas.Strip(e.Frames).SavePng(Path.Combine(outDir, e.Name + ".png"));
+List<Effect> all = [.. Slashes.All(), .. Impacts.All(), .. Dust.All(), .. Telegraphs.All(), .. Axe.All(), .. Shield.All(), .. Hurt.All(), .. Metal.All(), .. Funk.All(), .. Neon.All(), .. Metal.Charged(), .. Relics.All(), .. Grunge.All(), .. Grunge.Wrecks(), .. Dub.All(), .. Grunge.Echo(), .. Rap.All(), .. Punk.All(), .. OffHand.All(), .. Emo.All(), .. Pop.All(), .. MantisGifts.All(), .. MantisMoves.All(), .. TrueStyle.All()];
+foreach (Effect e in signedOnly ? MantisMoves.All().Concat(TrueStyle.All()) : giftsOnly ? MantisGifts.All() : handsOnly ? OffHand.All() : popOnly ? Pop.All() : all) PixelCanvas.Strip(e.Frames).SavePng(Path.Combine(outDir, e.Name + ".png"));
 
 File.WriteAllText(Path.Combine(outDir, "vfx.json"), JsonSerializer.Serialize(new
 {
@@ -43,7 +50,7 @@ File.WriteAllText(Path.Combine(outDir, "vfx.json"), JsonSerializer.Serialize(new
     })
 }, new JsonSerializerOptions { WriteIndented = true }));
 Console.WriteLine($"{all.Count} effects written to {outDir}");
-if (handsOnly || popOnly) return;
+if (handsOnly || popOnly || giftsOnly || signedOnly) return;
 
 if (args.Length > 0 && args[0] == "mock") { Mock.Run(root, args[1], all); return; }
 if (args.Length > 0 && args[0] == "neon") { Mock.Neon(root, args[1], all); return; }

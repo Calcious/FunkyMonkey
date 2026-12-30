@@ -207,6 +207,7 @@ static class Closet
         Sprites.Add("robe_riot_gear", RiotGear(r.W, r.H));
         Sprites.Add("robe_nocturne", Nocturne(r.W, r.H));
         Sprites.Add("robe_headliner", Headliner(r.W, r.H));
+        Sprites.Add("robe_hitmaker", Hitmaker(r.W, r.H));
         var glow = new PixelCanvas(68, 90); glow.Ellipse(new(34, 45), 33, 44, (u, v) => u * u + v * v < 1 - PixelCanvas.Bayer((int)((u + 1) * 33), (int)((v + 1) * 44)) * .75 ? Gold.WithAlpha(70) : Rgba.Clear); Sprites.Add("hanger_glow", glow);
     }
 
@@ -262,6 +263,24 @@ static class Closet
         foreach (int s in new[] { -1, 1 }) for (int k = 0; k < 2; k++) { int x = (int)(m + s * (8 - k * 1.5)) - 1, y = 32 + k * 7; c.Rect(x, y, 3, 1, Gold); c.Rect(x + 1, y - 1, 1, 3, Rgba.Hex("FFE3A0")); } // star buttons
         c.Outline(Ink);
         foreach (int s in new[] { -1, 1 }) { var f = new PixelCanvas(w, h); for (int k = 0; k < 5; k++) { double a = -.5 + k * .42; f.Limb(new(m + s * 13, 20), new(m + s * (13 + Math.Cos(a) * 9), 20 + Math.Sin(a) * 8 - 1), 2.6, 1.1, k % 2 == 0 ? soft : white); } f.Outline(Ink); c.Blit(f, 0, 0); } // feathers
+        var hook = new PixelCanvas(w, h); hook.Line(new(m, 5), new(m, 13), Gold); hook.Line(new(m - 4, 2), new(m, 5), Gold); hook.Rect((int)m - 4, 1, 1, 3, Gold); hook.Line(new(m, 12), new(m - 15, 18), Rgba.Hex("A0643A")); hook.Line(new(m, 12), new(m + 15, 18), Rgba.Hex("A0643A")); hook.Outline(Ink); hook.Blit(c, 0, 0); return hook;
+    }
+
+    /// <summary>Hitmaker: his white jacket, two sizes too long and lined in teal, a pink sash, wide gold trousers, and one gold record on the shoulder.</summary>
+    static PixelCanvas Hitmaker(int w, int h)
+    {
+        var c = new PixelCanvas(w, h); double m = w / 2.0; Rgba white = Rgba.Hex("FFF8E8"), fold = Rgba.Hex("DDD3BE"), dim = Rgba.Hex("B9AD97"), teal = Rgba.Hex("1F5F5B"), gold = Rgba.Hex("E9A52B"), deep = Rgba.Hex("A8661C"), glow = Rgba.Hex("FFD978"), pink = Rgba.Hex("F2257F"), wine = Rgba.Hex("9C1457"), night = Rgba.Hex("231C2C");
+        c.Poly([new(m - 10, 50), new(m + 10, 50), new(m + 16, h - 14), new(m + 12, h - 4), new(m + 3, h - 4), new(m, 66), new(m - 3, h - 4), new(m - 12, h - 4), new(m - 16, h - 14)], (x, y) => y > h - 7 ? deep : (x + y / 3) % 7 == 0 ? deep : (x + y / 3) % 7 == 3 ? glow : gold); // trousers
+        foreach (int s in new[] { -1, 1 })
+        {
+            c.Poly([new(m + s * 9, 40), new(m + s * 14, 42), new(m + s * 20, h - 9), new(m + s * 10, h - 9)], (x, y) => (x + .5 - m) * s < 10.5 + (y - 40) * .05 ? teal : s < 0 ? white : fold); // the long skirts
+            c.Poly([new(m + s * 11, 18), new(m + s * 17, 20), new(m + s * 27, 55), new(m + s * 17, 60), new(m + s * 11, 36)], (x, y) => y > 53 ? gold : s < 0 ? white : (x + y) % 9 == 0 ? dim : fold);
+        }
+        c.Poly([new(m - 6, 15), new(m + 6, 15), new(m + 16, 19), new(m + 14, 50), new(m - 14, 50), new(m - 16, 19)], (x, _) => x > m + 8 ? fold : white);
+        c.Poly([new(m - 6, 15), new(m + 6, 15), new(m, 44)], night); foreach (int s in new[] { -1, 1 }) { c.Poly([new(m + s * 5, 14), new(m + s * 9, 20), new(m + s * 8, 26), new(m, 47), new(m + s, 38)], s < 0 ? white : fold); c.Line(new(m + s * 9 - (s > 0 ? 1 : 0), 21), new(m, 47), gold); }
+        c.Rect((int)m - 14, 47, 28, 8, pink); c.Rect((int)m - 14, 47, 28, 1, Rgba.Hex("FF7DB4")); c.Rect((int)m - 14, 54, 28, 1, wine); c.Rect((int)m - 3, 49, 6, 4, gold); // sash and buckle
+        c.Outline(Ink);
+        var disc = new PixelCanvas(w, h); disc.Ellipse(new(m - 14, 22), 8, 8, (u, v) => { double q = Math.Sqrt(u * u + v * v); return q > 1 ? Rgba.Clear : q < .3 ? pink : q > .85 ? deep : u + v < -.6 ? glow : (int)(q * 8) % 2 == 0 ? gold : Rgba.Hex("F7C455"); }); disc.Outline(Ink); c.Blit(disc, 0, 0);
         var hook = new PixelCanvas(w, h); hook.Line(new(m, 5), new(m, 13), Gold); hook.Line(new(m - 4, 2), new(m, 5), Gold); hook.Rect((int)m - 4, 1, 1, 3, Gold); hook.Line(new(m, 12), new(m - 15, 18), Rgba.Hex("A0643A")); hook.Line(new(m, 12), new(m + 15, 18), Rgba.Hex("A0643A")); hook.Outline(Ink); hook.Blit(c, 0, 0); return hook;
     }
 

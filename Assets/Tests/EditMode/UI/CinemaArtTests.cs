@@ -8,7 +8,7 @@ namespace FunkyMonkey.Tests
     /// <summary>The painted showcases and Remix Attack scenes: every picture is there, in the size the screens cut it into.</summary>
     public sealed class CinemaArtTests
     {
-        private static readonly string[] Introduced = { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain, BossIds.BassPeacock, BossIds.McBamboo, BossIds.PunkRat, BossIds.EmoOwl };
+        private static readonly string[] Introduced = { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain, BossIds.BassPeacock, BossIds.McBamboo, BossIds.PunkRat, BossIds.EmoOwl, BossIds.ElectroPopFlamingo, BossIds.MainstreamMantis };
 
         [Test]
         public void EveryShowcaseHasItsPictures([ValueSource(nameof(Introduced))] string boss)

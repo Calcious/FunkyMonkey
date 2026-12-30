@@ -37,6 +37,7 @@ public static partial class DubClips
         yield return Make("idle", 8, true, Idle()); yield return Make("walk", 12, true, Walk()); yield return Make("turn", 14, false, Turn()); yield return Make("intro", 10, false, Intro()); yield return Make("phase", 12, false, Phase());
         yield return Make("recover", 8, true, Recover()); yield return Make("stagger", 12, false, Stagger()); yield return Make("defeat", 10, false, Defeat()); yield return Make("display", 14, true, Display());
         foreach (var c in Attacks()) yield return c;
+        yield return Make("play_loop", 10, true, Play());
     }
 
     // ---- effects: round, dotted, clean ------------------------------------------------------

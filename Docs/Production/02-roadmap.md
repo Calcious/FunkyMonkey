@@ -18,8 +18,8 @@ Punk Rat + Kurt Crowbain; MC Bamboo + Emo Owl; Bass Peacock + Electro Pop Flamin
 ## M3 - Customization and progression
 Loadout and Move Tech editing with save/restore. Emblem/slot rules only once approved.
 
-## M4 - Finale (blocked on design)
-Mainstream Mantis, altered Shrine, closing cutscene, credits.
+## M4 - Finale (built in 0.14)
+Mainstream Mantis, the gathering at the Shrine, the concert with credits. Spec: `22-mainstream-mantis.md`. Next is M5.
 
 ## M5 - Cleanup, accessibility, optimization, final polish, full-journey test.
 
@@ -28,5 +28,4 @@ Mainstream Mantis, altered Shrine, closing cutscene, credits.
 - Emblem stats, Funky Points, modifier slots, elements, Fills.
 - Funky Explosion and Gauge. Not implemented; no meter is shown.
 - Jump: single now; GDD TODO mentions double jump.
-- Flask refill timing. Provisional: refilled at the start of each encounter attempt.
-- Mantis design; replay policy for cleared bosses.
+- Flasks: decided. Refilled at the start of each attempt; hits win back up to one, as often as needed.

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace FunkyMonkey
 {
-    public enum BonusStat { CriticalChance, BossDamage, StageDamage, TechRecharge, AttackSpeed, Echo, Showtime, Stagger, Underdog, LastWords, Spotlight }
+    public enum BonusStat { CriticalChance, BossDamage, StageDamage, TechRecharge, AttackSpeed, Echo, Showtime, Stagger, Underdog, LastWords, Spotlight, Stillness }
 
     /// <summary>What one owner's moves are worth. Boss is null for Funky's own. Percent is per equipped combo move.</summary>
     public sealed class BuildBonusRule
@@ -39,7 +39,8 @@ namespace FunkyMonkey
             new BuildBonusRule(BossIds.McBamboo, (BonusStat.Stagger, 8)),
             new BuildBonusRule(BossIds.PunkRat, (BonusStat.Underdog, 5)),
             new BuildBonusRule(BossIds.EmoOwl, (BonusStat.LastWords, 12)),
-            new BuildBonusRule(BossIds.ElectroPopFlamingo, (BonusStat.Spotlight, 4))
+            new BuildBonusRule(BossIds.ElectroPopFlamingo, (BonusStat.Spotlight, 4)),
+            new BuildBonusRule(BossIds.MainstreamMantis, (BonusStat.Stillness, 5))
         };
 
         /// <summary>Underdog gives nothing at full health and everything at this share of it or less.</summary>
@@ -54,6 +55,8 @@ namespace FunkyMonkey
 
         /// <summary>Spotlight: so many seconds after a Move Tech.</summary>
         public const float SpotlightSeconds = 4f;
+        /// <summary>Stillness: so long without attacking, and the next combo is stronger until it ends.</summary>
+        public const float StillnessSeconds = 1f;
 
         public static BuildBonusRule RuleFor(string bossId) => Array.Find(Rules, r => r.Boss == bossId);
 
@@ -64,11 +67,23 @@ namespace FunkyMonkey
             return n;
         }
 
+        /// <summary>How many moves of an owner a bonus really counts.</summary>
+        public static int Counted(int moves, int cap) => cap > 0 && moves > cap ? cap : moves;
+
+        /// <summary>How many different bosses taught the moves of a combo. Funky's own count for nobody.</summary>
+        public static int Teachers(IEnumerable<string> moveIds)
+        {
+            var bosses = new HashSet<string>();
+            foreach (string id in moveIds) if (MoveIds.BossOf(id) is string boss) bosses.Add(boss);
+            return bosses.Count;
+        }
+
         /// <summary>Total percent for one stat: chance to double damage, how much less Funky takes, or attack speed gained per combo step. A Solo Act makes its own style stronger.</summary>
-        public static int Total(IEnumerable<string> moveIds, BonusStat stat)
+        /// <param name="cap">No owner counts more moves than this. 0 is no limit.</param>
+        public static int Total(IEnumerable<string> moveIds, BonusStat stat, int cap = 0)
         {
             int total = 0;
-            foreach (BuildBonusRule rule in Rules) total += rule.Percent(stat) * Count(moveIds, rule.Boss);
+            foreach (BuildBonusRule rule in Rules) total += rule.Percent(stat) * Counted(Count(moveIds, rule.Boss), cap);
             if (total > 0 && BuildConfigs.Of(new List<string>(moveIds)) == BuildConfig.SoloAct) total = (int)Math.Round(total * BuildConfigs.SoloActOwnBonus);
             return Math.Min(100, total);
         }

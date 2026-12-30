@@ -121,6 +121,105 @@ namespace FunkyMonkey.Tests.BossEdit
             Assert.GreaterOrEqual(kicks, 4);
         }
 
+        /// <summary>The acts in which she steps twice: she has only this attack, and the fight is brought there.</summary>
+        private void OnlyLate(string attack, int act)
+        {
+            BossAttackDefinition a = rig.Definition.FindAttack(attack);
+            foreach (BossAttackDefinition other in rig.Definition.attacks) if (other != a && other.id != ElectroPopFlamingoBoss.FollowSpot) other.acts = new List<int> { 1 };
+            a.acts = new List<int> { 3, 4, 5 };
+            a.minRange = 0f;
+            a.maxRange = 99f;
+            a.cooldown = 0f;
+            a.followUps = new List<string>();
+            rig.Arena.raisedStage = new Vector2(0f, 5f);
+            Diva.StartFight();
+            for (int now = 1; now < act; now++)
+            {
+                if (Diva.Act != ElectroPopFlamingoBoss.FloorAct) rig.Hit(5000f);
+                int next = now + 1;
+                Assert.IsTrue(rig.RunUntil(() => Diva.Act == next && Diva.State != BossState.PhaseTransition, 50f), "act " + next);
+            }
+        }
+
+        [TestCase(3, 2)]
+        [TestCase(4, 2)]
+        [TestCase(5, 3)]
+        public void FromTheThirdActOnSheStepsAgainAndEveryStepIsMarked(int act, int count)
+        {
+            OnlyLate(ElectroPopFlamingoBoss.SpotlightStep, act);
+            var marks = new List<float>();
+            var kicks = new List<float>();
+            float clock = 0f;
+            GameEvents.StepMarked += (who, spot, seconds) => marks.Add(clock);
+            GameEvents.AttackActive += (who, id, at, facing) => { if (id == ElectroPopFlamingoBoss.SpotlightStep) kicks.Add(clock); };
+            Begins(ElectroPopFlamingoBoss.SpotlightStep);
+            for (; Diva.State == BossState.Attacking; clock += BossTestRig.Step) rig.Run(OneStep);
+            Assert.AreEqual(count, kicks.Count);
+            Assert.AreEqual(count, marks.Count);
+            for (int i = 1; i < count; i++)
+            {
+                Assert.AreEqual(ElectroPopFlamingoBoss.StepLock, kicks[i] - marks[i], 0.045f);
+                Assert.Greater(kicks[i] - kicks[i - 1], 0.6f, "time for another dodge");
+            }
+        }
+
+        [TestCase(3, 3)]
+        [TestCase(5, 4)]
+        public void InTheLastActSheAddsAMarkedBeatToTheCopies(int act, int count)
+        {
+            OnlyLate(ElectroPopFlamingoBoss.Copycat, act);
+            float clock = 0f, marked = -1f, last = -1f;
+            int kicks = 0;
+            GameEvents.StepMarked += (who, spot, seconds) => marked = clock;
+            GameEvents.AttackActive += (who, id, at, facing) =>
+            {
+                if (marked < 0f) return;   // the number begins, nobody has kicked yet
+                kicks++;
+                Assert.AreEqual(ElectroPopFlamingoBoss.StepLock, clock - marked, 0.045f);
+                if (last >= 0f) Assert.Greater(clock - last, 0.6f);
+                last = clock;
+            };
+            Begins(ElectroPopFlamingoBoss.Copycat);
+            for (; Diva.State == BossState.Attacking; clock += BossTestRig.Step) rig.Run(OneStep);
+            Assert.AreEqual(count, kicks);
+        }
+
+        [TestCase(4, 1)]
+        [TestCase(5, 2)]
+        public void SheOnlyStepsIntoHerLightsWhereNoLightIsNear(int act, int most)
+        {
+            WideStage();
+            OnlyLate(ElectroPopFlamingoBoss.Searchlights, act);
+            int steps = 0, inAll = 0;
+            GameEvents.StepMarked += (who, spot, seconds) => { steps++; inAll++; };
+            for (int times = 0; times < 4; times++)
+            {
+                Begins(ElectroPopFlamingoBoss.Searchlights);
+                steps = 0;
+                while (Diva.State == BossState.Attacking)
+                {
+                    int before = steps;
+                    Funky = Mathf.Clamp(Funky + (times % 2 == 0 ? 0.05f : -0.05f), Diva.MinX, Diva.MaxX);
+                    rig.Run(OneStep);
+                    if (steps == before) continue;
+                    float half = Diva.beamWidth * 0.5f + BodyHalf;
+                    foreach (BossHazard light in Live(BossHazardKind.Searchlight)) Assert.Greater(Mathf.Abs(light.Position.x - Funky), half);
+                }
+                Assert.LessOrEqual(steps, most);
+                rig.RunUntil(() => Diva.State == BossState.Idle, 6f);
+            }
+            Assert.Greater(inAll, 0, "she does join in");
+        }
+
+        [Test]
+        public void GreedIsAnsweredByAMarkedStep()
+        {
+            Assert.AreEqual(3, rig.Definition.patience);
+            BossAttackDefinition answer = rig.Definition.FindAttack(rig.Definition.answerId);
+            Assert.AreEqual(ElectroPopFlamingoBoss.SpotlightStep, answer.id);
+            foreach (int act in new[] { 1, 3, 4, 5 }) CollectionAssert.Contains(answer.acts, act);
+        }
+
         [Test]
         public void TheHighKickPassesOverSomebodyWhoStandsAndTheLowOnesCanBeJumped()
         {

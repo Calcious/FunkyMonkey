@@ -448,6 +448,106 @@ namespace FunkyMonkey
                     nova.heavy = true;
                     m.hits = new List<HitWindow> { nova, StartingMoves.Hit(0.84f, 0.1f, 0f, 1.2f, 7.4f, 3f, 9f, 8f, 2f, 0.05f) };
                     return true;
+                // ---------- Mainstream Mantis: he stands as still as a leaf, then he is too fast to see ----------
+                case MoveIds.SignHereRemix:
+                    StartingMoves.Describe(m, "Sign Here Remix", "Stand still, then sign. The point of the sword is the pen.", "remix_sign_here", ComboSlot.Opener);
+                    StartingMoves.Time(m, 0.16f, 0.08f, 0.18f, 0.12f, 0.5f, 1f);
+                    m.travelFrom = 0.1f;
+                    m.travelSeconds = 0.08f;
+                    m.hits = new List<HitWindow> { StartingMoves.Hit(0.16f, 0.08f, 1.6f, 1.1f, 3.4f, 1f, 9f, 5f, 2f, 0.05f) };
+                    return true;
+                case MoveIds.FinePrintRemix:
+                    StartingMoves.Describe(m, "Fine Print Remix", "Three cuts in a tenth of a second. Nobody reads that fast.", "remix_fine_print", ComboSlot.Groove);
+                    StartingMoves.Time(m, 0.25f, 0.151f, 0.235f, 0.17f, 0.5f, 1.2f);
+                    m.travelFrom = 0.18f;
+                    m.travelSeconds = 0.1f;
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.25f, 0.04f, 1.2f, 1.2f, 2.6f, 2.2f, 5f, 4f, 0f, 0.02f),
+                        StartingMoves.Hit(0.295f, 0.04f, 1.2f, 1.1f, 2.6f, 2.2f, 5f, 4f, 0f, 0.02f),
+                        StartingMoves.Hit(0.341f, 0.06f, 1.2f, 1.1f, 2.8f, 2.2f, 7f, 5f, 2f, 0.05f)
+                    };
+                    return true;
+                case MoveIds.LeafSwayRemix:
+                    StartingMoves.Describe(m, "Leaf Sway Remix", "Sway like a leaf in the wind, then one long cut from the floor to the ceiling.", "remix_leaf_sway", ComboSlot.Chorus);
+                    StartingMoves.Time(m, 0.46f, 0.1f, 0.16f, 0.12f, 0.55f, 1.4f);
+                    m.travelFrom = 0.36f;
+                    m.travelSeconds = 0.14f;
+                    m.hits = new List<HitWindow> { StartingMoves.Hit(0.46f, 0.1f, 1.1f, 1.6f, 2.6f, 3.4f, 21f, 12f, 3f, 0.08f) };
+                    return true;
+                case MoveIds.SwarmRemix:
+                    StartingMoves.Describe(m, "Swarm Remix", "Eleven cuts in the air, on every side at once. Steer it where you want it.", "remix_swarm", ComboSlot.Solo);
+                    StartingMoves.Time(m, 0.116f, 0.768f, 0.093f, 0.08f, 0.6f, 1.6f);
+                    m.leapVelocity = 8f;
+                    m.fallGravity = 0.03f;
+                    m.drift = 5f;
+                    m.hits = new List<HitWindow>();
+                    for (int i = 0; i < 10; i++) m.hits.Add(StartingMoves.Hit(0.116f + i * 0.0698f, 0.05f, 0f, 1.3f, 4f, 2.8f, 2f, 1.5f, 0f, 0.01f));
+                    m.hits.Add(StartingMoves.Hit(0.814f, 0.07f, 0.4f, 0.9f, 4.4f, 2.6f, 7f, 6f, 3f, 0.06f));
+                    return true;
+                case MoveIds.FinalCutRemix:
+                    StartingMoves.Describe(m, "Final Cut Remix", "Pray, wait, then three cuts that cross in one point. There will be no director's cut.", "remix_final_cut", ComboSlot.Closer);
+                    StartingMoves.Time(m, 0.711f, 0.205f, 0.189f, 0.06f, 0f, 1.8f);
+                    m.travelFrom = 0.62f;
+                    m.travelSeconds = 0.12f;
+                    HitWindow last = StartingMoves.Hit(0.816f, 0.1f, 1.4f, 1.3f, 3.8f, 2.8f, 16f, 14f, 6f, 0.14f);
+                    last.heavy = true;
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.711f, 0.045f, 1.4f, 1.3f, 3.6f, 2.6f, 9f, 5f, 0f, 0.03f),
+                        StartingMoves.Hit(0.763f, 0.045f, 1.4f, 1.3f, 3.6f, 2.6f, 9f, 5f, 0f, 0.03f),
+                        last
+                    };
+                    return true;
+
+                // ---------- Funky's true style: his own five moves with one more beat ----------
+                case MoveIds.TrueQuickDraw:
+                    StartingMoves.Describe(m, "True Quick Draw", "The fast slash, and one more on the way back.", "quick_draw", ComboSlot.Opener);
+                    StartingMoves.Time(m, 0.07f, 0.19f, 0.06f, 0.06f, 0.5f, 0.5f);
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.07f, 0.08f, 1f, 0.85f, 1.9f, 1.1f, 8f, 5f, 2f, 0.04f),
+                        StartingMoves.Hit(0.22f, 0.04f, 1.1f, 0.85f, 2.2f, 1.3f, 5f, 3f, 1f, 0.03f)
+                    };
+                    return true;
+                case MoveIds.TrueRake:
+                    StartingMoves.Describe(m, "True Rake", "Two angled cuts, then both of them at once.", "rake", ComboSlot.Groove);
+                    StartingMoves.Time(m, 0.09f, 0.32f, 0.066f, 0.06f, 0.5f, 0.7f);
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.09f, 0.06f, 1f, 1f, 1.9f, 1.3f, 5f, 4f, 1f, 0.03f),
+                        StartingMoves.Hit(0.23f, 0.06f, 1.1f, 0.8f, 2f, 1.3f, 6f, 5f, 1f, 0.03f),
+                        StartingMoves.Hit(0.36f, 0.05f, 1.2f, 0.9f, 2.5f, 1.8f, 7f, 5f, 2f, 0.05f)
+                    };
+                    return true;
+                case MoveIds.TrueBananaBoogie:
+                    StartingMoves.Describe(m, "True Banana Boogie", "The leaping overhead slash. The landing hits too.", "banana_boogie", ComboSlot.Chorus);
+                    StartingMoves.Time(m, 0.2f, 0.24f, 0.16f, 0.14f, 0.55f, 1.4f);
+                    m.leapVelocity = 8f;
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.2f, 0.14f, 0.95f, 0.8f, 1.9f, 2.1f, 14f, 10f, 2f, 0.06f),
+                        StartingMoves.Hit(0.37f, 0.07f, 0.4f, 0.6f, 4.6f, 1.4f, 7f, 5f, 2f, 0.05f)
+                    };
+                    return true;
+                case MoveIds.TrueCyclone:
+                    StartingMoves.Describe(m, "True Funky Cyclone", "The spinning slash, and a last wide ring as he opens up.", "cyclone", ComboSlot.Solo);
+                    StartingMoves.Time(m, 0.12f, 0.46f, 0.14f, 0.13f, 0.6f, 0.9f);
+                    m.hits = new List<HitWindow>
+                    {
+                        StartingMoves.Hit(0.12f, 0.06f, 0f, 0.85f, 3.4f, 1.3f, 5f, 4f, 1f, 0.03f),
+                        StartingMoves.Hit(0.26f, 0.06f, 0f, 0.85f, 3.4f, 1.3f, 5f, 4f, 1f, 0.03f),
+                        StartingMoves.Hit(0.4f, 0.08f, 0f, 0.85f, 3.6f, 1.3f, 7f, 6f, 1f, 0.04f),
+                        StartingMoves.Hit(0.52f, 0.06f, 0f, 0.9f, 5.6f, 1.8f, 8f, 6f, 3f, 0.06f)
+                    };
+                    return true;
+                case MoveIds.TrueExecution:
+                    StartingMoves.Describe(m, "True Execution", "The iaijutsu finisher. A moment later the cut blooms.", "execution", ComboSlot.Closer);
+                    StartingMoves.Time(m, 0.42f, 0.26f, 0.261f, 0.1f, 0f, 1.6f);
+                    HitWindow finisher = StartingMoves.Hit(0.42f, 0.08f, 1.5f, 0.85f, 3.2f, 1.4f, 26f, 25f, 2f, 0.12f);
+                    finisher.heavy = true;
+                    m.hits = new List<HitWindow> { finisher, StartingMoves.Hit(0.6f, 0.08f, 1.8f, 1f, 4.4f, 3f, 10f, 8f, 6f, 0.06f) };
+                    return true;
                 default: return false;
             }
         }

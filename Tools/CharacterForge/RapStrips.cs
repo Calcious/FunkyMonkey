@@ -40,7 +40,7 @@ public static class RapStrips
     };
     static double Dist(Pt p, Pt a, Pt b) { Pt d = b - a, v = p - a; double t = Math.Clamp((v.X * d.X + v.Y * d.Y) / Math.Max(1e-6, d.X * d.X + d.Y * d.Y), 0, 1); return (v - d * t).Length; }
     /// <summary>One fat letter: ink around it, bright on top, colored below.</summary>
-    static void Letter(PixelCanvas c, char ch, Pt mid, double w, double h, double fat, double tilt, Rgba top, Rgba low)
+    internal static void Letter(PixelCanvas c, char ch, Pt mid, double w, double h, double fat, double tilt, Rgba top, Rgba low)
     {
         var s = Strokes(ch).Select(q => (mid + new Pt((q[0] - .5) * w, (q[1] - .5) * h).Rotate(tilt), mid + new Pt((q[2] - .5) * w, (q[3] - .5) * h).Rotate(tilt))).ToArray();
         for (int pass = 0; pass < 2; pass++) for (int y = 0; y < c.Height; y++) for (int x = 0; x < c.Width; x++)
@@ -50,7 +50,7 @@ public static class RapStrips
         }
     }
     /// <summary>A solid brick with a word on its face: thick, bevelled, framed. It wobbles like something with weight, and it is as good hit from either side.</summary>
-    static PixelCanvas Word(string text, Rgba col, int k, bool back)
+    internal static PixelCanvas Word(string text, Rgba col, int k, bool back)
     {
         var c = new PixelCanvas(64, 40); Rgba low = Rgba.Lerp(col, Ink, .45), side = Rgba.Lerp(col, Ink, .68), hi = Rgba.Lerp(col, White, .55), face = back ? Gold.Mid : col; double tilt = back ? new[] { -3, 0, 3, 0 }[k] : k == 0 ? -2 : 2; int bob = back ? 0 : k;
         Pt m = new(32, 18.5 + bob); for (int y = 0; y < 40; y++) for (int x = 0; x < 64; x++)

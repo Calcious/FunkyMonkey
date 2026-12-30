@@ -18,7 +18,11 @@ namespace FunkyMonkey
         // Emo Owl
         Quill, Moth, ArcH, ArcV, Ghost, Dark, Shade,
         // Electro Pop Flamingo
-        Star, StarBurst, Ray, Petals, Searchlight, NovaRay, NovaMark, FloorStar }
+        Star, StarBurst, Ray, Petals, Searchlight, NovaRay, NovaMark, FloorStar,
+        // Mainstream Mantis
+        Print, Contract,
+        /// <summary>Not thrown at the moment (his claws are body windows); the sound tables name it.</summary>
+        Claw }
 
     public struct BossHazardSpec
     {
@@ -73,8 +77,9 @@ namespace FunkyMonkey
             if (IsFrail && hit.Team == Team.Player)
             {
                 Vector2 at = Position;
+                bool paper = Spec.Kind == BossHazardKind.Contract;
                 pool.Release(this);
-                GameEvents.MothCut?.Invoke(at);
+                if (paper) GameEvents.MantisContractTorn?.Invoke(at); else GameEvents.MothCut?.Invoke(at);
                 return HitOutcome.Ignored;
             }
             if (CanReturn && hit.Team == Team.Player && !hit.Thrown) Return(hit.Source, hit.StaggerTimes);
@@ -97,8 +102,8 @@ namespace FunkyMonkey
 
         // These break on whoever they hit; the rest pass through.
         private bool BreaksOnHit => Spec.Kind == BossHazardKind.Skull || Spec.Kind == BossHazardKind.Meteor || Spec.Kind == BossHazardKind.Bolt || Spec.Kind == BossHazardKind.Feather || Spec.Kind == BossHazardKind.Bird || Spec.Kind == BossHazardKind.Word || Spec.Kind == BossHazardKind.Bottle || Spec.Kind == BossHazardKind.Scrap || Spec.Kind == BossHazardKind.Quill || Spec.Kind == BossHazardKind.Moth;
-        /// <summary>A moth. Any cut or anything thrown ends it.</summary>
-        public bool IsFrail => InUse && Spec.Kind == BossHazardKind.Moth;
+        /// <summary>A moth or a contract. Any cut or anything thrown ends it.</summary>
+        public bool IsFrail => InUse && (Spec.Kind == BossHazardKind.Moth || Spec.Kind == BossHazardKind.Contract);
         private float steering;
 
         /// <summary>It keeps following its prey, turning this fast.</summary>
@@ -192,6 +197,16 @@ namespace FunkyMonkey
             transform.position = position;
         }
 
+        /// <summary>A picture of its own instead of the usual one of its kind.</summary>
+        internal HazardArt Look { get; set; }
+
+        private float grace;
+        /// <summary>
+        /// So long after it closes it still waits for an answer that is on its way: a button pressed just before reaches the body two or three
+        /// steps later. Whoever answers within this time has answered; whoever does not is hit at its end.
+        /// </summary>
+        public void Forgive(float seconds) => grace = seconds;
+
         /// <summary>Harmless for as long as this is true. The picture stays the same.</summary>
         public void Spare(bool on)
         {
@@ -210,7 +225,8 @@ namespace FunkyMonkey
             Launched = Returned = turned = bounces = false;
             struck.Clear();
             prey = null;
-            steering = 0f;
+            steering = grace = 0f;
+            Look = null;
             transform.position = Position;
         }
 
@@ -247,7 +263,8 @@ namespace FunkyMonkey
             if (bounces && TickBounce()) { pool.Release(this); return; }
             Position += Spec.Velocity * dt;
             transform.position = Position;
-            HitOutcome outcome = Spec.Harmless || Spec.Fade > 0f && age >= Spec.ArmDelay + Spec.Life ? HitOutcome.Ignored
+            bool waits = grace > 0f && age < Spec.ArmDelay + grace && !BossHits.IsAnswered(Position + Spec.HitOffset, Spec.Size, Spec.Angle);
+            HitOutcome outcome = Spec.Harmless || waits || Spec.Fade > 0f && age >= Spec.ArmDelay + Spec.Life ? HitOutcome.Ignored
                 : BossHits.Strike(Position + Spec.HitOffset, Spec.Size, Spec.Hit, Position - Spec.Velocity, struck, Spec.Angle);
             if (outcome != HitOutcome.Ignored) pool.Struck?.Invoke(this, outcome);
             if (outcome == HitOutcome.Parried && CanReturn) { Return(Parrier(), ParrierStagger()); return; }

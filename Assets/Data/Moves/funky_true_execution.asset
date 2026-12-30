@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c43f7d8669cc8194c979743fdc8ad3d6, type: 3}
+  m_Name: funky_true_execution
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.MoveDefinition
+  id: funky.true.execution
+  displayName: True Execution
+  description: The iaijutsu finisher. A moment later the cut blooms.
+  clip: execution
+  eligibleSlots: 04000000
+  startup: 0.42
+  active: 0.26
+  recovery: 0.261
+  cancelWindow: 0.1
+  comboContinueWindow: 0
+  forwardDistance: 1.6
+  travelSeconds: 0
+  leapVelocity: 0
+  leapsInAir: 0
+  travelFrom: 0
+  vaults: 0
+  turnTime: 0
+  returns: 0
+  darts: 0
+  flies: 0
+  diveTime: 0
+  diveSpeed: 0
+  drift: 0
+  fallGravity: 1
+  evadeFrom: 0
+  evadeTo: 0
+  routines: []
+  hits:
+  - time: 0.42
+    duration: 0.08
+    offset: {x: 1.5, y: 0.85}
+    size: {x: 3.2, y: 1.4}
+    damage: 26
+    stagger: 25
+    knockback: 2
+    hitstop: 0.12
+    heavy: 1
+    madeAt: 0
+  - time: 0.6
+    duration: 0.08
+    offset: {x: 1.8, y: 1}
+    size: {x: 4.4, y: 3}
+    damage: 10
+    stagger: 8
+    knockback: 6
+    hitstop: 0.06
+    heavy: 0
+    madeAt: 0

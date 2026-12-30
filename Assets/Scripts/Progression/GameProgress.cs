@@ -13,7 +13,18 @@ namespace FunkyMonkey
         private static ProgressStore Store => store ??= new ProgressStore(
             Path.Combine(Application.persistentDataPath, "progress.json"),
             Path.Combine(Application.persistentDataPath, "gamesave.json"));   // prototype save, read-only
-        private static ProgressData Data => data ??= Store.Load() ?? new ProgressData();
+        private static ProgressData borrowed;
+        private static ProgressData Data => borrowed ?? (data ??= Store.Load() ?? new ProgressData());
+
+        /// <summary>Something other than the player's own progress is in place, and nothing can be saved.</summary>
+        public static bool IsSandbox => borrowed != null;
+
+        /// <summary>
+        /// Puts lent progress in place of the player's, for the tutorial. The real progress is not read, changed or written until
+        /// EndSandbox. A crash or a closed window in between leaves the save as it was, for nothing was ever written.
+        /// </summary>
+        public static void BeginSandbox(ProgressData lent) => borrowed = lent ?? new ProgressData();
+        public static void EndSandbox() => borrowed = null;
 
         public static bool HasSave => Store.Exists;
         public static IReadOnlyList<string> Loadout => Data.comboLoadout;
@@ -21,24 +32,55 @@ namespace FunkyMonkey
         /// <summary>True for Funky's own moves and for those learned from a beaten boss.</summary>
         public static bool Knows(string moveOrTechId) => Data.Knows(moveOrTechId);
         public static string Outfit => Data.outfit;
-        public static int ClearedCount => Data.completedLevels.Count;
+        /// <summary>How many of the eight are beaten. Mainstream Mantis does not count.</summary>
+        public static int ClearedCount => Data.completedLevels.Count - (IsCleared(BossIds.MainstreamMantis) ? 1 : 0);
+        /// <summary>All eight are beaten, so the last one can be challenged.</summary>
+        public static bool MantisUnlocked => ClearedCount == BossIds.Standard.Length;
+
+        /// <summary>The scene of the eight rivals has been played. They stay from then on.</summary>
+        public static bool GatheringSeen => Data.gatheringSeen;
+        public static void RememberGathering()
+        {
+            if (Data.gatheringSeen) return;
+            Data.gatheringSeen = true;
+            Write();
+        }
+
+        /// <summary>The last concert was heard to its end or skipped. Until then a victory over Mainstream Mantis leads to it.</summary>
+        public static bool EndingSeen => Data.endingSeen;
+        public static void RememberEnding()
+        {
+            if (Data.endingSeen) return;
+            Data.endingSeen = true;
+            Write();
+        }
 
         public static bool IsCleared(string bossId) => Data.completedLevels.Contains(bossId);
 
         public static void NewGame()
         {
+            EndSandbox();
             data = new ProgressData();
             Write();
         }
 
-        public static void Continue() => data = Store.Load() ?? new ProgressData();
+        public static void Continue()
+        {
+            EndSandbox();
+            data = Store.Load() ?? new ProgressData();
+        }
 
         /// <returns>True only the first time a boss is beaten, so rewards cannot be granted twice.</returns>
-        public static bool RecordVictory(string bossId)
+        public static bool RecordVictory(string bossId) => RecordVictory(bossId, out _);
+
+        /// <param name="relics">What the boss left behind besides his lessons.</param>
+        public static bool RecordVictory(string bossId, out List<string> relics)
         {
-            if (System.Array.IndexOf(BossIds.Standard, bossId) < 0 || IsCleared(bossId)) return false;
+            relics = new List<string>();
+            if (!BossIds.IsBoss(bossId) || IsCleared(bossId)) return false;
             Data.completedLevels.Add(bossId);
             if (!Data.OwnsRemix(Data.remixAttack)) Data.remixAttack = RemixAttacks.OfBoss(bossId)?.Id ?? "";
+            relics = Data.UnlockRelics();
             Write();
             return true;
         }
@@ -49,7 +91,7 @@ namespace FunkyMonkey
         /// <summary>Grades a finished fight and remembers it. Null when the boss is unknown.</summary>
         public static DuelResult RecordDuel(string bossId, DuelStats stats, bool won, float targetSeconds)
         {
-            if (System.Array.IndexOf(BossIds.Standard, bossId) < 0) return null;
+            if (!BossIds.IsBoss(bossId)) return null;
             DuelRecord record = Record(bossId);
             if (record == null) Data.duels.Add(record = new DuelRecord { bossId = bossId });
             int score = won ? DuelGrading.Score(stats, targetSeconds) : 0;
@@ -99,11 +141,12 @@ namespace FunkyMonkey
             return true;
         }
 
-        /// <summary>How many other bosses are beaten.</summary>
+        /// <summary>How many of his rivals are beaten. Mainstream Mantis is nobody's rival and has none.</summary>
         public static int Rivals(string bossId)
         {
+            if (bossId == BossIds.MainstreamMantis) return 0;
             int n = 0;
-            foreach (string id in Data.completedLevels) if (id != bossId) n++;
+            foreach (string id in Data.completedLevels) if (id != bossId && id != BossIds.MainstreamMantis) n++;
             return n;
         }
 
@@ -174,14 +217,15 @@ namespace FunkyMonkey
         /// <summary>A full disk or locked file must not stop the game; progress then lasts until quitting.</summary>
         private static void Write()
         {
+            if (IsSandbox) return;
             try { Store.Save(Data); }
             catch (System.Exception e) when (e is IOException || e is System.UnauthorizedAccessException) { Debug.LogWarning("Progress could not be saved: " + e.Message); }
         }
 
         /// <summary>Tests pass their own store so they never touch a player's real save.</summary>
-        public static void UseStore(ProgressStore testStore) { store = testStore; data = null; }
+        public static void UseStore(ProgressStore testStore) { store = testStore; data = borrowed = null; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() { store = null; data = null; }
+        private static void ResetStatics() { store = null; data = borrowed = null; }
     }
 }

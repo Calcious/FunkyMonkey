@@ -27,6 +27,7 @@ namespace FunkyMonkey
         public Rect cameraBounds;
         public StageEntrance entrance;
         [Tooltip("The way there. Without one the fight is simply moved.")] public Passage passage;
+        [Tooltip("Optional: happens in the old place first.")] public StagePrelude prelude;
         [Tooltip("For a passage Funky runs through: how far he is inside when the act begins.")] public float runIn = 7f;
         public Vector2 playerSpawn, bossSpawn;
         [Tooltip("Zero uses the duel framing. Otherwise the camera sits this far ahead of the player.")] public float cameraLead;
@@ -83,7 +84,15 @@ namespace FunkyMonkey
             if (next == null || Busy) return;
             Busy = true;
             if (currentRoot == null) currentRoot = firstRoot;
-            StartCoroutine(next.entrance == StageEntrance.Ignite || next.entrance == StageEntrance.Drain ? Ignite(next, boss) : next.passage == null ? Cut(next, boss) : next.passage.kind == PassageKind.Run ? Run(next, boss) : Travel(next, boss));
+            IEnumerator way = next.entrance == StageEntrance.Ignite || next.entrance == StageEntrance.Drain ? Ignite(next, boss) : next.passage == null ? Cut(next, boss) : next.passage.kind == PassageKind.Run ? Run(next, boss) : Travel(next, boss);
+            StartCoroutine(next.prelude == null ? way : After(next, boss, way));
+        }
+
+        private IEnumerator After(BossStage next, BossController boss, IEnumerator way)
+        {
+            yield return next.prelude.Open(currentRoot, boss, view);
+            yield return way;
+            next.prelude.Arrived(next.root, boss);
         }
 
         // ---------------------------------------------------------------- to another place
@@ -94,6 +103,19 @@ namespace FunkyMonkey
             var loose = new List<Collider2D>();
             foreach (Collider2D c in root.GetComponentsInChildren<Collider2D>(true))
                 if (c.enabled && which(c)) { c.enabled = false; loose.Add(c); }
+            return loose;
+        }
+
+        /// <summary>A long course is laid over the ground of places left long ago, where a closed gate still stands. Those let him through meanwhile.</summary>
+        private static List<Collider2D> LoosenWay(Rect along, params GameObject[] keep)
+        {
+            var loose = new List<Collider2D>();
+            foreach (Collider2D c in Physics2D.OverlapAreaAll(along.min, along.max, 1 << 8 | 1 << 11))
+            {
+                if (Array.Exists(keep, k => c.transform.IsChildOf(k.transform))) continue;
+                c.enabled = false;
+                loose.Add(c);
+            }
             return loose;
         }
 
@@ -309,9 +331,12 @@ namespace FunkyMonkey
             passage.Lay(new Vector2(open, floor));
             if (passage.course == null) passage.Pave();   // a course brings its own ground
             Physics2D.SyncTransforms();
+            if (passage.course != null)
+                walls.AddRange(LoosenWay(Rect.MinMaxRect(Mathf.Min(open, enter), floor - 12f, Mathf.Max(open, enter), floor + 30f), passage.gameObject, old, next.root));
             Rect all = Rect.MinMaxRect(Mathf.Min(to.xMin, from.xMin + by.x), to.yMin, Mathf.Max(to.xMax, from.xMax + by.x), to.yMax);
             if (view != null) { view.arenaBounds = all; view.Lead = way * 3.2f; view.Rumble(0.4f, prepareSeconds); }
             GameEvents.TravelStarted?.Invoke(PassageKind.Run);
+            if (passage.course is PlantCourse) Announce(next);   // an act of its own, so its name comes with the first step
             GameEvents.SceneryBroken?.Invoke(new Vector2(open, floor + 1.2f));
             GameEvents.SceneryBroken?.Invoke(new Vector2(open, floor + 3.4f));
             GameEvents.RunSignal?.Invoke(way);
@@ -348,7 +373,7 @@ namespace FunkyMonkey
             funky.Rush = 1f;
             if (told) GameEvents.RunSignal?.Invoke(0);
             foreach (Collider2D c in walls) if (c != null) c.enabled = true;
-            Announce(next);
+            if (!(passage.course is PlantCourse)) Announce(next);
             GameEvents.TravelEnded?.Invoke(PassageKind.Run);
             old.transform.position -= (Vector3)by;
             Arrive(next);
@@ -384,8 +409,15 @@ namespace FunkyMonkey
             bool told = true;
             float still = 0f, last = funky.transform.position.x, begin = last;
             course.Begin(funky, boss, goal);
+            var plant = course as PlantCourse;
+            int stamps = 0;
             while (!course.Finished)
             {
+                if (plant != null && plant.Stamps != stamps)
+                {
+                    stamps = plant.Stamps;
+                    if (view != null) view.AddTrauma(0.12f);
+                }
                 // On the bridge he runs as he always does: the jumps are measured for that.
                 funky.Rush = Mathf.MoveTowards(funky.Rush, course.Along(funky.transform.position.x) > -4f ? 1f : rush, 1.6f * Time.deltaTime);
                 course.Tick(Time.deltaTime);

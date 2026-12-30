@@ -56,7 +56,7 @@ namespace FunkyMonkey.Tests
             var counts = new ChallengeCounts();
             counts.Add(fight);
             counts.Add(fight);
-            var seen = Relics.All.Select(r => counts.Of(r.Challenge)).ToArray();
+            var seen = Relics.All.Where(r => r.Boss == null).Select(r => counts.Of(r.Challenge)).ToArray();
             CollectionAssert.IsSubsetOf(new[] { 2, 4, 6, 8, 10, 12, 14, 16, 18, 20 }, seen);   // two relics ask for staggers
         }
 

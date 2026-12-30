@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c43f7d8669cc8194c979743fdc8ad3d6, type: 3}
+  m_Name: mantis_remix_leaf_sway
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.MoveDefinition
+  id: mantis_remix.leaf_sway
+  displayName: Leaf Sway Remix
+  description: Sway like a leaf in the wind, then one long cut from the floor to
+    the ceiling.
+  clip: remix_leaf_sway
+  eligibleSlots: 02000000
+  startup: 0.46
+  active: 0.1
+  recovery: 0.16
+  cancelWindow: 0.12
+  comboContinueWindow: 0.55
+  forwardDistance: 1.4
+  travelSeconds: 0.14
+  leapVelocity: 0
+  leapsInAir: 0
+  travelFrom: 0.36
+  vaults: 0
+  turnTime: 0
+  returns: 0
+  darts: 0
+  flies: 0
+  diveTime: 0
+  diveSpeed: 0
+  drift: 0
+  fallGravity: 1
+  evadeFrom: 0
+  evadeTo: 0
+  routines: []
+  hits:
+  - time: 0.46
+    duration: 0.1
+    offset: {x: 1.1, y: 1.6}
+    size: {x: 2.6, y: 3.4}
+    damage: 21
+    stagger: 12
+    knockback: 3
+    hitstop: 0.08
+    heavy: 0
+    madeAt: 0

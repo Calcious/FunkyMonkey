@@ -7,7 +7,7 @@ string only = args.Length > 0 ? args[0] : "all"; int bad = 0;
 
 if (only is "all" or "funky") { Deliver("funky", "funky", 192, 144, FunkyClips.All(FunkyLook.Classic).ToList(), 4); Faces(); MetalSheet(); SynthSheet(); GrungeSheet(); }
 if (only is "all" or "funky" or "outfits") { Deliver("funky_saturday", "funky_saturday", 192, 144, FunkyClips.All(FunkyLook.Saturday).ToList(), 4); Outfits(); }
-foreach (var (id, look) in new[] { ("funky_tour", FunkyLook.TourShirt), ("funky_neon", FunkyLook.NeonRider), ("funky_flannel", FunkyLook.FlannelDrifter), ("funky_stage", FunkyLook.MainStage), ("funky_golden", FunkyLook.GoldenEra), ("funky_riot", FunkyLook.RiotGear), ("funky_nocturne", FunkyLook.Nocturne), ("funky_headliner", FunkyLook.Headliner) }) if (only is "all" or "funky" or "outfits" || only == id) Deliver(id, id, 192, 144, FunkyClips.All(look).ToList(), 4);
+foreach (var (id, look) in new[] { ("funky_tour", FunkyLook.TourShirt), ("funky_neon", FunkyLook.NeonRider), ("funky_flannel", FunkyLook.FlannelDrifter), ("funky_stage", FunkyLook.MainStage), ("funky_golden", FunkyLook.GoldenEra), ("funky_riot", FunkyLook.RiotGear), ("funky_nocturne", FunkyLook.Nocturne), ("funky_headliner", FunkyLook.Headliner), ("funky_hitmaker", FunkyLook.Hitmaker) }) if (only is "all" or "funky" or "outfits" || only == id) Deliver(id, id, 192, 144, FunkyClips.All(look).ToList(), 4);
 if (only is "all" or "funky" or "outfits") BossOutfits();
 if (only is "all" or "funky" or "outfits" or "funky_flannel") FlannelSheet();
 if (only is "all" or "funky" or "outfits" or "funky_stage" or "stage") StageSheet();
@@ -16,12 +16,16 @@ if (only == "grunge") GrungeSheet();
 if (only is "all" or "funky" or "outfits" or "funky_riot" or "riot") RiotSheet();
 if (only is "all" or "funky" or "outfits" or "funky_nocturne" or "nocturne") NightSheet();
 if (only is "all" or "funky" or "outfits" or "funky_headliner" or "headliner") GalaSheet();
+// The outfit for beating Mainstream Mantis: "hitmaker" only looks, "funky_hitmaker" writes it.
+if (only is "hitmaker" or "funky_hitmaker") Portraits.HitmakerSheet(prev);
 if (only is "all" or "funky" or "tricks") TrickSheet();
 if (only == "tricks") foreach (var c in FunkyClips.Riot(FunkyLook.Classic)) for (int i = 0; i < c.Frames.Count; i++) Check("funky", c.Name, i, c.Frames[i].C, 192, 144);
 if (only is "all" or "funky" or "bass") BassSheet();
 if (only is "all" or "funky" or "cypher") CypherSheet();
 if (only == "cypher") { foreach (var c in FunkyClips.Rap(FunkyLook.Classic)) for (int i = 0; i < c.Frames.Count; i++) Check("funky", c.Name, i, c.Frames[i].C, 192, 144); }
 if (only == "tips") foreach (string s in FunkyClips.Tips()) Console.WriteLine(s);
+if (only is "all" or "dummy") Deliver("dummy", "dummy", Dummy.W, Dummy.H, Dummy.All().ToList(), 4);
+if (only is "all" or "dummy_tutor") { Deliver("dummy_tutor", "dummy_tutor", 192, 144, DummyTutor.Tutor().ToList(), 4); Deliver("dummy_samurai", "dummy_samurai", 192, 144, DummyTutor.Samurai().ToList(), 4); DummyTutor.Save(art, prev); }
 if (only is "all" or "goat") Deliver("goat", "goat", 160, 160, GoatClips.All().ToList(), 4);
 if (only is "all" or "hawk") { Deliver("hawk", "hawk", 192, 160, HawkClips.All().ToList(), 4); HawkFx.Save(art, prev); }
 if (only is "all" or "crow") { var crow = CrowClips.All().ToList(); Deliver("crow", "crow", 192, 160, crow, 4); CrowFx.Save(art, prev, crow); }
@@ -33,6 +37,21 @@ if (only is "all" or "pop") { var pop = FlamingoClips.All().ToList(); Deliver("p
 // "pop_look <clips> <folder> <columns> <scale>" only looks, "pop_fx" writes her effects and copies.
 if (only == "pop_look") foreach (var c in FlamingoClips.All().Where(c => args[1] == "all" || args[1].Split(',').Contains(c.Name))) { for (int i = 0; i < c.Frames.Count; i++) Check("pop", c.Name, i, c.Frames[i].C, 256, 176); PopFx.Sheet(c.Frames.Select(f => f.C).ToList(), int.Parse(args[3]), int.Parse(args[4]), 28, 200).SavePng(Path.Combine(args[2], c.Name + ".png")); }
 if (only == "pop_fx") PopFx.Save(art, prev, FlamingoClips.All().ToList());
+// "concert <folder>" only looks at play_loop next to the idle, "concert_save" writes that one clip of the four.
+if (only is "concert" or "concert_save") foreach (var (id, w, h, cx, all) in new[] { ("owl", 256, 176, 128, OwlClips.All()), ("punk", 192, 144, 96, PunkClips.All()), ("pop", 256, 176, 128, FlamingoClips.All()), ("dub", 256, 192, 128, DubClips.All()) })
+{
+    var set = all.ToList(); if (only == "concert_save") { Deliver(id, id, w, h, set, 4, new[] { "play_loop" }); continue; }
+    foreach (string name in new[] { "idle", "play_loop" }) { var c = set.First(q => q.Name == name); int a = w, b = 0, top = h; foreach (var f in c.Frames) for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (f.C.Get(x, y).A > 0) { a = Math.Min(a, x); b = Math.Max(b, x); top = Math.Min(top, y); } Console.WriteLine($"{id} {name}: {c.Frames.Count} at {c.Fps}, x {a - cx} to {b - cx}, top {top}"); if (name == "idle") continue; for (int i = 0; i < c.Frames.Count; i++) Check(id, name, i, c.Frames[i].C, w, h); PopFx.Sheet(c.Frames.Select(f => { var o = new PixelCanvas(w, 176); o.Blit(f.C, 0, 176 - h); return o; }).ToList(), 4, 3, 28, w - 56).SavePng(Path.Combine(args[1], id + "_play.png")); }
+}
+// "mantis" writes everything of Mainstream Mantis, "mantis_fx" only his effects and portraits.
+if (only is "all" or "mantis") { Directory.CreateDirectory(Path.Combine(art, "Characters", "mantis")); var man = MantisClips.Everything().ToList(); Deliver("mantis", "mantis", 400, 176, man, 4); MantisTiming.Save(Path.Combine(art, "Characters", "mantis"), man); }
+if (only is "all" or "mantis" or "mantis_fx") { MantisStrips.Save(art, prev); Portraits.SaveMantis(art, prev); }
+// "mantis_covers" writes only the white and gold effects of his covers and sheets that compare them with the originals.
+if (only == "mantis_covers") MantisCovers.Save(art, prev);
+// "mantis_only <clips>" writes just these clips of his (comma between them), the list of clips and the timing table.
+if (only == "mantis_only") { var man = MantisClips.Everything().ToList(); Deliver("mantis", "mantis", 400, 176, man, 4, args[1].Split(",")); MantisTiming.Save(Path.Combine(art, "Characters", "mantis"), man); }
+// "mantis_look <folder> [clips] [columns] [scale]" only looks.
+if (only == "mantis_look") { if (args.Length < 3) { MantisFx.Look(args[1]); return 0; } foreach (var (pre, set) in new[] { ("", MantisClips.Everything()) }) { var l = set.Where(c => args[2] == "all" || args[2].Split(",").Contains(c.Name)).ToList(); foreach (var c in l) for (int i = 0; i < c.Frames.Count; i++) Check(pre + "mantis", c.Name, i, c.Frames[i].C, 400, 176); MantisFx.Clips(args[1], l, args[2], int.Parse(args[3]), int.Parse(args[4]), pre); } return bad; }
 if (only is "all" or "funky" or "sorrows") OwlSheet();
 if (only == "sorrows") foreach (var c in FunkyClips.Emo(FunkyLook.Classic)) for (int i = 0; i < c.Frames.Count; i++) Check("funky", c.Name, i, c.Frames[i].C, 192, 144);
 // "owl_save" writes the six clips learned from Emo Owl for every outfit and leaves all other pictures alone.
@@ -41,6 +60,9 @@ if (only == "owl_save") foreach (var (id, look) in FunkyLooks()) Deliver(id, id,
 if (only is "all" or "funky" or "dance") DanceSheet();
 if (only == "dance") foreach (var (id, look) in FunkyLooks()) foreach (var c in FunkyClips.Pop(look)) for (int i = 0; i < c.Frames.Count; i++) Check(id, c.Name, i, c.Frames[i].C, 192, 144);
 if (only == "dance_save") foreach (var (id, look) in FunkyLooks()) Deliver(id, id, 192, 144, FunkyClips.All(look).ToList(), 4, FunkyClips.PopNames);
+// The seven clips learned from Mainstream Mantis: "signed" only looks, "signed_save" writes them for every outfit and leaves all other pictures alone.
+if (only == "signed") { FunkyClips.MarkSigned(); foreach (var c in FunkyClips.Mantis(FunkyLook.Classic)) RemixSheet($"funky_mantis_{c.Name}", new() { c }, 144, 7); foreach (string s in FunkyClips.SignedSpots()) Console.WriteLine(s); }
+if (only == "signed_save") foreach (var (id, look) in FunkyLooks()) Deliver(id, id, 192, 144, FunkyClips.All(look).ToList(), 4, FunkyClips.MantisNames);
 // The wall and throw clips: "wall" only looks, "wall_save" writes them for every outfit and leaves all other pictures alone.
 if (only == "wall") WallSheet();
 if (only == "wall_save") foreach (var (id, look) in FunkyLooks()) Deliver(id, id, 192, 144, FunkyClips.All(look).ToList(), 4, FunkyClips.WallNames);
@@ -74,7 +96,7 @@ void Check(string id, string clip, int i, PixelCanvas c, int w, int h)
     if (edge + under > 0) { bad++; Console.WriteLine($"{id}.{clip}[{i}] edge {edge} under {under}"); }
 }
 
-(string, FunkyLook)[] FunkyLooks() => new[] { ("funky", FunkyLook.Classic), ("funky_saturday", FunkyLook.Saturday), ("funky_tour", FunkyLook.TourShirt), ("funky_neon", FunkyLook.NeonRider), ("funky_flannel", FunkyLook.FlannelDrifter), ("funky_stage", FunkyLook.MainStage), ("funky_golden", FunkyLook.GoldenEra), ("funky_riot", FunkyLook.RiotGear), ("funky_nocturne", FunkyLook.Nocturne), ("funky_headliner", FunkyLook.Headliner) };
+(string, FunkyLook)[] FunkyLooks() => new[] { ("funky", FunkyLook.Classic), ("funky_saturday", FunkyLook.Saturday), ("funky_tour", FunkyLook.TourShirt), ("funky_neon", FunkyLook.NeonRider), ("funky_flannel", FunkyLook.FlannelDrifter), ("funky_stage", FunkyLook.MainStage), ("funky_golden", FunkyLook.GoldenEra), ("funky_riot", FunkyLook.RiotGear), ("funky_nocturne", FunkyLook.Nocturne), ("funky_headliner", FunkyLook.Headliner), ("funky_hitmaker", FunkyLook.Hitmaker) };
 
 // Idle and air frames first, for size and foot line, then the new clips with the wall drawn in. Below: a few frames in every outfit.
 void WallSheet()

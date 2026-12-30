@@ -36,8 +36,8 @@ namespace FunkyMonkey.Tests
         public void EveryMoveFitsTheInfoBox()
         {
             MoveLibrary library = MoveLibrary.CreateStarting();
-            string[] ids = MoveIds.Starting.Concat(BossIds.Standard.SelectMany(b => RemixAttacks.OfBoss(b) != null ? MoveTraits.All.Where(t => MoveIds.BossOf(t.MoveId) == b).Select(t => t.MoveId) : new string[0])).ToArray();
-            Assert.AreEqual(45, ids.Length);
+            string[] ids = MoveIds.Starting.Concat(MoveIds.True).Concat(BossIds.Standard.Append(BossIds.MainstreamMantis).SelectMany(b => RemixAttacks.OfBoss(b) != null ? MoveTraits.All.Where(t => MoveIds.BossOf(t.MoveId) == b).Select(t => t.MoveId) : new string[0])).ToArray();
+            Assert.AreEqual(MoveIds.All.Length, ids.Length);
             foreach (string id in ids)
             {
                 MoveTrait trait = MoveTraits.Of(id);

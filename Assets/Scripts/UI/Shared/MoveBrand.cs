@@ -12,22 +12,27 @@ namespace FunkyMonkey.UI
         private const double Readable = 4.5, ReadableWithShadow = 3.0;
 
         public static readonly MoveBrand Funky = new MoveBrand(null, "Funky", "brand_funky_15", FunkyColor, 0);
-        private static readonly MoveBrand[] Bosses = Array.ConvertAll(BossCatalog.Bosses, b => new MoveBrand(b.Id, b.ShortName, b.Icon + "_15", b.Color, Array.IndexOf(BossCatalog.Bosses, b) + 1));
+        /// <summary>His true style: still his own, with an emblem that says which of the two sets it is.</summary>
+        public static readonly MoveBrand True = new MoveBrand(null, "Funky", "icon_funky_true_15", FunkyColor, 0, MoveIds.TrueStyle);
+        private static readonly BossCard[] Teachers = new System.Collections.Generic.List<BossCard>(BossCatalog.Bosses) { BossCatalog.Mantis }.ToArray();
+        private static readonly MoveBrand[] Bosses = Array.ConvertAll(Teachers, b => new MoveBrand(b.Id, b.ShortName, b.Icon + "_15", b.Color, Array.IndexOf(Teachers, b) + 1));
 
         /// <summary>Null for Funky's own moves.</summary>
         public readonly string BossId;
+        /// <summary>What MoveIds.SetOf, OwnsSet and EquipSet ask for: the boss id, null for the moves Funky started with, or MoveIds.TrueStyle.</summary>
+        public readonly string Set;
         /// <summary>Short display name of the owner, and the 15 px emblem in the interface atlas.</summary>
         public readonly string Name, Emblem;
         /// <summary>0xRRGGBB. TextColor is the same hue, light enough to read on a dark panel.</summary>
         public readonly int Color, TextColor;
         /// <summary>True when text on a fill of Color must be dark.</summary>
         public readonly bool DarkText;
-        /// <summary>Funky's own first, then the bosses in catalog order.</summary>
+        /// <summary>Funky's own first, then the bosses in catalog order, Mainstream Mantis last.</summary>
         public readonly int Order;
 
-        private MoveBrand(string bossId, string name, string emblem, int color, int order)
+        private MoveBrand(string bossId, string name, string emblem, int color, int order, string set = null)
         {
-            BossId = bossId; Name = name; Emblem = emblem; Color = TextColor = color; Order = order;
+            BossId = bossId; Set = set ?? bossId; Name = name; Emblem = emblem; Color = TextColor = color; Order = order;
             for (int step = 1; step <= 10 && Contrast(TextColor, Ink) < Readable; step++) TextColor = Mix(color, Cream, step * .1);
             DarkText = Contrast(Cream, color) < ReadableWithShadow;
         }
@@ -35,6 +40,7 @@ namespace FunkyMonkey.UI
         /// <param name="moveOrTechId">Any id from MoveIds, MoveTechIds or RemixAttacks.</param>
         public static MoveBrand Of(string moveOrTechId)
         {
+            if (MoveIds.IsTrue(moveOrTechId)) return True;
             string boss = MoveIds.BossOf(moveOrTechId) ?? RemixAttacks.Find(moveOrTechId)?.Boss;
             return (boss == null ? null : Array.Find(Bosses, b => b.BossId == boss)) ?? Funky;
         }
@@ -42,7 +48,7 @@ namespace FunkyMonkey.UI
         public static MoveBrand OfBoss(string bossId) => Array.Find(Bosses, b => b.BossId == bossId) ?? Funky;
 
         /// <summary>Where the move came from, in words.</summary>
-        public string Origin => BossId == null ? "Funky's own" : "Learned from " + Name;
+        public string Origin => this == True ? "Funky's true style" : BossId == null ? "Funky's own" : "Learned from " + Name;
 
         /// <summary>The name for a big heading, which has no room for "Remix"; Origin says whose it is.</summary>
         public static string Headline(string moveName)

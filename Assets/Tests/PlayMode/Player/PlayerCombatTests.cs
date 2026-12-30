@@ -37,6 +37,7 @@ namespace FunkyMonkey.Tests
         [UnitySetUp]
         public IEnumerator SetUp()
         {
+            yield return EmptyStage.Clear();
             GameEvents.ResetAll();
             attacks.Clear();
             Block("Floor", 8, new Vector2(0f, -0.5f), new Vector2(60f, 1f));
@@ -330,7 +331,7 @@ namespace FunkyMonkey.Tests
         }
 
         [UnityTest]
-        public IEnumerator HittingTheBossEarnsBackOneFlaskOnlyOnceAndOnlyWhenEmpty()
+        public IEnumerator HittingTheBossRefillsUpToOneFlaskAsOftenAsNeeded()
         {
             PlayerVitals vitals = player.Vitals;
             vitals.flaskEarnDamage = 20f;
@@ -350,8 +351,10 @@ namespace FunkyMonkey.Tests
 
             vitals.GetType().GetProperty("Health").SetValue(vitals, 10f);
             Assert.IsTrue(vitals.FinishDrink());
-            for (float t = 0f; t < 3f; t += Time.deltaTime) { input.PressAttack(); yield return null; }
-            Assert.AreEqual(0, vitals.Flasks, "Only one per fight");
+            for (float t = 0f; t < 4f && vitals.Flasks == 0; t += Time.deltaTime) { input.PressAttack(); yield return null; }
+            Assert.AreEqual(1, vitals.Flasks, "It works again after the earned flask is gone");
+            for (float t = 0f; t < 2f; t += Time.deltaTime) { input.PressAttack(); yield return null; }
+            Assert.AreEqual(1, vitals.Flasks, "Never more than one");
             vitals.RefillForEncounter();
             Assert.AreEqual(3, vitals.Flasks);
         }

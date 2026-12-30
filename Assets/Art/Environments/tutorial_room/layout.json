@@ -1,0 +1,245 @@
+{
+  "id": "tutorial_room",
+  "displayName": "Rehearsal Room",
+  "pixelsPerUnit": 32,
+  "widthUnits": 30,
+  "parallaxRule": "x = layout.x + (camera.x - parallaxOriginX) * parallax. 0 = fixed in the world, 1 = locked to the camera, negative = foreground. Horizontal only.",
+  "parallaxOriginX": 10,
+  "positionRule": "Layers: x,y is the bottom-left corner. Props: x,y is the pivot. Platforms: x is the left end, y is the walkable top (sprite top edge). Draw characters at order 0 to 9. After a non-looping prop finishes, loop idleFile if it is set.",
+  "cameraBounds": {
+    "minX": 0,
+    "minY": -2,
+    "maxX": 30,
+    "maxY": 10
+  },
+  "spawns": {
+    "player": {
+      "x": 5,
+      "y": 0
+    },
+    "boss": {
+      "x": 21,
+      "y": 0
+    },
+    "bossStage": {
+      "x": 21,
+      "y": 3
+    },
+    "dummy": {
+      "x": 18,
+      "y": 0
+    },
+    "gate": {
+      "x": 28.4,
+      "y": 0
+    },
+    "gateTrigger": {
+      "x": 27,
+      "y": 0
+    },
+    "exit": {
+      "x": 2,
+      "y": 0
+    }
+  },
+  "layers": [
+    {
+      "id": "far",
+      "file": "far.png",
+      "parallax": 0.5,
+      "x": -1,
+      "y": -2.5,
+      "width": 27,
+      "height": 13,
+      "order": -80
+    },
+    {
+      "id": "near",
+      "file": "near.png",
+      "parallax": 0,
+      "x": -1,
+      "y": -2.5,
+      "width": 32,
+      "height": 13,
+      "order": -40
+    },
+    {
+      "id": "ground",
+      "file": "ground.png",
+      "parallax": 0,
+      "x": -1,
+      "y": -2.5,
+      "width": 32,
+      "height": 2.5,
+      "order": -5
+    },
+    {
+      "id": "foreground",
+      "file": "foreground.png",
+      "parallax": -0.25,
+      "x": -1,
+      "y": -2.5,
+      "width": 35,
+      "height": 13,
+      "order": 50
+    }
+  ],
+  "platformSprites": {},
+  "platforms": [
+    {
+      "id": "floor",
+      "x": 0,
+      "y": 0,
+      "width": 30,
+      "collision": "ground",
+      "sprite": null,
+      "order": -10
+    }
+  ],
+  "props": [
+    {
+      "id": "deck",
+      "file": "tape_deck.png",
+      "x": 2.6,
+      "y": 0,
+      "pivot": "bottom-center",
+      "order": -20,
+      "frames": 8,
+      "fps": 8,
+      "loop": true,
+      "autoplay": true,
+      "parallax": 0,
+      "flipX": false,
+      "width": 4,
+      "height": 3.5,
+      "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "lava_lamp",
+      "file": "lava_lamp.png",
+      "x": 5.7,
+      "y": 0,
+      "pivot": "bottom-center",
+      "order": -21,
+      "frames": 8,
+      "fps": 6,
+      "loop": true,
+      "autoplay": true,
+      "parallax": 0,
+      "flipX": false,
+      "width": 1.125,
+      "height": 2.25,
+      "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "ceiling_fan",
+      "file": "ceiling_fan.png",
+      "x": 19.6,
+      "y": 8.45,
+      "pivot": "top-center",
+      "order": -25,
+      "frames": 8,
+      "fps": 10,
+      "loop": true,
+      "autoplay": true,
+      "parallax": 0,
+      "flipX": false,
+      "width": 3.5,
+      "height": 1.5,
+      "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "neon",
+      "file": "neon.png",
+      "x": 15,
+      "y": 6.35,
+      "pivot": "bottom-center",
+      "order": -26,
+      "frames": 8,
+      "fps": 5,
+      "loop": true,
+      "autoplay": true,
+      "parallax": 0,
+      "flipX": false,
+      "width": 5,
+      "height": 1.375,
+      "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "gate",
+      "file": "gate.png",
+      "x": 28.4,
+      "y": 0,
+      "pivot": "bottom-center",
+      "order": -20,
+      "frames": 12,
+      "fps": 14,
+      "loop": false,
+      "autoplay": false,
+      "parallax": 0,
+      "flipX": false,
+      "width": 4,
+      "height": 5.5,
+      "interact": "arena",
+      "idleFile": "gate_idle.png",
+      "idleFrames": 4,
+      "idleFps": 10
+    }
+  ],
+  "lights": [
+    {
+      "x": 2.6,
+      "y": 3.4,
+      "color": "#F7BC52",
+      "radius": 4.5,
+      "intensity": 0.7
+    },
+    {
+      "x": 5.7,
+      "y": 1.2,
+      "color": "#F0227A",
+      "radius": 2,
+      "intensity": 0.4
+    },
+    {
+      "x": 11.2,
+      "y": 4.4,
+      "color": "#F2A03C",
+      "radius": 3.5,
+      "intensity": 0.5
+    },
+    {
+      "x": 15,
+      "y": 6.9,
+      "color": "#F0227A",
+      "radius": 4,
+      "intensity": 0.5
+    },
+    {
+      "x": 19.6,
+      "y": 7.2,
+      "color": "#F7BC52",
+      "radius": 5,
+      "intensity": 0.55
+    },
+    {
+      "x": 28.4,
+      "y": 4.9,
+      "color": "#F2B134",
+      "radius": 3.5,
+      "intensity": 0.5
+    }
+  ]
+}

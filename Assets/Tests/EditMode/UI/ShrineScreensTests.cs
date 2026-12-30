@@ -206,6 +206,20 @@ namespace FunkyMonkey.Tests
         }
 
         [Test]
+        public void EveryOutfitHangsInTheClosetAsItself()
+        {
+            foreach (System.Reflection.FieldInfo f in typeof(OutfitIds).GetFields().Where(f => f.IsLiteral)) Assert.IsTrue(UiTheme.Has("robe_" + f.GetRawConstantValue()), f.Name);
+        }
+
+        [Test]
+        public void NoNameIsBrokenInTheMiddleOfAWord()
+        {
+            foreach (BossCard card in BossIds.Standard.Append(BossIds.MainstreamMantis).Select(BossCatalog.Find))
+                foreach (string word in card.Name.Split(' '))
+                    Assert.LessOrEqual(UiTheme.Display.Measure(word.ToUpperInvariant()), UiLayout.Jukebox.Name.W, word);
+        }
+
+        [Test]
         public void JukeboxPlaysTheSongsOfBeatenBosses()
         {
             var asked = new System.Collections.Generic.List<string>();
@@ -244,13 +258,18 @@ namespace FunkyMonkey.Tests
         }
 
         [Test]
-        public void EmptyJukeboxExplainsItself()
+        public void FunkysOwnRecordIsAlwaysThereWithTheMainMenuSong()
         {
             JukeboxScreen screen = OpenJukebox();
-            Assert.IsNull(screen.Shown);
-            Assert.IsTrue(Words().Any(w => w.Contains("Venture")));
+            Assert.AreEqual(BossCatalog.ShrineId, screen.Shown.Id);
+            CollectionAssert.Contains(screen.TrackRows.Select(r => r.TrackId), "music.title");
+            screen.PlayTrack("music.title");
+            Assert.IsTrue(screen.TrackRows[0].Playing);
             screen.Close();
             Assert.IsFalse(screen.IsOpen);
+            Object.DestroyImmediate(screen);
+            screen = OpenJukebox(BossIds.MetalGoat);
+            CollectionAssert.AreEqual(new[] { BossIds.MetalGoat, BossCatalog.ShrineId }, screen.Records.Select(r => r.Id), "bosses first, Funky last");
         }
 
         [Test]

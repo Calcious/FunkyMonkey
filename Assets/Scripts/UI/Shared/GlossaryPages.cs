@@ -59,6 +59,7 @@ namespace FunkyMonkey.UI
                 case "Discord": return "discord";
                 case "Move Tech": return "tech_dodge";
                 case "Spotlight": return "tech_spotlight";
+                case "Stillness": return "tech_still";
                 case "Off-hand": case "Charge": return OffHands.All[0].Icon;
                 case "Remix Attack": case "Remix Meter": return RemixAttacks.All[0].Icon;
                 case "Relic": return Relics.All[0].Icon + "_48";

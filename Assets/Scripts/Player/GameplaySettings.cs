@@ -18,6 +18,14 @@ namespace FunkyMonkey
         }
 
         private const string DamageNumbersKey = "display.damageNumbers", RematchIntrosKey = "display.rematchIntros";
+        private const string SuggestedShuffleKey = "loadout.suggestedShuffle";
+
+        /// <summary>The dice look for moves that work together instead of rolling anything. Off by default.</summary>
+        public static bool SuggestedShuffle
+        {
+            get => PlayerPrefs.GetInt(SuggestedShuffleKey, 0) != 0;
+            set => PlayerPrefs.SetInt(SuggestedShuffleKey, value ? 1 : 0);
+        }
 
         /// <summary>Numbers over whoever is hurt. On by default.</summary>
         public static bool DamageNumbers

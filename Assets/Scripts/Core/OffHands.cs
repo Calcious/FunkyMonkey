@@ -3,7 +3,7 @@ using System;
 namespace FunkyMonkey
 {
     /// <summary>How an off-hand travels.</summary>
-    public enum OffHandKind { Straight, Lob, Bounce, Sticky, Hover, Return, Bomb, Hang, Fan }
+    public enum OffHandKind { Straight, Lob, Bounce, Sticky, Hover, Return, Bomb, Hang, Fan, Ricochet }
 
     /// <summary>Something small Funky throws with the other hand.</summary>
     public sealed class OffHand
@@ -26,9 +26,11 @@ namespace FunkyMonkey
     public static class OffHands
     {
         public const string Kunai = "hand.kunai", Cowbell = "hand.cowbell", LaserDisc = "hand.laser_disc", GuitarPick = "hand.guitar_pick",
-            MirrorBall = "hand.mirror_ball", Dubplate = "hand.dubplate", CherryBomb = "hand.cherry_bomb", RavenQuill = "hand.raven_quill", GlowSticks = "hand.glow_sticks";
+            MirrorBall = "hand.mirror_ball", Dubplate = "hand.dubplate", CherryBomb = "hand.cherry_bomb", RavenQuill = "hand.raven_quill", GlowSticks = "hand.glow_sticks", GoldRecord = "hand.gold_record";
         public const float SecondsBetween = 0.22f, MeterShare = 0.5f, PickDelay = 1.5f, HoverSeconds = 3f, BombFuse = 0.8f, HangDistance = 5f, HangSeconds = 0.9f;
-        public const int Pulses = 4, Bounces = 2, FanCount = 3;
+        /// <summary>The Gold Record: how long and how fast it flies off after a hit before it turns back.</summary>
+        public const float RicochetSeconds = 0.3f, RicochetTurn = 14f;
+        public const int Pulses = 4, Bounces = 2, FanCount = 3, Encores = 2;
         /// <summary>How far apart things thrown together fly; 1 is the angle of a slanted throw.</summary>
         public const float FanSpread = 0.3f;
 
@@ -51,7 +53,9 @@ namespace FunkyMonkey
             new OffHand { Id = RavenQuill, Boss = BossIds.EmoOwl, Art = "raven_quill", Kind = OffHandKind.Hang, Name = "Raven Quill", Charges = 3, MovesPerCharge = 3, Damage = 9f, Stagger = 2f, Speed = 22f, Size = 0.6f,
                 Text = "Stops in the air, thinks it over, then flies at the boss, wherever that is." },
             new OffHand { Id = GlowSticks, Boss = BossIds.ElectroPopFlamingo, Art = "glow_sticks", Kind = OffHandKind.Fan, Name = "Glow Sticks", Charges = 2, MovesPerCharge = 3, Damage = 4f, Stagger = 2f, Speed = 20f, Size = 0.5f,
-                Text = "Three sticks in one throw, spread like a fan. Up close, all three hit." }
+                Text = "Three sticks in one throw, spread like a fan. Up close, all three hit." },
+            new OffHand { Id = GoldRecord, Boss = BossIds.MainstreamMantis, Art = "gold_record", Kind = OffHandKind.Ricochet, Name = "Gold Record", Charges = 1, MovesPerCharge = 4, Damage = 6f, Stagger = 2f, Speed = 21f, Size = 0.8f,
+                Text = "Bounces off the boss, turns around and hits again. It charts three times." }
         };
 
         public static OffHand Find(string id) => Array.Find(All, h => h.Id == id);

@@ -13,7 +13,13 @@ namespace FunkyMonkey
         /// <summary>A fallen flying arch: run under it, or take the high road over it.</summary>
         Arch,
         /// <summary>A heavy censer on a long chain that swings across the way.</summary>
-        Censer
+        Censer,
+        /// <summary>Parade: a confetti cannon at an edge. It shoots Funky over a gap nobody could jump.</summary>
+        Cannon,
+        /// <summary>Parade: a drum that throws him up.</summary>
+        Drum,
+        /// <summary>Parade: a star that rises with him as soon as he stands on it.</summary>
+        Lift
     }
 
     /// <summary>

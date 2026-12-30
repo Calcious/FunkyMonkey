@@ -62,14 +62,26 @@ namespace FunkyMonkey.UI
             new Track("music.pop.prism", "Hall of Holograms"), new Track("music.pop.sky", "Sky Stage"), new Track("music.pop.encore", "Encore")
         };
 
+        private static readonly Track[] Mantis =
+        {
+            new Track("music.main.lounge", "Mainstream Tower Lobby"), new Track("music.main.meeting", "The Meeting"), new Track("music.main.hits_a", "Greatest Hits, Side A"),
+            new Track("music.main.plant", "The Pressing Plant"), new Track("music.main.hits_b", "Greatest Hits, Side B"), new Track("music.main.cover", "Cover Version"),
+            new Track("music.main.chart", "Number One"), new Track("music.main.finale", "Off the Record"), new Track("music.main.credits", "Credits")
+        };
+
+        // The Shrine's own song needs no entry: it is what plays when the needle is lifted.
+        private static readonly Track[] Funky = { new Track("music.title", "Stylish Samurai"), new Track("music.select", "The Venture"), new Track("music.tutorial", "Stylish for Beginners"), new Track("music.tutorial.duel", "Showtime in the Rehearsal Room") };
+
         /// <summary>Empty while a boss has no music yet.</summary>
         public static Track[] Of(string bossId) =>
             bossId == BossIds.MetalGoat ? MetalGoat : bossId == BossIds.SynthHawk ? SynthHawk : bossId == BossIds.KurtCrowbain ? KurtCrowbain
-            : bossId == BossIds.BassPeacock ? BassPeacock : bossId == BossIds.McBamboo ? McBamboo : bossId == BossIds.PunkRat ? PunkRat : bossId == BossIds.EmoOwl ? EmoOwl : bossId == BossIds.ElectroPopFlamingo ? Flamingo : None;
+            : bossId == BossIds.BassPeacock ? BassPeacock : bossId == BossIds.McBamboo ? McBamboo : bossId == BossIds.PunkRat ? PunkRat : bossId == BossIds.EmoOwl ? EmoOwl : bossId == BossIds.ElectroPopFlamingo ? Flamingo : bossId == BossIds.MainstreamMantis ? Mantis : bossId == BossCatalog.ShrineId ? Funky : None;
 
         /// <summary>The name of a song, or null when it is on nobody's record, such as the Shrine's own.</summary>
         public static string NameOf(string trackId)
         {
+            foreach (Track t in Funky) if (t.Id == trackId) return t.Name;
+            foreach (Track t in Mantis) if (t.Id == trackId) return t.Name;
             foreach (string boss in BossIds.Standard) foreach (Track t in Of(boss)) if (t.Id == trackId) return t.Name;
             return null;
         }

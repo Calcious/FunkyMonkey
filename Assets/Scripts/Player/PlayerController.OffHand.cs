@@ -109,7 +109,7 @@ namespace FunkyMonkey
                 GameEvents.OffHandDenied?.Invoke(gameObject);
                 return;
             }
-            offHandCharges--;
+            if (!Practicing) offHandCharges--;
             nextThrow = OffHands.SecondsBetween;
             if (State != PlayerState.Attacking && State != PlayerState.OnWall && moveInput.x != 0f) Face(moveInput.x);
             Vector2 from = body.position + new Vector2(0.7f * Facing, 1.1f);
@@ -218,7 +218,7 @@ namespace FunkyMonkey
             Watch(target);
             if (outcome == HitOutcome.Hit && !feather)
             {
-                vitals.EarnFlask(hit.Amount);
+                if (!IsPractice(target)) vitals.EarnFlask(hit.Amount);
                 GainMeter(hit.Amount * OffHands.MeterShare);
             }
             if (outcome != HitOutcome.Ignored) GameEvents.HitResolved?.Invoke(hit, outcome, ((Component)target).gameObject);

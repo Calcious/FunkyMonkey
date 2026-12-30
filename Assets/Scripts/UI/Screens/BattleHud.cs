@@ -166,8 +166,9 @@ namespace FunkyMonkey.UI
             bossLock = UiBarLock.Create(bossGroup, UiLayout.Hud.BossHealth, UiLayout.Hud.Untouchable);
             bossName = UiKit.Label(bossGroup, "", UiLayout.Hud.BossName, Palette.Cream);
             discordMark = UiKit.Icon(bossGroup, "discord", UiLayout.Hud.Discord);
-            acts = new Image[UiLayout.Hud.Acts];
-            for (int i = 0; i < acts.Length; i++) acts[i] = UiKit.Img(bossGroup, "act_off", UiLayout.Hud.Act.Column(i, UiLayout.Hud.ActStep));
+            acts = new Image[UiLayout.Hud.MostActs];
+            for (int i = 0; i < acts.Length; i++) acts[i] = UiKit.Img(bossGroup, "act_off", UiLayout.Hud.ActLamp(i, UiLayout.Hud.Acts));
+            ShowActs(UiLayout.Hud.Acts);
 
             comboGroup = UiKit.Frame(Root, new Vector2(.5f, 0f));
             string[] names = Enum.GetNames(typeof(ComboSlot));
@@ -385,7 +386,22 @@ namespace FunkyMonkey.UI
             bossKnown = true;
         }
 
-        private void OnBossPhase(string id, int next) { act = next; if (acts != null) DrawActs(); }
+        private void OnBossPhase(string id, int next)
+        {
+            act = next;
+            if (acts == null) return;
+            DrawActs();
+            bossName.Outline = staggerWord.Outline = HudContrast.OnWhite(id, next);
+        }
+
+        private void ShowActs(int count)
+        {
+            for (int i = 0; i < acts.Length; i++)
+            {
+                acts[i].enabled = i < count;
+                UiKit.Place(acts[i], UiLayout.Hud.ActLamp(i, count));
+            }
+        }
 
         private void OnAttack(GameObject player, string moveId, ComboSlot slot)
         {
@@ -405,8 +421,31 @@ namespace FunkyMonkey.UI
             if (over) { discord = false; offBalance = balance = 0f; Close(); return; }
             Open();
             BossCard card = BossCatalog.Find(bossId);
-            if (card != null) { bossName.Text = card.Name; bossColor = UiTheme.Rgb(card.Color); }
+            if (card != null) { bossName.Text = card.Name; bossColor = UiTheme.Rgb(card.Color); ShowActs(card.Acts); }
             ShowBoss(state == EncounterState.Fighting || state == EncounterState.PhaseTransition);
+        }
+
+        /// <summary>At the practice dummy: everything about Funky's build and its balance, but no health bar, for it has none to lose.</summary>
+        public void Practice(bool on)
+        {
+            if (!on) { discord = false; ClearCombo(); Close(); return; }
+            Open();
+            ShowBoss(true);
+            bossHealth.gameObject.SetActive(false);
+            bossName.Text = "";
+            foreach (Image light in acts) light.enabled = false;
+        }
+
+        /// <summary>A duel with somebody who is in no catalog, such as the dummy at the end of the tutorial.</summary>
+        public void Spar(string opponent, Color color, int actCount)
+        {
+            Open();
+            ShowBoss(true);
+            bossHealth.gameObject.SetActive(true);
+            bossName.Text = opponent;
+            bossColor = color;
+            ShowActs(actCount);
+            DrawActs();
         }
 
         private void ShowBoss(bool on) { if (!on) bossLock.Clear(); bossGroup.gameObject.SetActive(on); comboGroup.gameObject.SetActive(on); }

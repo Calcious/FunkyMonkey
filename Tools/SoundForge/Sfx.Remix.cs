@@ -10,7 +10,7 @@ public static partial class Sfx
 {
     /// <summary>Seconds into a scene at which the blow lands, and how long the blow rings.</summary>
     const double Blow = 2.1, Ring = 1.3;
-    static readonly string[] Voices = { "goat", "hawk", "crow", "dub", "rap", "punk", "owl", "pop" };
+    static readonly string[] Voices = { "goat", "hawk", "crow", "dub", "rap", "punk", "owl", "pop", "mantis" };
 
     sealed partial class S
     {
@@ -92,6 +92,12 @@ public static partial class Sfx
                 double[] n = { 76, 73, 71, 73, 76 }; var k = new PopKit(6277); for (int i = 0; i < 5; i++) { double t = i * 0.3; s.Thump(t, 210, 80, 0.015, 0.04, 0.8).Metal(t, 560 + 50 * i, 0.05, 0.25).Clavi(t, n[i], 0.12, 0.8).Key(t, n[i], 0.14, 0.7).Pop(t, new[] { 45, 45, 40, 49, 47 }[i], 0.14, 0.6).Star(t, n[i] + 12, 0.3, 0.2).Whoosh(t + 0.1, 0.15, 900 + 150 * i, 3000 + 350 * i, 2, 0.6, 0.7).Add(k.Snap(1), t + 0.15, 0.5).Add(k.Kick(0.8), t, 0.6); }
                 s.Glow(0, 1.45, 0.45, 1500, 57, 61, 64).Whoosh(0.2, 1.35, 300, 2600, 1, 0.8, 0.95).Crack(1.44, 1500, 7000, 0.004, 0.8);
             },
+            // greatest hits: one beat from each of the eight, in the order in which most people meet them
+            s =>
+            {
+                const double b = 0.2; s.Chug(0, E2, 0.8).Guitar(0, E3, 0.15, 0.5).Pluck(b, A4, 0.12, 0.7, 4500).Pluck(b, E5, 0.12, 0.5, 4500).Add(Syn.GatedSnare(s.R, 1), b, 0.3).Fuzz(2 * b, new[] { D3, A3 }, 0.16, 0.6, 30).Wob(3 * b, F2, 0.18, 0.9, 10).Stab(4 * b, 0.16, 0.7, 'p', G3, Bb3, D4, F4).Snap(4 * b, 0.6).Power(5 * b, A2, 0.16, 0.7, 0, 0.3).Hey(5 * b, E4, 0.12, 0.4, 5).Str(6 * b, B4, 0.18, 0.9).Str(6 * b, 47, 0.18, 0.7).Glow(7 * b, 0.14, 0.9, 4200, 57, 61, 64, 69).Star(7 * b, 88, 0.4, 0.1);
+                for (int i = 0; i < 8; i++) s.Drum(i * b, i % 2 == 0 ? 0.6 : 0.3).Pop(i * b, new[] { 40, 45, 38, 41, 43, 45, 47, 45 }[i], 0.12, 0.5); for (int i = 1; i < 8; i += 2) s.Clap(i * b, 0.4); s.Whoosh(0, 1.52, 300, 2400, 1, 0.7, 0.96);
+            },
         };
         // ---- the held breath: one small thing in a silent room ----
         var breath = new Action<S>[]
@@ -104,6 +110,7 @@ public static partial class Sfx
             s => { s.Fizz(0, 0.42, 0.5).Tone(0.04, 1050, 1500, 0.07, 9, 0.35, 1, 0.01); for (int i = 0; i < 4; i++) s.Tin(0.05 + 0.1 * i, 240 + 20 * i, 0.3 - 0.05 * i, 0.02); }, // off he steps. It rolls on
             s => s.Drops(0, 0.4, 6, 900, 2200, 0.5).Whoosh(0.05, 0.36, 900, 1700, 1.4, 0.6, 0.85).Tone(0.02, Hz(66), Hz(66), 0.4, 0.3, 0.12, 0, 0.05), // he reads it again. The cover begins to turn
             s => s.Tone(0, 120, 120, 0.42, 9, 0.2, 1, 0.04).Tone(0.02, Hz(88), Hz(88), 0.4, 0.3, 0.12, 0, 0.05).Heel(0.3, 0.7, 0.9), // one lamp hums. He puts one foot down
+            s => s.Shine(0.02, 0.25, Hz(90), 0.4, 0.05).Crack(0.2, 1500, 5000, 0.003, 0.4).Crack(0.33, 1500, 5000, 0.003, 0.3).Tone(0, 100, 100, 0.42, 9, 0.12, 1, 0.04), // a glint, and the needle in an empty groove
         };
         // ---- the blow. Low body first, the boss's instrument second, Funky's signature on top; little above 6 kHz ----
         var blow = new Action<S>[]
@@ -131,8 +138,10 @@ public static partial class Sfx
             {
                 var k = new PopKit(6177); s.Thump(0, 240, 38, 0.055, 0.26, 1.1, 3).Boom(0, 0.8, 0.8, 22).Crack(0, 220, 5500, 0.07, 1).Add(k.Clap(1), 0, 0.9).Glow(0, 0.95, 1.7, 4600, 33, 45, 52, 57, 61, 64, 71, 76).Aah(0, 69, 0.6, 0.4).Aah(0, 64, 0.6, 0.4).Horns(0, 0.26, 0.5, 57, 64, 69).Clavi(0, 64, 0.18, 0.9).Clavi(0, 76, 0.16, 0.6).Pop(0, 45, 0.3, 0.8).Leg(0, 0.6, 0.7).Whoosh(0.02, 1.1, 3600, 500, 0.7, 0.9, 0.06).Glitter(0.05, 0.8, 18, 0.4).Room(0.18, 0.8).Squash(2.4);
             },
+            // all eight at once, and this time they mean it
+            s => s.Thump(0, 250, 38, 0.055, 0.27, 1.2, 3).Boom(0, 0.8, 0.8, 24).Crack(0, 220, 5000, 0.07, 1).Claw(0, 0.8, 0.8).Guitar(0, 35, 1.1, 0.6, 0, 28).Fuzz(0, new[] { 47.0, 54, 59 }, 1.0, 0.4, 36, 0, 0.002, 2800, dec: 0.35).Wob(0, 35, 1.0, 0.8, 4, true, 3000, 0.4).Glow(0, 0.8, 0.8, 4200, 47, 54, 59, 62, 66).Snr(0, 0.5).Horns(0, 0.4, 0.9, 59, 62, 66).Str(0, 71, 0.8, 0.5, 1).Clavi(0, 71, 0.18, 0.9).Clavi(0, 78, 0.16, 0.6).Pop(0, 47, 0.3, 0.8).Clap(0, 0.7).Room(0.2, 0.82).Squash(2.3),
         };
-        double[] db = { -5.8, -4.6, -5, -4.6, -4.8, -5, -5, -5 };
+        double[] db = { -5.8, -4.6, -5, -4.6, -4.8, -5, -5, -5, -5 };
         for (int k = 0; k < Voices.Length; k++)
         {
             int v = k; S Part(double len, int seed, Action<S> f) { var s = new S(len, seed); f(s); return s; }

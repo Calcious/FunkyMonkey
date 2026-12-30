@@ -17,7 +17,7 @@ namespace FunkyMonkey
         [Tooltip("Seconds to drink. The flask is only spent when the drink finishes.")] public float drinkTime = 0.7f;
 
         [Header("Earning a flask back (provisional)")]
-        [Tooltip("With no flasks left, hits on the boss earn one back. This many times per fight.")] public int maxEarnedFlasks = 1;
+        [Tooltip("Hits on the boss refill flasks up to this many, as often as needed.")] public int earnedUpTo = 1;
         [Tooltip("Damage Funky must deal to earn it.")] public float flaskEarnDamage = 240f;
 
         [Header("Guard (provisional)")]
@@ -45,7 +45,6 @@ namespace FunkyMonkey
         private float untilRegeneration = RegenerationStep;
         private float invulnerableLeft;
         private float earned;
-        private int flasksEarned;
 
         public event Action<DamageInfo> Damaged;
         /// <summary>He leaned or dodged and a blow went past.</summary>
@@ -67,17 +66,22 @@ namespace FunkyMonkey
         /// <summary>Percent less damage from the boss himself, and from fire, traps and projectiles. Set from the combo.</summary>
         public int BossReduction { get; set; }
         public int StageReduction { get; set; }
-        public bool CanEarnFlask => IsAlive && Flasks == 0 && flasksEarned < maxEarnedFlasks + relics.ExtraRefills;
+        /// <summary>Hits always refill the last flask. A relic raises how many they refill.</summary>
+        public bool CanEarnFlask => IsAlive && Flasks < Mathf.Min(maxFlasks, earnedUpTo + relics.ExtraRefills);
         /// <summary>Share of full health one flask gives, with relics.</summary>
         public float FlaskHeal => relics.FlaskHeal > 0f ? relics.FlaskHeal : flaskHealFraction;
         /// <summary>Added to damage taken for what Funky is doing at that moment. Set by the controller.</summary>
         public System.Func<float> ExtraDamageTaken;
         /// <summary>Asked before a blow lands. True means it was stopped. Set by the controller.</summary>
         public System.Func<DamageInfo, bool> TryParry;
+        /// <summary>Asked after that. True means he is no longer there, and the blow counts as evaded.</summary>
+        public System.Func<DamageInfo, bool> TrySlip;
         /// <summary>No damage for this long, counted from now.</summary>
         public void GrantSafety(float seconds) => invulnerableLeft = Mathf.Max(invulnerableLeft, seconds);
         /// <summary>Set by the controller while the encounter has taken control away, so an unavoidable hit cannot land.</summary>
         public bool IsProtected { get; set; }
+        /// <summary>No blow takes him below this. 0 in every fight; the tutorial never lets him fall.</summary>
+        public float LeastHealth { get; set; }
         /// <summary>0 is steady, 1 is staggered.</summary>
         public float BalanceLost => balanceMax <= 0f ? 0f : Mathf.Clamp01(balance / balanceMax);
         public bool CanDrink => IsAlive && Flasks > 0 && Health < maxHealth;
@@ -224,7 +228,7 @@ namespace FunkyMonkey
         {
             if (!IsAlive || IsProtected || hit.Team == Team.Player) return HitOutcome.Ignored;
             if (TryParry != null && TryParry(hit)) return HitOutcome.Parried;
-            if (IsEvading)
+            if (IsEvading || TrySlip != null && TrySlip(hit))
             {
                 Evaded?.Invoke(hit);
                 return HitOutcome.Evaded;
@@ -234,7 +238,7 @@ namespace FunkyMonkey
             bool guarded = DamageTaken < 1f;
             float share = 1f - (hit.FromStage ? StageReduction : BossReduction) * 0.01f;
             share *= Mathf.Max(0f, 1f + relics.DamageTaken + (ExtraDamageTaken != null ? ExtraDamageTaken() : 0f));
-            Lose(Mathf.Clamp(hit.Amount * DamageTaken * share, 0f, Health), hit.Point == Vector2.zero ? Head : hit.Point, guarded ? DamageKind.Blocked : DamageKind.Taken);
+            Lose(Mathf.Clamp(hit.Amount * DamageTaken * share, 0f, Mathf.Max(0f, Health - LeastHealth)), hit.Point == Vector2.zero ? Head : hit.Point, guarded ? DamageKind.Blocked : DamageKind.Taken);
             IsAlive = Health > 0f;
             GameEvents.PlayerHealthChanged?.Invoke(Health, maxHealth);
             if (!IsAlive)
@@ -289,7 +293,7 @@ namespace FunkyMonkey
             Notify();
         }
 
-        /// <summary>Called for each hit on the boss. Only counts while the flasks are gone and one can still be earned.</summary>
+        /// <summary>Called for each hit on the boss. Only counts while a flask can be earned.</summary>
         public void EarnFlask(float damage)
         {
             if (!CanEarnFlask || damage <= 0f) return;
@@ -297,7 +301,6 @@ namespace FunkyMonkey
             if (earned >= flaskEarnDamage)
             {
                 earned = 0f;
-                flasksEarned++;
                 Flasks++;
             }
             Notify();
@@ -321,7 +324,6 @@ namespace FunkyMonkey
             balance = immuneLeft = 0f;
             siphoned = untilSiphon = 0f;
             earned = 0f;
-            flasksEarned = 0;
             DamageTaken = 1f;
         }
 

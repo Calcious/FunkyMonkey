@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
+using FunkyMonkey.UI;
 
 namespace FunkyMonkey.Tests
 {
@@ -322,12 +323,90 @@ namespace FunkyMonkey.Tests
             Assert.IsNull(AudioRoutes.SceneMusic("SampleScene"));
         }
 
+        [Test]
+        public void TheParadeHasItsOwnSounds()
+        {
+            var library = Resources.Load<AudioLibrary>(AudioLibrary.ResourcePath);
+            string roll = AudioRoutes.Travel(PassageKind.Run, "pop");
+            Assert.AreEqual(AudioRoutes.Parade("roll"), roll);
+            Assert.IsNull(AudioRoutes.RunMusic(PassageKind.Run, "pop"), "her song goes on");
+            Assert.IsTrue(library.TryGet(roll, out AudioEntry ball) && ball.loop);
+            foreach (string name in new[] { "land", "dark", "crumble", "cannon", "drum", "lift" })
+                Assert.IsTrue(library.TryGet(AudioRoutes.Parade(name), out AudioEntry e) && !e.loop, name);
+            for (int i = 1; i <= AudioRoutes.ParadeNotes; i++) Assert.IsTrue(library.Contains(AudioRoutes.Parade("tile_" + i)), "tile " + i);
+        }
+
+        [Test]
+        public void TheTilesAreAScaleUpAndDown() =>
+            Assert.AreEqual("1 2 3 4 5 6 5 4 3 2 1 2", string.Join(" ", Enumerable.Range(0, 12).Select(i => AudioRoutes.ParadeTile(i).Substring(AudioRoutes.Parade("tile_").Length))));
+
+        [Test]
+        public void TheBallIsLouderTheNearerItIs()
+        {
+            Assert.AreEqual(1f, ParadeCourse.RollLevel(0.6f), 0.001f);
+            Assert.Greater(ParadeCourse.RollLevel(3f), ParadeCourse.RollLevel(5f));
+            Assert.That(ParadeCourse.RollLevel(20f), Is.InRange(0.1f, 0.5f), "one always hears that it is there");
+        }
+
+        [Test]
+        public void ARunThatIsAnActHasItsSong()
+        {
+            HashSet<string> ids = new HashSet<string>(Directory.GetFiles(Path.Combine(Application.dataPath, "Audio/Music"), "*.wav").Select(Path.GetFileNameWithoutExtension));
+            Assert.AreEqual(AudioRoutes.BridgeMusic, AudioRoutes.RunMusic(PassageKind.Run, "owl"));
+            Assert.AreEqual(AudioRoutes.ActMusic(BossIds.MainstreamMantis, 3), AudioRoutes.RunMusic(PassageKind.Run, "mantis"));
+            Assert.That(ids, Does.Contain(AudioRoutes.RunMusic(PassageKind.Run, "mantis")));
+            Assert.AreEqual("sfx.mantis.belt", AudioRoutes.Travel(PassageKind.Run, "mantis"));
+            Assert.IsNull(AudioRoutes.RunMusic(PassageKind.Run, "goat"));
+            Assert.IsNull(AudioRoutes.RunMusic(PassageKind.Fall, "mantis"));
+        }
+
+        [Test]
+        public void TheLettersFollowTheSpeaker()
+        {
+            var library = Resources.Load<AudioLibrary>(AudioLibrary.ResourcePath);
+            foreach (string boss in BossIds.Standard.Append(BossIds.MainstreamMantis))
+            {
+                string id = AudioRoutes.SpeakerVoice(BossCatalog.Find(boss).Name, "goat");
+                Assert.AreEqual(AudioRoutes.Dialogue(AudioRoutes.BossVoice(boss)), id);
+                Assert.IsTrue(library.Contains(id), id);
+            }
+            Assert.AreEqual(AudioRoutes.FunkyVoice, AudioRoutes.SpeakerVoice("Funky", "owl"));
+            Assert.AreEqual("sfx.dialogue.owl", AudioRoutes.SpeakerVoice("Somebody", "owl"));
+            Assert.AreEqual("sfx.dialogue.owl", AudioRoutes.SpeakerVoice(null, "owl"));
+        }
+
+        [TestCase("sfx.dummy.thud", 3)]
+        [TestCase("sfx.dummy.creak", 2)]
+        [TestCase("sfx.dummy.mat", 2)]
+        [TestCase("sfx.shrine.dusk", 1)]
+        [TestCase("sfx.shrine.door", 1)]
+        public void TheShrineAndItsDummyHaveSounds(string id, int variations)
+        {
+            var library = Resources.Load<AudioLibrary>(AudioLibrary.ResourcePath);
+            Assert.IsTrue(library.TryGet(id, out AudioEntry e), id);
+            Assert.AreEqual(variations, e.clips.Length, id);
+            Assert.IsFalse(e.loop, id);
+        }
+
         [TestCase(HitOutcome.Hit, false, "sfx.hit.light")]
         [TestCase(HitOutcome.Killed, true, "sfx.hit.heavy")]
         [TestCase(HitOutcome.Guarded, true, "sfx.hit.guard")]
         [TestCase(HitOutcome.Evaded, false, "sfx.player.evade")]
         [TestCase(HitOutcome.Ignored, true, null)]
         public void ContactSoundFollowsOutcome(HitOutcome outcome, bool heavy, string expected) => Assert.AreEqual(expected, AudioRoutes.Contact(outcome, heavy));
+
+        [TestCase("MainMenu")]
+        [TestCase("Hub")]
+        [TestCase("LevelSelect")]
+        public void TheMusicOutsideTheFightsLoads(string scene)
+        {
+            var library = Resources.Load<AudioLibrary>(AudioLibrary.ResourcePath);
+            string id = AudioRoutes.SceneMusic(scene);
+            Assert.IsTrue(library.TryGet(id, out AudioEntry e), id);
+            Assert.IsNotNull(e.clips.Single(), id);
+            Assert.Greater(e.clips[0].length, 30f, id);
+            Assert.IsTrue(e.loop, id);
+        }
 
         [Test]
         public void LibraryFindsEntriesAndIgnoresUnknownIds()

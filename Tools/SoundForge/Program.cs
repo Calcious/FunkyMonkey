@@ -26,7 +26,7 @@ int Analyze()
     int bad = 0; long bytes = 0;
     var meta = new Dictionary<string, (double bpm, double swing, string key)>
     {
-        ["music.title"] = (0, 0, ""), ["music.shrine"] = (80, 0.3, "C D E F G A B"), ["music.select"] = (112, 0.1, "D Eb E F G A Bb C"),
+        ["music.title"] = (0, 0, ""), ["music.shrine"] = (0, 0, ""), ["music.select"] = (112, 0.1, "D Eb E F G A Bb C"),
         ["music.metal.lounge"] = (76, 0, "E F F# G A B C D"), ["music.metal.duel"] = (168, 0, "E F F# G A B C D"),
         ["music.metal.chase"] = (0, 0, ""), ["music.metal.concert"] = (108, 0, "E F F# G A B C D"), ["music.metal.inferno"] = (184, 0, "E F F# G A B C D"),
         // bpm 0: the tempo and key move, so rhythm and key are not checked
@@ -35,7 +35,7 @@ int Analyze()
         ["music.dub.lounge"] = (140, 0, "F G Ab Bb C Db Eb"), ["music.dub.duel"] = (140, 0, "F G Ab Bb C Db Eb"), ["music.dub.display"] = (140, 0, "F Gb Ab Bb C Db Eb"), ["music.dub.mirrors"] = (140, 0, "F G Ab Bb C Db Eb"), ["music.dub.festival"] = (140, 0, "F G Ab Bb C Db Eb"), ["music.dub.headline"] = (140, 0, "F G Ab Bb C Db Eb"),
         ["music.rap.lounge"] = (84, 0.2, "G A Bb C D Eb F"), ["music.rap.duel"] = (90, 0.2, "G A Bb C D Eb F"), ["music.rap.cypher"] = (0, 0, ""), ["music.rap.express"] = (94, 0.16, "G A Bb C D Eb F"), ["music.rap.ring"] = (90, 0.2, "G A Bb C D Eb F"), ["music.rap.verse"] = (92, 0.2, "G A Bb C D Eb F"),
         ["music.punk.lounge"] = (148, 0, "A B C# D D# E F# G#"), ["music.punk.duel"] = (0, 0, ""), ["music.punk.bins"] = (176, 0, "A B C C# D D# E F# G G#"), ["music.punk.sewer"] = (176, 0, "A B C D E F# G"), ["music.punk.pit"] = (184, 0, "A B C# D D# E F# G#"), ["music.punk.riot"] = (0, 0, ""),
-        ["music.owl.bridge"] = (168, 0, "B C# D E F# G A A#"), ["music.pop.lounge"] = (100, 0.1, "E F# G# A B C# D#"), ["music.pop.duel"] = (128, 0, "E F# G# A B C# D#"), ["music.pop.floor"] = (126, 0, "E F# G# A B C# D#"), ["music.pop.prism"] = (128, 0, "E F# G# A B C# D#"), ["music.pop.sky"] = (128, 0, "E F# G# A B C# D#"), ["music.pop.encore"] = (128, 0, "F# G# A# B C# D# F"),
+        ["music.main.lounge"] = (100, 0, "D E F# G A B C#"), ["music.main.chart"] = (0, 0, ""), ["music.owl.bridge"] = (168, 0, "B C# D E F# G A A#"), ["music.pop.lounge"] = (100, 0.1, "E F# G# A B C# D#"), ["music.pop.duel"] = (128, 0, "E F# G# A B C# D#"), ["music.pop.floor"] = (126, 0, "E F# G# A B C# D#"), ["music.pop.prism"] = (128, 0, "E F# G# A B C# D#"), ["music.pop.sky"] = (128, 0, "E F# G# A B C# D#"), ["music.pop.encore"] = (128, 0, "F# G# A# B C# D# F"),
         ["music.owl.lounge"] = (76, 0, "B C# D E F# G A A#"), ["music.owl.duel"] = (160, 0, "B C# D E F# G A A#"), ["music.owl.belfry"] = (80, 0, "B C# D E F# G A A#"), ["music.owl.nave"] = (160, 0, "B C# D E F# G A A#"), ["music.owl.spire"] = (164, 0, "B C# D E F# G A A#"), ["music.owl.eclipse"] = (174, 0, "B C C# D E F# G A A#"),
     };
     Console.WriteLine("file                                 sec   peak    RMS   loud  crest     DC  seam/typ   low%  mid%  high%  grid-ms on-grid  key-rank");

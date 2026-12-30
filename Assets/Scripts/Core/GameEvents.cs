@@ -93,6 +93,19 @@ namespace FunkyMonkey
         public static Action<Vector2, float> SpotMoved;
         public static Action<Vector2, bool, int> SpotFlashed;                      // where, whether Funky stood in it, how many so far
         public static Action<GameObject, Vector2, float> StepMarked;               // she will step to this spot: boss, where, seconds until the kick
+        // Mainstream Mantis
+        /// <summary>A gold record flips up beside him before a cover: boss, whose attack it is (boss id), where, seconds until the first note.</summary>
+        public static Action<GameObject, string, Vector2, float> MantisRecordShown;
+        /// <summary>He will strike this place, in the order of the marks: boss, where on the floor, seconds until then.</summary>
+        public static Action<GameObject, Vector2, float> MantisMarked;
+        public static Action<Vector2> MantisContractTorn;
+        // What Funky learned from him
+        /// <summary>Stand Still: a blow cut the leaf he left behind. Player, from where, to where, which way he faced before, whether he found room behind the boss.</summary>
+        public static Action<GameObject, Vector2, Vector2, float, bool> StoodStill;
+        public static Action<GameObject, Vector2, float> StillStruck;               // his strike from behind: player, middle of the blow, facing
+        public static Action<GameObject> StillnessPaid;                            // he kept calm long enough: this combo is stronger
+        /// <summary>Greatest Hits: one beat of the encore. Player, whose style (boss id), where.</summary>
+        public static Action<GameObject, string, Vector2> EncoreBeat;
         public static Action<GameObject, Vector2> CopyAppeared, CopyBroken;        // a hologram
         public static Action<GameObject, float> FunkySlowed;                       // player, seconds of slow motion
         public static Action<float> PoseCalled;                                    // cameras are up for so many seconds; 0 when they are gone
@@ -133,6 +146,7 @@ namespace FunkyMonkey
             ComboFlowChanged = null; TraitFired = null; ComboRefrained = null; DiscordChanged = null; RemixMeterChanged = null; RemixAttackStarted = null; RemixAttackImpact = null; RemixAttackEnded = null; RemixAttackDenied = null; PlayerBalanceChanged = null; PlayerStaggered = null;
             OffHandThrown = null; OffHandBurst = null; OffHandBounced = null; OffHandChanged = null; OffHandDenied = OffHandCaught = null; WallGrabbed = null; WallJumped = null; BossGrown = null; BossEchoed = null;
             DamageShown = null; SpotMoved = null; SpotFlashed = null; StepMarked = null; CopyAppeared = CopyBroken = null; FunkySlowed = null; PoseCalled = null; PoseTaken = null; BossSpotlit = null; HoloPlatform = null; PlayerSpotlit = null;
+            MantisRecordShown = null; MantisMarked = null; MantisContractTorn = null; StoodStill = null; StillStruck = null; StillnessPaid = null; EncoreBeat = null;
             BossHeld = null; BossGlint = null; SilenceBroken = null; BellRung = null; EyesOpened = null; MothCut = null; CandleSnuffed = null; BinBlownOut = null; ShowtimeChanged = null; AttackEchoed = null; EchoBegan = null; MoveTechStruck = null; WordReturned = null; WordAnswered = null; VinylTurned = null; SignalWarned = null; BossWinded = null; LidBounced = null; BossCaught = null; PipeWarned = null; FlaskTaken = null; FlaskRefilled = null; FlaskDrunk = null;
         }
     }

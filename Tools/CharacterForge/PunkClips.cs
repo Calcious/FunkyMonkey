@@ -44,6 +44,7 @@ public static partial class PunkClips
         yield return Make("pop", 20, false, Pop(), Cut); yield return Make("gloat", 12, true, Gloat(), Cut); yield return Make("caught", 20, false, Caught()); yield return Make("drink", 20, false, Drink());
         yield return Make("idle_bare", 14, true, Idle(false)); yield return Make("walk_bare", 20, true, Walk(false)); yield return Make("recover_bare", 12, true, Recover(false));
         foreach (var c in Attacks()) yield return c;
+        yield return Make("play_loop", 12, true, Play());
     }
     /// <summary>Pop and gloat end here above the foot line: the bin hides the rest.</summary>
     public const int Cut = 26;

@@ -19,8 +19,14 @@ namespace FunkyMonkey.UI
         protected override bool Modal => false;
         public bool IsTyping => IsOpen && shown < length;
 
-        private void OnEnable() => GameEvents.DialogueLine += OnLine;
-        private void OnDisable() => GameEvents.DialogueLine -= OnLine;
+        private bool unmasked;
+
+        private void OnEnable() { GameEvents.DialogueLine += OnLine; GameEvents.BossPhaseChanged += OnAct; }
+        private void OnDisable() { GameEvents.DialogueLine -= OnLine; GameEvents.BossPhaseChanged -= OnAct; }
+
+        /// <summary>From his last act on, Mainstream Mantis has no suit to speak from.</summary>
+        private void OnAct(string bossId, int act) => unmasked = bossId == BossIds.MainstreamMantis && act >= MainstreamMantisBoss.FinaleAct;
+        public const string TrueForm = ".true";
 
         protected override void Build()
         {
@@ -42,7 +48,8 @@ namespace FunkyMonkey.UI
             if (string.IsNullOrEmpty(text)) { Close(); return; }
             Open();
             BossCard card = BossCatalog.FindByName(who);
-            UiKit.SetIcon(portrait, UiTheme.Portrait(card != null ? card.Id : BossCatalog.FunkyId, 96), UiLayout.Dialogue.Portrait);
+            string face = card == null ? BossCatalog.FunkyId : card.Id + (unmasked && card.Id == BossIds.MainstreamMantis ? TrueForm : "");
+            UiKit.SetIcon(portrait, UiTheme.Portrait(face, 96), UiLayout.Dialogue.Portrait);
             speaker.Text = who;
             line.Text = text;
             length = line.Length;

@@ -121,6 +121,87 @@ MonoBehaviour:
     maxSimultaneous: 1
     minInterval: 0.5
     loop: 1
+  - id: music.main.chart
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: bba545aa975561c45ad9a9e7f2f64e20, type: 3}
+    volume: 0.6
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 1
+  - id: music.main.cover
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: 0bd46f7d63cfc424bba73d73ee4df7e9, type: 3}
+    volume: 0.6
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 1
+  - id: music.main.credits
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: 5d34427b08e33cc47b6c336f430da73e, type: 3}
+    volume: 0.6
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 0
+  - id: music.main.finale
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: 962c462b85efb464faeecd40f5d8512a, type: 3}
+    volume: 0.6
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 1
+  - id: music.main.hits_a
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: 91423238645c06e4eb22d90eae5d1bce, type: 3}
+    volume: 0.6
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 1
+  - id: music.main.hits_b
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: 0034039d3fff92a4081df524be126065, type: 3}
+    volume: 0.6
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 1
+  - id: music.main.lounge
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: 0a797a32a711b4b4790c6598728cd427, type: 3}
+    volume: 0.6
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 1
+  - id: music.main.meeting
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: 0a3eca54d59941f428c1a8c5c15e3988, type: 3}
+    volume: 0.6
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 1
+  - id: music.main.plant
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: c645be8d7b9eff447883dc38ac3598b2, type: 3}
+    volume: 0.6
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 1
   - id: music.metal.chase
     bus: 1
     clips:
@@ -467,6 +548,24 @@ MonoBehaviour:
     bus: 1
     clips:
     - {fileID: 8300000, guid: 46d92c2ffe294504aa311a523860756b, type: 3}
+    volume: 0.6
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 1
+  - id: music.tutorial
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: c36f2e37ce864634290e823098eaa164, type: 3}
+    volume: 0.6
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 1
+  - id: music.tutorial.duel
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: 843b002084376ab4789315e908fa4b6d, type: 3}
     volume: 0.6
     pitchVariation: 0
     maxSimultaneous: 1
@@ -1009,6 +1108,18 @@ MonoBehaviour:
     maxSimultaneous: 2
     minInterval: 0.055
     loop: 0
+  - id: sfx.dialogue.mantis
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 8c426552f9606124480b6e1c03f6386d, type: 3}
+    - {fileID: 8300000, guid: 31fd7963a0328b14e828798b73186fbc, type: 3}
+    - {fileID: 8300000, guid: 237f4a85849f46648af25420298768d6, type: 3}
+    - {fileID: 8300000, guid: fbbd12b92047dbd4e8e410e5ae455e34, type: 3}
+    volume: 0.8
+    pitchVariation: 0.06
+    maxSimultaneous: 2
+    minInterval: 0.055
+    loop: 0
   - id: sfx.dialogue.owl
     bus: 2
     clips:
@@ -1394,6 +1505,86 @@ MonoBehaviour:
     pitchVariation: 0
     maxSimultaneous: 1
     minInterval: 12
+    loop: 0
+  - id: sfx.dummy.creak
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: b8633a350b9016e459239fca7b9c48f8, type: 3}
+    - {fileID: 8300000, guid: c7ddde97d9f043745a8b5f40ffc163d9, type: 3}
+    volume: 0.8
+    pitchVariation: 0.03
+    maxSimultaneous: 1
+    minInterval: 0.3
+    loop: 0
+  - id: sfx.dummy.mat
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: db47cf6c1143d0a4183537080ab67910, type: 3}
+    - {fileID: 8300000, guid: 314a63719f621b04fb82be739cc3b540, type: 3}
+    volume: 0.8
+    pitchVariation: 0.03
+    maxSimultaneous: 1
+    minInterval: 0.3
+    loop: 0
+  - id: sfx.dummy.thud
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 19b06114d4b8b974885120702325a335, type: 3}
+    - {fileID: 8300000, guid: 2bded9a18cac46a48844b57017e6a286, type: 3}
+    - {fileID: 8300000, guid: 0e95a30455e4530469ca4f50d1f64082, type: 3}
+    volume: 0.8
+    pitchVariation: 0.05
+    maxSimultaneous: 2
+    minInterval: 0.05
+    loop: 0
+  - id: sfx.funky.true.banana_boogie
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 1c86a2fc30f7fd743a8c8c4b7ed9ae76, type: 3}
+    - {fileID: 8300000, guid: 3c744460188e63f4b848cd447a3e619f, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.funky.true.cyclone
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: a8f221eb808ee3a4bb7a84117a06a2f8, type: 3}
+    - {fileID: 8300000, guid: 23f3fdcd5681dda43996edec9ace1967, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.funky.true.execution
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 299624eb6e165194f822fa8bb959d67d, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.funky.true.quick_draw
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 29681ebd81fc9d94e95595427374678a, type: 3}
+    - {fileID: 8300000, guid: 7a8135024903fe24295bab231a524d2b, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.funky.true.rake
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 5200ccfc2ca691f4ab44ff0ae583cdcf, type: 3}
+    - {fileID: 8300000, guid: e04866601e8918744bbd4aaf07ccff1b, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.1
     loop: 0
   - id: sfx.gate.garage
     bus: 2
@@ -1947,6 +2138,57 @@ MonoBehaviour:
     maxSimultaneous: 2
     minInterval: 0.1
     loop: 0
+  - id: sfx.hand.gold_record.bounce
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 563292a72aa17f44dac4c9ae1a285357, type: 3}
+    - {fileID: 8300000, guid: c8f74039475b80f42a37c7690685c5cd, type: 3}
+    volume: 0.75
+    pitchVariation: 0.03
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.hand.gold_record.burst
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 351c96faa1db7924b9c36418ea5793d0, type: 3}
+    - {fileID: 8300000, guid: 9b7abb96ce8dced41a6eb0cf09b67c74, type: 3}
+    volume: 0.75
+    pitchVariation: 0.03
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.hand.gold_record.caught
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: f7221d7e5afb39a468e9bc42102f2fee, type: 3}
+    - {fileID: 8300000, guid: 99ebea0c4b52c2848bd1422e200c3fd4, type: 3}
+    volume: 0.75
+    pitchVariation: 0.03
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.hand.gold_record.hit
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 547c8a16baf3664408ac577f28742e5e, type: 3}
+    - {fileID: 8300000, guid: 7849db2b3d57e654eb0e697e72d9775d, type: 3}
+    - {fileID: 8300000, guid: 73c44a28ffd058941af347b3e475ed4f, type: 3}
+    volume: 0.75
+    pitchVariation: 0.04
+    maxSimultaneous: 2
+    minInterval: 0.05
+    loop: 0
+  - id: sfx.hand.gold_record.throw
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 07df05dcc69389549bc062db450c339a, type: 3}
+    - {fileID: 8300000, guid: 89fa2695bc483a040a59df6fd0a36c59, type: 3}
+    volume: 0.75
+    pitchVariation: 0.04
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
   - id: sfx.hand.guitar_pick.burst
     bus: 2
     clips:
@@ -2470,6 +2712,15 @@ MonoBehaviour:
     maxSimultaneous: 1
     minInterval: 0.03
     loop: 0
+  - id: sfx.intro.mantis
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 850671d15dd4927468fb33f5f2903d11, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.03
+    loop: 0
   - id: sfx.intro.owl
     bus: 2
     clips:
@@ -2505,6 +2756,657 @@ MonoBehaviour:
     pitchVariation: 0
     maxSimultaneous: 1
     minInterval: 0.03
+    loop: 0
+  - id: sfx.mantis.act_change
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: a3a65d683769cb04fa992b5e6ceb808e, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 1
+    loop: 0
+  - id: sfx.mantis.applause
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 10bd92ad6114ab741a04e639499beaf7, type: 3}
+    volume: 0.7
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 1
+    loop: 0
+  - id: sfx.mantis.belt
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 084f6049fc91041458428b69c78dc784, type: 3}
+    volume: 0.6
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0
+    loop: 1
+  - id: sfx.mantis.bow
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 95b06ad16eb4336459151ad85478d80e, type: 3}
+    volume: 0.7
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 0
+  - id: sfx.mantis.chart_down
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 12add72b7303bf243a8d54156c316be2, type: 3}
+    volume: 0.7
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.15
+    loop: 0
+  - id: sfx.mantis.chart_up
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 3a75ce69244c53f43a2a422264b9eef5, type: 3}
+    volume: 0.7
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.15
+    loop: 0
+  - id: sfx.mantis.claw
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 237f0e31e7d5a814296babb687ad4ae8, type: 3}
+    - {fileID: 8300000, guid: ebbdca2183638ab40b54bd7d3c6ed6f7, type: 3}
+    volume: 0.9
+    pitchVariation: 0.02
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.mantis.contract
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 3dcc897f6d079bc40be8046d338524a2, type: 3}
+    - {fileID: 8300000, guid: 99adb9dd61467984ca48f2018bc4e6c2, type: 3}
+    volume: 0.7
+    pitchVariation: 0.03
+    maxSimultaneous: 1
+    minInterval: 0.3
+    loop: 0
+  - id: sfx.mantis.contract_tear
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 57b2bdf8be4843943a70aff09fa86f67, type: 3}
+    - {fileID: 8300000, guid: 8c774f48134653c4aa27b90499e0b005, type: 3}
+    volume: 0.9
+    pitchVariation: 0.03
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.cover_bamboo.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 623f21c4302a6b741accec7ca6503640, type: 3}
+    - {fileID: 8300000, guid: c9ffc6d59aa52164ab81138a25e138b1, type: 3}
+    volume: 0.85
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.2
+    loop: 0
+  - id: sfx.mantis.cover_bamboo.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 02cb4753bc55c564ba411708369a237e, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.cover_crow.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 0e1ff64b182968d4fade620d22d50967, type: 3}
+    - {fileID: 8300000, guid: 5e480864ea07f2749960116db648153f, type: 3}
+    volume: 0.85
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.2
+    loop: 0
+  - id: sfx.mantis.cover_crow.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: f9bb0401bdb117d42b119ec4d5d7c170, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.cover_flamingo.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: c56592de44e281e459fe9bb6200ab362, type: 3}
+    - {fileID: 8300000, guid: 38cc4c8ea7f7c9149b8384d0a264b054, type: 3}
+    volume: 0.85
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.2
+    loop: 0
+  - id: sfx.mantis.cover_flamingo.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: b7a9bb4ab77a9a245aa3cd55cd3db7c4, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.cover_goat.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 8f556196b0243e94fb8f275a7cab8d57, type: 3}
+    - {fileID: 8300000, guid: ee14a5b842cc04f46a0d9758c0c245b5, type: 3}
+    volume: 0.85
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.2
+    loop: 0
+  - id: sfx.mantis.cover_goat.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: d4ca8a2b7d81f3a458c66298629d6b7f, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.cover_hawk.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 172e7539b6e6f0743ba3fec7281253fa, type: 3}
+    - {fileID: 8300000, guid: 258176a574355884a96a75585cb5059d, type: 3}
+    volume: 0.85
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.2
+    loop: 0
+  - id: sfx.mantis.cover_hawk.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 5905d0d9badfa9f4498a165ea00901c4, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.cover_owl.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 32614470bfcade94b994609daa7d3a6f, type: 3}
+    - {fileID: 8300000, guid: e5cdd13eb6ed5704487761bff0fa6637, type: 3}
+    volume: 0.85
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.2
+    loop: 0
+  - id: sfx.mantis.cover_owl.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: c1d23bbdfb44cb84c8cab0fff277e03e, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.cover_peacock.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 3ebf1ae0f68ca8f44b4b27df68b9c8e5, type: 3}
+    - {fileID: 8300000, guid: 53865cd5b7eee284b9ee83bc73feba14, type: 3}
+    volume: 0.85
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.2
+    loop: 0
+  - id: sfx.mantis.cover_peacock.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 0b6b946ab9961c546a5c69ce312666a3, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.cover_rat.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 6faba7f6909caaa4bb7013016e5235cd, type: 3}
+    - {fileID: 8300000, guid: 65e15c62b92b48c4f9e0be1b1961e2ee, type: 3}
+    volume: 0.85
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.2
+    loop: 0
+  - id: sfx.mantis.cover_rat.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: d3298fe610a6d5f4a93b112f6d8a197b, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.crash
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 655bb33e0c0e29b4aa42715c0be47981, type: 3}
+    - {fileID: 8300000, guid: 95dc964f5d1ffae46bb10995187a73d4, type: 3}
+    - {fileID: 8300000, guid: 985cf06d06a945b4f8f3e60b09adfeb2, type: 3}
+    volume: 0.75
+    pitchVariation: 0.06
+    maxSimultaneous: 2
+    minInterval: 0.15
+    loop: 0
+  - id: sfx.mantis.defeat
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 0e9cfd1246038b14d9fd1e94dbc61437, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 1
+    loop: 0
+  - id: sfx.mantis.exclusive_deal.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: e57a0bdc67cf29e408102b83054a914c, type: 3}
+    - {fileID: 8300000, guid: 567ab894a2cbc2f489eb75e85cb267a6, type: 3}
+    volume: 0.9
+    pitchVariation: 0.02
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.mantis.exclusive_deal.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 6cc417aae626aae4aaa80a9dac92a8a4, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.final_cut.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 742333be82d280941a6cbf3913b4dbb1, type: 3}
+    - {fileID: 8300000, guid: 2ad6bcc0cc366cb46b016231c653c860, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 0
+  - id: sfx.mantis.final_cut.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 1c1fe5d04dba74a43b67623b2a14e0ce, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.fine_print.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: d328c35100d8b6144984f570d3b7dc52, type: 3}
+    - {fileID: 8300000, guid: 3fb1d14fd2975df4f8c052d204813a69, type: 3}
+    volume: 0.9
+    pitchVariation: 0.02
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.mantis.fine_print.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: b5697e8c9c132ce459b1f483e684cc2d, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.glint
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: b4788393f18769846bfd2c3cace23203, type: 3}
+    volume: 1
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.mantis.hook.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 6c07a802a2545474a80b0bcb78f46519, type: 3}
+    - {fileID: 8300000, guid: 5cff3f6ebe1d49b47a498b626d3b2b13, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.hook.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 90e353cf47021cb47a2ec61ffbeaf46d, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.leaf_strike.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 5798f572584e99b49942d096622c6c2d, type: 3}
+    - {fileID: 8300000, guid: a0987bcadb4879e49ab410297b3ae879, type: 3}
+    volume: 0.9
+    pitchVariation: 0.03
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.leaf_strike.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 461e1f2cf6c677047a2fbd8c60d17e31, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.leaf_sway.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 8101af7b816c3e547a574af96e7184d3, type: 3}
+    - {fileID: 8300000, guid: 744a3b4ebec8d0b408c5b8b489458c59, type: 3}
+    volume: 0.9
+    pitchVariation: 0.03
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.leaf_sway.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: f0aa0c64d5da226409fedeffa5b3659c, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.mark
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 69a12b562c33ae94cb7183bdb4287400, type: 3}
+    volume: 0.7
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.mantis.medley.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 91001d3e9f8d33844a69bc55e08cba52, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.number_one.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 9cb69276593d0e545ba500b1e4850c97, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.pounce.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 0bd733f260cbc1248a84a74f5405a413, type: 3}
+    - {fileID: 8300000, guid: 288e6714eb05dd644baec693480d72c3, type: 3}
+    volume: 0.9
+    pitchVariation: 0.03
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.pounce.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: f2fc070a89ff09543ae9cdc739bf69bc, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.pounce_close
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 276774cf28e7ea1499bafe6c2b8322d1, type: 3}
+    - {fileID: 8300000, guid: 43dc88d47edb4ba44a8daf4009114ab6, type: 3}
+    volume: 0.9
+    pitchVariation: 0.03
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.pounce_land.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: d74d6315c9d746e4cb8c12162f9e85f7, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.press_slam
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 24b412d5aebaf484bbffe0072636b344, type: 3}
+    - {fileID: 8300000, guid: 0e66b3714a328384e974ab46fdce38fc, type: 3}
+    volume: 0.85
+    pitchVariation: 0
+    maxSimultaneous: 3
+    minInterval: 0.05
+    loop: 0
+  - id: sfx.mantis.press_warn
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 6a11454fa8b52e64cb3937d78236bd74, type: 3}
+    volume: 0.85
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.mantis.print_line
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 724c86383dd995648bcc914e72e6d1df, type: 3}
+    volume: 0.7
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.mantis.record_break
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 6984c7ee034d74241a87c9d9ba9ffe35, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 1
+    loop: 0
+  - id: sfx.mantis.record_flip
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: e98029712aa356746b4aa1f733eb0084, type: 3}
+    volume: 0.8
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.3
+    loop: 0
+  - id: sfx.mantis.sign_here.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 073d2737b7d01154385c2226d6fcdf3b, type: 3}
+    - {fileID: 8300000, guid: 1d2003eda922c024d84bc6be59319f8d, type: 3}
+    volume: 0.9
+    pitchVariation: 0.03
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.sign_here.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: f7f96646c84d9194bba9eaf139ceca07, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.stolen_banana_boogie.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: befb730facb43a249bacbe9f87430247, type: 3}
+    - {fileID: 8300000, guid: e9baf01a9625f54488c602df9e62b738, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.stolen_banana_boogie.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 1903aa625928ddf489c8cfed666cd6ac, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.stolen_cyclone.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 0aad9b1d79d45a84f9b4134b2583d2c3, type: 3}
+    - {fileID: 8300000, guid: 8fe967cda97c3304db8231fde61b9da8, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.stolen_cyclone.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: e578e6b52f7c357498958ee8ffb7b5c0, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.stolen_execution.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: cfd47fc5814bd0f4f895c26fccdc89c8, type: 3}
+    - {fileID: 8300000, guid: c8d7f6bdeb4943347b2fcd904d2699e7, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.stolen_execution.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: f7a126049f5bbb14b8cea883ae42ac49, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.stolen_quick_draw.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: e183b4ad031616a4981d75c5b49c4b79, type: 3}
+    - {fileID: 8300000, guid: ed1652a4d20b7284ab6626d1d98a57f1, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.stolen_quick_draw.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 988e78421dfc1554ba5210db7f12532f, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.stolen_rake.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 646ac0f808fc87f41a4f4f8085519564, type: 3}
+    - {fileID: 8300000, guid: 91e12d5e8636e6342a790dde61edc9b0, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.stolen_rake.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: ce977058a817abb458f87c6b967fad83, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.suit_tear
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: e55cc16d432460547abab5e01f7157c5, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 0
+  - id: sfx.mantis.swarm.impact
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 43908545ccadfdf4dba37e7af0a40755, type: 3}
+    - {fileID: 8300000, guid: b3a45964e30ee81429634142e3e25252, type: 3}
+    volume: 0.9
+    pitchVariation: 0.03
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.swarm.telegraph
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: e94f2e8188eab2a409af6e5e7c917549, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.throne_hit
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: a1dfbaa95ddfc5f4e913e6798f11c456, type: 3}
+    - {fileID: 8300000, guid: c8d7c703fe46e9c41992d494079cc192, type: 3}
+    volume: 0.9
+    pitchVariation: 0.03
+    maxSimultaneous: 2
+    minInterval: 0.06
+    loop: 0
+  - id: sfx.mantis.wings
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: de9232c6565086545a760111679cfcbe, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
     loop: 0
   - id: sfx.owl.act_change
     bus: 2
@@ -3597,6 +4499,129 @@ MonoBehaviour:
     pitchVariation: 0
     maxSimultaneous: 2
     minInterval: 0.06
+    loop: 0
+  - id: sfx.pop.parade_cannon
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 6f7c64e083b83934c9b664665695aea8, type: 3}
+    - {fileID: 8300000, guid: 0df97bee7f94077408ff797a9a53279b, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.2
+    loop: 0
+  - id: sfx.pop.parade_crumble
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 484d09b645e5c0c43ac1074f687a8b27, type: 3}
+    - {fileID: 8300000, guid: 517def5adc91439438656c1b99bc3e35, type: 3}
+    - {fileID: 8300000, guid: c038291ee862c0045aa8a1f1546ecfe9, type: 3}
+    volume: 0.7
+    pitchVariation: 0.04
+    maxSimultaneous: 2
+    minInterval: 0.12
+    loop: 0
+  - id: sfx.pop.parade_dark
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 1cb8893bd376fe44990dc1bdb618efb2, type: 3}
+    - {fileID: 8300000, guid: e549f129ee23311469b1d6145e79e3d5, type: 3}
+    volume: 0.6
+    pitchVariation: 0.03
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.pop.parade_drum
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 0d1db3c0f1e519447b9ddb895fefcb46, type: 3}
+    - {fileID: 8300000, guid: 95fff598c61b59a449f1c959b65263a5, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.2
+    loop: 0
+  - id: sfx.pop.parade_land
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 776974eda8586a84598f8a15353a515f, type: 3}
+    - {fileID: 8300000, guid: d8a21558f370bf643a401a9198572d64, type: 3}
+    volume: 0.9
+    pitchVariation: 0.03
+    maxSimultaneous: 1
+    minInterval: 0.2
+    loop: 0
+  - id: sfx.pop.parade_lift
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: def6003239b69b44b85d4d12780b29d1, type: 3}
+    volume: 0.9
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.2
+    loop: 0
+  - id: sfx.pop.parade_roll
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: a7a81726b3914724dbf5192f7f2c5d38, type: 3}
+    volume: 0.8
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0
+    loop: 1
+  - id: sfx.pop.parade_tile_1
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: a33e4651db4efb14887bb3030d07c93d, type: 3}
+    volume: 0.7
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.08
+    loop: 0
+  - id: sfx.pop.parade_tile_2
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 8c2505bd8c0773243841648d94cff81f, type: 3}
+    volume: 0.7
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.08
+    loop: 0
+  - id: sfx.pop.parade_tile_3
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 2b591cd849a158741a5ce6cb8223f05e, type: 3}
+    volume: 0.7
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.08
+    loop: 0
+  - id: sfx.pop.parade_tile_4
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 5a57d1a16dfdd64409e1af01e358d6b1, type: 3}
+    volume: 0.7
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.08
+    loop: 0
+  - id: sfx.pop.parade_tile_5
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 1723591555fb9af44b856191e3390d12, type: 3}
+    volume: 0.7
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.08
+    loop: 0
+  - id: sfx.pop.parade_tile_6
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 8a37639ecd0ca2c40abf8f0f76f9f66c, type: 3}
+    volume: 0.7
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.08
     loop: 0
   - id: sfx.pop.perch_down
     bus: 2
@@ -5040,6 +6065,94 @@ MonoBehaviour:
     maxSimultaneous: 1
     minInterval: 0.5
     loop: 0
+  - id: sfx.remix.mantis.final_cut
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: cb73782777a417f4c9531d2d61da7348, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.3
+    loop: 0
+  - id: sfx.remix.mantis.fine_print
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 1d7041835fec8ce43a18e51c30f25596, type: 3}
+    - {fileID: 8300000, guid: 8a1f654dda92a3947a66f2fb1539f837, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.3
+    loop: 0
+  - id: sfx.remix.mantis.leaf_sway
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 6e69b5e7bafef2641a5938bdcb2d62b4, type: 3}
+    - {fileID: 8300000, guid: dff20d2e0fc74ee49a3bc100b09611f7, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.3
+    loop: 0
+  - id: sfx.remix.mantis.sign_here
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 111148071a6a4c543958b68f18ae3116, type: 3}
+    - {fileID: 8300000, guid: 012a8059d5d17564194b7023fef97ee9, type: 3}
+    - {fileID: 8300000, guid: 15305a045be9eb647957276bbfb61bb0, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.3
+    loop: 0
+  - id: sfx.remix.mantis.special
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 9e3b076062fd27346a9c1a9b317d41db, type: 3}
+    volume: 1
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 0
+  - id: sfx.remix.mantis.special_hit
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: d6ec32a7ae00709428c58ea7a8c8cc7f, type: 3}
+    volume: 1
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 0
+  - id: sfx.remix.mantis.swarm
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: df9f7705957bd4243862204341b39407, type: 3}
+    - {fileID: 8300000, guid: 8c4bde956684c0544a81d4793ab5eb09, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.3
+    loop: 0
+  - id: sfx.remix.mantis.tech_stand_still
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: b7525ac0cd8440d47afd2a5bc2fee83f, type: 3}
+    - {fileID: 8300000, guid: ccc435fc5d07a934caab22f9aecac201, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.3
+    loop: 0
+  - id: sfx.remix.mantis.tech_stand_still_strike
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 2df6ce36d1b9b0041a1f8d83239b8c9e, type: 3}
+    - {fileID: 8300000, guid: b1bd4e288936afc4aa634fcfd6f73cc5, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.3
+    loop: 0
   - id: sfx.remix.owl.falling_feather
     bus: 2
     clips:
@@ -5375,6 +6488,24 @@ MonoBehaviour:
     maxSimultaneous: 1
     minInterval: 0.5
     loop: 0
+  - id: sfx.shrine.door
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: efa9b02b67f6c4b4aa64428c2a2bdcd6, type: 3}
+    volume: 0.85
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 1
+    loop: 0
+  - id: sfx.shrine.dusk
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 5061c93d877b76b4dadb10ffb155c88e, type: 3}
+    volume: 0.85
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 1
+    loop: 0
   - id: sfx.travel.arrow
     bus: 2
     clips:
@@ -5447,6 +6578,100 @@ MonoBehaviour:
     maxSimultaneous: 1
     minInterval: 0.03
     loop: 1
+  - id: sfx.tutorial.chain
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: a056b9507cbe43648a4736af0c6453ad, type: 3}
+    - {fileID: 8300000, guid: 37887dff21b8c934880bfdd562dd3a46, type: 3}
+    volume: 0.8
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.tutorial.cheer
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: dc364444e69c1b54a82c299b3f88801a, type: 3}
+    volume: 0.8
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.tutorial.mallet_hit
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 19166770858750c4c8f530e8b5e36197, type: 3}
+    - {fileID: 8300000, guid: b5f74bbe1a3a22e44b0a0073370d78a4, type: 3}
+    - {fileID: 8300000, guid: ce0c7edc42b377a44aef28568d5d3eb8, type: 3}
+    volume: 0.85
+    pitchVariation: 0.04
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.tutorial.mallet_warn
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: d1c932c44ce43bb4fa22b9ff1d7bcb2c, type: 3}
+    volume: 0.8
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.tutorial.settle
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 845b0d186f11be74cb9e0bf6b9e9eb9e, type: 3}
+    - {fileID: 8300000, guid: 8ad1ae4932df14048b82c77cee5980a8, type: 3}
+    volume: 0.8
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.tutorial.tape_play
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: ebdd099cf8433934683345be22a9d9a9, type: 3}
+    volume: 0.8
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.tutorial.tape_rewind
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 7a9933e003bac424abf8a409bca35852, type: 3}
+    volume: 0.8
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.tutorial.tape_stop
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: bec781660be2bbc41a12e32856af3e36, type: 3}
+    volume: 0.8
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.tutorial.tick
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: d377418551451764fab51e653697e8df, type: 3}
+    volume: 0.8
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
+  - id: sfx.tutorial.track_done
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 16c00f71965e1e349988e17077c39061, type: 3}
+    volume: 0.8
+    pitchVariation: 0
+    maxSimultaneous: 2
+    minInterval: 0.1
+    loop: 0
   - id: sfx.ui.adjust
     bus: 2
     clips:
@@ -5533,6 +6758,87 @@ MonoBehaviour:
     bus: 1
     clips:
     - {fileID: 8300000, guid: c7e498fb7a307cc48aa0e452cf5f900b, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 0
+  - id: sting.gate.crow
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: b8517198bf1676442b496cb70bd2e1ec, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 0
+  - id: sting.gate.dub
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: ad4cda7c3713127429c99c42476f8213, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 0
+  - id: sting.gate.goat
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: 571e2294b9cc6b14c9775748dd0f0304, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 0
+  - id: sting.gate.hawk
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: 226bae647c3db084da5ff80ab7f29348, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 0
+  - id: sting.gate.mantis
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: 9ad2dcd3a4c2b564c8e97400c3385fd4, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 0
+  - id: sting.gate.owl
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: b299b10c3898cdc4795c45513b237db1, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 0
+  - id: sting.gate.pop
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: 0c1d0fb74077ef44c9aea40e8e6cc8a6, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 0
+  - id: sting.gate.punk
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: f259b082827c307459f540c5ee99f756, type: 3}
+    volume: 0.75
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.5
+    loop: 0
+  - id: sting.gate.rap
+    bus: 1
+    clips:
+    - {fileID: 8300000, guid: 82d6326a8a29da44eaf09ddf946d4d56, type: 3}
     volume: 0.75
     pitchVariation: 0
     maxSimultaneous: 1

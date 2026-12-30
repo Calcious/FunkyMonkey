@@ -30,7 +30,9 @@ namespace FunkyMonkey.UI
     public sealed class LockedView
     {
         public readonly string BossId, Name, Hint;
-        public LockedView(string bossId, string name, string hint) { BossId = bossId; Name = name; Hint = hint; }
+        /// <summary>What will be learned, so it can be found by its keywords. Null while nobody knows.</summary>
+        public readonly MoveView Lesson;
+        public LockedView(string bossId, string name, string hint, MoveView lesson = null) { BossId = bossId; Name = name; Hint = hint; Lesson = lesson; }
     }
 
     /// <summary>The player's combo and Move Tech. Rules and saving live behind this; the screen only asks.</summary>
@@ -66,6 +68,10 @@ namespace FunkyMonkey.UI
 
         /// <summary>Five random moves he knows, a random Move Tech and a random Remix Attack, never the combo he already has if there is another.</summary>
         void Randomize();
+        /// <summary>Like Randomize, but the parts work together. Relics are read and never changed.</summary>
+        /// <param name="keyword">What the build should be about, or null for a surprise.</param>
+        /// <returns>What was equipped and why. Null when nothing could be suggested and nothing changed.</returns>
+        Suggestion Suggest(Term keyword);
 
         int SavedSlots { get; }
         /// <summary>Null for an empty slot.</summary>
@@ -91,6 +97,8 @@ namespace FunkyMonkey.UI
         /// <summary>Ids in the order they were equipped.</summary>
         IReadOnlyList<string> Worn { get; }
         bool CriticalsOff { get; }
+        /// <summary>A relic lets no build bonus count more moves than this. 0 is no limit.</summary>
+        int BonusCap => 0;
         /// <returns>False when nothing changed: still locked, or every slot is taken.</returns>
         bool Toggle(string relicId);
     }
@@ -122,6 +130,8 @@ namespace FunkyMonkey.UI
         void Continue();
         void GoToShrine();
         void GoToTitle();
+        /// <summary>The mix tape for beginners. It never touches the saved game.</summary>
+        void GoToTutorial();
         void StartBoss(string bossId);
         /// <summary>Straight back into the arena: no leisure area and no opening dialogue.</summary>
         void RetryBoss(string bossId);
@@ -149,6 +159,8 @@ namespace FunkyMonkey.UI
         bool DamageNumbers { get; set; }
         /// <summary>A boss is introduced before a rematch. Venture always does it.</summary>
         bool RematchIntros { get; set; }
+        /// <summary>The dice in the loadout look for moves that work together.</summary>
+        bool SuggestedShuffle { get; set; }
         void Save();
     }
 

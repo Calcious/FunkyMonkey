@@ -14,7 +14,7 @@ public static partial class Songs
     /// <summary>Run-up and pose, unlevelled, both starting at their own zero.</summary>
     public static (Track Up, Track Down) Intro(string voice) => voice switch
     {
-        "goat" => (GoatUp(), GoatPose()), "hawk" => (HawkUp(), HawkPose()), "crow" => (CrowUp(), CrowPose()), "dub" => (DubUp(), DubPose()), "rap" => (RapUp(), RapPose()), "punk" => (PunkUp(), PunkPose()), "owl" => (OwlUp(), OwlPose()), "pop" => (PopUp(), PopPose()), _ => throw new ArgumentException(voice)
+        "goat" => (GoatUp(), GoatPose()), "hawk" => (HawkUp(), HawkPose()), "crow" => (CrowUp(), CrowPose()), "dub" => (DubUp(), DubPose()), "rap" => (RapUp(), RapPose()), "punk" => (PunkUp(), PunkPose()), "owl" => (OwlUp(), OwlPose()), "pop" => (PopUp(), PopPose()), "mantis" => (MantisUp(), MantisPose()), _ => throw new ArgumentException(voice)
     };
 
     // ---- goat: the first bar of the duel's riff, a fill, and the first line of its chorus over one enormous E. 171 for 168 BPM ----
@@ -108,5 +108,21 @@ public static partial class Songs
     static Track PunkPose()
     {
         var t = Part("intro.punk.pose", 16, 0, Amaj, 7652, true); Buzz(t, 0, "0:A2:8!j 8:A2:15!j", 1); PickBass(t, 0, "0:A1:8! 8:A1:15!", 0.95); Garagekit(t, 0, "X...............", "X...............", "X...............", 2, 0.5); Shami(t, 0, "0:E5:2! 2:E5:2! 4:F#5:4! 8:E5:2! 10:C#5:8!v", 0.95); Shami(t, 0, "0:E4:2! 2:E4:2! 4:F#4:4! 8:E4:2! 10:C#4:8!v", 0.8, 0, -0.2); Gang(t, 0, "0:E4:4!", 0.95, 1, 10); PunkMix(t); return t;
+    }
+
+    // ---- mantis: three notes everybody knows already, and a chord that is exactly as big as it has to be. 129 for 120 BPM ----
+    static void MantisMix(PopRig p)
+    {
+        var t = p.T; var d = p.Desk(0.3); d.Put("piano", -3.5, 0.05, 0.18); d.Put("choir", -5, 0.1, 0.3); d.Put("kick", -5); d.Put("clap", -6, 0.1, 0.1); d.Put("hats", -15); d.Put("sub", -6); d.Put("fx", -13, 0.1, 0.2); d.Finish(-15, 1.7, 0.4, 0.7);
+    }
+    static Track MantisUp()
+    {
+        var t = Part("intro.mantis.up", 12, 0, Bmin, 8210, false); t.Human = 0; var p = new PopRig(t, 8310); t.Scale = Bmin; p.Clap(0, "....X...........", 0.8); p.Kick(0, "X...X...X......."); Grand(t, 0, "0:D4+D5:3.8! 4:E4+E5:3.8! 8:F#4+F#5:3.4!", 0.9); Grand(t, 0, "0:G2+B3:3.8! 4:A2+C#4:3.8! 8:A2+C#4:3.4!", 0.7); Sing(t, 0, "4:E4:3.6! 8:F#4+C#4:3.2!", 0.8, 0.3, 0.02);
+        foreach (int s in new[] { -1, 1 }) t.Add("fx", Pop.Air(t.R, 1.25, 400, 4600, u => u * u * Math.Min(1, (1 - u) * 60)), 0, 1, s * 0.8); MantisMix(p); return t;
+    }
+    static Track MantisPose()
+    {
+        var t = Part("intro.mantis.pose", 12, 0, Bmin, 8211, true); t.Human = 0; var p = new PopRig(t, 8311); t.Scale = Bmin; p.Kick(0, "X.......X......."); p.Clap(0, "X...X..........."); Grand(t, 0, "0:B4+B5:7.8! 8:A4+A5:1.8! 10:B4+B5:10!", 0.95); Grand(t, 0, "0:B2+F#3+B3+D4+F#4:14!", 0.9); Sing(t, 0, "0:B3+D4+F#4+B4:14!", 0.95, 0.3, 0.01);
+        t.Play(0, "0:B1:14!", n => t.Add("sub", Pop.Sub(n.Midi[0], n.Dur, n.Vel), n.T), 0.95, 0); MantisMix(p); return t;
     }
 }

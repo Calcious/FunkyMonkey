@@ -1,11 +1,12 @@
 using System;
+using FunkyMonkey.UI;
 
 namespace FunkyMonkey
 {
     /// <summary>Pure mapping from game facts to audio ids. No playback here, so it can be tested on its own.</summary>
     public static class AudioRoutes
     {
-        public const string TitleMusic = "music.title", ShrineMusic = "music.shrine", SelectMusic = "music.select",
+        public const string TitleMusic = "music.title", TutorialMusic = "music.tutorial", TutorialDuelMusic = "music.tutorial.duel", CreditsMusic = "music.main.credits", ShrineMusic = "music.shrine", SelectMusic = "music.select",
             VictorySting = "sting.victory", DefeatSting = "sting.defeat", GateSting = "sting.gate",
             GateOpen = "sfx.gate.open", CrowdAmbience = "sfx.ambience.crowd", CrowdCheer = "sfx.crowd.cheer", AirJump = "sfx.player.air_jump", ShrineAmbience = "sfx.ambience.shrine", RainAmbience = "sfx.ambience.rain", SeaAmbience = "sfx.ambience.sea", GarageOpen = "sfx.gate.garage", LavaAmbience = "sfx.ambience.lava",
             SwingLight = "sfx.player.swing_light", SwingHeavy = "sfx.player.swing_heavy", Dodge = "sfx.player.dodge",
@@ -29,16 +30,39 @@ namespace FunkyMonkey
 
         public const string TravelBreak = "sfx.travel.break", TravelLand = "sfx.travel.land", RunArrow = "sfx.travel.arrow";
 
+        /// <summary>The riff at the gate, played by the band of the boss who waits behind it. Bosses without a version of their own get the plain one.</summary>
+        public static string Gate(string bossId) => HasBand(bossId) ? GateSting + "." + BossVoice(bossId) : GateSting;
+
         /// <summary>The stinger that introduces a boss. Its hit comes 1.4 s in, with the pose.</summary>
         public static string Showcase(string bossId) => "sfx.intro." + BossVoice(bossId);
 
         /// <summary>What a trip sounds like. Null when Funky runs himself, unless the bridge comes down behind him. The crow travels by water, the flamingo on a parade float.</summary>
         public static string Travel(PassageKind kind, string voice) => kind == PassageKind.Fall ? "sfx.travel.fall" : kind == PassageKind.Launch ? "sfx.travel.launch"
             : kind == PassageKind.Ride ? voice == BossVoice(BossIds.KurtCrowbain) ? "sfx.travel.water" : voice == BossVoice(BossIds.ElectroPopFlamingo) ? "sfx.travel.float" : "sfx.travel.train"
-            : IsBridge(kind, voice) ? BridgeCollapse : null;
+            : IsBridge(kind, voice) ? BridgeCollapse : IsParade(kind, voice) ? Parade("roll") : kind == PassageKind.Run && voice == BossVoice(BossIds.MainstreamMantis) ? "sfx.mantis.belt" : null;
 
         /// <summary>The only run over something that falls: from the owl's nave to his spire.</summary>
         public static bool IsBridge(PassageKind kind, string voice) => kind == PassageKind.Run && voice == BossVoice(BossIds.EmoOwl);
+
+        /// <summary>The run in front of the mirror ball. ParadeCourse makes its own sounds.</summary>
+        public static bool IsParade(PassageKind kind, string voice) => kind == PassageKind.Run && voice == BossVoice(BossIds.ElectroPopFlamingo);
+
+        /// <summary>The song of a run that is an act of its own, or null: then the last one goes on.</summary>
+        public static string RunMusic(PassageKind kind, string voice) => IsBridge(kind, voice) ? BridgeMusic : kind == PassageKind.Run && voice == BossVoice(BossIds.MainstreamMantis) ? "music.main.plant" : null;
+
+        /// <summary>How loud a press of the plant is at this distance: full beside him, a quarter where the course stops telling.</summary>
+        public static float PressLoudness(float away) => 1f - 0.75f * Math.Max(0f, Math.Min(1f, (away - 3f) / 13f));
+
+        /// <summary>On the parade: roll (the ambience), land, dark, crumble, cannon, drum, lift.</summary>
+        public static string Parade(string name) => "sfx.pop.parade_" + name;
+
+        public const int ParadeNotes = 6;
+        /// <summary>The tiles he lights up are a tune: up the scale and down again.</summary>
+        public static string ParadeTile(int count)
+        {
+            int way = 2 * (ParadeNotes - 1), at = (count % way + way) % way;
+            return Parade("tile_" + (1 + (at < ParadeNotes ? at : way - at)));
+        }
 
         /// <summary>The moment the floor gives way. In the owl's tower it is the great bell that comes down, in the studio the floor goes dark panel by panel.</summary>
         public static string TravelStart(PassageKind kind, string voice) => kind == PassageKind.Fall && voice == BossVoice(BossIds.EmoOwl) ? BossSound(voice, "bell_break")
@@ -64,7 +88,8 @@ namespace FunkyMonkey
                 case "MainMenu": return TitleMusic;
                 case "Hub": return ShrineMusic;
                 case "LevelSelect": return SelectMusic;
-                default: return IsBoss(scene) ? LoungeMusic(scene) : null;
+                case "Tutorial": return TutorialMusic;
+                default: return HasBand(scene) ? LoungeMusic(scene) : null;
             }
         }
 
@@ -72,8 +97,10 @@ namespace FunkyMonkey
             scene == "Hub" ? ShrineAmbience : scene == BossIds.MetalGoat ? LavaAmbience : scene == BossIds.SynthHawk ? RainAmbience : scene == BossIds.KurtCrowbain ? SeaAmbience : scene == BossIds.McBamboo ? SubwayAmbience : scene == BossIds.EmoOwl ? RoofRainAmbience : scene == BossIds.ElectroPopFlamingo ? StudioAmbience : null;
 
         public static bool IsBoss(string id) => Array.IndexOf(BossIds.Standard, id) >= 0;
+        /// <summary>The eight, and the one who is not among them.</summary>
+        public static bool HasBand(string id) => IsBoss(id) || id == BossIds.MainstreamMantis;
         public static string LoungeMusic(string bossId) => Song(bossId, "lounge");
-        public static string DuelMusic(string bossId) => Song(bossId, "duel");
+        public static string DuelMusic(string bossId) => Song(bossId, bossId == BossIds.MainstreamMantis ? "meeting" : "duel");
         // The owl is called Emo everywhere but in his songs.
         private static string Song(string bossId, string name) => "music." + (bossId == BossIds.EmoOwl ? "owl" : bossId.ToLowerInvariant()) + "." + name;
 
@@ -94,6 +121,8 @@ namespace FunkyMonkey
                 return "music.owl." + (act == 2 ? "belfry" : act == 3 ? "nave" : act == 4 ? "spire" : "eclipse");
             if (bossId == BossIds.ElectroPopFlamingo && act >= 2)
                 return "music.pop." + (act == 2 ? "floor" : act == 3 ? "prism" : act == 4 ? "sky" : "encore");
+            if (bossId == BossIds.MainstreamMantis && act >= 2)
+                return "music.main." + (act == 2 ? "hits_a" : act == 3 ? "plant" : act == 4 ? "hits_b" : act == 5 ? "cover" : act == 6 ? "chart" : "finale");
             if (bossId != BossIds.MetalGoat || act < 3) return DuelMusic(bossId);
             return "music.metal." + (act == 3 ? "chase" : act == 4 ? "concert" : "inferno");
         }
@@ -106,7 +135,7 @@ namespace FunkyMonkey
         public static bool IsCheered(string ambience) => ambience != null && ambience != TrainAmbience && ambience != BelfryAmbience && ambience != StudioAmbience;
 
         /// <summary>The name a boss uses inside sound ids: sfx.goat.*, sfx.dialogue.goat.</summary>
-        public static string BossVoice(string bossId) => bossId == BossIds.MetalGoat ? "goat" : bossId == BossIds.SynthHawk ? "hawk" : bossId == BossIds.KurtCrowbain ? "crow" : bossId == BossIds.BassPeacock ? "dub" : bossId == BossIds.EmoOwl ? "owl" : (bossId ?? "").ToLowerInvariant();
+        public static string BossVoice(string bossId) => bossId == BossIds.MetalGoat ? "goat" : bossId == BossIds.SynthHawk ? "hawk" : bossId == BossIds.KurtCrowbain ? "crow" : bossId == BossIds.BassPeacock ? "dub" : bossId == BossIds.EmoOwl ? "owl" : bossId == BossIds.MainstreamMantis ? "mantis" : (bossId ?? "").ToLowerInvariant();
 
         public static string BossAttack(string voice, string attackId, bool telegraph) =>
             "sfx." + voice + "." + ShortName(attackId) + (telegraph ? ".telegraph" : ".impact");
@@ -114,6 +143,7 @@ namespace FunkyMonkey
         /// <summary>A landing is only heard beforehand if it has a sound. The rat's leap out of the smoke shares its id with his dive, so what came before decides.</summary>
         public static string Telegraph(string voice, string attackId, string before) =>
             IsGlinted(attackId) ? null :
+            attackId == MainstreamMantisBoss.FinalLanding || attackId == MainstreamMantisBoss.CoverHawk + "_land" ? BossAttack(voice, MainstreamMantisBoss.PounceLanding, true) :   // he always comes down in the same way
             attackId == PunkRatBoss.DiveLanding && before == PunkRatBoss.SmokeOut ? BossSound(voice, "smoke_leap") : BossAttack(voice, attackId, true);
 
         /// <summary>The landings of the owl have the glint, and nothing may sound over it.</summary>
@@ -128,6 +158,8 @@ namespace FunkyMonkey
         {
             if (attackId == ElectroPopFlamingoBoss.FlashDance && swing < 2 || attackId == ElectroPopFlamingoBoss.SupernovaFinale && swing < 3) return Kick(swing + 1);
             if (attackId == ElectroPopFlamingoBoss.Copycat && swing > 0) return Kick(swing);
+            if (attackId == MainstreamMantisBoss.Pounce && swing > 0) return BossSound(voice, "pounce_close");
+            if (attackId == MainstreamMantisBoss.FinalCut && swing < 3) return BossSound(voice, "claw");   // three places, and then the whole middle
             return IsSwingHeard(attackId, swing == 0) ? BossAttack(voice, attackId, false) : null;
         }
         public static string Kick(int number) => "sfx.pop.kick_" + Math.Max(1, Math.Min(3, number));
@@ -194,10 +226,47 @@ namespace FunkyMonkey
 
         private static bool Belongs(string blowId, string attackId) => blowId != null && blowId.StartsWith(attackId, StringComparison.Ordinal);
 
+        // Ids from Docs/Production/22-mainstream-mantis.md. They are heard as soon as somebody uses them.
+        public static readonly string StandStill = "tech.stand_still", GoldRecord = "hand.gold_record", MantisRemixPrefix = "mantis_remix.";
+        private static string TeacherOf(string id) => MoveIds.BossOf(id) ?? (id != null && (id == StandStill || id.StartsWith(MantisRemixPrefix, StringComparison.Ordinal)) ? BossIds.MainstreamMantis : null);
+
+        /// <summary>A hazard of the Mantis as it strikes. In a cover every beat is a volley, and a volley is one blow; the library's minimum interval keeps it to one sound.</summary>
+        public static string MantisHazard(BossHazardKind kind, string blowId)
+        {
+            const string voice = "mantis";
+            if (blowId == null || kind == BossHazardKind.Contract || kind == BossHazardKind.Grenade) return null;   // paper is heard as it falls, the lobbed record as it goes off
+            if (Belongs(blowId, MainstreamMantisBoss.FinalCut)) return BossSound(voice, "claw");                    // the last blow is the big one
+            int end = blowId.LastIndexOf('_');
+            return end <= 0 ? null : BossAttack(voice, blowId.Substring(0, end), false);
+        }
+
+        /// <summary>The same while it is only announced.</summary>
+        public static string MantisWarning(BossHazardKind kind) =>
+            kind == BossHazardKind.Print ? "sfx.mantis.print_line" : kind == BossHazardKind.Contract ? "sfx.mantis.contract" : null;
+
+        /// <summary>The tape deck and the dummy: tape_play, tape_stop, tape_rewind, track_done, tick, mallet_warn, mallet_hit, chain, settle, cheer.</summary>
+        public static string Tutorial(string name) => "sfx.tutorial." + name;
+
         public static string Dialogue(string voice) => "sfx.dialogue." + voice;
 
+        /// <summary>The letters follow whoever speaks: in the Shrine that is seldom the boss of the last duel. That one is only for names nobody knows.</summary>
+        public static string SpeakerVoice(string speaker, string bossVoice)
+        {
+            if (speaker != null && speaker.IndexOf("Funky", StringComparison.OrdinalIgnoreCase) >= 0) return FunkyVoice;
+            BossCard card = BossCatalog.FindByName(speaker);
+            return Dialogue(card != null ? BossVoice(card.Id) : bossVoice);
+        }
+
         public static string Swing(string moveId) =>
-            moveId == MoveIds.Execution || moveId == MoveIds.BananaBoogie || moveId == MoveIds.FunkyCyclone ? SwingHeavy : SwingLight;
+            moveId == MoveIds.Execution || moveId == MoveIds.BananaBoogie || moveId == MoveIds.FunkyCyclone || moveId == MoveIds.TrueExecution || moveId == MoveIds.TrueBananaBoogie || moveId == MoveIds.TrueCyclone ? SwingHeavy : SwingLight;
+
+        /// <summary>Funky's true style: the blow he added to a move answers with a sound of its own. Counted from 0; null for every other blow.</summary>
+        public static string TrueBeat(string moveId, int blow)
+        {
+            if (!MoveIds.IsTrue(moveId)) return null;
+            int added = moveId == MoveIds.TrueRake ? 2 : moveId == MoveIds.TrueCyclone ? 3 : 1;
+            return blow == added ? "sfx.funky.true." + ShortName(moveId) : null;
+        }
 
         /// <summary>
         /// Most remix sounds start with the first blow. Those of the later teachers are timed from the start of the move, silences included,
@@ -205,21 +274,22 @@ namespace FunkyMonkey
         /// </summary>
         public static bool StartsWithTheMove(string moveId)
         {
-            string teacher = MoveIds.BossOf(moveId);
-            return teacher == BossIds.BassPeacock || teacher == BossIds.McBamboo || teacher == BossIds.PunkRat || teacher == BossIds.EmoOwl || teacher == BossIds.ElectroPopFlamingo;
+            string teacher = TeacherOf(moveId);
+            return teacher == BossIds.BassPeacock || teacher == BossIds.McBamboo || teacher == BossIds.PunkRat || teacher == BossIds.EmoOwl || teacher == BossIds.ElectroPopFlamingo || teacher == BossIds.MainstreamMantis;
         }
 
         /// <summary>Sound of a move or Move Tech learned from a boss, or null for Funky's own.</summary>
         public static string Remix(string id)
         {
-            string boss = MoveIds.BossOf(id);
+            string boss = TeacherOf(id);
             // Her step is a move and a Move Tech, and both are called the same.
-            return boss == null ? null : "sfx.remix." + BossVoice(boss) + "." + (id == MoveTechIds.SpotlightStep ? "tech_" : "") + ShortName(id);
+            return boss == null ? null : "sfx.remix." + BossVoice(boss) + "." + (id == MoveTechIds.SpotlightStep || id == StandStill ? "tech_" : "") + ShortName(id);
         }
 
         /// <summary>The off-hand's own sounds: throw, hit, burst, bounce, caught. Null for an unknown one, or when it makes no such sound.</summary>
         public static string Hand(string handId, string what)
         {
+            if (handId == GoldRecord) return "sfx.hand.gold_record." + what;
             OffHand hand = OffHands.Find(handId);
             if (hand == null) return null;
             bool has = what == "throw" || what == "hit" || what == "bounce" && (handId == OffHands.LaserDisc || handId == OffHands.Cowbell || handId == OffHands.Kunai || handId == OffHands.RavenQuill || handId == OffHands.GlowSticks) || what == "caught" && handId == OffHands.Dubplate

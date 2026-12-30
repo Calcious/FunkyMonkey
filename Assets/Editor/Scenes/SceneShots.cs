@@ -9,7 +9,7 @@ namespace FunkyMonkey.EditorTools
     {
         public static void Take()
         {
-            Shot("Hub", 10f, "shrine_left"); Shot("Hub", 15f, "shrine_mid"); Shot("Hub", 20f, "shrine_right");
+            Shot("Hub", 10f, "shrine_left"); Shot("Hub", 15f, "shrine_dojo"); Shot("Hub", 27f, "shrine_mid"); Shot("Hub", 40f, "shrine_right");
             Shot("Metal", 10f, "lounge_left"); Shot("Metal", 14f, "lounge_right");
             Shot("Metal", 72f, "arena_mid");
         }

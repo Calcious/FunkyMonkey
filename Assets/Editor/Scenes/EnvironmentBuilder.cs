@@ -12,7 +12,7 @@ namespace FunkyMonkey.EditorTools
     {
         [Serializable] public class Layout { public string id; public float widthUnits, parallaxOriginX; public Bounds2 cameraBounds; public Spawns spawns; public Layer[] layers; public Platform[] platforms; public Prop[] props; public LightHint[] lights; }
         [Serializable] public class Bounds2 { public float minX, minY, maxX, maxY; }
-        [Serializable] public class Spawns { public Vector2 player, boss, bossStage, gate, gateTrigger, exit, loadout, venture, returnFromBoss; }
+        [Serializable] public class Spawns { public Vector2 player, boss, bossStage, gate, gateTrigger, exit, loadout, venture, returnFromBoss, dummy, mantisDoor; }
         [Serializable] public class Layer { public string id, file; public float parallax, x, y, width, height, scrollY, tileHeight, scrollX, tileWidth; public int order; }
         [Serializable] public class Platform { public string id, collision, sprite; public float x, y, width; public int order; }
         [Serializable] public class Prop { public string id, file, pivot, interact, idleFile; public float x, y, fps, parallax, width, height, idleFps; public int order, frames, idleFrames; public bool loop, autoplay, flipX; }

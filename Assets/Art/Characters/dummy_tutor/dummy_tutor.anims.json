@@ -1,0 +1,15 @@
+{
+  "id":"dummy_tutor","frameWidth":192,"frameHeight":144,"footY":8,
+  "clips":[
+    {"name":"idle","file":"dummy_tutor_idle.png","frames":8,"fps":8,"loop":true},
+    {"name":"hit","file":"dummy_tutor_hit.png","frames":7,"fps":16,"loop":false},
+    {"name":"spin","file":"dummy_tutor_spin.png","frames":12,"fps":18,"loop":false},
+    {"name":"stagger","file":"dummy_tutor_stagger.png","frames":8,"fps":8,"loop":true},
+    {"name":"recover","file":"dummy_tutor_recover.png","frames":7,"fps":14,"loop":false},
+    {"name":"walk","file":"dummy_tutor_walk.png","frames":8,"fps":10,"loop":true},
+    {"name":"telegraph_mallet","file":"dummy_tutor_telegraph_mallet.png","frames":8,"fps":12,"loop":false},
+    {"name":"attack_mallet","file":"dummy_tutor_attack_mallet.png","frames":5,"fps":12,"loop":false},
+    {"name":"telegraph_tap","file":"dummy_tutor_telegraph_tap.png","frames":5,"fps":12,"loop":false},
+    {"name":"attack_tap","file":"dummy_tutor_attack_tap.png","frames":5,"fps":14,"loop":false}
+  ]
+}

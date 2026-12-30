@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 998f13f8f3d0c774aa4bfef2390b5d5c, type: 3}
+  m_Name: PracticeDummy
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.BossDefinition
+  id: practice_dummy
+  displayName: Practice Dummy
+  titleLine: 
+  sceneName: 
+  moveTechRewardId: 
+  outerMusicId: 
+  duelMusicId: 
+  targetSeconds: 180
+  maxHealth: 100000
+  actThresholds: []
+  actTuning: []
+  transitionSeconds: 1.4
+  staggerMax: 118
+  staggerSeconds: 2.4
+  staggerDecayPerSecond: 3.75
+  staggerInterruptsAttacks: 0
+  bodySize: {x: 1.2, y: 2.6}
+  moveSpeed: 0
+  stopDistance: 1.6
+  idleSeconds: 0.6
+  maxApproachSeconds: 2.5
+  minTelegraphSeconds: 0.45
+  minRecoverySeconds: 0.45
+  maxComboLength: 2
+  breathPerAttack: 0
+  patience: 0
+  answerId: 
+  contact:
+    enabled: 0
+    damage: 5
+    knockback: 5
+    interval: 1
+  attacks: []
+  introLines: []
+  defeatLines: []
+  playerLostLines: []

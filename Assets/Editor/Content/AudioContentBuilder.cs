@@ -30,7 +30,7 @@ namespace FunkyMonkey.EditorTools
                 {
                     string path = file.Replace('\\', '/'), name = Path.GetFileNameWithoutExtension(path);
                     ConfigureImport(path, name);
-                    string id = name.StartsWith("sfx.remix.rap.freestyle", StringComparison.Ordinal) || Regex.IsMatch(name, @"^sfx\.(owl\.bell|pop\.(kick|cheer))_\d$") ? name : Variation.Replace(name, ""); // freestyle_2 and _3 are routines of their own
+                    string id = name.StartsWith("sfx.remix.rap.freestyle", StringComparison.Ordinal) || Regex.IsMatch(name, @"^sfx\.(owl\.bell|pop\.(kick|cheer|parade_tile))_\d$") ? name : Variation.Replace(name, ""); // freestyle_2 and _3 are routines of their own
                     if (!byId.TryGetValue(id, out List<AudioClip> clips)) byId[id] = clips = new List<AudioClip>();
                     clips.Add(AssetDatabase.LoadAssetAtPath<AudioClip>(path));
                 }
@@ -56,7 +56,7 @@ namespace FunkyMonkey.EditorTools
             void Set(float volume, float interval, int max, float pitch) { e.volume = volume; e.minInterval = interval; e.maxSimultaneous = max; e.pitchVariation = pitch; }
 
             // Music sits under combat; files are already matched in loudness.
-            if (Is("music.")) { e.bus = AudioBus.Music; e.loop = true; e.volume = id == "music.grunge.chorus" ? 0.5f : 0.6f; }   // that one is a single held note
+            if (Is("music.")) { e.bus = AudioBus.Music; e.loop = id != "music.main.credits"; e.volume = id == "music.grunge.chorus" ? 0.5f : 0.6f; }   // that one is a single held note
             else if (Is("sting.")) { e.bus = AudioBus.Music; e.volume = 0.75f; }
             if (Is("music.") || Is("sting.")) { e.pitchVariation = 0f; e.maxSimultaneous = 1; e.minInterval = 0.5f; return e; }
 
@@ -71,7 +71,7 @@ namespace FunkyMonkey.EditorTools
             }
             else if (Is("sfx.ui.")) { e.pitchVariation = 0f; e.maxSimultaneous = 2; e.volume = 0.8f; }
             else if (Is("sfx.dialogue.")) { e.pitchVariation = 0.06f; e.maxSimultaneous = 2; e.volume = 0.8f; e.minInterval = 0.055f; }
-            else if (Is("sfx.goat.") || Is("sfx.hawk.") || Is("sfx.crow.") || Is("sfx.dub.") || Is("sfx.rap.") || Is("sfx.punk.") || Is("sfx.owl.") || Is("sfx.pop.")) { e.maxSimultaneous = 2; e.minInterval = 0.06f; e.pitchVariation = id.EndsWith(".telegraph") ? 0f : 0.03f; }
+            else if (Is("sfx.goat.") || Is("sfx.hawk.") || Is("sfx.crow.") || Is("sfx.dub.") || Is("sfx.rap.") || Is("sfx.punk.") || Is("sfx.owl.") || Is("sfx.pop.") || Is("sfx.mantis.")) { e.maxSimultaneous = 2; e.minInterval = 0.06f; e.pitchVariation = id.EndsWith(".telegraph") ? 0f : 0.03f; }
             else if (Is("sfx.player.footstep")) { e.pitchVariation = 0.08f; e.volume = 0.7f; }
             else if (Is("sfx.hand."))
             { // often and close together: softer than the sword, never more than two of a kind
@@ -80,9 +80,49 @@ namespace FunkyMonkey.EditorTools
                 else Set(0.75f, 0.1f, 2, 0.03f);
             }
             else if (Is("sfx.gate.")) e.pitchVariation = 0f;
+            else if (Is("sfx.tutorial.")) Set(0.8f, 0.1f, 2, 0f);
+            else if (Is("sfx.dummy.thud")) Set(0.8f, 0.05f, 2, 0.05f);   // under every hit
+            else if (Is("sfx.dummy.")) Set(0.8f, 0.3f, 1, 0.03f);
+            else if (Is("sfx.shrine.")) Set(0.85f, 1f, 1, 0f);
+
+            if (Is("sfx.mantis.cover_") && id.EndsWith(".impact")) Set(0.85f, 0.2f, 2, 0f);   // a volley is one blow, always at the same pitch
+            else if (Is("sfx.mantis.stolen_") || Is("sfx.mantis.hook")) Set(0.9f, 0.06f, 2, 0f);   // they are a tune
+            else if (Is("sfx.remix.mantis.") && !Is("sfx.remix.mantis.special")) Set(0.75f, 0.3f, 1, 0f);
+            else if (Is("sfx.funky.true.")) Set(0.75f, 0.1f, 2, 0f);   // a tune: one note for every move
+            else if (Is("sfx.pop.parade_tile_")) Set(0.7f, 0.08f, 2, 0f);   // a tune
+            else if (Is("sfx.pop.parade_"))
+            {
+                if (id.EndsWith("_roll")) { Set(0.8f, 0f, 1, 0f); e.loop = true; }   // the course says how near it is
+                else if (id.EndsWith("_dark")) Set(0.6f, 0.1f, 2, 0.03f);
+                else if (id.EndsWith("_crumble")) Set(0.7f, 0.12f, 2, 0.04f);
+                else Set(0.9f, 0.2f, 1, id.EndsWith("_land") ? 0.03f : 0f);
+            }
 
             switch (id)
             {
+                case "sfx.mantis.glint": Set(1f, 0.1f, 1, 0f); break;   // the one sound that must never be missed, and never changes
+                case "sfx.mantis.applause": Set(0.7f, 1f, 1, 0f); break;   // the same clap every evening
+                case "sfx.mantis.belt": Set(0.6f, 0f, 1, 0f); e.loop = true; break;
+                case "sfx.mantis.act_change":
+                case "sfx.mantis.defeat":
+                case "sfx.mantis.record_break": Set(0.9f, 1f, 1, 0f); break;
+                case "sfx.mantis.suit_tear":
+                case "sfx.mantis.wings":
+                case "sfx.mantis.final_cut.impact": Set(0.9f, 0.5f, 1, 0f); break;
+                case "sfx.mantis.fine_print.impact":
+                case "sfx.mantis.exclusive_deal.impact":
+                case "sfx.mantis.claw": Set(0.9f, 0.1f, 2, 0.02f); break;   // three lines, three claws: one blow
+                case "sfx.mantis.print_line":
+                case "sfx.mantis.mark": Set(0.7f, 0.1f, 2, 0f); break;
+                case "sfx.mantis.contract": Set(0.7f, 0.3f, 1, 0.03f); break;   // four sheets fall together
+                case "sfx.mantis.record_flip": Set(0.8f, 0.3f, 1, 0f); break;
+                case "sfx.mantis.bow": Set(0.7f, 0.5f, 1, 0f); break;
+                case "sfx.mantis.press_warn": Set(0.85f, 0.1f, 2, 0f); break;
+                case "sfx.mantis.press_slam": Set(0.85f, 0.05f, 3, 0f); break;   // three presses can be near, on different beats
+                case "sfx.mantis.chart_up":
+                case "sfx.mantis.chart_down": Set(0.7f, 0.15f, 2, 0f); break;
+                case "sfx.mantis.crash": Set(0.75f, 0.15f, 2, 0.06f); break;
+                case "sfx.tutorial.mallet_hit": Set(0.85f, 0.1f, 2, 0.04f); break;
                 case "sfx.goat.skull": e.maxSimultaneous = 3; e.minInterval = 0.1f; e.volume = 0.7f; break;
                 case "sfx.goat.infernal_solo.impact": e.maxSimultaneous = 1; e.minInterval = 1.2f; e.volume = 0.75f; break;
                 case "sfx.goat.infernal_solo.telegraph": e.maxSimultaneous = 1; e.volume = 0.75f; break;
@@ -319,6 +359,8 @@ namespace FunkyMonkey.EditorTools
                 case "sfx.remix.rap.special_hit":
                 case "sfx.remix.pop.special":
                 case "sfx.remix.pop.special_hit":
+                case "sfx.remix.mantis.special":
+                case "sfx.remix.mantis.special_hit":
                 case "sfx.remix.owl.special":
                 case "sfx.remix.owl.special_hit":
                 case "sfx.remix.punk.special_hit": Set(1f, 0.5f, 1, 0f); break;   // the pitch must not move the impact

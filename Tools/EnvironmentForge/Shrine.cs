@@ -15,8 +15,10 @@ public static class Shrine
     static readonly Rgba[] Warm = Ramp("3A1E28 6B3530 A9582F DE8A35 F7BC52 FCE3A0");
     static readonly Rgba Gold = CorePalette.Gold, Mag = CorePalette.Magenta, Cream = CorePalette.Cream, Ink = CorePalette.Ink;
 
-    /// <summary>From left to right: altar, jukebox, relic shelf, arcade cabinet, closet, gate. Every one has three units of floor of its own.</summary>
-    const double Width = 38, ShelfX = 23.6, ArcadeX = 27.3, ClosetX = 31, GateX = 34.5, PoleX = 25.45;
+    /// <summary>From left to right: altar, practice mat, jukebox, relic shelf, arcade cabinet, closet, gate. Every one has three units of floor of its own.</summary>
+    const double HomeEnd = 50, Width = 76, DoorX = 62, DummyX = 15, ToriiX = 27, JukeX = 28, ShelfX = 35.6, ArcadeX = 39.3, ClosetX = 43, GateX = 46.5, PoleX = 37.45, EndX = 49.3;
+    /// <summary>The practice mat between the lounge and the speakers. The dummy stands in its middle.</summary>
+    const double MatLeft = 9.9, MatRight = 20.1;
 
     public static Location Build(string root)
     {
@@ -29,36 +31,38 @@ public static class Shrine
         L.Save("stone_lantern.png", StoneLantern()); L.Save("fireflies.png", Embers(160, 96, 9, 16, 77, Ramp("F7E08A C8D86A 6FA85A 35705A"))); L.Save("edge_wall.png", Edge()); L.Save("platform_post.png", Post()); L.Save("incense.png", Steam(24, 48, 10, C("9FC4BE"), 60, 3));
         var (a, b, c) = Deck(); L.Slices("deck", a, b, c);
 
-        L.Prop("torii", "torii.png", 15, 0, -30);
-        L.Prop("speakers_left", "speaker_stack.png", 9.9, 0, -28, 4, 8); L.Prop("speakers_right", "speaker_stack.png", 20.1, 0, -28, 4, 8, flip: true);
+        L.Prop("torii", "torii.png", ToriiX, 0, -30);
+        L.Prop("speakers_left", "speaker_stack.png", 21.9, 0, -28, 4, 8); L.Prop("speakers_right", "speaker_stack.png", 32.1, 0, -28, 4, 8, flip: true);
         L.Prop("mirror_ball", "mirror_ball.png", 7.0, 6.1, -25, 8, 8, "top-center");
         L.Prop("loadout_altar", "loadout_altar.png", 6, 0, -20, 6, 8, interact: "loadout"); L.Prop("altar_incense", "incense.png", 7.05, 1.5, -21, 10, 8);
         L.Prop("venture_gate", "venture_gate.png", GateX, 0, -20, 12, 14, loop: false, autoplay: false, interact: "venture", idle: "venture_gate_idle.png");
         L.Prop("lava_lamp", "lava_lamp.png", 3.2, 0, -21, 8, 6);
-        // Music: x 19 belongs to the speaker stack; 16 is the only free floor between 16 and 22.
-        L.Save("rival_jukebox.png", Jukebox()); L.Prop("rival_jukebox", "rival_jukebox.png", 16, 0, -20, 6, 6, interact: "music");
+        // Music: x 31 belongs to the speaker stack; 28 is the only free floor between 28 and 34.
+        L.Save("rival_jukebox.png", Jukebox()); L.Prop("rival_jukebox", "rival_jukebox.png", JukeX, 0, -20, 6, 6, interact: "music");
         L.Save("relic_shelf.png", RelicShelf()); L.Prop("relic_shelf", "relic_shelf.png", ShelfX, 0, -20, 8, 7, interact: "relics");
         L.Save("arcade.png", Arcade()); L.Prop("arcade", "arcade.png", ArcadeX, 0, -20, 12, 8, interact: "rematch");
         // Outfit closet, under the hanging lantern.
         L.Save("closet.png", Closet()); L.Prop("closet", "closet.png", ClosetX, 0, -20, 6, 6, interact: "closet");
-        foreach (var (x, y, i) in new[] { (1.6, 6.0, 0), (4.6, 6.0, 1), (ClosetX, 6.9, 3), (37.3, 6.4, 4), (PoleX, 6.6, 5) }) L.Prop("lantern_" + i, "lantern.png", x, y, -26, 6, 7, "top-center");
-        L.Prop("banner", "banner.png", 37.3, 0, -22, 6, 7);
-        L.Prop("stone_lantern_a", "stone_lantern.png", 12.7, 0, -24); L.Prop("stone_lantern_b", "stone_lantern.png", 17.3, 0, -24, flip: true);
-        L.Prop("fireflies_a", "fireflies.png", 13, .8, -23, 16, 4); L.Prop("fireflies_b", "fireflies.png", 22, 2, -23, 16, 3);
-        L.Prop("wall_left", "edge_wall.png", -.5, -2.5, 20); L.Prop("wall_right", "edge_wall.png", Width + .5, -2.5, 20, flip: true);
+        foreach (var (x, y, i) in new[] { (1.6, 6.0, 0), (4.6, 6.0, 1), (ClosetX, 6.9, 3), (EndX, 6.4, 4), (PoleX, 6.6, 5) }) L.Prop("lantern_" + i, "lantern.png", x, y, -26, 6, 7, "top-center");
+        L.Prop("banner", "banner.png", EndX, 0, -22, 6, 7);
+        L.Prop("stone_lantern_a", "stone_lantern.png", 24.7, 0, -24); L.Prop("stone_lantern_b", "stone_lantern.png", 29.3, 0, -24, flip: true);
+        L.Prop("fireflies_a", "fireflies.png", 25, .8, -23, 16, 4); L.Prop("fireflies_b", "fireflies.png", 34, 2, -23, 16, 3);
+        L.Prop("wall_left", "edge_wall.png", -.5, -2.5, 20); L.Prop("wall_right", "edge_wall.png", Width + .5, -2.5, 20, flip: true); L.Prop("home_wall", "edge_wall.png", HomeEnd + .5, -2.5, 21, flip: true);
         L.Platform("floor", 0, 0, Width, null); L.Platform("loft", 1, 2.5, 4, "deck");
         foreach (var (x, i) in new[] { (1.3, 0), (4.7, 1) }) L.Prop("post_" + i, "platform_post.png", x, 0, -12);
 
-        L.Doc.spawns = new() { ["player"] = new(12, 0), ["loadout"] = new(6, 0), ["venture"] = new(GateX, 0), ["exit"] = new(GateX, 0), ["returnFromBoss"] = new(19.5, 0), ["music"] = new(16, 0), ["relics"] = new(ShelfX, 0), ["rematch"] = new(ArcadeX, 0), ["closet"] = new(ClosetX, 0) };
-        L.Light(15, 5.6, "#ECC174", 7, .55); L.Light(6, 3.4, "#F7BC52", 5.5, .8); L.Light(7, 4.8, "#F0227A", 3, .4); L.Light(GateX, 2.6, "#F0227A", 4, .6);
-        L.Light(ClosetX, 5.9, "#F2B134", 3, .6); L.Light(37.3, 5.4, "#F2B134", 3, .6); L.Light(ClosetX, 1.7, "#F7BC52", 2.5, .5);
+        L.Doc.spawns = new() { ["player"] = new(24, 0), ["dummy"] = new(DummyX, 0), ["loadout"] = new(6, 0), ["venture"] = new(GateX, 0), ["exit"] = new(GateX, 0), ["returnFromBoss"] = new(31.5, 0), ["music"] = new(JukeX, 0), ["relics"] = new(ShelfX, 0), ["rematch"] = new(ArcadeX, 0), ["closet"] = new(ClosetX, 0), ["mantisDoor"] = new(DoorX, 0) };
+        // Behind the home wall: seen only once all eight are beaten. The game puts these over the night.
+        L.Save("dusk_sky.png", SkyLayer(L, true)); L.Save("dusk_far.png", Far(L, true)); L.Save("mantis_door.png", MantisDoor(1)); L.Save("mantis_door_rise.png", MantisDoor(0)); L.Save("mantis_door_idle.png", MantisDoor(2));
+        L.Light(ToriiX, 5.6, "#ECC174", 7, .55); L.Light(DummyX, 4.2, "#F7BC52", 5.5, .7); L.Light(6, 3.4, "#F7BC52", 5.5, .8); L.Light(7, 4.8, "#F0227A", 3, .4); L.Light(GateX, 2.6, "#F0227A", 4, .6);
+        L.Light(ClosetX, 5.9, "#F2B134", 3, .6); L.Light(EndX, 5.4, "#F2B134", 3, .6); L.Light(ClosetX, 1.7, "#F7BC52", 2.5, .5);
         L.Light(PoleX, 5.6, "#F2B134", 3, .6); L.Light(ShelfX, 1.8, "#7FE0C8", 2.5, .5); L.Light(ArcadeX, 2, "#6FB8FF", 2.5, .5);
         L.WriteJson(); return L;
     }
 
-    static PixelCanvas SkyLayer(Location L)
+    static PixelCanvas SkyLayer(Location L, bool dusk = false)
     {
-        var c = L.NewLayer(.92); int w = c.Width; double mx = 365, my = 146, r = 94;
+        var c = L.NewLayer(.92); int w = c.Width; double mx = 396, my = 146, r = 94;
         c.Shade(0, 0, w, 415, (x, y) => Pick(Sky, Math.Clamp(y / 330.0, 0, 1) * .98 + (Fbm(x / 90.0, y / 26.0, 4, 3) - .5) * .14, x, y));
         for (int i = 0; i < 150; i++) { int x = (int)(Hash(i, 0, 9) * w), y = (int)(Hash(i, 1, 9) * 210); c.Set(x, y, i % 9 == 0 ? C("C9D9C4") : C(i % 2 == 0 ? "35605F" : "254B4D")); if (i % 27 == 0) { c.Set(x - 1, y, C("4F807A")); c.Set(x + 1, y, C("4F807A")); c.Set(x, y - 1, C("4F807A")); c.Set(x, y + 1, C("4F807A")); } }
         Glow(c, mx, my, 190, 170, C("D98A4A"), .42, 1);
@@ -73,11 +77,12 @@ public static class Shrine
         });
         // Flat woodblock clouds drift across the disc.
         void Cloud(double x, double y, double len, Rgba a, Rgba b) { for (int i = 0; i < 4; i++) { double l = len * (1 - i * .2), ox = (Hash(i, (int)x, 3) - .5) * 34; c.Limb(new(x - l / 2 + ox, y + i * 6 - 9), new(x + l / 2 + ox, y + i * 6 - 9), 4, 4, (t, s) => s > .45 ? b : a); } }
-        Cloud(268, 128, 90, C("173138"), C("2A5254")); Cloud(462, 186, 130, C("1A3A41"), C("2F5C5C")); Cloud(90, 120, 130, C("112A31"), C("1B3E42")); Cloud(640, 130, 150, C("112A31"), C("1B3E42")); Cloud(560, 238, 170, C("25424C"), C("3D5F66")); Cloud(150, 226, 160, C("25424C"), C("3D5F66"));
+        Cloud(299, 128, 90, C("173138"), C("2A5254")); Cloud(493, 186, 130, C("1A3A41"), C("2F5C5C")); Cloud(90, 120, 130, C("112A31"), C("1B3E42")); Cloud(640, 130, 150, C("112A31"), C("1B3E42")); Cloud(560, 238, 170, C("25424C"), C("3D5F66")); Cloud(150, 226, 160, C("25424C"), C("3D5F66"));
+        if (dusk) Dusk(c, true);
         return c;
     }
 
-    static PixelCanvas Far(Location L)
+    static PixelCanvas Far(Location L, bool dusk = false)
     {
         var c = L.NewLayer(.7);
         double M(int x, double s, int seed, double amp) => (Fbm(x / s, .5, seed, 4) - .5) * amp;
@@ -90,14 +95,16 @@ public static class Shrine
             for (int i = 0; i < tiers; i++) { int hw = (int)((34 - i * 4.5) * s), y = by - (int)((i + 1) * 27 * s); c.Rect(cx - (int)(hw * .55), y + 8, (int)(hw * 1.1), (int)(24 * s), m[0]); for (int k = -1; k <= 1; k++) c.Rect(cx + (int)(k * hw * .34) - 2, y + (int)(16 * s), 4, 5, C(k == 0 ? "D98A3A" : "9A5A35")); Roof(c, cx, y, hw, (int)(10 * s), m, m[3], .3, 5); }
             int ty = by - (int)(tiers * 27 * s); c.Rect(cx, ty - 30, 2, 28, m[2]); for (int i = 0; i < 4; i++) c.Rect(cx - 3 + i / 2, ty - 12 - i * 4, 8 - i / 2 * 2, 1, m[3]);
         }
-        Pagoda(196, 318, 5, 1.1); Pagoda(640, 320, 3, 1); Pagoda(790, 322, 4, .8);
+        Pagoda(311, 318, 5, 1.1); Pagoda(755, 320, 3, 1); Pagoda(905, 322, 4, .8); Pagoda(96, 321, 3, .8);
         // Town lights in the valley keep the lower band alive.
         for (int i = 0; i < 90; i++) { int x = (int)(Hash(i, 3, 41) * c.Width), y = 304 + (int)(Hash(i, 4, 41) * 28); c.Rect(x, y, 2, 1 + i % 2, C(i % 7 == 0 ? "B03A68" : i % 3 == 0 ? "B4743A" : "6A4A3C")); }
+        if (dusk) Dusk(c, false);
         return c;
     }
 
     static PixelCanvas Mid(Location L)
     {
+        const int Shift = 230; // keeps the hall behind the torii
         var c = L.NewLayer(.4); var m = Ramp("0B181D 10252A 173539 21494A");
         void Pine(double x, double by, double h, int seed)
         {
@@ -108,12 +115,12 @@ public static class Shrine
                 for (int xx = (int)-hw; xx <= hw; xx++) { double u = Math.Abs(xx) / hw, y0 = y + u * u * 11 - 5 * (1 - u), n = Hash((int)(x + xx) / 2, i, seed) * 5; for (int yy = (int)y0; yy < y0 + 9 * (1 - u * .6) + n; yy++) c.Set((int)(x + xx), yy, yy - y0 < 1.5 ? m[3] : yy - y0 < 4 ? m[2] : m[1]); }
             }
         }
-        foreach (var (x, h, s) in new[] { (30, 210, 1), (92, 160, 2), (150, 236, 3), (214, 150, 4), (268, 118, 5), (650, 128, 6), (706, 170, 7), (768, 240, 8), (830, 180, 9), (880, 226, 10), (940, 170, 11), (992, 232, 12), (1040, 190, 13) }) Pine(x, 340, h, s);
+        foreach (var (x, h, s) in new[] { (-206, 190, 14), (-146, 150, 15), (-88, 226, 16), (-32, 170, 17), (30, 210, 1), (92, 160, 2), (150, 236, 3), (214, 150, 4), (268, 118, 5), (650, 128, 6), (706, 170, 7), (768, 240, 8), (830, 180, 9), (880, 226, 10), (940, 170, 11), (992, 232, 12), (1040, 190, 13) }) Pine(x + Shift, 340, h, s);
         // Main hall silhouette far behind the torii: the path's destination.
         var hall = Ramp("0D1A20 13272D 1C383D 2E5557");
-        c.Rect(372, 262, 152, 80, hall[0]);
-        for (int i = 0; i < 6; i++) { int x = 380 + i * 24; c.Shade(x, 268, x + 16, 323, (a, b) => (a - x) % 6 == 5 || (b - 268) % 10 == 9 ? C("3A2430") : Pick(Ramp("4A2A30 74402F 9A5C36"), 1 - Math.Abs(b - 288) / 36.0, a, b)); }
-        Roof(c, 448, 226, 112, 32, hall, C("3D6A68"), .34, 12); c.Rect(364, 330, 168, 12, hall[2]); c.Rect(364, 330, 168, 1, hall[3]);
+        c.Rect(372 + Shift, 262, 152, 80, hall[0]);
+        for (int i = 0; i < 6; i++) { int x = 380 + Shift + i * 24; c.Shade(x, 268, x + 16, 323, (a, b) => (a - x) % 6 == 5 || (b - 268) % 10 == 9 ? C("3A2430") : Pick(Ramp("4A2A30 74402F 9A5C36"), 1 - Math.Abs(b - 288) / 36.0, a, b)); }
+        Roof(c, 448 + Shift, 226, 112, 32, hall, C("3D6A68"), .34, 12); c.Rect(364 + Shift, 330, 168, 12, hall[2]); c.Rect(364 + Shift, 330, 168, 1, hall[3]);
         // Low mist separates this layer from the lounge.
         c.Shade(0, 296, c.Width, 415, (x, y) => (y - 296) / 60.0 + (Fbm(x / 40.0, y / 9.0, 8, 3) - .5) * .7 > PixelCanvas.Bayer(x, y) * .9 + .25 ? C("1B3B40") : Rgba.Clear);
         return c;
@@ -123,7 +130,7 @@ public static class Shrine
     {
         var c = L.NewLayer(0); int X(double w) => Location.X(w); int Y(double w) => Location.Y(w);
         // Shrine fence: one quiet dark band behind every fighter.
-        bool Path(int x) => x > X(12.9) && x < X(17.1); // the fence opens under the torii
+        bool Path(int x) => x > X(24.9) && x < X(29.1); // the fence opens under the torii
         for (int x = 0; x < c.Width; x++) for (int y = Y(1.75); y < Y(0); y++)
         {
             if (Path(x)) continue;
@@ -131,12 +138,12 @@ public static class Shrine
             c.Set(x, y, k == 0 ? Teal[2] : k == 11 ? Teal[0] : (y + (x / 16) * 7) % 23 == 0 ? Teal[0] : y < topc + 1 ? Teal[3] : Teal[1]);
         }
         foreach (double h in new[] { 1.45, .5 }) c.Shade(0, Y(h), c.Width, Y(h) + 5, (x, y) => Path(x) ? Rgba.Clear : y == Y(h) ? Teal[3] : y == Y(h) + 5 ? Teal[0] : Teal[1]);
-        foreach (int x in new[] { X(12.9) - 4, X(17.1) - 4 }) { c.Rect(x, Y(2), 9, Y(0) - Y(2), Teal[1]); c.Rect(x, Y(2), 2, Y(0) - Y(2), Teal[3]); c.Rect(x - 1, Y(2), 11, 3, Teal[2]); c.Rect(x - 1, Y(2), 11, 1, C("8E6E3C")); }
+        foreach (int x in new[] { X(24.9) - 4, X(29.1) - 4 }) { c.Rect(x, Y(2), 9, Y(0) - Y(2), Teal[1]); c.Rect(x, Y(2), 2, Y(0) - Y(2), Teal[3]); c.Rect(x - 1, Y(2), 11, 3, Teal[2]); c.Rect(x - 1, Y(2), 11, 1, C("8E6E3C")); }
         // Stone path climbing to the hall
-        for (int k = 0; k < 4; k++) { double hw = 62 - k * 9; int y = Y(0) - 7 - k * 6, pcx = X(15); c.Rect((int)(pcx - hw), y, (int)(hw * 2), 7, Stone[1]); c.Rect((int)(pcx - hw), y, (int)(hw * 2), 1, Stone[3]); for (int i = (int)(pcx - hw) + 11 + k * 5; i < pcx + hw; i += 27) c.Rect(i, y + 1, 1, 5, Stone[0]); }
+        for (int k = 0; k < 4; k++) { double hw = 62 - k * 9; int y = Y(0) - 7 - k * 6, pcx = X(ToriiX); c.Rect((int)(pcx - hw), y, (int)(hw * 2), 7, Stone[1]); c.Rect((int)(pcx - hw), y, (int)(hw * 2), 1, Stone[3]); for (int i = (int)(pcx - hw) + 11 + k * 5; i < pcx + hw; i += 27) c.Rect(i, y + 1, 1, 5, Stone[0]); }
         // Hedge and grass at the foot.
-        Columns(c, x => Y(.42) + (Fbm(x / 7.0, 2, 14, 3) - .5) * 17, (x, y, d) => y >= Y(0) || Math.Abs(x - X(15)) < 64 ? Rgba.Clear : d < 1.2 ? Teal[3] : Hash(x / 2, y / 2, 5) > .82 ? Teal[2] : Teal[0]);
-        Lounge(c, X, Y);
+        Columns(c, x => Y(.42) + (Fbm(x / 7.0, 2, 14, 3) - .5) * 17, (x, y, d) => y >= Y(0) || Math.Abs(x - X(ToriiX)) < 64 ? Rgba.Clear : d < 1.2 ? Teal[3] : Hash(x / 2, y / 2, 5) > .82 ? Teal[2] : Teal[0]);
+        Lounge(c, X, Y); Dojo(c, X, Y); Terrace(c, X, Y);
         // String lights link lounge, torii and gate.
         void Wire(double x0, double y0, double x1, double y1, double sag, int n)
         {
@@ -144,10 +151,10 @@ public static class Shrine
             for (int i = 0; i < 60; i++) c.Line(P(i / 60.0), P((i + 1) / 60.0), Teal[0]);
             for (int i = 1; i < n; i++) { var p = P((double)i / n); var q = i % 3 == 0 ? C("C2407A") : i % 3 == 1 ? C("D89A3C") : C("3C9488"); c.Rect((int)p.X - 1, (int)p.Y + 1, 3, 4, q); c.Set((int)p.X, (int)p.Y + 2, Rgba.Lerp(q, Cream, .6)); }
         }
-        Wire(9.6, 6.6, 11.2, 6.3, 6, 4); Wire(18.8, 6.3, PoleX, 6.7, 24, 13); Wire(PoleX, 6.7, ClosetX, 7.0, 20, 11); Wire(ClosetX, 7.0, 37.4, 6.6, 20, 12);
+        Wire(9.6, 6.6, 23.2, 6.3, 16, 14); Wire(30.8, 6.3, PoleX, 6.7, 24, 13); Wire(PoleX, 6.7, ClosetX, 7.0, 20, 11); Wire(ClosetX, 7.0, 49.4, 6.6, 20, 12);
         // Poles hold the lanterns between the devices and by the gate.
-        foreach (double px in new[] { PoleX, ClosetX, 37.4 }) { c.Rect(X(px) - 2, Y(7.2), 5, Y(0) - Y(7.2), Wood[1]); c.Rect(X(px) - 2, Y(7.2), 1, Y(0) - Y(7.2), Wood[3]); c.Rect(X(px) - 12, Y(7.0), 25, 4, Wood[2]); c.Rect(X(px) - 12, Y(7.0), 25, 1, Wood[4]); }
-        Glow(c, X(ClosetX), Y(5.9), 78, 90, C("F2B134"), .5); Glow(c, X(PoleX), Y(5.6), 78, 90, C("F2B134"), .5); Glow(c, X(37.3), Y(5.4), 78, 90, C("F2B134"), .5); Glow(c, X(ShelfX), Y(1.6), 80, 70, C("5FC8B4"), .3); Glow(c, X(ArcadeX), Y(1.8), 80, 70, C("5AA0F0"), .3); Glow(c, X(GateX), Y(1.5), 120, 70, Mag, .35);
+        foreach (double px in new[] { PoleX, ClosetX, 49.4 }) { c.Rect(X(px) - 2, Y(7.2), 5, Y(0) - Y(7.2), Wood[1]); c.Rect(X(px) - 2, Y(7.2), 1, Y(0) - Y(7.2), Wood[3]); c.Rect(X(px) - 12, Y(7.0), 25, 4, Wood[2]); c.Rect(X(px) - 12, Y(7.0), 25, 1, Wood[4]); }
+        Glow(c, X(ClosetX), Y(5.9), 78, 90, C("F2B134"), .5); Glow(c, X(PoleX), Y(5.6), 78, 90, C("F2B134"), .5); Glow(c, X(EndX), Y(5.4), 78, 90, C("F2B134"), .5); Glow(c, X(ShelfX), Y(1.6), 80, 70, C("5FC8B4"), .3); Glow(c, X(ArcadeX), Y(1.8), 80, 70, C("5AA0F0"), .3); Glow(c, X(GateX), Y(1.5), 120, 70, Mag, .35);
         return c;
     }
 
@@ -187,11 +194,125 @@ public static class Shrine
         Roof(c, X(3.6), Y(8.3), 208, 58, Ramp("0C171D 13262C 1C393E 2D5A5C"), C("A87A38"), .34, 22);
     }
 
+    /// <summary>Woven straw with a hemmed edge, laid flush into the planks.</summary>
+    static Rgba Mat(int fromLeft, int fromRight, int y)
+    {
+        int end = Math.Min(fromLeft, fromRight); if (end < 1 || y == 11) return Ink;
+        if (end < 7) return y == 0 ? C("F06AA0") : y > 8 || end is 1 or 6 ? C("6A1A44") : (fromLeft + y) % 5 == 0 ? C("D89A3C") : C("A8285E");
+        int k = fromLeft % 54; if (y == 0) return C("F0E2AC"); if (y == 1) return C("BFA45C"); if (k is 0 or 1) return C("3A3A26");
+        return (fromLeft / 2 + y / 2) % 2 == 0 ? C(y > 8 ? "5A5630" : "767040") : C(y > 8 ? "4A4628" : "646036");
+    }
+
+    /// <summary>The practice corner: a folding screen with a seventies sunrise, a curtain over it, a sign, and wooden swords.</summary>
+    static void Dojo(PixelCanvas c, Func<double, int> X, Func<double, int> Y)
+    {
+        int l = X(11), r = X(19), t = Y(4.35), b = Y(0), mid = X(DummyX), sun = Y(.55);
+        var arcs = new[] { "57283C", "44224A", "2F2A4A", "223A4A", "1D3F42", "1B2C34" };
+        c.Rect(l - 2, t - 2, r - l + 4, b - t + 2, Wood[0]);
+        c.Shade(l, t, r - 1, b - 1, (x, y) =>
+        {
+            int fold = (x - l) % 64; if (fold is 0 or 63) return Wood[1]; if (y < t + 3 || y > b - 7) return Wood[2];
+            double d = Math.Sqrt(Math.Pow(x + .5 - mid, 2) + Math.Pow(y + .5 - sun, 2)); int band = (int)((d - 34) / 13);
+            var q = d < 34 ? C("6A2E3A") : band < arcs.Length ? ((d - 34) % 13 < 1.2 ? C("241826") : C(arcs[band])) : C("241C2C");
+            return (x - l) / 64 % 2 == 0 ? q : Rgba.Lerp(q, Ink, .22);
+        });
+        // Posts, beam and a short curtain.
+        foreach (double p in new[] { 10.75, 19.25 }) { int x = X(p); c.Rect(x - 4, Y(5.75), 8, b - Y(5.75), Red[1]); c.Rect(x - 4, Y(5.75), 2, b - Y(5.75), Red[3]); c.Rect(x + 2, Y(5.75), 2, b - Y(5.75), Red[0]); c.Rect(x - 5, b - 11, 10, 11, Ink); c.Rect(x - 5, b - 12, 10, 1, C("8E6430")); }
+        c.Rect(X(10.4), Y(5.6), X(19.6) - X(10.4), 7, Red[2]); c.Rect(X(10.4), Y(5.6), X(19.6) - X(10.4), 2, Red[3]); c.Rect(X(10.4), Y(5.6) + 6, X(19.6) - X(10.4), 1, Red[0]);
+        int top = Y(5.6) + 7, wide = (X(19.1) - X(10.9)) / 8;
+        for (int k = 0; k < 8; k++)
+        {
+            if (k is 3 or 4) continue; // room for the sign
+            int x0 = X(10.9) + k * wide; c.Shade(x0, top, x0 + wide - 3, top + 26, (x, y) => { double v = y - top + 3 * Math.Sin((x - x0) / (wide - 3.0) * Math.PI); return v > 26 ? Rgba.Clear : v > 22 ? C("8A5A34") : v > 17 ? C("8E3A34") : v > 12 ? C("7A2450") : x - x0 < 2 ? C("4A2440") : C("3A2038"); });
+        }
+        // Sign: two crossed wooden swords under a star.
+        int sx = mid - 32, sy = top + 5; foreach (int x in new[] { mid - 22, mid + 21 }) c.Rect(x, top, 1, 6, C("8E6430"));
+        c.Rect(sx, sy, 64, 30, Ink); c.Rect(sx + 1, sy + 1, 62, 28, Wood[3]); c.Rect(sx + 1, sy + 1, 62, 1, Wood[4]); c.Rect(sx + 3, sy + 3, 58, 24, Wood[1]);
+        foreach (int s in new[] { -1, 1 }) { c.Limb(new(mid - s * 20, sy + 24), new(mid + s * 20, sy + 7), 1.6, 1.2, C("C98C45")); c.Limb(new(mid - s * 20, sy + 24), new(mid - s * 12, sy + 20.6), 1.8, 1.8, C("A8285E")); }
+        c.Poly(Enumerable.Range(0, 10).Select(k => { double a = k * Math.PI / 5, d = k % 2 == 0 ? 9 : 4.2; return new Pt(mid + Math.Sin(a) * d, sy + 14 - Math.Cos(a) * d); }).ToList(), C("E0A94A"));
+        // Wooden swords in a rack beside the screen.
+        int rx = X(19.95); c.Rect(rx - 9, Y(1.5), 30, 3, Wood[3]); c.Rect(rx - 9, Y(.55), 30, 3, Wood[3]);
+        for (int k = 0; k < 4; k++) { int x = rx - 6 + k * 7; c.Rect(x, Y(2.2) + k % 2 * 3, 3, Y(.2) - Y(2.2), k % 2 == 0 ? C("8A5A36") : C("6E4430")); c.Rect(x, Y(2.2) + k % 2 * 3, 1, Y(.2) - Y(2.2), C("AE7A48")); c.Rect(x, Y(.9), 3, 2, C("8E2858")); }
+        Glow(c, mid, Y(2.4), 170, 100, C("F2A03C"), .12);
+    }
+
+    /// <summary>The same picture an hour before night: every shade keeps its place and gets a warm one instead.</summary>
+    static void Dusk(PixelCanvas c, bool sky)
+    {
+        var warm = Ramp(sky ? "3A1E3C 5A2A46 84384A B0523F D9803C F2B04E FCDC92 FFF3CC" : "2E1B34 4A2742 6E3546 9C4C44 C97844 E9AE62 FBE0A6");
+        c.Shade(0, 0, c.Width - 1, c.Height - 1, (x, y) =>
+        {
+            var q = c.Get(x, y); if (q.A == 0) return Rgba.Clear;
+            double l = (q.R * .32 + q.G * .52 + q.B * .16) / 255.0, low = sky ? Math.Clamp(y / 330.0, 0, 1) * .42 : .04;
+            return Pick(warm, Math.Clamp(l * (sky ? .92 : 1.25) + low, 0, 1), x, y, .5).WithAlpha(q.A);
+        });
+    }
+
+    /// <summary>The terrace past the gate: where the eight gather, and where his door comes out of the ground.</summary>
+    static void Terrace(PixelCanvas c, Func<double, int> X, Func<double, int> Y)
+    {
+        int b = Y(0), mid = X(DoorX);
+        // Broad steps under the door.
+        for (int k = 0; k < 3; k++) { int hw = 118 - k * 16, y = b - 6 - k * 6; c.Rect(mid - hw, y, hw * 2, 6, Stone[2]); c.Rect(mid - hw, y, hw * 2, 1, Stone[4]); for (int i = mid - hw + 14 + k * 7; i < mid + hw; i += 33) c.Rect(i, y + 1, 1, 5, Stone[0]); }
+        // Two poles carry a line with a pennant for each of the eight.
+        double[] poles = { 50.9, 59.35, 64.65, 74.9 }; foreach (double p in poles) { int x = X(p); c.Rect(x - 3, Y(6.9), 6, b - Y(6.9), Red[1]); c.Rect(x - 3, Y(6.9), 2, b - Y(6.9), Red[3]); c.Rect(x - 5, Y(6.9) - 3, 10, 4, C("A87A38")); c.Rect(x - 5, b - 9, 10, 9, Ink); }
+        string[] colors = { "FF7A1A", "2EF58A", "C98A4B", "E8688A", "FF9AC8", "9B6CFF", "8CCB3F", "3FA9F5" }; double[] places = { -8.8, -6.8, -5.1, -3.35, 3.35, 5.1, 7.2, 9.1 };   // as in ShrineGathering.Rivals
+        foreach (var (x0, x1, first) in new[] { (poles[0], poles[1], 0), (poles[2], poles[3], 4) })
+        {
+            Pt P(double t) => new(X(x0) + (X(x1) - X(x0)) * t, Y(6.7) + 60 * t * (1 - t)); for (int i = 0; i < 60; i++) c.Line(P(i / 60.0), P((i + 1) / 60.0), Teal[0]);
+            for (int i = 0; i < 4; i++)
+            {
+                double at = DoorX + places[first + i]; var p = P((at - x0) / (x1 - x0)); var q = Rgba.Lerp(C(colors[first + i]), Ink, .42); int px = (int)p.X, py = (int)p.Y;
+                c.Shade(px - 11, py, px + 11, py + 44, (x, y) => { double v = y - py, u = Math.Abs(x - px); return v > 44 - u * 1.1 ? Rgba.Clear : v < 2 ? C("A87A38") : u > 9 ? Rgba.Lerp(q, Ink, .45) : v is > 34 and < 37 ? Rgba.Lerp(q, Cream, .35) : q; });
+                c.Ellipse(new(px, py + 18), 6.5, 6.5, (u, v) => { double d = Math.Sqrt(u * u + v * v); return d < .2 ? q : d < .45 ? Rgba.Lerp(q, Cream, .55) : d is > .66 and < .76 ? Rgba.Lerp(q, Ink, .55) : Rgba.Lerp(q, Ink, .72); });
+            }
+        }
+        // Low stone lamps between the guests and the steps.
+        foreach (double p in new[] { 59.5, 64.5 }) Glow(c, X(p), Y(1.2), 60, 50, C("F2B134"), .3);
+    }
+
+    /// <summary>His door: marble and gold, straight out of the lobby. 160 x 224, twelve frames. 0: it comes out of the ground, 1: it opens, 2: it stands open.</summary>
+    static PixelCanvas MantisDoor(int mode) => PixelCanvas.Strip(Frames(mode == 2 ? 8 : 12, 160, 224, (c, f, t) =>
+    {
+        double u = f / 11.0, open = mode == 2 ? 1 : mode == 0 ? 0 : Pop.Soft(0, 1, Math.Max(0, (f - 1.5) / 9.5)); int sunk = mode == 0 ? (int)Math.Round((1 - u * u * (3 - 2 * u)) * 216) : 0;
+        const int x0 = 26, x1 = 134, y0 = 62, foot = 216; var d = new PixelCanvas(160, 224); int slide = (int)(open * 46);
+        d.Shade(0, 0, 159, 223, (x, y) =>
+        {
+            int m = Math.Min(x, 159 - x); if (y >= foot) return m < 4 ? Rgba.Clear : y == foot ? Hit.White : Pick(Hit.Cold, .74 - (y - foot) * .05, x, y, .3);
+            if (x >= x0 && x < x1 && y >= y0)
+            {
+                bool left = x < 80; int lx = left ? x + slide : x - slide; bool leaf = left ? lx < 80 : lx >= 80;
+                if (!leaf)
+                {   // light, and nothing to be seen in it
+                    double v = (y - y0) / (double)(foot - y0), w = Math.Abs(x + .5 - 80) / 54; double ray = Math.Sin(Math.Atan2(y - y0 + 30, x - 80) * 22 + (mode == 2 ? t * Math.Tau : 0)) * .05; return Pick(Hit.Gilt, .99 - w * .26 - v * .14 + ray, x, y, .6);
+                }
+                int e = left ? 79 - lx : lx - 80; if (e == 0) return Hit.Gilt[1]; if (e < 3) return Hit.Gilt[7];
+                double dx = lx + .5 - 80, dy = y + .5 - 138, r = Math.Sqrt(dx * dx + dy * dy), an = Math.Atan2(dy, dx);
+                if (r < 40) { if (r > 38) return Hit.Gilt[7]; if (r > 36) return Hit.Gilt[1]; if (r < 12) return r > 10 ? Hit.Gilt[1] : r < 2 ? Hit.Gilt[0] : Pick(Ramp("2F5D33 4E8A3E 7BC950 A8E37C"), .62 - dy * .03, x, y, .2); return Pick(Hit.Gilt, .44 + Math.Pow(Math.Abs(Math.Cos(an + .85)), 6) * .5 + ((int)r % 3 == 0 ? -.16 : 0), x, y, .3); }
+                int px = Math.Min(e, 53 - e), py = Math.Min(y - y0, foot - 1 - y); int q = Math.Min(px, py); if (q is > 6 and < 9) return Hit.Gilt[q == 7 ? 6 : 3];
+                return Pick(Hit.Cold, .86 - (y - y0) * .0011 - (q < 7 ? .06 : 0), x, y, .3);
+            }
+            if (y >= y0 - 8)
+            {   // frame
+                if (m < 4) return Rgba.Clear; int j = m - 4; if (y < y0) return Hit.Metal((y - y0 + 4) / 4.0, x, y);
+                return j < 1 ? Hit.White : j < 11 ? Pick(Hit.Cold, .86 - j * .022 - ((y / 26) % 2 == 0 ? .03 : 0) - (y % 26 == 0 ? .2 : 0), x, y, .3) : j == 11 ? Hit.Cold[2] : j < 20 ? Hit.Metal((j - 16) / 4.0, x, y) : Hit.Gilt[1];
+            }
+            // The fan above: two folded claws of gold meet over a green half record.
+            double fx = x + .5 - 80, fy = y0 - 8 - (y + .5), fd = Math.Sqrt(fx * fx / 2.1 + fy * fy); if (fd > 52) return Rgba.Clear; if (fd > 47) return Hit.Metal((fd - 49.5) / 2.5, x, y); if (fd < 13) return fd > 11 ? Hit.Gilt[1] : Pick(Ramp("2F5D33 4E8A3E 7BC950 A8E37C"), .8 - fd * .04, x, y, .2);
+            double a2 = Math.Atan2(fy, fx / 1.45) / Math.PI * 12; double fr = a2 - Math.Floor(a2); return fr < .12 ? Hit.Gilt[2] : Pick(Hit.Cold, fr < .55 ? .88 : .72, x, y, .2);
+        });
+        d.Outline(Ink);
+        for (int y = 0; y < 224 - sunk; y++) for (int x = 0; x < 160; x++) { var q = d.Get(x, y); if (q.A > 0) c.Set(x, y + sunk, q); }
+        if (mode == 0 && f < 11) for (int i = 0; i < 26; i++) { double a = Hash(i, f, 3); int px = 8 + (int)(Hash(i, 1, 5) * 144), h = 2 + (int)(a * 9); c.Rect(px, 224 - h - (int)(Hash(i, f, 9) * 10), 2 + i % 2, 2, i % 3 == 0 ? Hit.Gilt[6] : i % 3 == 1 ? Stone[3] : Stone[4]); }
+    }));
+
     static PixelCanvas Ground(Location L)
     {
         var c = new PixelCanvas(L.NewLayer(0).Width, 80);
+        int m0 = Location.X(MatLeft), m1 = Location.X(MatRight);
         c.Shade(0, 0, c.Width, 79, (x, y) =>
         {
+            if (x >= m0 && x < m1 && y < 12) return Mat(x - m0, m1 - 1 - x, y);
             if (y < 2) return y == 0 ? C("F4CF86") : C("C98C45");
             if (y < 12) { int k = x % 40; return k == 0 ? Wood[0] : y == 2 ? Wood[4] : y > 9 ? Wood[1] : (Fbm(x / 26.0, y / 1.6 + x / 40 * 5, 6, 2) > .55 ? Wood[3] : Wood[2]); }
             if (y < 15) return Ink;

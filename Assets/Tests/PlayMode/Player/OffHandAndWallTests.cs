@@ -40,6 +40,7 @@ namespace FunkyMonkey.Tests
         [UnitySetUp]
         public IEnumerator SetUp()
         {
+            yield return EmptyStage.Clear();
             GameEvents.ResetAll();
             Block("Floor", 8, new Vector2(7f, -1f), new Vector2(18f, 2f));
             Block("Left", 8, new Vector2(-0.5f, 10f), new Vector2(1f, 24f));

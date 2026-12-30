@@ -130,6 +130,13 @@ namespace FunkyMonkey
             SpotKick = "spot_kick", RibbonA = "ribbon_a", RibbonB = "ribbon_b", RibbonC = "ribbon_c", RibbonTail = "ribbon_tail", GlitterRing = "glitter_ring", GlitterGo = "glitter_go", StarSpinLoop = "star_spin_loop",
             StarSpinHit = "star_spin_hit", NovaLand = "nova_land", NovaStars = "nova_stars", SpotOut = "spot_out", SpotIn = "spot_in", SpotlightAura = "spotlight_aura", GlowFan = "glow_fan", GlowPop = "glow_pop";
 
+        /// <summary>What Funky learned from Mainstream Mantis, his gold record, and his own moves in their true style.</summary>
+        public const string MarkMantis = "mark_mantis", SignLine = "sign_line", SignName = "sign_name", PrintCut = "print_cut_", PrintPaper = "print_paper", LeafCut = "leaf_cut", LeafFall = "leaf_fall",
+            SwarmCut = "swarm_cut", SwarmEnd = "swarm_end", FinalGlint = "final_glint", FinalCut = "final_cut_", FinalBreak = "final_break",
+            StillLeaf = "still_leaf", StillGo = "still_go", StillCome = "still_come", StillCut = "still_cut", RecordThrow = "record_throw", RecordRing = "record_ring",
+            TrueQuickDraw = "true_quick_draw", TrueQuickDraw2 = "true_quick_draw_2", TrueRakeA = "true_rake_a", TrueRakeB = "true_rake_b", TrueRake3 = "true_rake_3", TrueBananaBoogie = "true_banana_boogie",
+            TrueBananaLand = "true_banana_land", TrueCyclone = "true_cyclone", TrueCycloneOut = "true_cyclone_out", TrueExecution = "true_execution", TrueExecutionBloom = "true_execution_bloom", TrueHit = "true_hit";
+
         /// <summary>The off-hand, walls, and bosses who have been practicing (Tools/VfxForge/OffHand.cs). The thrown things are "hand_" and OffHand.Art.</summary>
         public const string HandFlash = "hand_flash", HandHit = "hand_hit", PickBurst = "pick_burst", MirrorPulse = "mirror_pulse", CherryBlast = "cherry_blast", WallDust = "wall_dust", WallKick = "wall_kick",
             GrownFire = "grown_fire_", IronHide = "iron_hide", SmokeOut = "smoke_out";

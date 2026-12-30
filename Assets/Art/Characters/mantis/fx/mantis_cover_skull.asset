@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c9dcbf2409fb814faa77679cf89223e, type: 3}
+  m_Name: mantis_cover_skull
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.SpriteAnimSet
+  clips:
+  - name: loop
+    frames:
+    - {fileID: 2027123989, guid: 02ad2ee472b772d47add71a65fb438f2, type: 3}
+    - {fileID: -392174243, guid: 02ad2ee472b772d47add71a65fb438f2, type: 3}
+    - {fileID: -195541032, guid: 02ad2ee472b772d47add71a65fb438f2, type: 3}
+    - {fileID: -387058742, guid: 02ad2ee472b772d47add71a65fb438f2, type: 3}
+    - {fileID: 601398753, guid: 02ad2ee472b772d47add71a65fb438f2, type: 3}
+    - {fileID: -1787297578, guid: 02ad2ee472b772d47add71a65fb438f2, type: 3}
+    - {fileID: -956500665, guid: 02ad2ee472b772d47add71a65fb438f2, type: 3}
+    - {fileID: 1027238457, guid: 02ad2ee472b772d47add71a65fb438f2, type: 3}
+    fps: 14
+    loop: 1

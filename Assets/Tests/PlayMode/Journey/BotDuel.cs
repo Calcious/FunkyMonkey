@@ -182,7 +182,8 @@ namespace FunkyMonkey.Tests
                 if (!pilot && goat.Act == 3) dodgeAt = -1f;
                 if (goat.stages != null && goat.stages.Under != null)
                 {
-                    if (goat.stages.Under.course != null) OwlBridgePilot.Step(player, goat.stages.Under.course, input);
+                    if (goat.stages.Under.course is ParadeCourse parade) ParadePilot.Step(player, parade, input);
+                    else if (goat.stages.Under.course != null) OwlBridgePilot.Step(player, goat.stages.Under.course, input);
                     else if (goat.stages.Under.kind == PassageKind.Run) input.Move = new Vector2(goat.stages.Under.direction, 0f);
                     yield return null;
                     continue;

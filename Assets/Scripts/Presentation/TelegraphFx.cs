@@ -165,7 +165,35 @@ namespace FunkyMonkey
             new TelegraphEntry(ElectroPopFlamingoBoss.StarlightCascade, TelegraphShape.Glint, 0f, 0f),
             new TelegraphEntry(ElectroPopFlamingoBoss.SupernovaFinale, TelegraphShape.Lane, 1.3f, 2.8f),
             new TelegraphEntry(ElectroPopFlamingoBoss.NovaLanding, TelegraphShape.Landing, 0f, 7f),
-            new TelegraphEntry(ElectroPopFlamingoBoss.Paparazzi, TelegraphShape.Glint, 0f, 0f)
+            new TelegraphEntry(ElectroPopFlamingoBoss.Paparazzi, TelegraphShape.Glint, 0f, 0f),
+            // Mainstream Mantis. His own glint is the warning; the hazards, the lanes (BossDashMarked) and the places (MantisMarked) mark themselves.
+            new TelegraphEntry(MainstreamMantisBoss.SignHere, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(MainstreamMantisBoss.FinePrint, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(MainstreamMantisBoss.LeafSway, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(MainstreamMantisBoss.LeafStrike, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(MainstreamMantisBoss.Pounce, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(MainstreamMantisBoss.PounceLanding, TelegraphShape.Landing, 0f, 5.6f),
+            new TelegraphEntry(MainstreamMantisBoss.ExclusiveDeal, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(MainstreamMantisBoss.Swarm, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(MainstreamMantisBoss.FinalCut, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(MainstreamMantisBoss.FinalLanding, TelegraphShape.Landing, 0f, 10.4f),
+            new TelegraphEntry(MainstreamMantisBoss.Hook, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(MainstreamMantisBoss.Medley, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(MainstreamMantisBoss.NumberOne, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(MainstreamMantisBoss.CoverGoat, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(MainstreamMantisBoss.CoverHawk, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(MainstreamMantisBoss.CoverHawk + "_land", TelegraphShape.Landing, 0f, 1.6f),
+            new TelegraphEntry(MainstreamMantisBoss.CoverCrow, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(MainstreamMantisBoss.CoverPeacock, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(MainstreamMantisBoss.CoverBamboo, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(MainstreamMantisBoss.CoverRat, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(MainstreamMantisBoss.CoverOwl, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(MainstreamMantisBoss.CoverFlamingo, TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(MainstreamMantisBoss.StolenOrder[0], TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(MainstreamMantisBoss.StolenOrder[1], TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(MainstreamMantisBoss.StolenOrder[2], TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(MainstreamMantisBoss.StolenOrder[3], TelegraphShape.Glint, 0f, 0f),
+            new TelegraphEntry(MainstreamMantisBoss.StolenOrder[4], TelegraphShape.Glint, 0f, 0f)
         };
         [Min(1)] public int prewarm = 18;
         [Tooltip("Longest a landing marker waits for the boss to come down.")] public float maxLandingHold = 1.5f;

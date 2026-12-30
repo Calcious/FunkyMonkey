@@ -34,6 +34,7 @@ namespace FunkyMonkey.Tests
         [UnitySetUp]
         public IEnumerator SetUp()
         {
+            yield return EmptyStage.Clear();
             GameEvents.ResetAll();
             Block("Floor", 8, new Vector2(0f, -0.5f), new Vector2(60f, 1f));
             var go = new GameObject("Player");

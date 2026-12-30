@@ -12,8 +12,16 @@ namespace FunkyMonkey.UI
         protected override bool Modal => false;
         protected override float FadeTime => 0f;
 
-        private void OnEnable() => GameEvents.LocationEntered += Show;
-        private void OnDisable() => GameEvents.LocationEntered -= Show;
+        private bool onWhite;
+
+        private void OnEnable() { GameEvents.LocationEntered += Show; GameEvents.BossPhaseChanged += OnAct; }
+        private void OnDisable() { GameEvents.LocationEntered -= Show; GameEvents.BossPhaseChanged -= OnAct; }
+
+        private void OnAct(string bossId, int act)
+        {
+            onWhite = HudContrast.OnWhite(bossId, act);
+            if (text != null) text.Outline = onWhite;
+        }
 
         protected override void Build()
         {
@@ -30,6 +38,7 @@ namespace FunkyMonkey.UI
             place = name ?? "";
             Open();
             text.Text = place;
+            text.Outline = onWhite;
         }
     }
 }

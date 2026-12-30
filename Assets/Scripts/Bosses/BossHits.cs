@@ -10,6 +10,20 @@ namespace FunkyMonkey
 
         private static readonly Collider2D[] Buffer = new Collider2D[16];
 
+        /// <summary>Somebody in the box is slipping away, guarding or parrying at this very moment.</summary>
+        public static bool IsAnswered(Vector2 center, Vector2 size, float angle)
+        {
+            var filter = new ContactFilter2D { useTriggers = true };
+            filter.SetLayerMask(1 << PlayerLayer);
+            int count = Physics2D.OverlapBox(center, size, angle, filter, Buffer);
+            for (int i = 0; i < count; i++)
+            {
+                PlayerController player = Buffer[i] != null ? Buffer[i].GetComponentInParent<PlayerController>() : null;
+                if (player != null && (player.State == PlayerState.MoveTech || player.Vitals.IsEvading)) return true;
+            }
+            return false;
+        }
+
         /// <summary>
         /// Strikes every living player-team target in the box that is not in <paramref name="struck"/>,
         /// and adds it, so a dodged swing does not catch the player as the dodge ends.

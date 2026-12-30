@@ -15,10 +15,13 @@ namespace FunkyMonkey.UI
         protected override string Title => "Victory";
         protected override string Banner => "banner_big";
         protected override Color TitleColor => Palette.Cream;
-        protected override string[] Choices => new[] { "Return to Shrine" };
+        /// <summary>Whatever comes next decides the words; the way there belongs to the scene exit.</summary>
+        protected override string[] Choices => new[] { onStage ? "Take the stage" : "Return to Shrine" };
+        private bool onStage;
 
         public void Show(string bossId, bool firstClear, DuelResult result, Action next)
         {
+            onStage = EndingDirector.Follows(bossId);   // the last concert follows
             ShowResult(bossId, next);
             BossCard card = BossCatalog.Find(bossId);
             string text = (card != null ? card.Name : "Your rival") + " has been outplayed.";

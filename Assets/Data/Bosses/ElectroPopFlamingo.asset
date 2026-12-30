@@ -31,7 +31,7 @@ MonoBehaviour:
     recoveryScale: 1
     idleScale: 1
     moveScale: 1
-    comboChance: 0.7
+    comboChance: 0.85
     chain: 0
   - telegraphScale: 1
     recoveryScale: 1
@@ -41,24 +41,24 @@ MonoBehaviour:
     chain: 0
   - telegraphScale: 0.95
     recoveryScale: 1
-    idleScale: 0.85
+    idleScale: 0.6
     moveScale: 1.1
     comboChance: 0.85
     chain: 0
   - telegraphScale: 0.92
     recoveryScale: 0.95
-    idleScale: 0.75
+    idleScale: 0.5
     moveScale: 1.15
     comboChance: 0.9
     chain: 0
   - telegraphScale: 0.88
     recoveryScale: 0.92
-    idleScale: 0.65
+    idleScale: 0.4
     moveScale: 1.25
     comboChance: 0.9
     chain: 0
   transitionSeconds: 1.3
-  staggerMax: 125
+  staggerMax: 150
   staggerSeconds: 2.6
   staggerDecayPerSecond: 3.75
   staggerInterruptsAttacks: 0
@@ -70,9 +70,9 @@ MonoBehaviour:
   minTelegraphSeconds: 0.38
   minRecoverySeconds: 0.6
   maxComboLength: 4
-  breathPerAttack: 0.35
-  patience: 0
-  answerId: 
+  breathPerAttack: 0.25
+  patience: 3
+  answerId: spotlight_step
   contact:
     enabled: 0
     damage: 5
@@ -81,7 +81,7 @@ MonoBehaviour:
   attacks:
   - id: spotlight_step
     telegraph: 0.45
-    active: 0.6
+    active: 2.1
     recovery: 1
     cooldown: 3
     windows:
@@ -90,7 +90,7 @@ MonoBehaviour:
       offset: {x: 1.3, y: 1}
       size: {x: 2.8, y: 1}
       damageScale: 1
-    damage: 14
+    damage: 16
     knockback: 6
     hitstop: 0.07
     heavy: 0
@@ -123,7 +123,7 @@ MonoBehaviour:
       offset: {x: 1.7, y: 0.5}
       size: {x: 3.4, y: 0.9}
       damageScale: 1.25
-    damage: 12
+    damage: 14
     knockback: 4
     hitstop: 0.05
     heavy: 0
@@ -147,7 +147,7 @@ MonoBehaviour:
       offset: {x: 0, y: 0.9}
       size: {x: 3.6, y: 1.7}
       damageScale: 1
-    damage: 12
+    damage: 14
     knockback: 6
     hitstop: 0.06
     heavy: 0
@@ -212,11 +212,11 @@ MonoBehaviour:
     moveSpeed: 0
   - id: copycat
     telegraph: 0.7
-    active: 3.4
+    active: 3.5
     recovery: 1.4
     cooldown: 11
     windows: []
-    damage: 12
+    damage: 14
     knockback: 4
     hitstop: 0.06
     heavy: 0
@@ -284,7 +284,7 @@ MonoBehaviour:
       offset: {x: 0, y: 1.2}
       size: {x: 7, y: 2.6}
       damageScale: 2
-    damage: 12
+    damage: 16
     knockback: 6
     hitstop: 0.08
     heavy: 0

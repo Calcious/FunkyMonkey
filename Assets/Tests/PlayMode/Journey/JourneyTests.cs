@@ -81,8 +81,8 @@ namespace FunkyMonkey.Tests
             yield return Seconds(0.3f);
             Assert.That(Time.timeScale, Is.EqualTo(1f), "Escape should resume");
 
-            // Venture gate at x = 34.5
-            yield return Walk(34.5f);
+            // Venture gate at x = 46.5
+            yield return Walk(46.5f);
             yield return Shot("06_venture");
             yield return Tap(Key.E);
             yield return Until(() => Scene("LevelSelect"), 12f, "The Venture gate should open boss select");
@@ -353,7 +353,7 @@ namespace FunkyMonkey.Tests
         private IEnumerator Walk(float x)
         {
             Transform player = Player().transform;
-            float end = Time.realtimeSinceStartup + 12f;
+            float end = Time.realtimeSinceStartup + 16f;
             while (Mathf.Abs(player.position.x - x) > 0.4f)
             {
                 if (Time.realtimeSinceStartup > end) Assert.Fail($"Could not walk to {x}, stuck at {player.position}");

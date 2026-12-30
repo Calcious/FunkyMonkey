@@ -108,6 +108,7 @@ namespace FunkyMonkey
                     case OffHandKind.Hover: TickHover(dt); break;
                     case OffHandKind.Return: TickReturn(dt); break;
                     case OffHandKind.Hang: TickHang(dt); break;
+                    case OffHandKind.Ricochet: TickRicochet(dt); break;
                 }
             if (InUse && (!IsFeather || returning) && age > Lifetime + (hand.Kind == OffHandKind.Hover ? OffHands.HoverSeconds : hand.Kind == OffHandKind.Hang ? OffHands.HangSeconds : 0f) && stuckTo == null) Clear();
             if (InUse) Show();
@@ -282,6 +283,46 @@ namespace FunkyMonkey
             IDamageable met = Strike(hand, hand.Damage, position + step * 0.5f, new Vector2(hand.Size + Mathf.Abs(step.x), hand.Size + Mathf.Abs(step.y)), facing, airborne, struck);
             position += step;
             if (met != null) Clear();
+        }
+
+        /// <summary>Off the boss, a short way back, then around and at him again. Every meeting counts, up to the last encore.</summary>
+        private void TickRicochet(float dt)
+        {
+            timer -= dt;
+            if (count > 0 && timer <= 0f)
+            {
+                IFoe seen = owner.NearestFoe(position, out Vector2 aim);
+                if (seen == null) { End(); return; }
+                if (!seen.CanBeReached) { timer = 0f; age -= dt; return; }   // it waits, spinning, while he is out of reach
+                if (!returning) { returning = true; struck.Clear(); }
+                // The longer it turns the sharper, or it would circle around somebody small.
+                float now = Mathf.Atan2(velocity.y, velocity.x) * Mathf.Rad2Deg, way = Mathf.Atan2(aim.y - position.y, aim.x - position.x) * Mathf.Rad2Deg;
+                now = Mathf.MoveTowardsAngle(now, way, OffHands.RicochetTurn * Mathf.Rad2Deg * dt * (1f - timer * 6f)) * Mathf.Deg2Rad;
+                velocity = new Vector2(Mathf.Cos(now), Mathf.Sin(now)) * hand.Speed;
+                facing = velocity.x < 0f ? -1f : 1f;
+            }
+            Vector2 step = velocity * dt;
+            if (Ahead(velocity.normalized, step.magnitude + 0.1f, owner.tuning.wallMask, out RaycastHit2D wall))
+            {
+                if (count == 0) { End(); return; }
+                position = wall.point + wall.normal * 0.15f;
+                velocity = Vector2.Reflect(velocity, wall.normal);
+                GameEvents.OffHandBounced?.Invoke(hand.Id, position);
+                return;
+            }
+            IDamageable met = count > 0 && !returning ? null : Strike(hand, hand.Damage, position + step * 0.5f, new Vector2(hand.Size + Mathf.Abs(step.x), hand.Size + Mathf.Abs(step.y)), facing, airborne, struck);
+            position += step;
+            if (met == null) return;
+            if (count >= OffHands.Encores || !met.IsAlive)
+            {
+                GameEvents.OffHandBurst?.Invoke(hand.Id, position);
+                Clear();
+                return;
+            }
+            count++;
+            returning = false;
+            timer = OffHands.RicochetSeconds;
+            velocity = new Vector2(-facing * 0.8f, 0.6f) * hand.Speed;   // up and back, where the next way in is free
         }
 
         private void PointAt(Vector2 target)

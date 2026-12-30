@@ -53,7 +53,7 @@ namespace FunkyMonkey.UI
             config.color = turned ? Palette.Magenta : none ? UiTheme.Dim : Palette.Gold;
             configText.Text = BonusText.Config(set);
             configText.color = none ? UiTheme.Dim : turned ? Palette.Gold : Palette.Cream;
-            List<BonusLine> lines = BonusText.Lines(equipped, preview, criticalsOff);
+            List<BonusLine> lines = BonusText.Lines(equipped, preview, criticalsOff, UiServices.Relics.BonusCap);
             bool roomy = lines.Count <= UiLayout.Loadout.RoomyRows;
             for (int i = 0; i < rows.Count; i++)
             {

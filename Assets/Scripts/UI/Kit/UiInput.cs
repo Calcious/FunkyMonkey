@@ -9,7 +9,7 @@ namespace FunkyMonkey.UI
     public static class UiInput
     {
         private static int polledFrame, consumedFrame;
-        private static bool back, advance, pause, dice, saves, terms;
+        private static bool back, advance, pause, dice, saves, terms, filter;
 
         public static InputKind Kind { get; private set; }
         public static bool PointerLast { get; private set; } = true;
@@ -18,7 +18,7 @@ namespace FunkyMonkey.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
-            polledFrame = consumedFrame = -1; back = advance = pause = dice = saves = terms = false;
+            polledFrame = consumedFrame = -1; back = advance = pause = dice = saves = terms = filter = false;
             Kind = InputKind.KeyboardMouse; PointerLast = true; KindChanged = null;
         }
 
@@ -29,6 +29,8 @@ namespace FunkyMonkey.UI
         /// <summary>Loadout only: shuffle the combo, open the saved combos.</summary>
         public static bool TakeDice() { Poll(); return Take(dice); }
         public static bool TakeSaves() { Poll(); return Take(saves); }
+        /// <summary>Loadout only: choose a keyword, or show everything again.</summary>
+        public static bool TakeFilter() { Poll(); return Take(filter); }
         /// <summary>Explains the next glossary term on the screen.</summary>
         public static bool TakeTerms() { Poll(); return Take(terms); }
 
@@ -43,7 +45,7 @@ namespace FunkyMonkey.UI
         {
             if (polledFrame == Time.frameCount) return;
             polledFrame = Time.frameCount;
-            back = advance = pause = dice = saves = terms = false;
+            back = advance = pause = dice = saves = terms = filter = false;
 
             Keyboard keys = Keyboard.current;
             if (keys != null)
@@ -52,6 +54,7 @@ namespace FunkyMonkey.UI
                 pause = keys.escapeKey.wasPressedThisFrame;
                 dice = keys.rKey.wasPressedThisFrame;
                 saves = keys.fKey.wasPressedThisFrame;
+                filter = keys.qKey.wasPressedThisFrame;
                 terms = keys.tKey.wasPressedThisFrame;
                 advance = keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame || keys.spaceKey.wasPressedThisFrame;
                 if (keys.anyKey.wasPressedThisFrame) { PointerLast = false; SetKind(InputKind.KeyboardMouse); }
@@ -71,6 +74,7 @@ namespace FunkyMonkey.UI
                 pause |= pad.startButton.wasPressedThisFrame;
                 dice |= pad.buttonWest.wasPressedThisFrame;
                 saves |= pad.buttonNorth.wasPressedThisFrame;
+                filter |= pad.leftShoulder.wasPressedThisFrame;
                 terms |= pad.rightShoulder.wasPressedThisFrame;
                 if (AnyInput(pad)) { PointerLast = false; SetKind(pad is DualShockGamepad ? InputKind.PlayStation : InputKind.Xbox); }
             }

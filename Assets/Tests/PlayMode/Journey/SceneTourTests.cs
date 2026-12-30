@@ -22,6 +22,7 @@ namespace FunkyMonkey.Tests
             GameProgress.UseStore(new ProgressStore(save, save + ".none"));
             GameProgress.NewGame();
             foreach (string boss in Bosses) GameProgress.RecordVictory(boss);
+            GameProgress.RememberGathering();
         }
 
         [TearDown]
@@ -115,7 +116,7 @@ namespace FunkyMonkey.Tests
                 screen.Close();
                 yield return null;
             }
-            GameObject.FindGameObjectWithTag("Player").transform.position = new Vector3(25.5f, 0.1f);
+            GameObject.FindGameObjectWithTag("Player").transform.position = new Vector3(37.5f, 0.1f);
             yield return Wait(1.5f);
             yield return JourneyTests.Capture("L_devices");
             GameProgress.RecordVictory(BossIds.ElectroPopFlamingo);

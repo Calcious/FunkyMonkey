@@ -53,6 +53,7 @@ namespace FunkyMonkey.UI
             bool hasSave = UiServices.Progress.HasSave;
             var items = new List<(string, System.Action)> { ("New Game", OnNewGame) };
             if (hasSave) items.Add(("Continue", () => Leave(() => UiServices.Navigation.Continue())));
+            items.Add(("Tutorial", () => Leave(() => UiServices.Navigation.GoToTutorial())));
             if (hasSave) items.Add(("Records", () => UiKit.Ensure<RecordsScreen>(gameObject).Open()));
             items.Add(("Options", () => options.Open()));
             items.Add(("Controls", () => UiKit.Ensure<ControlsScreen>(gameObject).Open()));
@@ -61,12 +62,14 @@ namespace FunkyMonkey.UI
             items.Add(("Credits", () => credits.Open()));
             items.Add(("Quit", () => UiServices.Navigation.Quit()));
             UiRect all = UiLayout.Title.Tabs;
-            int words = 0;
-            foreach (var item in items) words += UiTheme.Body.Measure(item.Item1) + UiLayout.Title.TabPadding;
+            int words = 0, padding = UiLayout.Title.TabPadding;
+            foreach (var item in items) words += UiTheme.Body.Measure(item.Item1);
+            while (padding > UiLayout.Title.TabPaddingLeast && words + padding * items.Count + 2 * (items.Count - 1) > all.W) padding -= 2;
+            words += padding * items.Count;
             float gap = Mathf.Min(8f, (all.W - words) / (float)(items.Count - 1)), at = all.X + (all.W - words - gap * (items.Count - 1)) * .5f;
             foreach (var item in items)
             {
-                int width = UiTheme.Body.Measure(item.Item1) + UiLayout.Title.TabPadding;
+                int width = UiTheme.Body.Measure(item.Item1) + padding;
                 buttons.Add(UiTab.Create(bottom, item.Item1, new UiRect(Mathf.RoundToInt(at), all.Y, width, all.H), item.Item2));
                 at += width + gap;
             }

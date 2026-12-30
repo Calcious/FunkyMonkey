@@ -26,8 +26,9 @@ namespace FunkyMonkey.Tests
         public void EveryMoveHasItsOwnAttribute()
         {
             CollectionAssert.AreEquivalent(MoveIds.All, MoveTraits.All.Select(t => t.MoveId));
-            CollectionAssert.AllItemsAreUnique(MoveTraits.All.Select(t => t.Kind));
-            CollectionAssert.AllItemsAreUnique(MoveTraits.All.Select(t => t.Name));
+            CollectionAssert.AllItemsAreUnique(MoveTraits.All.Where(t => !MoveIds.IsTrue(t.MoveId)).Select(t => t.Kind));
+            CollectionAssert.AllItemsAreUnique(MoveTraits.All.Where(t => !MoveIds.IsTrue(t.MoveId)).Select(t => t.Name));
+            for (int i = 0; i < 5; i++) Assert.AreEqual(MoveTraits.KindOf(MoveIds.Starting[i]), MoveTraits.KindOf(MoveIds.True[i]), "the true style keeps the attribute");
             Assert.AreEqual(Trait.Improvisation, MoveTraits.KindOf(MoveIds.FreestyleAirflare), "a routine shares the attribute of its move");
         }
 

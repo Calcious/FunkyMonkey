@@ -21,6 +21,9 @@ namespace FunkyMonkey.EditorTools
             AssetDatabase.SaveAssets();
         }
 
+        /// <summary>One character only. The folder has the same name.</summary>
+        public static void Import(string folder, string id) => Import($"Assets/Art/Characters/{folder}/{id}.anims.json");
+
         private static void Import(string manifestPath)
         {
             var manifest = JsonUtility.FromJson<Manifest>(File.ReadAllText(manifestPath));

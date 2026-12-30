@@ -40,6 +40,10 @@ namespace FunkyMonkey
 
         // Since version 6.
         public string offHand = OffHands.Kunai;
+        /// <summary>The eight have come to the Shrine and the last door stands there.</summary>
+        public bool gatheringSeen;
+        /// <summary>The last concert was heard to its end or skipped. Older saves have not seen it.</summary>
+        public bool endingSeen;
 
         /// <summary>His kunai are his own; everything else belongs to a beaten boss.</summary>
         public bool OwnsOffHand(string offHandId)
@@ -58,7 +62,7 @@ namespace FunkyMonkey
         /// <summary>Funky knows his own moves, and those of every boss he has beaten. Nobody knows an id that does not exist.</summary>
         public bool Knows(string moveOrTechId)
         {
-            string boss = MoveIds.BossOf(moveOrTechId);
+            string boss = MoveIds.UnlockedBy(moveOrTechId);
             if (boss != null) return completedLevels.Contains(boss);
             return moveOrTechId == MoveTechIds.Dodge || Array.IndexOf(MoveIds.All, moveOrTechId) >= 0;
         }
@@ -71,12 +75,14 @@ namespace FunkyMonkey
             return boss == null || completedLevels.Contains(boss);
         }
 
-        /// <returns>Relics whose challenge has just been met.</returns>
+        private bool Earned(RelicDefinition relic) => relic.Boss != null ? completedLevels.Contains(relic.Boss) : challenges.Of(relic.Challenge) >= relic.Target;
+
+        /// <returns>Relics whose challenge has just been met, or whose boss has just been beaten.</returns>
         public List<string> UnlockRelics()
         {
             var fresh = new List<string>();
             foreach (RelicDefinition relic in Relics.All)
-                if (!unlockedRelics.Contains(relic.Id) && challenges.Of(relic.Challenge) >= relic.Target) fresh.Add(relic.Id);
+                if (!unlockedRelics.Contains(relic.Id) && Earned(relic)) fresh.Add(relic.Id);
             unlockedRelics.AddRange(fresh);
             return fresh;
         }
@@ -88,6 +94,7 @@ namespace FunkyMonkey
             if (completedLevels != null)
                 foreach (string id in BossIds.Standard)
                     if (completedLevels.Contains(id)) cleared.Add(id);
+            if (completedLevels != null && completedLevels.Contains(BossIds.MainstreamMantis)) cleared.Add(BossIds.MainstreamMantis);
             completedLevels = cleared;
 
             if (comboLoadout == null || comboLoadout.Length != MoveIds.Starting.Length) comboLoadout = (string[])MoveIds.Starting.Clone();
@@ -117,7 +124,7 @@ namespace FunkyMonkey
             if (duels != null)
                 foreach (DuelRecord d in duels)
                 {
-                    if (d == null || Array.IndexOf(BossIds.Standard, d.bossId) < 0 || kept.Exists(k => k.bossId == d.bossId)) continue;
+                    if (d == null || !BossIds.IsBoss(d.bossId) || kept.Exists(k => k.bossId == d.bossId)) continue;
                     d.Sanitize();
                     kept.Add(d);
                 }
@@ -128,7 +135,7 @@ namespace FunkyMonkey
                 foreach (DuelRecord d in duels)
                     foreach (DuelRun run in d.recent) challenges.Add(run.stats); // older saves start with what they still remember
             challenges.Sanitize();
-            unlockedRelics = Known(unlockedRelics, r => true);
+            unlockedRelics = Known(unlockedRelics, r => Relics.Find(r).Boss == null || completedLevels.Contains(Relics.Find(r).Boss));
             UnlockRelics();
             equippedRelics = Known(equippedRelics, unlockedRelics.Contains);
             if (equippedRelics.Count > Relics.Slots) equippedRelics.RemoveRange(Relics.Slots, equippedRelics.Count - Relics.Slots);

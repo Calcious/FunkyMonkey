@@ -7,7 +7,8 @@ namespace FunkyMonkey.EditorTools
     public static class BridgeBuilder
     {
         private const string Folder = "Assets/Art/Passages/owl_bridge/";
-        private const int GroundLayer = 8, OneWayLayer = 11, Links = 22, Lift = 8;
+        internal const int GroundLayer = 8, OneWayLayer = 11;
+        private const int Links = 22, Lift = 8;
         private const float Depth = 2.5f;
         // Behind the torn walls (5), the fighters (10) and falling stones (7 and 13); in front of every layer of the places.
         private const int SkyOrder = 0, SlabOrder = 6, ChainOrder = 8, CenserOrder = 9;
@@ -93,14 +94,14 @@ namespace FunkyMonkey.EditorTools
         public static int SlabFrame(int i, int count) =>
             i == 0 ? 4 : i == count - 1 ? (i % 2 == 0 ? 5 : 6) : (i % 2 == 0 ? 0 : 2) + i / 2 % 2;
 
-        private static BridgePiece Piece(BridgeCourse course, BridgePieceKind kind, string name, float distance, float y, Sprite sprite, int order)
+        internal static BridgePiece Piece(BridgeCourse course, BridgePieceKind kind, string name, float distance, float y, Sprite sprite, int order)
         {
             var piece = new BridgePiece { kind = kind, distance = distance, body = View(course.transform, $"{name} {distance:0}", new Vector2(distance * course.direction, y), sprite, order).transform, chain = new Transform[0] };
             course.pieces.Add(piece);
             return piece;
         }
 
-        private static SpriteRenderer View(Transform parent, string name, Vector2 at, Sprite sprite, int order)
+        internal static SpriteRenderer View(Transform parent, string name, Vector2 at, Sprite sprite, int order)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -111,7 +112,7 @@ namespace FunkyMonkey.EditorTools
             return r;
         }
 
-        private static void Box(BridgePiece piece, Vector2 size, Vector2 offset, bool oneWay)
+        internal static void Box(BridgePiece piece, Vector2 size, Vector2 offset, bool oneWay)
         {
             GameObject go = piece.body.gameObject;
             if (oneWay)

@@ -1,0 +1,380 @@
+{
+  "id": "main_roof",
+  "displayName": "Mainstream Tower, Roof",
+  "pixelsPerUnit": 32,
+  "widthUnits": 30,
+  "parallaxRule": "x = layout.x + (camera.x - parallaxOriginX) * parallax. 0 = fixed in the world, 1 = locked to the camera, negative = foreground. Horizontal only.",
+  "parallaxOriginX": 10,
+  "positionRule": "Layers: x,y is the bottom-left corner. Props: x,y is the pivot. Platforms: x is the left end, y is the walkable top (sprite top edge). Draw characters at order 0 to 9. After a non-looping prop finishes, loop idleFile if it is set.",
+  "cameraBounds": {
+    "minX": 0,
+    "minY": -2,
+    "maxX": 30,
+    "maxY": 10
+  },
+  "spawns": {
+    "player": {
+      "x": 5,
+      "y": 0
+    },
+    "boss": {
+      "x": 24,
+      "y": 0
+    },
+    "bossStage": {
+      "x": 15,
+      "y": 0
+    },
+    "gate": {
+      "x": 0.8,
+      "y": 0
+    },
+    "exit": {
+      "x": 0.8,
+      "y": 0
+    }
+  },
+  "layers": [
+    {
+      "id": "sky",
+      "file": "sky.png",
+      "parallax": 0.94,
+      "x": -1,
+      "y": -2.5,
+      "width": 23,
+      "height": 13,
+      "order": -100
+    },
+    {
+      "id": "city_far",
+      "file": "city_far.png",
+      "parallax": 0.8,
+      "x": -1,
+      "y": -2.5,
+      "width": 24,
+      "height": 13,
+      "order": -90
+    },
+    {
+      "id": "city_mid",
+      "file": "city_mid.png",
+      "parallax": 0.6,
+      "x": -1,
+      "y": -2.5,
+      "width": 26,
+      "height": 13,
+      "order": -80
+    },
+    {
+      "id": "boards",
+      "file": "boards.png",
+      "parallax": 0.15,
+      "x": -1,
+      "y": -2.5,
+      "width": 31,
+      "height": 13,
+      "order": -60
+    },
+    {
+      "id": "near",
+      "file": "near.png",
+      "parallax": 0,
+      "x": -1,
+      "y": -2.5,
+      "width": 32,
+      "height": 13,
+      "order": -40
+    },
+    {
+      "id": "ground",
+      "file": "ground.png",
+      "parallax": 0,
+      "x": -1,
+      "y": -2.5,
+      "width": 32,
+      "height": 2.5,
+      "order": -5
+    },
+    {
+      "id": "foreground",
+      "file": "foreground.png",
+      "parallax": -0.25,
+      "x": -1,
+      "y": -2.5,
+      "width": 35,
+      "height": 13,
+      "order": 50
+    },
+    {
+      "id": "haze",
+      "file": "haze.png",
+      "parallax": 0,
+      "x": -1,
+      "y": -2.5,
+      "width": 34,
+      "height": 13,
+      "order": -75,
+      "scrollX": 0.16,
+      "tileWidth": 34
+    }
+  ],
+  "platformSprites": {
+    "scaffold": {
+      "left": "scaffold_left.png",
+      "middle": "scaffold_mid.png",
+      "right": "scaffold_right.png",
+      "tileWidth": 1,
+      "height": 0.75
+    }
+  },
+  "platforms": [
+    {
+      "id": "floor",
+      "x": 0,
+      "y": 0,
+      "width": 30,
+      "collision": "ground",
+      "sprite": null,
+      "order": -10
+    },
+    {
+      "id": "scaffold_left",
+      "x": 3,
+      "y": 2.6,
+      "width": 5,
+      "collision": "oneway",
+      "sprite": "scaffold",
+      "order": -10
+    },
+    {
+      "id": "scaffold_right",
+      "x": 22,
+      "y": 2.6,
+      "width": 5,
+      "collision": "oneway",
+      "sprite": "scaffold",
+      "order": -10
+    },
+    {
+      "id": "scaffold_top",
+      "x": 12,
+      "y": 5.2,
+      "width": 6,
+      "collision": "oneway",
+      "sprite": "scaffold",
+      "order": -10
+    }
+  ],
+  "props": [
+    {
+      "id": "search_0",
+      "file": "search_a.png",
+      "x": 2.0999999999999996,
+      "y": 2.6,
+      "pivot": "bottom-center",
+      "order": -85,
+      "frames": 32,
+      "fps": 3,
+      "loop": true,
+      "autoplay": true,
+      "parallax": 0.7,
+      "flipX": false,
+      "width": 6.875,
+      "height": 9.375,
+      "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "search_1",
+      "file": "search_b.png",
+      "x": 8.7,
+      "y": 2.6,
+      "pivot": "bottom-center",
+      "order": -85,
+      "frames": 32,
+      "fps": 3.35,
+      "loop": true,
+      "autoplay": true,
+      "parallax": 0.7,
+      "flipX": false,
+      "width": 6.875,
+      "height": 9.375,
+      "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "search_2",
+      "file": "search_a.png",
+      "x": 14.899999999999999,
+      "y": 2.6,
+      "pivot": "bottom-center",
+      "order": -85,
+      "frames": 32,
+      "fps": 3.7,
+      "loop": true,
+      "autoplay": true,
+      "parallax": 0.7,
+      "flipX": true,
+      "width": 6.875,
+      "height": 9.375,
+      "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "search_3",
+      "file": "search_b.png",
+      "x": 21.5,
+      "y": 2.6,
+      "pivot": "bottom-center",
+      "order": -85,
+      "frames": 32,
+      "fps": 4.05,
+      "loop": true,
+      "autoplay": true,
+      "parallax": 0.7,
+      "flipX": true,
+      "width": 6.875,
+      "height": 9.375,
+      "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "billboard",
+      "file": "billboard.png",
+      "x": 15,
+      "y": 5.42,
+      "pivot": "bottom-center",
+      "order": -55,
+      "frames": 1,
+      "fps": 0,
+      "loop": false,
+      "autoplay": false,
+      "parallax": 0,
+      "flipX": false,
+      "width": 8,
+      "height": 3.9375,
+      "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "beacon_l",
+      "file": "beacon.png",
+      "x": 1.4,
+      "y": 7.02,
+      "pivot": "bottom-center",
+      "order": -38,
+      "frames": 16,
+      "fps": 5,
+      "loop": true,
+      "autoplay": true,
+      "parallax": 0,
+      "flipX": false,
+      "width": 0.75,
+      "height": 0.75,
+      "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "beacon_r",
+      "file": "beacon.png",
+      "x": 28.6,
+      "y": 7.02,
+      "pivot": "bottom-center",
+      "order": -38,
+      "frames": 16,
+      "fps": 5,
+      "loop": true,
+      "autoplay": true,
+      "parallax": 0,
+      "flipX": false,
+      "width": 0.75,
+      "height": 0.75,
+      "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "wall_left",
+      "file": "edge_wall.png",
+      "x": -0.4,
+      "y": -2.5,
+      "pivot": "bottom-center",
+      "order": 20,
+      "frames": 1,
+      "fps": 0,
+      "loop": false,
+      "autoplay": false,
+      "parallax": 0,
+      "flipX": false,
+      "width": 2,
+      "height": 13,
+      "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
+      "id": "wall_right",
+      "file": "edge_wall.png",
+      "x": 30.4,
+      "y": -2.5,
+      "pivot": "bottom-center",
+      "order": 20,
+      "frames": 1,
+      "fps": 0,
+      "loop": false,
+      "autoplay": false,
+      "parallax": 0,
+      "flipX": true,
+      "width": 2,
+      "height": 13,
+      "interact": null,
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    }
+  ],
+  "lights": [
+    {
+      "x": 15,
+      "y": 7.6,
+      "color": "#FFE9B0",
+      "radius": 6,
+      "intensity": 0.5
+    },
+    {
+      "x": 5.4,
+      "y": 6.4,
+      "color": "#FFE9B0",
+      "radius": 5,
+      "intensity": 0.4
+    },
+    {
+      "x": 24.6,
+      "y": 6.4,
+      "color": "#FFE9B0",
+      "radius": 5,
+      "intensity": 0.4
+    },
+    {
+      "x": 15,
+      "y": 1.5,
+      "color": "#7486A8",
+      "radius": 8,
+      "intensity": 0.3
+    }
+  ]
+}

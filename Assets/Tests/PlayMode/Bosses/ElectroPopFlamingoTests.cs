@@ -98,9 +98,11 @@ namespace FunkyMonkey.Tests
             var stages = Object.FindFirstObjectByType<BossStages>();
             float next = 0f;
             int taken = 0;
-            for (float t = 0f; t < 15f && !(diva.Act == act && diva.State != BossState.PhaseTransition); t += Time.deltaTime)
+            for (float t = 0f; t < 60f && !(diva.Act == act && diva.State != BossState.PhaseTransition); t += Time.deltaTime)
             {
                 player.Vitals.RefillForEncounter();
+                if (ParadePilot.On(diva) != null) ParadePilot.Step(player, ParadePilot.On(diva), input);
+                else input.Move = Vector2.zero;
                 Assert.That(player.State, Is.Not.EqualTo(PlayerState.Locked), "Funky keeps control on the way");
                 if (stages.Busy && taken < 12 && t >= next) { next = t + 0.45f; yield return JourneyTests.Capture($"{shot}_{taken++:00}"); }
                 yield return null;

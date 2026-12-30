@@ -7,9 +7,12 @@ namespace FunkyMonkey.UI
     {
         public readonly string Id, Name, ShortName, Genre, LeisureArea, Arena, Blurb, Icon;
         public readonly int Color; // 0xRRGGBB
+        /// <summary>Lamps on the boss bar.</summary>
+        public readonly int Acts;
 
-        public BossCard(string id, string name, string shortName, string genre, string leisure, string arena, string blurb, string icon, int color)
+        public BossCard(string id, string name, string shortName, string genre, string leisure, string arena, string blurb, string icon, int color, int acts = 5)
         {
+            Acts = acts;
             Id = id; Name = name; ShortName = shortName; Genre = genre; LeisureArea = leisure; Arena = arena; Blurb = blurb; Icon = icon; Color = color;
         }
     }
@@ -20,6 +23,10 @@ namespace FunkyMonkey.UI
 
         public static readonly BossCard Shrine = new BossCard(ShrineId, "Funky Shrine", "Funky Shrine", "1970s funk", "Funky Shrine", "Funky Shrine",
             "Home. Tune your combo, check your progress and catch your breath.", "icon_shrine", 0xF0227A);
+
+        /// <summary>The final boss. Not on the board: his door is in the Shrine.</summary>
+        public static readonly BossCard Mantis = new BossCard(BossIds.MainstreamMantis, "Mainstream Mantis", "Mantis", "Everybody's, polished", "Mainstream Tower, Lobby", "The Corner Office",
+            "The Hitmaker. He owns every sound, and yours is his biggest hit.", "icon_main", 0xFFC83D, 7);
 
         public static readonly BossCard[] Bosses =
         {
@@ -44,8 +51,8 @@ namespace FunkyMonkey.UI
         /// <summary>The 3x3 board in reading order with the Shrine in the centre.</summary>
         public static BossCard Cell(int index) => index == 4 ? Shrine : Bosses[index < 4 ? index : index - 1];
 
-        public static BossCard Find(string id) => id == ShrineId ? Shrine : Array.Find(Bosses, b => b.Id == id);
+        public static BossCard Find(string id) => id == ShrineId ? Shrine : id == BossIds.MainstreamMantis ? Mantis : Array.Find(Bosses, b => b.Id == id);
 
-        public static BossCard FindByName(string displayName) => Array.Find(Bosses, b => string.Equals(b.Name, displayName, StringComparison.OrdinalIgnoreCase));
+        public static BossCard FindByName(string displayName) => string.Equals(Mantis.Name, displayName, StringComparison.OrdinalIgnoreCase) ? Mantis : Array.Find(Bosses, b => string.Equals(b.Name, displayName, StringComparison.OrdinalIgnoreCase));
     }
 }

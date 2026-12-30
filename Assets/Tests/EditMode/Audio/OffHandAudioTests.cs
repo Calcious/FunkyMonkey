@@ -29,7 +29,7 @@ namespace FunkyMonkey.Tests
         [Test]
         public void EverySoundAnOffHandClaimsExistsAndNoneIsLeftOver()
         {
-            string[] claimed = OffHands.All.SelectMany(h => Kinds.Select(k => AudioRoutes.Hand(h.Id, k))).Where(id => id != null)
+            string[] claimed = OffHands.All.Select(h => h.Id).Append(AudioRoutes.GoldRecord).Distinct().SelectMany(h => Kinds.Select(k => AudioRoutes.Hand(h, k))).Where(id => id != null)
                 .Concat(new[] { AudioRoutes.HandDenied, AudioRoutes.HandCharge }).ToArray();
             Assert.That(RenderedIds().Where(id => id.StartsWith("sfx.hand.")), Is.EquivalentTo(claimed));
         }

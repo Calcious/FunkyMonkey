@@ -13,6 +13,7 @@ namespace FunkyMonkey.UI
         private readonly List<Spot> spots = new List<Spot>();
         private PixelText label;
         private Term without;
+        private bool shown;
 
         public List<TermBox> Boxes { get; private set; } = new List<TermBox>();
 
@@ -23,6 +24,7 @@ namespace FunkyMonkey.UI
             terms.label = label;
             terms.without = without;
             label.TextChanged += terms.Rebuild;
+            label.Switched += terms.Follow;
             terms.Rebuild();
             return label;
         }
@@ -32,6 +34,8 @@ namespace FunkyMonkey.UI
 
         private void OnRectTransformDimensionsChange() { if (label != null) Rebuild(); }
         private void OnDisable() => HideCard();
+        // The lines are objects of their own, so a hidden label would leave them standing. Leaving the hierarchy is not a switch.
+        private void Follow() { if (label.enabled != shown) Rebuild(); }
 
         private UiTermCard Card => GetComponentInParent<UiTermCard>(true);
         private void HideCard() { UiTermCard card = Card; if (card != null) card.Hide(this); }
@@ -39,7 +43,8 @@ namespace FunkyMonkey.UI
         private void Rebuild()
         {
             HideCard();
-            Boxes = label.FindTerms(without);
+            shown = label.enabled;
+            Boxes = shown ? label.FindTerms(without) : new List<TermBox>();
             for (int i = 0; i < Mathf.Max(spots.Count, Boxes.Count); i++)
             {
                 if (i == spots.Count) spots.Add(Spot.Create(this));

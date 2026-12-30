@@ -24,6 +24,8 @@ if (args.Contains("punk")) { PunkRun.All(root, prev, args.Where(a => a.StartsWit
 if (args.Contains("emo")) { EmoRun.All(root, prev, args.Where(a => a.StartsWith("owl_")).ToArray()); Console.WriteLine($"EnvironmentForge: owl places in {clock.Elapsed.TotalSeconds:0.0}s"); return; }
 // Only the Electro Pop Flamingo places: add "-- pop" (optionally followed by place ids)
 if (args.Contains("pop")) { PopRun.All(root, prev, args.Where(a => a.StartsWith("pop_")).ToArray()); Console.WriteLine($"EnvironmentForge: pop places in {clock.Elapsed.TotalSeconds:0.0}s"); return; }
+// Only the Mainstream Mantis places: add "-- main" (optionally followed by place ids)
+if (args.Contains("main")) { MainRun.All(root, prev, args.Where(a => a.StartsWith("main_")).ToArray()); Console.WriteLine($"EnvironmentForge: main places in {clock.Elapsed.TotalSeconds:0.0}s"); return; }
 // Only the passages between places: "-- passage" (optionally followed by passage ids). They are not part of the full run.
 if (args.Contains("passage")) { int n = Passages.All(root, prev, args.SkipWhile(a => a != "passage").Skip(1).ToArray()); Console.WriteLine($"EnvironmentForge: {n} passages in {clock.Elapsed.TotalSeconds:0.0}s"); return; }
 void Mock(string name, Location l, double cx, double cy, int tick, double funky, double goat, bool telegraph = false, int gate = -1, double goatY = 0)
@@ -48,7 +50,7 @@ PixelCanvas Frame(PixelCanvas a, int i, int w) { var o = new PixelCanvas(w, a.He
 
 var builds = new (string id, Func<string, Location> make, Action<Location> mocks)[]
 {
-    ("shrine", Shrine.Build, l => { Mock("shrine", l, 15, 3.625, 20, 13.2, 17); Mock("shrine_left", l, 10, 3.625, 40, 8.6, -99); Mock("shrine_right", l, 28, 3.625, 40, 29.2, -99, gate: 11); Mock("shrine_devices", l, 23, 3.625, 20, 21.8, -99); }),
+    ("shrine", Shrine.Build, l => { Mock("shrine", l, 27, 3.625, 20, 25.2, -99); Mock("shrine_left", l, 10, 3.625, 40, 8.6, -99); Mock("shrine_dojo", l, 15, 3.625, 40, 12.8, -99); Mock("shrine_right", l, 40, 3.625, 40, 41.2, -99, gate: 11); Mock("shrine_devices", l, 35, 3.625, 20, 33.8, -99);  Mock("shrine_terrace", l, 62, 3.625, 20, 61, -99); }),
     ("metal_lounge", Lounge.Build, l => { Mock("metal_lounge", l, 12, 3.625, 20, 9, 13); Mock("metal_lounge_left", l, 10, 3.625, 40, 6, -99); Mock("metal_lounge_right", l, 14, 3.625, 50, 15, -99, gate: 11); }),
     ("metal_chase", Chase.Build, l => { foreach (var (n, x) in new[] { ("start", 183.0), ("a", 164), ("b", 140), ("mid", 100), ("c", 77), ("d", 45), ("end", 14) }) ChaseMock("metal_chase_" + n, l, x); foreach (double x in new[] { 10.0, 42, 74, 106, 138 }) ChaseBare("chase_bare_" + x, l, x); }),
     ("metal_concert", Stadium.Concert, StadiumMocks), ("metal_inferno", Stadium.Inferno, StadiumMocks),
@@ -56,6 +58,8 @@ var builds = new (string id, Func<string, Location> make, Action<Location> mocks
 };
 // Only the Shrine: add "-- shrine"
 if (args.Contains("shrine")) { var l = Shrine.Build(root); l.Check(); builds[0].mocks(l); Console.WriteLine($"EnvironmentForge: Shrine in {clock.Elapsed.TotalSeconds:0.0}s"); return; }
+// The Tutorial room, in the full run and alone: add "-- rehearsal"
+if (args.Length == 0 || args.Contains("rehearsal")) { Rehearsal.Run(root, prev); if (args.Length > 0) { Console.WriteLine($"EnvironmentForge: rehearsal room in {clock.Elapsed.TotalSeconds:0.0}s"); return; } }
 var made = new System.Collections.Concurrent.ConcurrentDictionary<string, Location>();
 Parallel.ForEach(builds, b => { var l = b.make(root); l.Check(); made[b.id] = l; b.mocks(l); });
 
@@ -72,7 +76,7 @@ Sheet.Save(Env("metal_arena"), Path.Combine(prev, "sheet_arena.png"), ("crowd.pn
 Sheet.Save(Env("metal_chase"), Path.Combine(prev, "sheet_chase_loose.png"), ("ob_firegate.png", 6, 6), ("pillar.png", 1, 1), ("ob_firegate_off.png", 1, 1), ("pillar_broken.png", 1, 1), ("ob_stack.png", 1, 1), ("ob_amp.png", 1, 1), ("ob_light.png", 1, 1), ("ob_spikes.png", 1, 1), ("rubble.png", 1, 1), ("debris.png", 6, 6));
 Sheet.Save(Env("metal_chase"), Path.Combine(prev, "sheet_chase_props.png"), ("stage_door.png", 6, 6), ("fan.png", 6, 6), ("beacon.png", 8, 8));
 foreach (string id in new[] { "metal_concert", "metal_inferno" }) Sheet.Save(Env(id), Path.Combine(prev, "sheet_" + id[6..] + ".png"), ("crowd_4.png", 3, 8), ("crowd_3.png", 3, 8), ("crowd_2.png", 3, 8), ("screen.png", 4, 8), ("flag.png", 8, 8), ("banner.png", 6, 6), ("surfer.png", 8, 8));
-NeonRun.All(root, prev); RustRun.All(root, prev); DubRun.All(root, prev); RapRun.All(root, prev); PunkRun.All(root, prev); EmoRun.All(root, prev); PopRun.All(root, prev);
+NeonRun.All(root, prev); RustRun.All(root, prev); DubRun.All(root, prev); RapRun.All(root, prev); PunkRun.All(root, prev); EmoRun.All(root, prev); PopRun.All(root, prev); MainRun.All(root, prev);
 Console.WriteLine($"EnvironmentForge: {builds.Length + 41} locations in {clock.Elapsed.TotalSeconds:0.0}s");
 
 /// <summary>Scale and value references only; never exported to Assets.</summary>

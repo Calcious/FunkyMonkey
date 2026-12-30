@@ -15,11 +15,12 @@ namespace FunkyMonkey
             McBambooBoss.BarBreaker, McBambooBoss.FlowAnswer, McBambooBoss.FinalVerse,
             PunkRatBoss.Anarchy, PunkRatBoss.AnarchyCrash + "_crash", PunkRatBoss.Billboard + "_billboard",
             EmoOwlBoss.LastSong, EmoOwlBoss.BleedingMoon + "_arch", EmoOwlBoss.BleedingMoon + "_arcv",
-            ElectroPopFlamingoBoss.SupernovaFinale
+            ElectroPopFlamingoBoss.SupernovaFinale,
+            MainstreamMantisBoss.FinalCut, MainstreamMantisBoss.Pounce, MainstreamMantisBoss.CoverRat + "_crash", MainstreamMantisBoss.CoverOwl + "_arch", MainstreamMantisBoss.CoverOwl + "_arcv", MainstreamMantisBoss.StolenOrder[4]
         };
 
         /// <param name="scale">Only the last slam of a long finale floors him, not the blows before it.</param>
-        public static bool Floors(string blowId, float scale = 1f) => (blowId != PunkRatBoss.Anarchy && blowId != EmoOwlBoss.LastSong && blowId != ElectroPopFlamingoBoss.SupernovaFinale || scale > 1.2f) && Array.IndexOf(Floorers, blowId) >= 0;
+        public static bool Floors(string blowId, float scale = 1f) => (blowId != PunkRatBoss.Anarchy && blowId != EmoOwlBoss.LastSong && blowId != ElectroPopFlamingoBoss.SupernovaFinale && blowId != MainstreamMantisBoss.FinalCut || scale > 1.2f) && Array.IndexOf(Floorers, blowId) >= 0;
 
         public static float Stagger(string bossId, float damage, bool heavy)
         {

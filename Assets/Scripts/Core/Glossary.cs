@@ -71,13 +71,14 @@ namespace FunkyMonkey
             new Term(G, "Remix Meter", "Fills with the damage you deal and loses a little when you are hurt. Full means your Remix Attack is ready.", "Remix Meter"),
             new Term(G, "Relic", "Gives you something and takes something away. Relics are earned with challenges, and you can wear " + Relics.Slots + ".", "relic", "relics"),
             new Term(G, "Flask", "A drink that heals you. You start every fight with 3.", "flask", "flasks"),
-            new Term(G, "Refill", "With no flask left, the damage you deal slowly fills one again. That works once in every fight.", "refill", "refills"),
+            new Term(G, "Refill", "With no flask left, the damage you deal slowly fills one again. It works as often as you need it.", "refill", "refills"),
 
             new Term(B, "Build bonus", "Every combo move you equip adds to the bonus of its style. The bonus counts all the time, whatever move you use. Move Techs do not add to it.", "build bonus", "build bonuses", "Build bonuses", "style bonus"),
             new Term(B, "Showtime", "From Bass Peacock moves: more damage for every second without being hit, up to " + BuildBonuses.ShowtimeSteps + " seconds. A hit starts it over.", "Showtime"),
             new Term(B, "Underdog", "From Punk Rat moves: more damage the lower your health is, strongest at 25% health and below.", "Underdog"),
             new Term(B, "Famous Last Words", "From Emo Owl moves: your Closer deals more damage.", "Famous Last Words"),
             new Term(B, "Spotlight", "From Electro Pop Flamingo moves: more damage for " + (int)BuildBonuses.SpotlightSeconds + " seconds after you use your Move Tech.", "Spotlight"),
+            new Term(B, "Stillness", "From Mainstream Mantis moves: stop attacking for " + (int)BuildBonuses.StillnessSeconds + " second, and your next combo deals more damage.", "Stillness"),
 
             Set(BuildConfig.SoloAct), Set(BuildConfig.Featuring), Set(BuildConfig.Duet), Set(BuildConfig.PowerTrio), Set(BuildConfig.Supergroup)
         };

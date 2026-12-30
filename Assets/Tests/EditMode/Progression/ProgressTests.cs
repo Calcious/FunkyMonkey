@@ -50,12 +50,12 @@ namespace FunkyMonkey.Tests
             Assert.AreEqual(MoveIds.QuickDraw, services.MoveIn(ComboSlot.Opener));
             Assert.AreEqual(MoveTechIds.Dodge, services.EquippedTech);
             Assert.AreEqual(5, services.OwnedMoves.Count);
-            Assert.AreEqual(8, services.LockedMoves(ComboSlot.Opener).Count);
+            Assert.AreEqual(9, services.LockedMoves(ComboSlot.Opener).Count);
 
             GameProgress.RecordVictory(BossIds.MetalGoat);
             Assert.AreEqual(10, services.OwnedMoves.Count);
             Assert.AreEqual(2, services.OwnedTechs.Count);
-            Assert.AreEqual(7, services.LockedMoves(ComboSlot.Opener).Count, "A learned move leaves the locked list");
+            Assert.AreEqual(8, services.LockedMoves(ComboSlot.Opener).Count, "A learned move leaves the locked list");
             services.Assign(ComboSlot.Opener, MoveIds.HornRushRemix);
             services.Assign(ComboSlot.Groove, MoveIds.HornRushRemix);
             services.EquipTech(MoveTechIds.IronGuard);

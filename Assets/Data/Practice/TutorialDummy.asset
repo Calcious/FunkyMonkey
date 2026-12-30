@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 998f13f8f3d0c774aa4bfef2390b5d5c, type: 3}
+  m_Name: TutorialDummy
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.BossDefinition
+  id: tutorial_dummy
+  displayName: Dummy
+  titleLine: 
+  sceneName: 
+  moveTechRewardId: 
+  outerMusicId: 
+  duelMusicId: 
+  targetSeconds: 180
+  maxHealth: 100000
+  actThresholds: []
+  actTuning: []
+  transitionSeconds: 1.4
+  staggerMax: 0
+  staggerSeconds: 5
+  staggerDecayPerSecond: 3.75
+  staggerInterruptsAttacks: 0
+  bodySize: {x: 1.2, y: 2.6}
+  moveSpeed: 0
+  stopDistance: 1.6
+  idleSeconds: 0.2
+  maxApproachSeconds: 2.5
+  minTelegraphSeconds: 0.45
+  minRecoverySeconds: 0.45
+  maxComboLength: 2
+  breathPerAttack: 0
+  patience: 0
+  answerId: 
+  contact:
+    enabled: 0
+    damage: 5
+    knockback: 5
+    interval: 1
+  attacks:
+  - id: mallet
+    telegraph: 1.1
+    active: 0.42
+    recovery: 0.7
+    cooldown: 0
+    windows:
+    - start: 0
+      end: 0.12
+      offset: {x: 1.3, y: 1}
+      size: {x: 2.6, y: 2}
+      damageScale: 1
+    damage: 6
+    knockback: 7
+    hitstop: 0.06
+    heavy: 1
+    minRange: 0
+    maxRange: 4
+    weight: 0
+    acts: 0100000002000000030000000400000005000000
+    followUps: []
+    moveSpeed: 0
+  introLines: []
+  defeatLines: []
+  playerLostLines: []

@@ -239,6 +239,9 @@ public static partial class Sfx
         Grown(); // Sfx.Grown.cs, likewise: the new ability of every boss, the goat's hide and his hammer's answer
         Owls(); // Sfx.Owl.cs, likewise, with the quill he leaves behind and the last trash bin of the rat
         Pops(); // Sfx.Pop.cs, likewise, with the Glow Sticks, the parade float and the bridge of the owl
+        Mantis(); // Sfx.Mantis.cs, likewise, with the gold record and the tutorial
+        ShrineSounds(); // Sfx.Shrine.cs, likewise: the practice dummy, its mat, and the evening before the last fight
+        Parade(); // Sfx.Parade.cs, likewise: the mirror ball and the tiles of the flamingo's parade
     }
     /// <summary>A crowd roaring: a swell of breathy noise with separate voices inside it. peak = loudest point, 0..1.</summary>
     static void Cheer(S s, double t, double dur, int voices, double g, double peak)

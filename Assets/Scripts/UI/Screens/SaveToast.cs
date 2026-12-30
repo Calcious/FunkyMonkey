@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace FunkyMonkey.UI
 {
-    /// <summary>Small "Game saved" note, raised by UiSignals.GameSaved.</summary>
+    /// <summary>Small "Game saved" note, raised by UiSignals.GameSaved. The loadout does without it: every change stands there to be seen.</summary>
     public sealed class SaveToast : UiScreen
     {
         private const float Seconds = 1.8f;
@@ -23,12 +23,17 @@ namespace FunkyMonkey.UI
             UiKit.Label(frame, "Game saved", new UiRect(r.X + 30, r.Y, 90, r.H), Palette.Cream);
         }
 
-        public void Show() { Open(); left = Seconds; }
+        public void Show()
+        {
+            if (SavesAreShown) return;
+            Open();
+            left = Seconds;
+        }
 
         protected override void Update()
         {
             base.Update();
-            if (IsOpen && (left -= Time.unscaledDeltaTime) <= 0f) Close();
+            if (IsOpen && ((left -= Time.unscaledDeltaTime) <= 0f || SavesAreShown)) Close();
         }
     }
 }

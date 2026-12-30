@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace FunkyMonkey.UI
 {
     /// <summary>
-    /// The Shrine jukebox: one record per beaten boss, with the songs of the fight. Rematches have a cabinet of their own.
+    /// The Shrine jukebox: Funky's own record, and one per beaten boss with the songs of the fight. Rematches have a cabinet of their own.
     /// A song keeps playing when the screen closes, until Funky leaves the Shrine or stops it here.
     /// Bosses that are not beaten, or not playable, are never mentioned here.
     /// </summary>
@@ -21,7 +21,6 @@ namespace FunkyMonkey.UI
         private RectTransform page, record;
         private UiPrompts prompts;
         private UiCarousel carousel;
-        private UiButton button;
         private Image sleeveArt, portrait, vinyl, armUp, armDown;
         private PixelText sleeveName, nameText, genreText, caption;
         private PixelSpin label;
@@ -35,10 +34,10 @@ namespace FunkyMonkey.UI
         public IReadOnlyList<UiTrackRow> TrackRows => rows;
 
         protected override int Order => 50;
-        protected override UiControl DefaultFocus => records.Count > 0 ? FirstRow : button;
+        protected override UiControl DefaultFocus => FirstRow;
         private UiControl FirstRow => rows.Find(r => r.Playing) ?? (rows.Count > 0 ? rows[0] : null);
 
-        /// <summary>The boss whose record is out, or null when there are none.</summary>
+        /// <summary>Whose record is out, or null before the first opening.</summary>
         public BossCard Shown => records.Count > 0 ? records[carousel.Index] : null;
         public IReadOnlyList<BossCard> Records => records;
         /// <summary>Moves through the records; wraps around.</summary>
@@ -63,33 +62,19 @@ namespace FunkyMonkey.UI
             UiKit.Clear(page);
             rack.Clear();
             prompts.Clear();
-            records = RematchScreen.Beaten(UiServices.Progress);
+            records = new List<BossCard>(RematchScreen.Beaten(UiServices.Progress)) { BossCatalog.Shrine }; // Funky's own record is always there
             // The record that is playing lies on top.
             int on = records.FindIndex(card => System.Array.Exists(TrackCatalog.Of(card.Id), t => t.Id == PlayingTrack));
             carousel = new UiCarousel(records.Count, Mathf.Max(0, on), ShowRecord);
-            if (records.Count == 0) BuildEmpty(); else BuildRecords();
+            BuildRecords();
             ShowPrompts();
-        }
-
-        private void BuildEmpty()
-        {
-            // Funky's own record keeps the turntable company until there is something to play.
-            BuildTurntable(UiLayout.Jukebox.EmptyRecord, UiLayout.Jukebox.EmptyArm);
-            vinyl.color = UiTheme.Rgb(MoveBrand.Funky.Color);
-            label.Sprite = UiTheme.Get("brand_funky_48");
-            slide = 1f;
-            UiKit.Label(page, "No records yet", UiLayout.Jukebox.EmptyTitle, Palette.Gold, big: true);
-            UiKit.Label(page, "Beat a boss on a Venture first. Their record lands right here, with every song of the fight on it.", UiLayout.Jukebox.EmptyText, Palette.Cream, TextAlign.Start, TextAlign.Start, wrap: true);
-            button = UiKit.Button(page, "Back", UiLayout.Jukebox.EmptyBack, OnBack);
-            button.ConfirmSound = null; // OnBack plays its own
-            button.Link(null, null, null, null);
         }
 
         private void ShowPrompts()
         {
             prompts.Clear();
             if (records.Count > 1) prompts.Add(PromptAction.Navigate, "Browse");
-            prompts.Add(PromptAction.Confirm, records.Count > 0 ? "Play" : "Back");
+            prompts.Add(PromptAction.Confirm, "Play");
             prompts.Add(PromptAction.Back, "Back", OnBack);
         }
 

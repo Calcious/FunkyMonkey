@@ -27,9 +27,9 @@ namespace FunkyMonkey.Tests.BossPlay
         public void SetUp()
         {
             GameEvents.ResetAll();
-            // A scene test may have run before this one.
+            // A scene test may have run before this one. Only a scene of the game: the test runner lives in a scene of its own.
             UnityEngine.SceneManagement.Scene left = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
-            if (left.buildIndex >= 0) foreach (GameObject root in left.GetRootGameObjects()) Object.DestroyImmediate(root);
+            if (left.path.StartsWith("Assets/Scenes")) foreach (GameObject root in left.GetRootGameObjects()) Object.DestroyImmediate(root);
             var go = Make("Test Player");
             go.tag = "Player";
             go.layer = BossHits.PlayerLayer;

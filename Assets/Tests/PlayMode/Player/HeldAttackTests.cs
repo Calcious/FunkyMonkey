@@ -23,7 +23,12 @@ namespace FunkyMonkey.Tests
         private ScriptedPlayerInput input;
         private TargetDummy dummy;
 
-        [SetUp] public void SetUp() => GameEvents.ResetAll();
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            yield return EmptyStage.Clear();
+            GameEvents.ResetAll();
+        }
 
         [TearDown]
         public void TearDown()
@@ -56,7 +61,7 @@ namespace FunkyMonkey.Tests
 
         private static readonly string[][] Owners =
         {
-            MoveIds.Starting, MoveIds.MetalGoat, MoveIds.SynthHawk, MoveIds.KurtCrowbain, MoveIds.BassPeacock, MoveIds.McBamboo, MoveIds.PunkRat, MoveIds.EmoOwl, MoveIds.Flamingo
+            MoveIds.Starting, MoveIds.MetalGoat, MoveIds.SynthHawk, MoveIds.KurtCrowbain, MoveIds.BassPeacock, MoveIds.McBamboo, MoveIds.PunkRat, MoveIds.EmoOwl, MoveIds.Flamingo, MoveIds.Mantis, MoveIds.True
         };
 
         public static IEnumerable<string> Combos()

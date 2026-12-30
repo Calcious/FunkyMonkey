@@ -12,6 +12,7 @@ namespace FunkyMonkey
         public Sprite[] warning = new Sprite[0];
         public Sprite[] frames = new Sprite[0];
         public float fps = 13f;
+        [Tooltip("Size of the picture. The danger does not change.")] public float scale = 1f;
         public Color placeholder = Color.white;
     }
 
@@ -60,20 +61,20 @@ namespace FunkyMonkey
             bool aims = spec.Kind == BossHazardKind.Feather || spec.Kind == BossHazardKind.Quill;
             sr.flipX = !aims && spec.Kind != BossHazardKind.Word && (spec.Flip || spec.Velocity.x < 0f);
             sr.flipY = aims && spec.Velocity.x < 0f;
-            hazard.transform.rotation = aims ? Quaternion.Euler(0f, 0f, Mathf.Atan2(spec.Velocity.y, spec.Velocity.x) * Mathf.Rad2Deg) : Quaternion.Euler(0f, 0f, spec.Angle);
-            hazard.transform.localScale = drawn ? Vector3.one : new Vector3(spec.Size.x, spec.Size.y, 1f);
+            hazard.transform.rotation = aims ? Quaternion.Euler(0f, 0f, Mathf.Atan2(spec.Velocity.y, spec.Velocity.x) * Mathf.Rad2Deg) : spec.Kind == BossHazardKind.Print ? Quaternion.identity : Quaternion.Euler(0f, 0f, spec.Angle);   // drawn as a diagonal already
+            hazard.transform.localScale = drawn ? Vector3.one * (look.scale > 0f ? look.scale : 1f) : new Vector3(spec.Size.x, spec.Size.y, 1f);
             // Light that fills the screen stays behind the fighters, so nobody disappears in it.
             bool wide = spec.Kind == BossHazardKind.Column || spec.Kind == BossHazardKind.Lane || spec.Kind == BossHazardKind.Thunder || spec.Kind == BossHazardKind.Beam
                 || spec.Kind == BossHazardKind.Ring || spec.Kind == BossHazardKind.Surge || spec.Kind == BossHazardKind.BarTall || spec.Kind == BossHazardKind.BarLow
                 || spec.Kind == BossHazardKind.Tag || spec.Kind == BossHazardKind.Fist || spec.Kind == BossHazardKind.Train
                 || spec.Kind == BossHazardKind.ArcH || spec.Kind == BossHazardKind.ArcV || spec.Kind == BossHazardKind.Dark || spec.Kind == BossHazardKind.Shade || spec.Kind == BossHazardKind.Ghost
                 || spec.Kind == BossHazardKind.BinRat || spec.Kind == BossHazardKind.BinBomb || spec.Kind == BossHazardKind.Geyser || spec.Kind == BossHazardKind.Crash || spec.Kind == BossHazardKind.Billboard
-                || spec.Kind == BossHazardKind.StarBurst || spec.Kind == BossHazardKind.Ray || spec.Kind == BossHazardKind.Searchlight || spec.Kind == BossHazardKind.NovaRay || spec.Kind == BossHazardKind.NovaMark;
+                || spec.Kind == BossHazardKind.StarBurst || spec.Kind == BossHazardKind.Ray || spec.Kind == BossHazardKind.Searchlight || spec.Kind == BossHazardKind.NovaRay || spec.Kind == BossHazardKind.NovaMark || spec.Kind == BossHazardKind.Print;
             sr.sortingOrder = wide ? 6 : sortingOrder;
             if (spec.Kind == BossHazardKind.Word) Speak(hazard, look);
             else Show(hazard, look, spec.ArmDelay > 0f || IsOutline(in spec));
             hazard.Begin(this, in spec);
-            hazard.SetSolid(spec.Kind == BossHazardKind.Word || spec.Kind == BossHazardKind.Moth);
+            hazard.SetSolid(spec.Kind == BossHazardKind.Word || spec.Kind == BossHazardKind.Moth || spec.Kind == BossHazardKind.Contract);
             Fit(hazard);
             hazard.gameObject.SetActive(true);
             ActiveCount++;
@@ -130,7 +131,15 @@ namespace FunkyMonkey
             Answered?.Invoke(hazard);
         }
 
-        internal void ShowStrike(BossHazard hazard) => Show(hazard, Look(hazard.Spec.Kind), false);
+        internal void ShowStrike(BossHazard hazard) => Show(hazard, hazard.Look ?? Look(hazard.Spec.Kind), false);
+
+        /// <summary>Gives this one a picture of its own, until it is gone.</summary>
+        public void Dress(BossHazard hazard, HazardArt look)
+        {
+            if (hazard == null || look == null || look.frames.Length == 0) return;
+            hazard.Look = look;
+            Show(hazard, look, hazard.Spec.ArmDelay > 0f);
+        }
 
         internal void NotifyLaunched(BossHazard hazard)
         {

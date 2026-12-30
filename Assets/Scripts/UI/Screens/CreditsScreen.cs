@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace FunkyMonkey.UI
 {
-    /// <summary>Scrolling credits. Any confirm or back press leaves; Closed fires when they end or are skipped.</summary>
+    /// <summary>Scrolling credits. Any confirm or back press leaves; Closed fires when they end or are skipped. The words are in CreditsText.</summary>
     public sealed class CreditsScreen : UiScreen
     {
         private const float Speed = 24f, HoldAtEnd = 3f; // canvas pixels per second, seconds
@@ -17,22 +17,17 @@ namespace FunkyMonkey.UI
             Frame.SetAsLastSibling();
             roll = UiKit.Group(Frame, "Roll", UiLayout.Full);
             int y = 60;
-            Line("Funky Monkey", Palette.Magenta, true, 28);
-            Line("Stylish Samurai", Palette.Gold, true, 60);
-            Line("Created and developed by", UiTheme.Dim, false, 18);
-            Line("Ausgrave Royalty", Palette.Cream, true, 60);
-            Line("Made with Unity", UiTheme.Dim, false, 60);
+            foreach (CreditLine line in CreditsText.Makers) Line(line);
             UiKit.Icon(roll, "icon_funky_96", new UiRect(272, y, 96, 96));
             y += 116;
-            Line("Thank you for playing", Palette.Gold, true, 24);
-            Line("Stay funky.", Palette.Cream, false, 0);
+            foreach (CreditLine line in CreditsText.Thanks) Line(line);
             end = y - 220; // the last block stops mid-screen
             UiKit.Prompts(Frame).Add(PromptAction.Back, "Skip", Close);
 
-            void Line(string text, Color color, bool big, int advance)
+            void Line(CreditLine line)
             {
-                UiKit.Label(roll, text, new UiRect(0, y, UiLayout.Width, 24), color, TextAlign.Center, TextAlign.Start, big);
-                y += advance;
+                UiKit.Label(roll, line.Text, new UiRect(0, y, UiLayout.Width, 24), UiTheme.Rgb(line.Color), TextAlign.Center, TextAlign.Start, line.Big);
+                y += line.Advance;
             }
         }
 

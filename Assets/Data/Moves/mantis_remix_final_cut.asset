@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c43f7d8669cc8194c979743fdc8ad3d6, type: 3}
+  m_Name: mantis_remix_final_cut
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.MoveDefinition
+  id: mantis_remix.final_cut
+  displayName: Final Cut Remix
+  description: Pray, wait, then three cuts that cross in one point. There will be
+    no director's cut.
+  clip: remix_final_cut
+  eligibleSlots: 04000000
+  startup: 0.711
+  active: 0.205
+  recovery: 0.189
+  cancelWindow: 0.06
+  comboContinueWindow: 0
+  forwardDistance: 1.8
+  travelSeconds: 0.12
+  leapVelocity: 0
+  leapsInAir: 0
+  travelFrom: 0.62
+  vaults: 0
+  turnTime: 0
+  returns: 0
+  darts: 0
+  flies: 0
+  diveTime: 0
+  diveSpeed: 0
+  drift: 0
+  fallGravity: 1
+  evadeFrom: 0
+  evadeTo: 0
+  routines: []
+  hits:
+  - time: 0.711
+    duration: 0.045
+    offset: {x: 1.4, y: 1.3}
+    size: {x: 3.6, y: 2.6}
+    damage: 9
+    stagger: 5
+    knockback: 0
+    hitstop: 0.03
+    heavy: 0
+    madeAt: 0
+  - time: 0.763
+    duration: 0.045
+    offset: {x: 1.4, y: 1.3}
+    size: {x: 3.6, y: 2.6}
+    damage: 9
+    stagger: 5
+    knockback: 0
+    hitstop: 0.03
+    heavy: 0
+    madeAt: 0
+  - time: 0.816
+    duration: 0.1
+    offset: {x: 1.4, y: 1.3}
+    size: {x: 3.8, y: 2.8}
+    damage: 16
+    stagger: 14
+    knockback: 6
+    hitstop: 0.14
+    heavy: 1
+    madeAt: 0

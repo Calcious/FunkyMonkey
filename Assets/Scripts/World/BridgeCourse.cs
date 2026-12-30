@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace FunkyMonkey
 {
-    /// <summary>One thing on the owl's bridge. The course moves it.</summary>
+    /// <summary>One thing on the owl's bridge or on the parade. The course moves it.</summary>
     [Serializable]
     public class BridgePiece
     {
@@ -15,6 +15,8 @@ namespace FunkyMonkey
         [Tooltip("The way itself has one collider per span instead.")] public Collider2D solid;
         [Tooltip("Censer only: links of the chain, from the top.")] public Transform[] chain;
         [Tooltip("Censer only: share of the swing it starts at.")] public float phase;
+        [Tooltip("Parade only: how far a lift goes up, or how fast a cannon or drum throws.")] public float power;
+        [Tooltip("Parade only: at rest, in use, and for a tile switched off.")] public Sprite[] frames;
 
         [NonSerialized] public float cracking = -1f, falling = -1f, forget;
         [NonSerialized] public Vector3 home;
@@ -27,6 +29,8 @@ namespace FunkyMonkey
     public class BridgeSpan
     {
         public float from, to;
+        [Tooltip("Above the floor. The owl's bridge is all at 0.")] public float top;
+        [Tooltip("Pressing plant only: a belt that runs against the way at this speed.")] public float push;
         public BoxCollider2D box;
         [NonSerialized] public float start;   // where it still stands
     }
@@ -70,7 +74,7 @@ namespace FunkyMonkey
         public Vector2 diveSize = new Vector2(2f, 1.1f);
 
         /// <summary>How far the collapse has come.</summary>
-        public float Edge { get; private set; }
+        public float Edge { get; protected set; }
         public bool Finished { get; private set; }
         public bool Carrying => carry >= 0f;
         public int Falls { get; private set; }
@@ -81,10 +85,11 @@ namespace FunkyMonkey
 
         private enum Flight { Beside, Ahead, Glint, Dive }
 
-        private PlayerController funky;
-        private Rigidbody2D body;
-        private BossController owl;
-        private float clock, holdLeft, floor, lastSafe, pace;
+        protected PlayerController funky;
+        protected Rigidbody2D body;
+        protected BossController owl;
+        protected float clock, floor, pace;
+        private float holdLeft, lastSafe;
         private float carry = -1f, carryTime;
         private Vector2 carryFrom, carryTo;
         private Flight flight;
@@ -93,26 +98,42 @@ namespace FunkyMonkey
         private Vector2 owlAt, diveFrom, diveThrough, diveTo;
         private readonly HashSet<IDamageable> met = new HashSet<IDamageable>();
 
-        private const string FallId = "bridge_fall", CollapseId = "bridge_collapse", CenserId = "bridge_censer", DiveId = "bridge_dive";
+        private const string CenserId = "bridge_censer", DiveId = "bridge_dive";
+        protected virtual string FallId => "bridge_fall";
+        protected virtual string CollapseId => "bridge_collapse";
         /// <summary>No relic, bonus or stance makes a blow more than this many times stronger.</summary>
         private const float WorstCase = 4f;
         private const float Gone = 6f;   // units below the way
 
         public float Along(float worldX) => (worldX - transform.position.x) * direction;
         public float WorldX(float distance) => transform.position.x + distance * direction;
-        private Vector2 World(float distance, float height) => new Vector2(WorldX(distance), floor + height);
+        protected Vector2 World(float distance, float height) => new Vector2(WorldX(distance), floor + height);
 
         /// <summary>The trip is over: what was falling still falls.</summary>
-        private void Update()
+        protected virtual void Update()
         {
             if (!Finished) return;
             TickPieces(Time.deltaTime, 0f, 100f);
         }
 
+        // ---------------------------------------------------------------- the ground takes him along
+
+        private Vector2 taken;
+
+        /// <summary>Moves him with what he stands on. Only the body, in the physics step: his picture lags a little behind, and writing to it would take back what he has just walked.</summary>
+        protected void Shift(Vector2 by) => taken += by;
+
+        private void FixedUpdate()
+        {
+            if (taken.x == 0f && taken.y == 0f) return;
+            if (body != null && !Carrying) body.position += taken;
+            taken = Vector2.zero;
+        }
+
         // ---------------------------------------------------------------- start
 
         /// <param name="goal">How far he has to come, a few steps into the next place.</param>
-        public void Begin(PlayerController player, BossController boss, float goal)
+        public virtual void Begin(PlayerController player, BossController boss, float goal)
         {
             funky = player;
             body = player.GetComponent<Rigidbody2D>();
@@ -134,10 +155,16 @@ namespace FunkyMonkey
             Mathf.Clamp(speed + (gap - Mathf.Lerp(comfortFirst, comfortLast, share)) * speedPerUnit, minSpeed, maxSpeed);
 
         /// <summary>The next solid slab ahead, or the end of the way.</summary>
-        public float SafeAfter(float distance)
+        public virtual float SafeAfter(float distance)
         {
             foreach (BridgeSpan s in spans) if (s.from > distance - 0.5f) return s.from + BridgeLayout.SafeInset;
             return Goal + 0.2f;
+        }
+
+        private float TopAt(float distance)
+        {
+            foreach (BridgeSpan s in spans) if (distance >= s.from && distance <= s.to) return s.top;
+            return 0f;
         }
 
         // ---------------------------------------------------------------- every frame
@@ -161,10 +188,12 @@ namespace FunkyMonkey
             TickPieces(dt, me, height);
             TickRubble(dt);
             TickDust(dt);
-            TickOwl(dt, me);
+            TickBoss(dt, me);
         }
 
-        private void Finish()
+        protected virtual void TickBoss(float dt, float me) => TickOwl(dt, me);
+
+        protected virtual void Finish()
         {
             Finished = true;
             foreach (Falling f in loose) f.view.enabled = false;
@@ -191,13 +220,16 @@ namespace FunkyMonkey
             float safe = SafeAfter(me);
             if (safe <= lastSafe + 0.01f) safe = SafeAfter(lastSafe);
             lastSafe = safe;
-            carryTo = World(safe, 0.05f);
+            carryTo = World(safe, TopAt(safe) + 0.05f);
             // Never faster than on foot: falling is no way to save time.
             carryTime = Mathf.Max(carrySeconds, (safe - me) / carrySpeed);
-            Edge = Mathf.Max(Edge, safe - restGap);
+            CatchUp(safe - restGap);
             vitals.GrantSafety(carryTime + safeSeconds);
             holdLeft = holdAfter;
         }
+
+        /// <summary>He is carried on: the edge comes after him, at least this far.</summary>
+        protected virtual void CatchUp(float to) => Edge = Mathf.Max(Edge, to);
 
         private DamageInfo Blow(string id, PlayerVitals vitals) => new DamageInfo
         {
@@ -253,7 +285,7 @@ namespace FunkyMonkey
             }
         }
 
-        private void Shake(BridgePiece p)
+        protected virtual void Shake(BridgePiece p)
         {
             // Whole pixels only.
             if (p.body != null) p.body.localPosition = p.home + new Vector3(Mathf.Sign(Mathf.Sin(clock * 55f + p.distance)) / 32f, 0f, 0f);
@@ -279,9 +311,15 @@ namespace FunkyMonkey
                     continue;
                 }
                 if (Finished) continue;
-                if (p.kind == BridgePieceKind.Censer) Swing(p, dt);
-                else if (p.kind == BridgePieceKind.Crumble) Crumble(p, dt, me, height);
+                Move(p, dt, me, height);
             }
+        }
+
+        /// <summary>What a piece does as long as it still stands.</summary>
+        protected virtual void Move(BridgePiece p, float dt, float me, float height)
+        {
+            if (p.kind == BridgePieceKind.Censer) Swing(p, dt);
+            else if (p.kind == BridgePieceKind.Crumble) Crumble(p, dt, me, height);
         }
 
         private void Crumble(BridgePiece p, float dt, float me, float height)
@@ -322,7 +360,7 @@ namespace FunkyMonkey
             if (p.struck.Count > 0) p.forget = 1f;
         }
 
-        private void Touch(string id, Vector2 center, Vector2 size, HashSet<IDamageable> already)
+        protected void Touch(string id, Vector2 center, Vector2 size, HashSet<IDamageable> already)
         {
             DamageInfo hit = Blow(id, funky.Vitals);
             hit.Knockback = 4f;

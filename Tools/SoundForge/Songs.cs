@@ -5,7 +5,7 @@ namespace SoundForge;
 public static partial class Songs
 {
     /// <summary>Songs made outside this tool (see README). render leaves their files alone; the old versions below stay as sketches.</summary>
-    public static readonly HashSet<string> Recorded = new() { "music.title", "music.metal.chase", "music.punk.duel", "music.punk.riot", "music.rap.cypher" };
+    public static readonly HashSet<string> Recorded = new() { "music.title", "music.metal.chase", "music.punk.duel", "music.punk.riot", "music.rap.cypher", "music.shrine", "music.tutorial", "music.tutorial.duel", "music.main.meeting", "music.main.hits_a", "music.main.plant", "music.main.hits_b", "music.main.cover", "music.main.finale", "music.main.credits", "music.main.chart" };
     public static readonly Dictionary<string, Func<Track>> All = new()
     {
         ["music.title"] = Title, ["music.shrine"] = Shrine, ["music.select"] = Select, ["music.metal.lounge"] = Lounge, ["music.metal.duel"] = Duel,
@@ -19,6 +19,7 @@ public static partial class Songs
         ["music.pop.lounge"] = PopLounge, ["music.pop.duel"] = PopDuel, ["music.pop.floor"] = PopFloor, ["music.pop.prism"] = PopPrism, ["music.pop.sky"] = PopSky, ["music.pop.encore"] = PopEncore,
         ["music.owl.bridge"] = OwlBridge,
         ["sting.victory"] = Victory, ["sting.defeat"] = Defeat, ["sting.gate"] = Gate,
+        ["sting.gate.goat"] = GoatGate, ["sting.gate.hawk"] = HawkGate, ["sting.gate.crow"] = CrowGate, ["sting.gate.dub"] = DubGate, ["sting.gate.rap"] = RapGate, ["sting.gate.punk"] = PunkGate, ["sting.gate.owl"] = OwlGate, ["sting.gate.pop"] = PopGate, ["sting.gate.mantis"] = MantisGate, ["music.main.lounge"] = MantisLounge,
     };
 
     // ---------- shared part players ----------

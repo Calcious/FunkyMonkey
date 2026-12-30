@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c9dcbf2409fb814faa77679cf89223e, type: 3}
+  m_Name: mantis_line_steep
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.SpriteAnimSet
+  clips:
+  - name: warn
+    frames:
+    - {fileID: 383490983, guid: 918d7925c9dceca4a8f696806104976b, type: 3}
+    - {fileID: 2011632774, guid: 918d7925c9dceca4a8f696806104976b, type: 3}
+    - {fileID: -166889226, guid: 918d7925c9dceca4a8f696806104976b, type: 3}
+    - {fileID: -1522882675, guid: 918d7925c9dceca4a8f696806104976b, type: 3}
+    - {fileID: 1182554938, guid: 918d7925c9dceca4a8f696806104976b, type: 3}
+    - {fileID: 1418433502, guid: 918d7925c9dceca4a8f696806104976b, type: 3}
+    fps: 12
+    loop: 1
+  - name: close
+    frames:
+    - {fileID: 404040257, guid: 196a679d232edf34fad5bcbdb4598fd9, type: 3}
+    - {fileID: -637848094, guid: 196a679d232edf34fad5bcbdb4598fd9, type: 3}
+    - {fileID: -2051206633, guid: 196a679d232edf34fad5bcbdb4598fd9, type: 3}
+    - {fileID: -152185334, guid: 196a679d232edf34fad5bcbdb4598fd9, type: 3}
+    - {fileID: 618463668, guid: 196a679d232edf34fad5bcbdb4598fd9, type: 3}
+    - {fileID: -805581961, guid: 196a679d232edf34fad5bcbdb4598fd9, type: 3}
+    fps: 20
+    loop: 0

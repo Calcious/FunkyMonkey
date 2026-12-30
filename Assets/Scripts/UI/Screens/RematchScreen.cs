@@ -20,7 +20,7 @@ namespace FunkyMonkey.UI
         private UiControl start;
         private UiButton intros;
         private Image portrait;
-        private PixelText nameText, genreText;
+        private PixelText nameText, genreText, heatTitle;
         private UiFlames fire, frontFire;
         private bool leaving;
 
@@ -35,11 +35,12 @@ namespace FunkyMonkey.UI
         /// <summary>Moves through the bosses; wraps around.</summary>
         public void Browse(int by) => carousel.Browse(by);
 
-        /// <summary>Bosses that were beaten and can be fought today, in catalog order.</summary>
+        /// <summary>Bosses that were beaten and can be fought today, in catalog order, Mainstream Mantis last.</summary>
         public static List<BossCard> Beaten(IProgressView progress)
         {
             var list = new List<BossCard>();
             foreach (BossCard card in BossCatalog.Bosses) if (progress.IsCleared(card.Id) && progress.IsAvailable(card.Id)) list.Add(card);
+            if (progress.IsCleared(BossIds.MainstreamMantis) && progress.IsAvailable(BossIds.MainstreamMantis)) list.Add(BossCatalog.Mantis);
             return list;
         }
 
@@ -91,7 +92,7 @@ namespace FunkyMonkey.UI
             UiRect first = UiLayout.Arcade.Rival(0, records.Count), last = UiLayout.Arcade.Rival(records.Count - 1, records.Count);
             carousel.AddArrows(page, new UiRect(first.X, first.Y, last.Right - first.X, first.H));
 
-            UiKit.Label(page, "How much have they practiced?", UiLayout.Arcade.HeatTitle, Palette.Gold);
+            heatTitle = UiKit.Label(page, HeatQuestion, UiLayout.Arcade.HeatTitle, Palette.Gold);
             for (int i = 0; i < RematchHeat.Count; i++)
             {
                 int step = i;
@@ -114,6 +115,10 @@ namespace FunkyMonkey.UI
             ShowRival();
         }
 
+        private const string HeatQuestion = "How much have they practiced?", NoPractice = "He never practices. He has people for that.";
+        /// <summary>Mainstream Mantis has no levels of practice, so there is only one way to fight him.</summary>
+        private bool Practices => System.Array.IndexOf(BossIds.Standard, Shown.Id) >= 0;
+
         private void ShowRival()
         {
             BossCard card = Shown;
@@ -122,6 +127,9 @@ namespace FunkyMonkey.UI
             nameText.color = UiTheme.Rgb(MoveBrand.OfBoss(card.Id).TextColor);
             genreText.Text = card.Genre;
             for (int i = 0; i < rivals.Count; i++) rivals[i].Show(i == carousel.Index);
+            heatTitle.Text = Practices ? HeatQuestion : NoPractice;
+            for (int i = 1; i < heats.Count; i++) heats[i].gameObject.SetActive(Practices);
+            heats[0].Link(start, intros, null, Practices && heats.Count > 1 ? (UiControl)heats[1] : start);
             ChooseHeat(UiServices.Progress.Growth(card.Id)); // starts at what the boss would be today
         }
 
@@ -129,7 +137,7 @@ namespace FunkyMonkey.UI
         public void ChooseHeat(int step)
         {
             if (leaving) return;
-            Heat = Mathf.Clamp(step, 0, RematchHeat.Count - 1);
+            Heat = Practices ? Mathf.Clamp(step, 0, RematchHeat.Count - 1) : 0;
             ShowStats(UiServices.Progress.Record(Shown.Id));
             fire.Level = Heat;
             frontFire.Level = Mathf.Min(Heat, 1);

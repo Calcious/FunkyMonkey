@@ -9,7 +9,8 @@ namespace FunkyMonkey
         public string Boss, Name, Text, Extra;
         /// <summary>Folder of its pictures and part of its sound names.</summary>
         public string Art, Voice;
-        public string Icon => "remix_" + Art;
+        /// <summary>Its icon is named after whoever taught it, which is also whose voice it has.</summary>
+        public string Icon => "remix_" + Voice;
     }
 
     /// <summary>One cinematic attack per beaten boss. See Docs/Production/14-remix-systems.md. Numbers are provisional. Engine-free.</summary>
@@ -26,9 +27,11 @@ namespace FunkyMonkey
         public const float FeatherDamage = 8f, FeatherReach = 3f, FeatherHang = 0.9f, FeatherEvery = 0.18f;
 
         public const string HellOfASolo = "special.goat", MidnightConvertible = "special.hawk", Unplugged = "special.crow",
-            GuestList = "special.dub", LastWord = "special.rap", GarbageDayId = "special.punk", DearDiary = "special.owl", CostumeChange = "special.pop";
+            GuestList = "special.dub", LastWord = "special.rap", GarbageDayId = "special.punk", DearDiary = "special.owl", CostumeChange = "special.pop", GreatestHits = "special.mantis";
         /// <summary>Costume Change: this much more damage, for so many seconds.</summary>
         public const float CostumeDamage = 0.2f, CostumeSeconds = 8f;
+        /// <summary>Greatest Hits: one more beat from each of the eight, one after another.</summary>
+        public const float HitDamage = 9f, HitDelay = 0.35f, HitEvery = 0.22f;
 
         public static readonly RemixAttack[] All =
         {
@@ -47,7 +50,9 @@ namespace FunkyMonkey
             new RemixAttack { Id = DearDiary, Boss = BossIds.EmoOwl, Art = "owl", Voice = "owl", Name = "Dear Diary",
                 Text = "Rain on the window. He writes one line, closes the book, and the feathers fall.", Extra = "Six feathers seek the boss. You get back half of the health you lost in the last 8 seconds." },
             new RemixAttack { Id = CostumeChange, Boss = BossIds.ElectroPopFlamingo, Art = "pop", Voice = "pop", Name = "Costume Change",
-                Text = "Five spotlights, five outfits in five beats, and one pose.", Extra = "Your moves and throws deal 20% more damage for 8 seconds." }
+                Text = "Five spotlights, five outfits in five beats, and one pose.", Extra = "Your moves and throws deal 20% more damage for 8 seconds." },
+            new RemixAttack { Id = GreatestHits, Boss = BossIds.MainstreamMantis, Art = "main", Voice = "mantis", Name = "Greatest Hits",
+                Text = "Eight rivals, eight beats, one encore. Nobody asked for the rights.", Extra = "Eight more beats follow, one in the style of each rival." }
         };
 
         public static RemixAttack Find(string id) => Array.Find(All, a => a.Id == id);

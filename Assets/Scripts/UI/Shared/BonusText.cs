@@ -27,7 +27,8 @@ namespace FunkyMonkey.UI
         /// <summary>Every owner with a rule and at least one move, Funky first. With a preview, also those about to drop out.</summary>
         /// <param name="preview">The combo being looked at, or null to describe the equipped one.</param>
         /// <param name="criticalsOff">A relic takes the critical chance away.</param>
-        public static List<BonusLine> Lines(IReadOnlyList<string> equipped, IReadOnlyList<string> preview = null, bool criticalsOff = false)
+        /// <param name="cap">A relic lets no bonus count more moves than this. 0 is no limit.</param>
+        public static List<BonusLine> Lines(IReadOnlyList<string> equipped, IReadOnlyList<string> preview = null, bool criticalsOff = false, int cap = 0)
         {
             var lines = new List<BonusLine>();
             foreach (BuildBonusRule rule in BuildBonuses.Rules)
@@ -35,7 +36,7 @@ namespace FunkyMonkey.UI
                 int before = BuildBonuses.Count(equipped, rule.Boss), now = preview != null ? BuildBonuses.Count(preview, rule.Boss) : before;
                 if (now == 0 && before == 0) continue;
                 var line = new BonusLine { Brand = rule.Boss == null ? MoveBrand.Funky : MoveBrand.OfBoss(rule.Boss), Moves = now, MovesBefore = before };
-                Describe(rule, now, out line.First, out line.Second, out line.Short);
+                Describe(rule, now, cap, out line.First, out line.Second, out line.Short);
                 if (criticalsOff && rule.Percent(BonusStat.CriticalChance) > 0)
                 {
                     line.First = "No criticals";
@@ -57,30 +58,31 @@ namespace FunkyMonkey.UI
             return slices;
         }
 
-        private static void Describe(BuildBonusRule rule, int moves, out string first, out string second, out string brief)
+        private static void Describe(BuildBonusRule rule, int moves, int cap, out string first, out string second, out string brief)
         {
             first = second = brief = "";
             foreach (var (stat, percent) in rule.PerMove)
             {
-                string words = Words(stat, Total(percent, moves)), small = Brief(stat, Total(percent, moves));
+                string words = Words(stat, Total(percent, moves, cap)), small = Brief(stat, Total(percent, moves, cap));
                 if (first == "") { first = words; brief = small; }
                 else { second = words; brief += ", " + small; }
             }
             if (second == "" && rule.Percent(BonusStat.TechRecharge) > 0) second = "Dodge and other techs";
             if (second == "" && rule.Percent(BonusStat.AttackSpeed) > 0)
-                second = "Closer: " + (BuildBonuses.SpeedAt(Total(rule.Percent(BonusStat.AttackSpeed), moves), ComboSlot.Closer) - 1f).ToString("0%", System.Globalization.CultureInfo.InvariantCulture) + " faster";
+                second = "Closer: " + (BuildBonuses.SpeedAt(Total(rule.Percent(BonusStat.AttackSpeed), moves, cap), ComboSlot.Closer) - 1f).ToString("0%", System.Globalization.CultureInfo.InvariantCulture) + " faster";
             if (second == "" && rule.Percent(BonusStat.Echo) > 0) second = "The echo is just as strong";
             if (second == "" && rule.Percent(BonusStat.Showtime) > 0)
-                second = "Without being hit, up to " + Total(rule.Percent(BonusStat.Showtime), moves) * BuildBonuses.ShowtimeSteps + "%";
+                second = "Without being hit, up to " + Total(rule.Percent(BonusStat.Showtime), moves, cap) * BuildBonuses.ShowtimeSteps + "%";
             if (second == "" && rule.Percent(BonusStat.Stagger) > 0) second = "Staggers bosses sooner";
             if (second == "" && rule.Percent(BonusStat.Underdog) > 0) second = "The lower your health is";
             if (second == "" && rule.Percent(BonusStat.LastWords) > 0) second = "Your combo's last move";
             if (second == "" && rule.Percent(BonusStat.Spotlight) > 0) second = "After every Move Tech";
+            if (second == "" && rule.Percent(BonusStat.Stillness) > 0) second = "After " + (int)BuildBonuses.StillnessSeconds + " second of calm";
             if (second == "" && rule.Percent(BonusStat.CriticalChance) > 0) second = "Criticals do double damage";
         }
 
         /// <summary>Five of one style are a Solo Act, which makes that style stronger.</summary>
-        private static int Total(int percent, int moves) => System.Math.Min(100, moves < 5 ? percent * moves : (int)System.Math.Round(percent * moves * BuildConfigs.SoloActOwnBonus));
+        private static int Total(int percent, int moves, int cap) => System.Math.Min(100, moves < 5 ? percent * BuildBonuses.Counted(moves, cap) : (int)System.Math.Round(percent * BuildBonuses.Counted(moves, cap) * BuildConfigs.SoloActOwnBonus));
 
         private static string Words(BonusStat stat, int percent)
         {
@@ -95,7 +97,8 @@ namespace FunkyMonkey.UI
                 case BonusStat.Underdog: return "Up to " + percent + "% more damage";
                 case BonusStat.LastWords: return "Closer: " + percent + "% more damage";
                 case BonusStat.Spotlight: return "+" + percent + "% damage for " + (int)BuildBonuses.SpotlightSeconds + " seconds";
-                case BonusStat.AttackSpeed: return "Each step adds " + percent + "% speed";
+                case BonusStat.Stillness: return "+" + percent + "% damage, whole combo";
+                case BonusStat.AttackSpeed: return "+" + percent + "% attack speed a step";
                 default: return "Fire and traps: " + percent + "% less";
             }
         }
@@ -111,9 +114,10 @@ namespace FunkyMonkey.UI
                 case BonusStat.Showtime: return percent + "% Showtime a second";
                 case BonusStat.Stagger: return percent + "% stagger";
                 case BonusStat.Underdog: return percent + "% Underdog";
-                case BonusStat.LastWords: return percent + "% Closer damage";
+                case BonusStat.LastWords: return percent + "% Famous Last Words";
                 case BonusStat.Spotlight: return percent + "% Spotlight damage";
-                case BonusStat.AttackSpeed: return percent + "% speed a step";
+                case BonusStat.Stillness: return percent + "% Stillness damage";
+                case BonusStat.AttackSpeed: return percent + "% attack speed a step";
                 default: return "-" + percent + "% traps";
             }
         }
@@ -142,7 +146,7 @@ namespace FunkyMonkey.UI
         {
             BuildBonusRule rule = BuildBonuses.RuleFor(bossId);
             if (rule == null) return "";
-            Describe(rule, 1, out _, out _, out string brief);
+            Describe(rule, 1, 0, out _, out _, out string brief);
             return "Each move: " + (brief[0] == '-' ? "" : "+") + brief;
         }
     }

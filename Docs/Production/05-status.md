@@ -1,9 +1,21 @@
-# Status: all eight standard bosses (Metal Goat, Synth Hawk, Kurt Crowbain, Bass Peacock, MC Bamboo, Punk Rat, Emo Owl, Electro Pop Flamingo)
+# Status: all eight standard bosses (Metal Goat, Synth Hawk, Kurt Crowbain, Bass Peacock, MC Bamboo, Punk Rat, Emo Owl, Electro Pop Flamingo) and the final boss, Mainstream Mantis
 
 ## Play it
 - Built game: `Builds/Windows/FunkyMonkey.exe` (not in git; rebuild with menu Funky Monkey > Build Windows Player).
 - In Unity: open `Assets/Scenes/MainMenu.unity` and press Play.
 - The button list lives in `Assets/Scripts/UI/Shared/ControlsGuide.cs` and feeds the Controls screen and every on-screen hint. A test checks it against the real bindings.
+
+## Added in 0.14 (requested 2026-12-30)
+
+- Mainstream Mantis, seven acts, designed from the owner's answers. Spec: `22-mainstream-mantis.md`. Rules: `MainstreamMantisBoss`, `MantisChart` (act 6), `PlantCourse` (act 3), numbers: `MainstreamMantisContent`. Scene `Main`. Rewards: five remixes, five true versions of the starting moves, Move Tech `StandStillTech`, Remix Attack Greatest Hits, off-hand Gold Record, relic Royalties, outfit Hitmaker. No practice levels in rematches.
+- With all eight beaten, the rivals gather at the Shrine once (`ShrineGathering`, save field `gatheringSeen`) and the door "Face the Mantis" stays. Both need `Main` in the build list; a build must never have a door to an unfinished fight.
+- Ending: scene `Ending` (`EndingDirector`, `EndingSong`). It follows every victory over the Mantis until it was watched or skipped once (`endingSeen`). Texts: `CreditsText`.
+- Tutorial: scene `Tutorial`, spec `23-tutorial.md`. It runs on lent progress (`GameProgress.BeginSandbox`) and never writes the save.
+- Shrine: practice dummy (`PracticeDummy`), nearest device speaks (`ShrineSpot`), wider terrace. Loadout: suggested shuffle and keyword filter. Spec: `21-practice-dice-and-door.md`.
+- Flasks: hitting the boss refills up to one flask as often as needed; with Extra Refill up to two.
+- Electro Pop Flamingo: harder, and the float ride is a chase (`ParadeCourse`, `ParadeLayout`, `ParadeBuilder`).
+- Every boss has a gate riff of his own. Suno songs: see `Songs.Recorded` in SoundForge.
+- Open for the owner: names and numbers of the Mantis rewards, all rival lines at the Shrine, the band credits, the tutorial's texts, whether the credits name the music and font sources.
 
 ## Added in 0.13 (requested 2026-12-29)
 

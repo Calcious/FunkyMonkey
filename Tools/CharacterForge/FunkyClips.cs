@@ -34,7 +34,7 @@ public static partial class FunkyClips
         yield return Make("heal", 12, false, Heal());
         yield return Make("quick_draw", 28, false, QuickDraw()); yield return Make("rake", 21, false, Rake()); yield return Make("banana_boogie", 20, false, Boogie());
         yield return Make("cyclone", 25, false, Cyclone()); yield return Make("execution", 17, false, Execution()); yield return Make("victory", 11, false, Victory());
-        foreach (var c in Metal(look)) yield return c; foreach (var c in Synth(look)) yield return c; foreach (var c in Grunge(look)) yield return c; foreach (var c in Bass(look)) yield return c; foreach (var c in Rap(look)) yield return c; foreach (var c in Riot(look)) yield return c; foreach (var c in Walls(look)) yield return c; foreach (var c in Emo(look)) yield return c; foreach (var c in Pop(look)) yield return c;
+        foreach (var c in Metal(look)) yield return c; foreach (var c in Synth(look)) yield return c; foreach (var c in Grunge(look)) yield return c; foreach (var c in Bass(look)) yield return c; foreach (var c in Rap(look)) yield return c; foreach (var c in Riot(look)) yield return c; foreach (var c in Walls(look)) yield return c; foreach (var c in Emo(look)) yield return c; foreach (var c in Pop(look)) yield return c; foreach (var c in Mantis(look)) yield return c;
     }
     static Clip Render(FunkyLook look, string n, int fps, bool loop, IEnumerable<FunkyPose> p) => new(n, fps, loop, p.ToArray().AsParallel().AsOrdered().Select(q => FunkyRig.Draw(q, look)).ToList());
 

@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c9dcbf2409fb814faa77679cf89223e, type: 3}
+  m_Name: mantis_record_punk_rat
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.SpriteAnimSet
+  clips:
+  - name: flip
+    frames:
+    - {fileID: -1051350619, guid: 1f3958679f8a80b40934e25ddf942667, type: 3}
+    - {fileID: -1270664945, guid: 1f3958679f8a80b40934e25ddf942667, type: 3}
+    - {fileID: -1180343024, guid: 1f3958679f8a80b40934e25ddf942667, type: 3}
+    - {fileID: -907151144, guid: 1f3958679f8a80b40934e25ddf942667, type: 3}
+    - {fileID: 882049274, guid: 1f3958679f8a80b40934e25ddf942667, type: 3}
+    - {fileID: -985862861, guid: 1f3958679f8a80b40934e25ddf942667, type: 3}
+    - {fileID: 852778979, guid: 1f3958679f8a80b40934e25ddf942667, type: 3}
+    - {fileID: -55513687, guid: 1f3958679f8a80b40934e25ddf942667, type: 3}
+    - {fileID: -448767074, guid: 1f3958679f8a80b40934e25ddf942667, type: 3}
+    - {fileID: -766477774, guid: 1f3958679f8a80b40934e25ddf942667, type: 3}
+    fps: 20
+    loop: 0
+  - name: loop
+    frames:
+    - {fileID: 2071156131, guid: 49d6f9e3ee83ff145a0ac5c445386467, type: 3}
+    - {fileID: -1374175448, guid: 49d6f9e3ee83ff145a0ac5c445386467, type: 3}
+    - {fileID: 1185460962, guid: 49d6f9e3ee83ff145a0ac5c445386467, type: 3}
+    - {fileID: -1430416132, guid: 49d6f9e3ee83ff145a0ac5c445386467, type: 3}
+    - {fileID: 2092595090, guid: 49d6f9e3ee83ff145a0ac5c445386467, type: 3}
+    - {fileID: 1533243424, guid: 49d6f9e3ee83ff145a0ac5c445386467, type: 3}
+    - {fileID: -198814992, guid: 49d6f9e3ee83ff145a0ac5c445386467, type: 3}
+    - {fileID: 1259676898, guid: 49d6f9e3ee83ff145a0ac5c445386467, type: 3}
+    - {fileID: 2133175002, guid: 49d6f9e3ee83ff145a0ac5c445386467, type: 3}
+    - {fileID: -420457037, guid: 49d6f9e3ee83ff145a0ac5c445386467, type: 3}
+    - {fileID: 2235336236726352404, guid: 49d6f9e3ee83ff145a0ac5c445386467, type: 3}
+    - {fileID: 3318484546367062313, guid: 49d6f9e3ee83ff145a0ac5c445386467, type: 3}
+    fps: 12
+    loop: 1
+  - name: away
+    frames:
+    - {fileID: -1261116382, guid: 381a6345b1e1f6d469942f3567a36e87, type: 3}
+    - {fileID: -1887396281, guid: 381a6345b1e1f6d469942f3567a36e87, type: 3}
+    - {fileID: 700600200, guid: 381a6345b1e1f6d469942f3567a36e87, type: 3}
+    - {fileID: -1575392392, guid: 381a6345b1e1f6d469942f3567a36e87, type: 3}
+    - {fileID: 1326008091, guid: 381a6345b1e1f6d469942f3567a36e87, type: 3}
+    - {fileID: 292620117, guid: 381a6345b1e1f6d469942f3567a36e87, type: 3}
+    fps: 20
+    loop: 0

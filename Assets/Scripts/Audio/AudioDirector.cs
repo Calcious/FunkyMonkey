@@ -17,7 +17,7 @@ namespace FunkyMonkey
         {
             public AudioSource Source;
             public AudioEntry Entry;
-            public float StartedAt;
+            public float StartedAt, Gain = 1f;
             public double BusyUntil; // covers delayed starts, which report isPlaying straight away or not per platform
             public bool Busy => Entry != null && (Source.isPlaying || Time.unscaledTimeAsDouble < BusyUntil);
         }
@@ -64,6 +64,8 @@ namespace FunkyMonkey
         private Deck[] decks;
         private Deck ambience;
         private string queuedAmbience;
+        private string leveled;                      // the ambience that comes nearer and goes away, and how near it is
+        private float nearWanted = 1f, near = 1f;
         private int active;
         private float master, music, sfx, nextPoll;
         private bool prefsDirty;
@@ -147,14 +149,15 @@ namespace FunkyMonkey
             else duck = Mathf.MoveTowards(duck, 1f, dt * (1f - duckDepth) / Mathf.Max(0.05f, duckRelease));
 
             foreach (Deck d in decks) d.Tick(dt, master * music * duck);
-            ambience.Tick(dt, master * sfx);
+            near = Mathf.MoveTowards(near, nearWanted, dt * 2.5f);
+            ambience.Tick(dt, master * sfx * (ambience.Entry != null && ambience.Entry.id == leveled ? near : 1f));
             if (ambience.Entry == null && queuedAmbience != null) StartAmbience(queuedAmbience, 1f);
 
             float bus = master * sfx;
             foreach (Voice v in voices)
             {
                 if (v.Entry == null) continue;
-                if (v.Busy) v.Source.volume = v.Entry.volume * (v.Entry.bus == AudioBus.Music ? master * music : bus);
+                if (v.Busy) v.Source.volume = v.Entry.volume * v.Gain * (v.Entry.bus == AudioBus.Music ? master * music : bus);
                 else v.Entry = null;
             }
         }
@@ -167,7 +170,8 @@ namespace FunkyMonkey
             if (Instance != null) Instance.PlayOneShot(id, delay);
         }
 
-        public bool PlayOneShot(string id, float delay = 0f)
+        /// <param name="gain">Share of its usual loudness, for something far away.</param>
+        public bool PlayOneShot(string id, float delay = 0f, float gain = 1f)
         {
             if (library == null || !library.TryGet(id, out AudioEntry e) || e.clips == null || e.clips.Length == 0) return false;
             float now = Time.unscaledTime;
@@ -182,7 +186,8 @@ namespace FunkyMonkey
             s.Stop();
             s.clip = clip;
             s.pitch = 1f + Random.Range(-e.pitchVariation, e.pitchVariation);
-            s.volume = e.volume * master * (e.bus == AudioBus.Music ? music : sfx);
+            voice.Gain = Mathf.Clamp01(gain);
+            s.volume = e.volume * voice.Gain * master * (e.bus == AudioBus.Music ? music : sfx);
             s.ignoreListenerPause = e.bus == AudioBus.Music || id.StartsWith("sfx.ui.", System.StringComparison.Ordinal);
             voice.Entry = e;
             voice.StartedAt = now;
@@ -231,15 +236,15 @@ namespace FunkyMonkey
 
         // ---------------------------------------------------------------- music and ambience
 
-        /// <summary>Crossfades to a looping track. Asking for the track already playing does nothing.</summary>
+        /// <summary>Crossfades to a track, which loops unless the library says otherwise. Asking for the track already playing does nothing.</summary>
         public bool PlayMusic(string id, float fadeSeconds = 1f)
         {
             if (library == null || !library.TryGet(id, out AudioEntry e) || e.clips == null || e.clips.Length == 0 || e.clips[0] == null) return false;
             SilenceLegacyMusic();
-            if (CurrentMusic == id) return true;
+            if (CurrentMusic == id && (e.loop || decks[active].Source.isPlaying)) return true;
 
             Deck current = decks[active], other = decks[1 - active];
-            if (other.Entry == e)
+            if (other.Entry == e && e.loop)
             { // still fading out: bring it back where it was
                 active = 1 - active;
                 current.FadeTo(0f, fadeSeconds);
@@ -251,16 +256,38 @@ namespace FunkyMonkey
             other.Clear();
             other.Entry = e;
             other.Source.clip = e.clips[0];
+            other.Source.loop = e.loop;   // the credits end
             other.Source.volume = 0f;
             other.FadeTo(1f, fadeSeconds);
             other.Source.Play();
             return true;
         }
 
+        /// <summary>Position in the current track. Negative when nothing plays.</summary>
+        public float MusicSeconds => decks != null && decks[active].Entry != null && decks[active].Source.isPlaying ? decks[active].Source.time : -1f;
+
+        /// <summary>Stops the current track where it is and lets it go on from there. An ordinary pause leaves the music running.</summary>
+        public void HoldMusic(bool on)
+        {
+            if (decks[active].Entry == null) return;
+            if (on) decks[active].Source.Pause(); else decks[active].Source.UnPause();
+        }
+
         public void StopMusic(float fadeSeconds = 1f)
         {
             foreach (Deck d in decks) d.FadeTo(0f, fadeSeconds);
         }
+
+        /// <summary>Loudness of one background loop, 0 to 1, for something that comes nearer. It follows softly and counts for this loop only.</summary>
+        public void SetAmbienceLevel(string id, float level)
+        {
+            nearWanted = Mathf.Clamp01(level);
+            if (leveled == id) return;
+            leveled = id;
+            near = nearWanted;
+        }
+
+        public float AmbienceLevel(string id) => leveled == id ? nearWanted : 1f;
 
         /// <summary>Changes the background loop (lava, night garden). Null fades to silence.</summary>
         public void PlayAmbience(string id, float fadeSeconds = 1f)

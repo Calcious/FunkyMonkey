@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c9dcbf2409fb814faa77679cf89223e, type: 3}
+  m_Name: mantis_line
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.SpriteAnimSet
+  clips:
+  - name: warn
+    frames:
+    - {fileID: -317809016, guid: 4a3a46fbb5c611448ad4c5da3e3f7a0d, type: 3}
+    - {fileID: 1661520499, guid: 4a3a46fbb5c611448ad4c5da3e3f7a0d, type: 3}
+    - {fileID: 664572681, guid: 4a3a46fbb5c611448ad4c5da3e3f7a0d, type: 3}
+    - {fileID: 171986256, guid: 4a3a46fbb5c611448ad4c5da3e3f7a0d, type: 3}
+    - {fileID: -2038304507, guid: 4a3a46fbb5c611448ad4c5da3e3f7a0d, type: 3}
+    - {fileID: 809418679, guid: 4a3a46fbb5c611448ad4c5da3e3f7a0d, type: 3}
+    fps: 12
+    loop: 1
+  - name: close
+    frames:
+    - {fileID: 2045447379, guid: dbe65dfca74bb114682a684d76a4549c, type: 3}
+    - {fileID: -594005306, guid: dbe65dfca74bb114682a684d76a4549c, type: 3}
+    - {fileID: -1800709346, guid: dbe65dfca74bb114682a684d76a4549c, type: 3}
+    - {fileID: 2026764928, guid: dbe65dfca74bb114682a684d76a4549c, type: 3}
+    - {fileID: 793533716, guid: dbe65dfca74bb114682a684d76a4549c, type: 3}
+    - {fileID: -1696241589, guid: dbe65dfca74bb114682a684d76a4549c, type: 3}
+    fps: 20
+    loop: 0

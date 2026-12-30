@@ -1,0 +1,10 @@
+{
+  "id":"dummy","frameWidth":128,"frameHeight":112,"footY":8,
+  "clips":[
+    {"name":"idle","file":"dummy_idle.png","frames":8,"fps":8,"loop":true},
+    {"name":"hit","file":"dummy_hit.png","frames":7,"fps":16,"loop":false},
+    {"name":"spin","file":"dummy_spin.png","frames":12,"fps":18,"loop":false},
+    {"name":"stagger","file":"dummy_stagger.png","frames":8,"fps":8,"loop":true},
+    {"name":"recover","file":"dummy_recover.png","frames":7,"fps":14,"loop":false}
+  ]
+}

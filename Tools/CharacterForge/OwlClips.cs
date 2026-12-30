@@ -40,6 +40,7 @@ public static partial class OwlClips
         yield return Make("recover", 10, true, Recover()); yield return Make("stagger", 14, false, Stagger()); yield return Make("defeat", 8, false, Defeat()); yield return new("hidden", 1, false, new() { new Fig(W, H) });
         yield return Make("glide", 14, true, Glide()); yield return new("eyes", 12, true, Enumerable.Range(0, 24).Select(Eyes).ToList()); yield return Make("deaf", 20, false, Deaf()); yield return Make("cover", 12, true, Cover()); yield return Make("tumble", 16, true, Tumble());
         foreach (var c in Attacks()) yield return c;
+        yield return Make("play_loop", 8, true, Play());
     }
 
     // ---- effects: feathers, crescents, ink ---------------------------------------------------------------------------
