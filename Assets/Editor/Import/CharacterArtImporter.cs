@@ -11,7 +11,7 @@ namespace FunkyMonkey.EditorTools
     public static class CharacterArtImporter
     {
         [Serializable] private class Manifest { public string id; public int frameWidth, frameHeight, footY; public Clip[] clips; }
-        [Serializable] private class Clip { public string name, file; public int frames; public float fps; public bool loop; }
+        [Serializable] private class Clip { public string name, file; public int frames; public float fps; public bool loop; public int[] order; }
 
         [MenuItem("Funky Monkey/Import Character Art")]
         public static void ImportAll()
@@ -35,11 +35,12 @@ namespace FunkyMonkey.EditorTools
             set.clips.Clear();
             var pivot = new Vector2(0.5f, manifest.footY / (float)manifest.frameHeight);
             foreach (Clip clip in manifest.clips)
-                set.clips.Add(new SpriteClip
-                {
-                    name = clip.name, fps = clip.fps, loop = clip.loop,
-                    frames = SliceStrip($"{folder}/{clip.file}", clip.frames, manifest.frameWidth, manifest.frameHeight, pivot)
-                });
+            {
+                // with an order the strip holds every picture once, and a pose that is held shows the same sprite again
+                bool ordered = clip.order != null && clip.order.Length > 0;
+                Sprite[] strip = SliceStrip($"{folder}/{clip.file}", ordered ? clip.order.Max() + 1 : clip.frames, manifest.frameWidth, manifest.frameHeight, pivot);
+                set.clips.Add(new SpriteClip { name = clip.name, fps = clip.fps, loop = clip.loop, frames = ordered ? clip.order.Select(i => strip[i]).ToArray() : strip });
+            }
             EditorUtility.SetDirty(set);
         }
 

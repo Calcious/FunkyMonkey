@@ -1,10 +1,11 @@
-// Light that stays behind on the screen for a moment: vertex colours, half added and half laid over.
+// Light that stays behind on the screen for a moment: vertex colours, laid over the picture like a second projector (screen). It never darkens
+// anything, and on a light background it does not burn out.
 Shader "FunkyMonkey/KatanaTrail"
 {
     SubShader
     {
         Tags { "Queue" = "Transparent" "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline" }
-        Blend One OneMinusSrcAlpha
+        Blend OneMinusDstColor One, Zero One
         Cull Off
         ZWrite Off
 
@@ -23,7 +24,7 @@ Shader "FunkyMonkey/KatanaTrail"
             return o;
         }
 
-        half4 TrailFragment(Varyings i) : SV_Target { return half4(i.color.rgb * i.color.a, i.color.a * 0.6); }
+        half4 TrailFragment(Varyings i) : SV_Target { return half4(i.color.rgb * i.color.a, 1); }
         ENDHLSL
 
         Pass

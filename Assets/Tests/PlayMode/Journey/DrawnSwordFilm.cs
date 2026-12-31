@@ -16,7 +16,8 @@ namespace FunkyMonkey.Tests
     public class DrawnSwordFilm
     {
         private const string Folder = "Logs/shots/sword/";
-        private const int W = 128, H = 136, Columns = 6, Scale = 2;
+        private const int H = 136, Columns = 6, Scale = 2;
+        private int W = 128;   // the effects of a flourish need all of his frame
         private string save;
         private System.Func<bool> usual;
         private PlayerController player;
@@ -48,6 +49,7 @@ namespace FunkyMonkey.Tests
             GameProgress.NewGame();
             foreach (string id in BossIds.Standard) GameProgress.RecordVictory(id);
             GameProgress.RememberGathering();
+            W = 128;
             Directory.CreateDirectory(Folder);
         }
 
@@ -64,9 +66,10 @@ namespace FunkyMonkey.Tests
             if (File.Exists(save)) File.Delete(save);
         }
 
-        private IEnumerator Shrine(string katana)
+        private IEnumerator Shrine(string katana, string outfit = null)
         {
-            GameProgress.SetKatana(katana);
+            Assert.IsTrue(GameProgress.SetKatana(katana), katana);
+            if (outfit != null) { GameProgress.SetOutfit(outfit); Assert.IsTrue(GameProgress.OwnsOutfit(outfit), outfit); }
             Time.captureDeltaTime = 0f;
             SceneManager.LoadScene("Hub");
             yield return null;
@@ -141,8 +144,10 @@ namespace FunkyMonkey.Tests
         }
 
         [UnityTest, Timeout(300000)]
-        public IEnumerator Flourishes([Values(KatanaIds.Funky, KatanaIds.Owl, KatanaIds.Punk)] string katana)
+        public IEnumerator Flourishes([Values(KatanaIds.Funky, KatanaIds.Goat, KatanaIds.Hawk, KatanaIds.Crow, KatanaIds.Dub, KatanaIds.Rap, KatanaIds.Punk, KatanaIds.Owl, KatanaIds.Pop, KatanaIds.Mantis)] string katana)
         {
+            if (katana == KatanaIds.Mantis) GameProgress.RecordVictory(BossIds.MainstreamMantis);
+            W = 192;
             yield return Shrine(katana);
             input.PressSword();
             yield return Roll(1.7f);
@@ -175,6 +180,41 @@ namespace FunkyMonkey.Tests
             player.Vitals.ReceiveHit(new DamageInfo { AttackId = "film", Team = Team.Boss, Amount = 5f, Direction = Vector2.left, Knockback = 3f });
             yield return Roll(0.6f);
             Develop("carry_dodge_throw_hurt");
+        }
+
+        /// <summary>Six pictures in every outfit: twice standing, twice running, twice in the air. The blade has to lie behind head and hat.</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator Outfits()
+        {
+            GameProgress.RecordVictory(BossIds.MainstreamMantis);
+            foreach (string outfit in OutfitIds.All)
+            {
+                yield return Shrine(KatanaIds.Funky, outfit);
+                input.PressSword();
+                yield return new WaitForSeconds(2f);
+                yield return Two();
+                input.Move = Vector2.right;
+                yield return new WaitForSeconds(0.3f);
+                yield return Two();
+                input.PressJump();
+                yield return new WaitForSeconds(0.45f);
+                yield return Two();
+                input.Move = Vector2.zero;
+            }
+            Develop("carry_all_outfits");
+        }
+
+        private IEnumerator Two()
+        {
+            Eye looks = Open();
+            int to = pictures.Count + 2;
+            looks.Look = () => { if (pictures.Count < to) Shoot(); };
+            while (pictures.Count < to - 1) yield return null;
+            looks.Look = null;
+            yield return new WaitForSeconds(0.2f);
+            looks.Look = () => { if (pictures.Count < to) Shoot(); };
+            while (pictures.Count < to) yield return null;
+            Object.DestroyImmediate(looks.gameObject);
         }
 
         [UnityTest, Timeout(300000)]

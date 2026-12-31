@@ -41,6 +41,10 @@ namespace FunkyMonkey
             over.enabled = shown;
             if (!shown) return;
             frames.TryFind(set, sprite, out KatanaPose pose);
+            bool shoulder = pose.Shouldered;
+            pose = pose.Plain(out float longer);
+            BladeView view = longer > 0f ? BladeView.Now : null;
+            float length = view != null ? pose.Tip * Mathf.Lerp(1f, view.Length, longer) : pose.Tip;
             KatanaLook look = frames.Look(Katanas.Find(katanaId)?.Art);
             Rect rect = sprite.rect;
 
@@ -56,9 +60,10 @@ namespace FunkyMonkey
             material.SetTexture("_Body", sprite.texture);
             material.SetVector("_Frame", new Vector4(rect.x, rect.y, rect.width, rect.height));
             material.SetVector("_Hand", new Vector4(pose.Hand.x, pose.Hand.y, along.y, along.x));
-            material.SetVector("_Blade", new Vector4(pose.Blade, pose.Mirrored ? -1f : 1f, pose.Tip, calm ? -1f : look.Flicker));
+            material.SetVector("_Blade", new Vector4(pose.Blade, pose.Mirrored ? -1f : 1f, length, calm ? -1f : look.Flicker));
             material.SetVector("_Hum", new Vector4(0f, Time.unscaledTime % 3600f * (calm ? 0.5f : 1f), KatanaTrail.Lights, calm ? 0f : 0.45f));
             material.SetVector("_Nature", new Vector4(calm ? 0f : look.Wild, look.Speed, 1.15f));
+            material.SetVector("_Swing", view != null ? new Vector4(view.Body * longer, shoulder ? 0f : view.Fist, longer, shoulder ? 2f : 1f) : Vector4.zero);
             material.SetVector("_Flat", Vector4.zero);
             material.SetFloat("_Cut", 0f);
             material.SetFloat("_Rhythm", calm ? 0f : KatanaInHand.RhythmOf(look.Art));

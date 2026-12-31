@@ -43,9 +43,11 @@ namespace FunkyMonkey
         private string lastClip;
         private float heat, awake = 1f, time, sign;
         private bool signed;
-        private bool lastFlip, lastSheathed = true, onStage;
+        private bool lastFlip, lastAhead, onStage;
         private float ahead, behind, grown, gleam;   // how far the blow reaches to both sides; 0 to 1 while he strikes; seconds left
+        private const float FollowThrough = 0.05f;
         private MoveDefinition striking;
+        private float since;   // seconds of the move that have passed, at its own pace
         private int blow;
         private BladeView view;
 
@@ -63,7 +65,7 @@ namespace FunkyMonkey
             if (down > 0.05f) longer = Mathf.Min(longer, (Floor - pose.Hand.y) / down);
             // nor does it promise much more than the blow reaches
             float across = pose.Direction.x, to = Mathf.Sign(across), limit = to > 0f ? ahead : behind, lift = Lift * grown * -pose.Direction.y * (pose.Mirrored ? -1f : 1f);
-            if (limit > 0f && Mathf.Abs(across) > 0.2f)
+            if (limit > 0f && !shouldered && Mathf.Abs(across) > 0.2f)
             {
                 longer = Mathf.Min(longer, (limit + view.Beyond - (pose.Hand.x - origin.x - lift) * to) / Mathf.Abs(across));
                 least -= Mathf.Max(0f, -lift * to) / Mathf.Abs(across);   // the plain blade does not lift, so its point lies no further out than before
@@ -80,22 +82,31 @@ namespace FunkyMonkey
             return along * Mathf.Max(1f, tip - back) - edge * lift;
         }
 
-        private const float FullShare = 1.05f, LongestShare = 1.5f;   // in the table; beyond the first the picture asks for a blade as long as in a swing
-
         /// <param name="longer">0 to 1: how much of the length of a swing this picture asks for.</param>
-        private bool Find(Sprite sprite, out KatanaPose pose, out float longer)
+        /// <param name="shoulder">The sword lies on his shoulder, behind head and hat.</param>
+        private bool Find(Sprite sprite, out KatanaPose pose, out float longer, out bool shoulder)
         {
             longer = 0f;
+            shoulder = false;
             if (!frames.TryFind(animator != null ? animator.set : wardrobe, sprite, out pose)) return false;
-            if (pose.Blade <= FullShare) return true;
-            longer = Mathf.Clamp01((pose.Blade - 1f) / (LongestShare - 1f));
-            pose = new KatanaPose(pose.Hand, pose.Angle, 1f, pose.Mirrored);
+            shoulder = pose.Shouldered;
+            pose = pose.Plain(out longer);
             return true;
         }
 
-        /// <summary>The blade is out, but he only runs, jumps, dodges or stands with it. Its trail is then the thin line of a sheathed one. In the victory pose he twirls it, so that one keeps its arcs.</summary>
+        /// <summary>The blade is out, but he only runs, jumps, dodges or stands with it.</summary>
         private bool Carried => player != null && player.CurrentMoveId == null && animator != null && animator.Current.EndsWith(PlayerController.DrawnClip, System.StringComparison.Ordinal)
             && !PlayerController.IsClipOrTwin(animator.Current, "victory");
+
+        /// <summary>Is this picture part of a swing? Only then the blade leaves light behind, not while he carries, spins or taps it.</summary>
+        private bool Swings(in KatanaPose pose, float longer)
+        {
+            if (pose.Sheathed || shouldered) return false;
+            if (player == null || RemixPerformance.OnStage) return !Carried;
+            // after the blow he only brings the blade back: no new light, or it would look like another cut
+            if (player.CurrentMoveId != null) return striking == null || since <= striking.startup + striking.active + FollowThrough;
+            return longer > 0f || animator != null && PlayerController.IsClipOrTwin(animator.Current, "victory");
+        }
 
         /// <summary>A light runs along the blade to a small star at the point.</summary>
         public void Gleam() { if (BladeView.Now != null) gleam = BladeView.Now.GleamSeconds; }
@@ -104,7 +115,7 @@ namespace FunkyMonkey
         public bool Rests(Sprite[] pictures, int at)
         {
             SpriteAnimSet set = animator != null ? animator.set : wardrobe;
-            if (frames == null || !frames.TryFind(set, pictures[at], out KatanaPose pose) || pose.Blade < 0.8f) return false;
+            if (frames == null || !frames.TryFind(set, pictures[at], out KatanaPose pose) || pose.Shouldered || pose.Blade < 0.8f) return false;
             return at + 1 < pictures.Length && frames.TryFind(set, pictures[at + 1], out KatanaPose next) && !next.Sheathed && Mathf.Abs(Mathf.DeltaAngle(pose.Angle, next.Angle)) < 30f;
         }
 
@@ -113,7 +124,7 @@ namespace FunkyMonkey
         private const float CordEnd = 42f;   // so its point ends where that of the plain one does
         /// <summary>Where the slashes are played, to find a sword that is on its way.</summary>
         public SpriteFx Effects { get; set; }
-        private bool flying, wasFlying;
+        private bool flying, wasFlying, shouldered, wasSwinging;
 
         /// <summary>The sword at the end of the cord, in pixels of his frame. It lies over the plain one that the effect shows.</summary>
         private bool Flies(out KatanaPose pose)
@@ -206,6 +217,7 @@ namespace FunkyMonkey
             if (player == null || attacker != player.gameObject) return;
             striking = player.library != null ? player.library.Find(moveId) : null;
             blow = 0;
+            since = 0f;
             Reach();
         }
 
@@ -258,24 +270,33 @@ namespace FunkyMonkey
             heat = Mathf.MoveTowards(heat, 0f, delta / CoolSeconds);
             sign = Mathf.Max(0f, sign - PixelMath.ShowDelta);   // also during hitstop, so it never stays
 
+            if (player != null) since += delta * player.AttackSpeed;
+
             Sprite sprite = body.sprite;
             KatanaPose pose = default;
             float longer = 0f;
-            bool shown = body.enabled && Find(sprite, out pose, out longer);
+            bool shown = body.enabled && Find(sprite, out pose, out longer, out shouldered);
+            if (!shown) shouldered = false;
             view = player != null && !RemixPerformance.OnStage ? BladeView.Now : null;
             flying = false;
-            if (body.enabled && (!shown || pose.Sheathed) && Flies(out KatanaPose away)) { pose = away; flying = shown = true; }
+            if (body.enabled && (!shown || pose.Sheathed) && Flies(out KatanaPose away)) { pose = away; flying = shown = true; shouldered = false; }
             if (picture.enabled != shown) picture.enabled = shown;
             bool strikes = view != null && player.CurrentMoveId != null;
+            float before = grown;
             grown = view == null ? 0f : Mathf.MoveTowards(grown, strikes ? 1f : 0f, delta / GrowSeconds);
-            if (view != null && !strikes && longer > 0f) { grown = longer; ahead = behind = 0f; }   // a cut in a flourish has no reach to keep to
+            if (view != null && !strikes && longer > 0f)
+            {
+                ahead = behind = 0f;   // a cut in a flourish has no reach to keep to
+                // onto the shoulder it grows as quickly as in a swing, so that no change of pictures makes it jump
+                grown = shouldered ? Mathf.MoveTowards(before, longer, delta / GrowSeconds) : longer;
+            }
             gleam = Mathf.Max(0f, gleam - delta);
             Bare = shown && !pose.Sheathed;
             Point = Bare ? (Vector2)World(pose.Hand + ToPoint(pose)) : Vector2.zero;
             if (player != null)
             {
                 // only a blade at work leads the arcs; one that he merely carries leaves the end of a slash alone
-                bool leads = Bare && view != null && !Carried;
+                bool leads = Bare && view != null && !Carried && !shouldered;
                 Vector2 grip = leads ? (Vector2)World(pose.Hand) : Vector2.zero;
                 Shader.SetGlobalVector(KatanaLine, leads ? new Vector4(grip.x, grip.y, Point.x, Point.y) : Vector4.zero);
             }
@@ -286,7 +307,7 @@ namespace FunkyMonkey
 
             Paint(sprite, pose);
             Sign(pose);
-            Follow(sprite, pose, delta);
+            Follow(sprite, pose, delta, Swings(pose, longer));
         }
 
         private void Wear()
@@ -316,7 +337,7 @@ namespace FunkyMonkey
             if (copy == null || mesh == null) return false;
             KatanaPose pose = default;
             Sprite sprite = body != null ? body.sprite : null;
-            bool shown = enabled && frames != null && body.enabled && Find(sprite, out pose, out _);
+            bool shown = enabled && frames != null && body.enabled && Find(sprite, out pose, out _, out _);
             copy.enabled = shown;
             if (!shown) return false;
             if (look == null || !ReferenceEquals(worn, Chosen)) Wear();
@@ -365,7 +386,7 @@ namespace FunkyMonkey
         /// </summary>
         private void Sign(in KatanaPose pose)
         {
-            bool show = sign > 0f && !pose.Sheathed && pose.Tip > SignLength + 8f, whole = grown > 0f;   // whole: all of the blade lies in front already
+            bool show = sign > 0f && !pose.Sheathed && !shouldered && pose.Tip > SignLength + 8f, whole = grown > 0f;   // whole: all of the blade lies in front already
             if (point.enabled != (show && !whole)) point.enabled = show && !whole;
             if (!show) return;
             point.sortingLayerID = body.sortingLayerID;
@@ -393,8 +414,8 @@ namespace FunkyMonkey
             plate.localPosition = new Vector3(body.flipX ? -shift.x : shift.x, -shift.y, -0.001f);
             picture.sortingLayerID = body.sortingLayerID;
             bool strikes = grown > 0f && !pose.Sheathed;
-            picture.sortingOrder = strikes ? Mathf.Max(view.Order, body.sortingOrder) : body.sortingOrder;
-            block.SetVector(Swing, strikes ? new Vector4(view.Body * grown, view.Fist, grown, 1f) : Vector4.zero);
+            picture.sortingOrder = strikes && !shouldered ? Mathf.Max(view.Order, body.sortingOrder) : body.sortingOrder;
+            block.SetVector(Swing, strikes ? new Vector4(view.Body * grown, shouldered ? 0f : view.Fist, grown, shouldered ? 2f : 1f) : Vector4.zero);
             float shine = strikes && gleam > 0f && !calm ? 1f - gleam / view.GleamSeconds : 0f;
             block.SetVector(Gleaming, shine <= 0f ? Vector4.zero : new Vector4(Mathf.Lerp(8f, Tip(pose), shine * 1.6f), shine > 0.85f ? 3f : shine > 0.55f ? 5f : shine > 0.4f ? 3f : 0f, 0f, 0f));
 
@@ -423,6 +444,7 @@ namespace FunkyMonkey
         }
 
         private Vector2 origin;
+        private float ground = float.MinValue;
         private float height;
 
         private Vector3 World(Vector2 pixel)
@@ -431,20 +453,46 @@ namespace FunkyMonkey
             return transform.TransformPoint(new Vector3(body.flipX ? -x : x, y, 0f));
         }
 
-        private void Follow(Sprite sprite, in KatanaPose pose, float delta)
+        private void Follow(Sprite sprite, in KatanaPose pose, float delta, bool swings)
         {
             Vector3 place = transform.position;
             string clip = animator != null ? animator.Current : null;
             bool stage = RemixPerformance.OnStage;
-            if (stage != onStage || flying != wasFlying || body.flipX != lastFlip || lastSprite == null || !ReferenceEquals(clip, lastClip) || pose.Sheathed != lastSheathed || (place - lastPlace).sqrMagnitude > Teleport * Teleport) trail.Clear();
+            if (stage != onStage || lastSprite == null) trail.Clear();
+            // the light that is there goes on fading, but nothing joins it to the next place
+            if (swings != wasSwinging || flying != wasFlying || body.flipX != lastFlip || !ReferenceEquals(clip, lastClip) || (place - lastPlace).sqrMagnitude > Teleport * Teleport) trail.Break();
 
             Vector2 hand = World(pose.Hand), tip = World(pose.Hand + ToPoint(pose));
             Vector2 blade = tip - hand;
-            if (delta > 0f) trail.Move(hand, blade.normalized, pose.Sheathed || Carried ? 0f : blade.magnitude, sprite != lastSprite);
-            trail.Tick(delta, body, grown > 0f && !pose.Sheathed ? view.Order - 1 : body.sortingOrder - 2);
+            if (delta > 0f && swings)
+            {
+                // Quick Draw: between two pictures the blade comes out of the sheath, or from behind him, down past his feet and up in front, as its slash does
+                bool before = lastAhead;
+                lastAhead = pose.Direction.x > 0f;
+                if (lastAhead && !before && clip != null && PlayerController.IsClipOrTwin(clip, "quick_draw"))
+                {
+                    var down = (Vector2)World(pose.Hand + new Vector2(-0.34f, 0.94f)) - hand;
+                    trail.Break();
+                    trail.Move(hand, down.normalized, blade.magnitude, true);
+                    trail.Older(0.08f);
+                }
+                float side = body.flipX ? -1f : 1f;
+                // his feet are the floor; in a leap the floor he left still counts, until he falls below it
+                float feet = player != null ? player.transform.position.y : World(new Vector2(0f, Floor)).y;
+                if (player == null || player.IsGrounded) ground = feet;
+                float low = feet < ground - 0.1f ? float.MinValue : ground;
+                if (view != null && ahead > 0f && !flying)
+                {
+                    float front = (ahead + view.Beyond) / PixelMath.PixelsPerUnit, back = (behind + view.Beyond) / PixelMath.PixelsPerUnit;
+                    trail.Move(hand, blade.normalized, blade.magnitude, sprite != lastSprite, place.x - (body.flipX ? front : back), place.x + (body.flipX ? back : front), low, side);
+                }
+                else trail.Move(hand, blade.normalized, blade.magnitude, sprite != lastSprite, floor: low, front: side);
+            }
+            else if (!swings) lastAhead = false;
+            trail.Tick(swings ? delta : delta * 2f, body);   // once the swing is over it goes out quickly
             motes.Tick(delta, pose.Sheathed ? (Vector3)hand : World(pose.Hand + pose.Direction * 8f), pose.Sheathed ? (Vector3)hand : (Vector3)tip, PresentationSettings.ReducedFlashing ? heat * 0.4f : heat, true, body);
 
-            lastSprite = sprite; lastPlace = place; lastFlip = body.flipX; lastClip = clip; lastSheathed = pose.Sheathed; onStage = stage; wasFlying = flying;
+            lastSprite = sprite; lastPlace = place; lastFlip = body.flipX; lastClip = clip; wasSwinging = swings; onStage = stage; wasFlying = flying;
         }
     }
 }

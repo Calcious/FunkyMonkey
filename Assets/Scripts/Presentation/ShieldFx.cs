@@ -36,19 +36,21 @@ namespace FunkyMonkey
         };
 
         [Header("Dome")]
-        [Range(0f, 1f), Tooltip("Dark hatch behind the boss.")] public float backAlpha = 0.6f;
-        [Range(0f, 1f)] public float plateAlpha = 1f;
-        [Range(0f, 1f)] public float flameAlphaMin = 0.7f;
-        [Range(0f, 1f)] public float flameAlphaMax = 1f;
+        [Range(0f, 1f), Tooltip("Dark hatch behind the boss.")] public float backAlpha = 0.4f;
+        [Range(0f, 1f)] public float plateAlpha = 0.68f;
+        [Range(0f, 1f)] public float flameAlphaMin = 0.45f;
+        [Range(0f, 1f)] public float flameAlphaMax = 0.68f;
         [Tooltip("Slow pulses per second.")] public float pulseRate = 0.8f;
         [Tooltip("The loop appears once the plates have slammed shut.")] public float raiseSeconds = 0.25f;
 
         [Header("Boss glow")]
-        [Range(0f, 1f)] public float bodyAlphaMin = 0.3f;
-        [Range(0f, 1f)] public float bodyAlphaMax = 0.5f;
+        [Range(0f, 1f)] public float bodyAlphaMin = 0.18f;
+        [Range(0f, 1f)] public float bodyAlphaMax = 0.32f;
+
+        [Range(0f, 1f), Tooltip("Least share of the glow while an act changes without a dome.")] public float bareGlow = 0.8f;
 
         [Header("Motes")]
-        [Range(0, 40)] public int motes = 16;
+        [Range(0, 40)] public int motes = 10;
         public float moteSpeed = 2.2f;
         public float moteLife = 0.9f;
         [Tooltip("Dome half width and height in units.")] public Vector2 domeSize = new Vector2(2.5f, 3.4f);
@@ -173,7 +175,9 @@ namespace FunkyMonkey
             transform.position = feet;
 
             float wave = PresentationSettings.ReducedFlashing ? 0.5f : Mathf.Round((Mathf.Sin(time * pulseRate * Mathf.PI * 2f) * 0.5f + 0.5f) * 5f) / 5f;
-            if (bossFlash != null) bossFlash.Steady = Palette.Alpha(look.body, Mathf.Lerp(bodyAlphaMin, bodyAlphaMax, wave) * look.glow);
+            // where the change of an act shows no dome, the glow has to say it alone
+            float glow = !boss.ShowsBarrier && boss.State == BossState.PhaseTransition ? Mathf.Max(look.glow, bareGlow) : look.glow;
+            if (bossFlash != null) bossFlash.Steady = Palette.Alpha(look.body, Mathf.Lerp(bodyAlphaMin, bodyAlphaMax, wave) * glow);
 
             if (!boss.ShowsBarrier)
             {

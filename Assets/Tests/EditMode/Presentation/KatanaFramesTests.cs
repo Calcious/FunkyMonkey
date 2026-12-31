@@ -28,11 +28,35 @@ namespace FunkyMonkey.Tests
                         bool found = frames.TryFind(outfit.animations, clip.frames[i], out KatanaPose pose);
                         Assert.AreEqual(poses[i].HasValue, found, outfit.id + " " + clip.name + " " + i);
                         // only in a flourish the blade grows to the length of a swing
-                        if (found) { swords++; Assert.That(pose.Blade, Is.InRange(0f, clip.name.StartsWith("flourish_") ? 1.5f : 1.2f), clip.name + " " + i); }
+                        if (found) { swords++; Assert.That(pose.Blade, pose.Shouldered ? Is.InRange(2f, 2.5f) : Is.InRange(0f, clip.name.StartsWith("flourish_") ? 1.5f : 1.2f), clip.name + " " + i); }
                     }
                 }
                 Assert.Greater(swords, 1600, outfit.id);
             }
+        }
+
+        /// <summary>What the table says about a blade, and what the game makes of it.</summary>
+        [TestCase(0f, false, 0f, 0f)]
+        [TestCase(0.6f, false, 0.6f, 0f)]
+        [TestCase(1f, false, 1f, 0f)]
+        [TestCase(1.05f, false, 1.05f, 0f)]
+        [TestCase(1.25f, false, 1f, 0.5f)]
+        [TestCase(1.5f, false, 1f, 1f)]
+        [TestCase(2f, true, 1f, 0f)]
+        [TestCase(2.15f, true, 1f, 0.3f)]
+        [TestCase(2.5f, true, 1f, 1f)]
+        public void TheShareOfTheBladeAlsoTellsLengthAndShoulder(float written, bool shoulder, float blade, float longer)
+        {
+            var pose = new KatanaPose(new Vector2(90f, 80f), 230f, written, true);
+            KatanaPose plain = pose.Plain(out float more);
+            Assert.AreEqual(shoulder, pose.Shouldered);
+            Assert.AreEqual(blade, plain.Blade, 0.0001f);
+            Assert.AreEqual(longer, more, 0.0001f);
+            Assert.AreEqual(written <= 0f, plain.Sheathed);
+            Assert.AreEqual(pose.Hand, plain.Hand);
+            Assert.AreEqual(pose.Angle, plain.Angle);
+            Assert.IsTrue(plain.Mirrored);
+            Assert.LessOrEqual(plain.Tip, 43.7f, "never longer than the pictures of the katanas are");
         }
 
         private static bool Out(KatanaPose? pose) => pose.HasValue && !pose.Value.Sheathed;
@@ -43,6 +67,13 @@ namespace FunkyMonkey.Tests
         [TestCase("flourish_funky", false, true)]
         [TestCase("flourish_owl", false, true)]
         [TestCase("flourish_punk", false, true)]
+        [TestCase("flourish_goat", false, true)]
+        [TestCase("flourish_hawk", false, true)]
+        [TestCase("flourish_crow", false, true)]
+        [TestCase("flourish_dub", false, true)]
+        [TestCase("flourish_rap", false, true)]
+        [TestCase("flourish_pop", false, true)]
+        [TestCase("flourish_mantis", false, true)]
         public void TheBladeBeginsAndEndsWhereTheGameExpectsIt(string clip, bool begins, bool ends)
         {
             KatanaPose?[] poses = KatanaFrames.Load().Poses(clip);

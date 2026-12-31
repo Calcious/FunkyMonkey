@@ -31,7 +31,7 @@ Shader "FunkyMonkey/KatanaBlade"
         float4 _Near, _Far, _Line, _Wire, _Tint;
         float _Cut;      // above 0: only the point of the blade from here on, to lie in front of the arc of a move
         float _Rhythm;   // how the light runs in the sheath: 0 steady, 1 two in a row and a rest, 2 dies half way, 3 joint after joint, 4 the whole blade on the beat
-        float4 _Swing;   // while he strikes: rows added to the body of the blade, how far round the grip Funky lies in front too, how much longer the blade is by now (0 to 1), 1. All 0 otherwise
+        float4 _Swing;   // while he strikes: rows added to the body of the blade, how far round the grip Funky lies in front too, how much longer the blade is by now (0 to 1), 1, or 2 when he carries it on his shoulder and lies in front of it. All 0 otherwise
         float4 _Gleam;   // place of the gleam along the blade or 0, size of the star at the point
         float _Mask;     // for tests: 1 paints only the blade (red: steel, green: with its light), whatever lies over it
         float4 _Flat;    // for after-images: only the shape, in this color
@@ -156,7 +156,7 @@ Shader "FunkyMonkey/KatanaBlade"
             if (_Mask > 0.5) { bool metal = _Blade.x > 0.0 && q.x > GUARD + 1.0 && Steel(pixel).a > 0.5; clip(metal || lit ? 1.0 : -1.0); return half4(metal ? 1 : 0, 1, 0, 1); }
             // his fist and his cuff stay with the grip, whatever flashes behind them
             bool fist = strikes && _Swing.y > 0.0 && mark >= 254.0 && length(pixel + 0.5 - _Hand.xy) < _Swing.y;
-            if (mark == 254.0 && !top) { if (fist) return Self(pixel); discard; }   // lies in front of the sword
+            if (mark == 254.0 && (!top || _Swing.w > 1.5)) { if (fist) return Self(pixel); discard; }   // lies in front of the sword
             if (_Gleam.y > 0.0 && _Blade.x > 0.0)
             {
                 float2 star = abs(pixel - floor(_Hand.xy + float2(_Hand.w, _Hand.z) * (_Blade.z - 1.0) - float2(-_Hand.z, _Hand.w) * _Blade.y * LIFT * _Swing.z * min(1.0, _Blade.z / 45.0)));

@@ -10,9 +10,13 @@ public static partial class FunkyClips
 {
     /// <summary>One picture and for how many hundredths of a second it stays. A clip has one speed, so a longer picture is there more than once.</summary>
     sealed record Shot(FunkyPose P, int Cs);
-    static readonly Dictionary<string, (int Fps, Func<IEnumerable<FunkyPose>> Poses)> Flourishes = new() { ["funky"] = (17, () => Timed(17, Banana_())), ["owl"] = (17, () => Timed(17, Bow())), ["punk"] = (20, () => Timed(20, Stuck())) };
+    static readonly Dictionary<string, (int Fps, Func<IEnumerable<FunkyPose>> Poses)> Flourishes = new() { ["funky"] = (17, () => Timed(17, Banana_())), ["owl"] = (17, () => Timed(17, Bow())), ["punk"] = (20, () => Timed(20, Stuck())),
+        ["goat"] = (20, () => Timed(20, Riff())), ["hawk"] = (20, () => Timed(20, Kata())), ["crow"] = (20, () => Timed(20, Outburst())), ["dub"] = (20, () => Timed(20, Train())), ["rap"] = (20, () => Timed(20, Verse())), ["pop"] = (20, () => Timed(20, Diva())), ["mantis"] = (20, () => Timed(20, Signature())) };
     static IEnumerable<FunkyPose> Timed(int fps, List<Shot> shots) => shots.SelectMany(s => Enumerable.Repeat(s.P, Math.Max(1, (int)Math.Round(s.Cs * fps / 100.0)))).Append(Guard);
     static void Put(List<Shot> o, FunkyPose p, int cs, double grown = 0, Action<Fig, FunkyRig> fx = null, Action<Fig, FunkyRig> before = null) { p = p.With(q => q.Grown = grown); p.After = fx; p.Before = before; o.Add(new(p, cs)); }
+
+    /// <summary>The back of the blade knocks on his shoulder.</summary>
+    static void Knock(Fig g, FunkyRig r) { Pt s = r.ShN + new Pt(-9, -5); g.C.Line(s, s + new Pt(-4, -2), White); g.C.Line(s + new Pt(1, -4), s + new Pt(-2, -7), Gold); g.C.Line(s + new Pt(0, 4), s + new Pt(-4, 5), Gold); }
 
     static readonly Rgba Ban = Rgba.Hex("FFD94A"), BanLit = Rgba.Hex("FFF3A0"), BanDark = Rgba.Hex("C98A1E"), Pulp = Rgba.Hex("FFF6DC"), Stem = Rgba.Hex("6B4420");
     static readonly Dictionary<char, Rgba> BanKey = new() { ['k'] = FunkyLook.Ink, ['y'] = Ban, ['Y'] = BanLit, ['d'] = BanDark, ['p'] = Pulp, ['s'] = Stem };
@@ -50,7 +54,7 @@ public static partial class FunkyClips
         var chew = catchM.With(p => { p.HeadRot = 6; p.Face = FunkyFace.Smirk; p.HFX = 16; p.HFY = 5; p.Sword = 32; p.HNX = 8; p.HNY = 13; p.HipY = -26; });
         Add(chew.With(p => { p.HFX = 18; p.HFY = 1; p.Sword = 48; p.HNX = 2; p.HNY = 8; }), (g, r) => Lay(g, HalfR, r.HaF + new Pt(2, -4), 260)); Add(chew.With(p => p.HipY = -27), (g, r) => Lay(g, HalfR, r.HaF + new Pt(2, -4), 270), 0, 7);
         Add(chew.With(p => { p.HFX = 12; p.HFY = -8; p.HeadRot = -6; p.Face = FunkyFace.Cackle; p.Sword = 30; }), (g, r) => Lay(g, HalfR, r.HeadAt + new Pt(12, -5), 250), 0, 6);
-        Add(FunkyPose.Mix(chew, GuardSmirk, .6), null, 0, 7); Add(GuardSmirk.With(p => { p.HipY += 1.5; p.HeadRot = 5; }), null, 0, 9); Add(GuardSmirk, null, 0, 6); return o;
+        Add(Hoist(19, -3, 300), null, .5, 7); Add(Hoist(16, 2, 256), null, Carried, 6); Add(Landed, Knock, Carried, 6); Add(GuardSmirk, null, Carried, 6); return o;
     }
 
     /// <summary>Last Quill: salute, a slow sweep, a deep bow with the hat on his heart. The longest rest is at the lowest point.</summary>
@@ -71,7 +75,7 @@ public static partial class FunkyClips
         Add(Down(.85).With(p => { p.HNX = -14; p.HNY = 9; p.Sword = 158; }), (g, r) => { Hat(g, r, 58); }, 1, 5);
         var low = Down(1).With(p => { p.HNX = -20; p.HNY = 4; p.EN = 1; p.Sword = 202; }); Add(low, (g, r) => Hat(g, r, 62), 1, 8); Add(low.With(p => { p.Lean += 3; p.HipY += 1; p.Sword = 204; }), (g, r) => Hat(g, r, 64), 1, 14); Add(low.With(p => { p.Lean += 3; p.HipY += 1; p.Sword = 204; p.Tail += 5; p.Curl += 30; }), (g, r) => Hat(g, r, 64), 1, 12);
         Add(FunkyPose.Mix(low, GuardSmirk, .4).With(p => { p.HatOff = true; p.Sword = 158; p.HNX = -10; p.HNY = 10; p.FarHandOnHilt = false; p.HFX = 12; p.HFY = -4; p.SwordFront = true; p.Face = FunkyFace.Sly; }), (g, r) => Hat(g, r, 30), .6, 6);
-        Add(FunkyPose.Mix(low, GuardSmirk, .8).With(p => { p.Sword = 34; p.HNX = 8; p.HNY = 11; p.FarHandOnHilt = false; p.HFX = 12; p.HFY = -19; p.EF = 1; p.HatY = 3; p.Hat = -8; p.Face = FunkyFace.Sly; }), null, .2, 6); Add(GuardSmirk.With(p => { p.HeadRot = 10; p.Hat = 4; p.Face = FunkyFace.Sly; }), null, 0, 9); Add(GuardSmirk.With(p => p.Face = FunkyFace.Sly), null, 0, 6); return o;
+        Add(FunkyPose.Mix(low, GuardSmirk, .8).With(p => { p.Held = Grip.Hand; p.SwordFront = true; p.Sword = 20; p.HNX = 17; p.HNY = 7; p.HatOff = false; p.HFX = 12; p.HFY = -19; p.EF = 1; p.HatY = 3; p.Hat = -8; p.Face = FunkyFace.Sly; }), null, .5, 6); Add(Hoist(18, -2, 286, p => { p.HFX = 12; p.HFY = -19; p.EF = 1; p.Face = FunkyFace.Sly; }), null, .7, 6); Add(Landed.With(p => p.Face = FunkyFace.Sly), Knock, Carried, 6); Add(GuardSmirk.With(p => { p.HeadRot = 4; p.Face = FunkyFace.Sly; }), null, Carried, 6); return o;
     }
 
 
@@ -96,8 +100,6 @@ public static partial class FunkyClips
         Put(o, Out(p => { p.HNX = 21; p.HNY = -12; p.Sword = -52; p.HipY = -23; p.HFX = 14; p.HFY = 10; p.HeadRot = -8; p.Face = FunkyFace.Cackle; p.Lift = -4; p.Hat = 6; }), 6, .5, (g, r) => g.Glint(r.HaN, 4, White, lime));
         var show = Out(p => { p.HipY = -25; p.HipX = -5; p.Lean = -8; p.NX = -17; p.FX = 13; p.HNX = 19; p.HNY = 0; p.Sword = -32; p.HFX = 13; p.HFY = -20; p.EF = -1; p.HornF = true; p.Horned = 10; p.HeadRot = -10; p.Face = FunkyFace.Tongue; p.Hat = -5; p.Tail = 160; p.Bend = 80; p.Curl = 160; });
         Put(o, show.With(p => { p.Sword = -24; p.HNY = 3; }), 5, 1, (g, r) => BladeTrace(g, r, 1, 46, 7, White, lime, vio)); Put(o, show.With(p => { p.HeadRot = -4; p.Horned = 0; p.HipY = -24; p.Sword = -29; }), 8, 1); Put(o, show.With(p => { p.Horned = 12; }), 8, .7);
-        Put(o, FunkyPose.Mix(show, GuardSmirk, .6).With(p => p.HornF = false), 5, .2); Put(o, GuardSmirk, 6); return o;
+        Put(o, Hoist(17, 0, 270), 5, Carried); Put(o, Landed, 6, Carried, Knock); return o;
     }
-
-    /// <summary>Prism Diva: three beats and a pose. The hips lead, the blade is the partner.</summary>
 }

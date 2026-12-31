@@ -5,14 +5,17 @@ namespace CharacterForge;
 public static partial class FunkyKatanas
 {
     const double LiftMax = 4, BodyRows = 1;
+    /// <summary>Added to Held.Grown: the longer blade keeps its place between his body and his head, because he only carries it. Without it the game draws a longer blade over all of him.</summary>
+    public const double Keeps = 2;
+    static (double grown, bool keeps) Split(double g) => g >= Keeps ? (g - Keeps, true) : (g, false);
     /// <summary>Takes the painted sword out of a marked picture. The longer blade lifts towards its point, so it would not cover all of it.</summary>
     public static void Wipe(Fig f, Fig bare) { for (int i = 0; i < f.C.Px.Length; i++) if (f.C.Px[i].A == Old) f.C.Px[i] = bare.C.Px[i].A == 255 ? bare.C.Px[i].WithAlpha(Free) : bare.C.Px[i]; }
     public static double Long(Held s, double grown)
-    {
+    { grown = Split(grown).grown;
         double tip = TipOf(s), l = tip * (1 + .5 * grown), down = Math.Sin(s.Angle * Math.PI / 180);
         if (grown > 0 && down > .05) l = Math.Min(l, (138 - s.At.Y) / down); return Math.Max(tip, l);
     }
-    public static Pt PointOf(Held s, double grown) { double tip = Long(s, grown); Pt e = Geo.Dir(s.Angle + 90) * (s.Mirrored ? -1 : 1); return Hand(s) + Geo.Dir(s.Angle, tip) - e * (LiftMax * grown * Math.Min(1, tip / 45)); }
+    public static Pt PointOf(Held s, double grown) { grown = Split(grown).grown; double tip = Long(s, grown); Pt e = Geo.Dir(s.Angle + 90) * (s.Mirrored ? -1 : 1); return Hand(s) + Geo.Dir(s.Angle, tip) - e * (LiftMax * grown * Math.Min(1, tip / 45)); }
     static (double top, double rows) Slim(double x, double tip, double grown)
     {
         double t = Math.Clamp((x - Guard) / Math.Max(1, tip - Guard), 0, 1), all = 3 + BodyRows * grown;
@@ -37,10 +40,10 @@ public static partial class FunkyKatanas
     public static void Onto(PixelCanvas o, Fig f, int ox, int oy, string key, double heat, double time, double grown = 0)
     {
         for (int y = 0; y < f.H; y++) for (int x = 0; x < f.W; x++) { var p = f.C.Px[y * f.W + x]; if (p.A == 0 || !o.Inside(ox + x, oy + y)) continue; int i = (oy + y) * o.Width + ox + x; o.Px[i] = p.A >= Old ? p.WithAlpha(255) : Rgba.Lerp(o.Px[i], p.WithAlpha(255), p.A / 255.0); }
-        if (f.Swords.Count == 0) return; var s = f.Swords[^1]; double tip = Long(s, grown); Rgba near = H(Glows[key].near), far = H(Glows[key].far), line = H(Glows[key].line); if (grown > 0) line = Rgba.Lerp(H("000000"), line, .55);
+        if (f.Swords.Count == 0) return; (grown, bool keeps) = Split(grown); var s = f.Swords[^1]; double tip = Long(s, grown); bool above = grown > 0 && !keeps && s.Blade > 0; Rgba near = H(Glows[key].near), far = H(Glows[key].far), line = H(Glows[key].line); if (grown > 0) line = Rgba.Lerp(H("000000"), line, .55);
         for (int y = -30; y < f.H + 30; y++) for (int x = -30; x < f.W + 30; x++)
         {
-            if (!o.Inside(ox + x, oy + y)) continue; bool inside = f.C.Inside(x, y); byte mark = inside ? f.C.Px[y * f.W + x].A : (byte)0; if (mark == Before) continue; int i = (oy + y) * o.Width + ox + x; Pt q = Seen(s, x, y); var c = AtLong(key, s, x, y, tip, grown);
+            if (!o.Inside(ox + x, oy + y)) continue; bool inside = f.C.Inside(x, y); byte mark = inside ? f.C.Px[y * f.W + x].A : (byte)0; int i = (oy + y) * o.Width + ox + x; Pt q = Seen(s, x, y); if (mark == Before && !(above && q.X > Guard)) continue; var c = AtLong(key, s, x, y, tip, grown);
             if (c.A > 0)
             {
                 double at = Along(q.X, tip); if (c.A == Wire) c = Rgba.Lerp(c, H(Wires[key]), Lit(SegmentAt(at), heat, time, 1));

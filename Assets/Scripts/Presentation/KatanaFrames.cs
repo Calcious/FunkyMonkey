@@ -10,13 +10,30 @@ namespace FunkyMonkey
         public readonly Vector2 Hand;
         /// <summary>Degrees, clockwise from pointing forward.</summary>
         public readonly float Angle;
-        /// <summary>Share of the blade one sees. 0: it is in the sheath.</summary>
+        /// <summary>
+        /// Share of the blade one sees. 0: it is in the sheath. Above 1.05 the picture asks for a blade on its way to the length of a swing, 1.5 is all of it.
+        /// On his shoulder, behind head and hat, 1 more is written: 2 to 2.5. See Plain.
+        /// </summary>
         public readonly float Blade;
         public readonly bool Mirrored;
 
         public KatanaPose(Vector2 hand, float angle, float blade, bool mirrored) { Hand = hand; Angle = angle; Blade = blade; Mirrored = mirrored; }
 
+        private const float FullShare = 1.05f, LongestShare = 1.5f, ShoulderShare = 1.55f;
+
         public bool Sheathed => Blade <= 0f;
+        /// <summary>He carries it on his shoulder: the sword lies behind his head and hat, however long it is.</summary>
+        public bool Shouldered => Blade > ShoulderShare;
+
+        /// <summary>The same sword with a blade of at most its own length, which is what the pictures of the katanas know.</summary>
+        /// <param name="longer">0 to 1: how much of the length of a swing the picture asks for on top.</param>
+        public KatanaPose Plain(out float longer)
+        {
+            float share = Shouldered ? Blade - 1f : Blade;
+            longer = share > FullShare ? Mathf.Clamp01((share - 1f) / (LongestShare - 1f)) : 0f;
+            return share > FullShare || Shouldered ? new KatanaPose(Hand, Angle, Mathf.Min(share, 1f), Mirrored) : this;
+        }
+
         /// <summary>Distance from the hand to the point.</summary>
         public float Tip => Sheathed ? 0f : 33f * Blade + 9f * Mathf.Min(1f, Blade * 1.2f);
         /// <summary>Along the blade, in the frame (y down).</summary>

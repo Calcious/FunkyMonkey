@@ -3,7 +3,8 @@ using static CharacterForge.FunkyLook;
 using static CharacterForge.Geo;
 namespace CharacterForge;
 
-public enum Grip { Hand, Tail, Foot, Body, Teeth }
+/// <summary>Shoulder: in the near hand like Hand, but the blade lies on his shoulder, in front of his body and behind his head.</summary>
+public enum Grip { Hand, Tail, Foot, Body, Teeth, Shoulder }
 public enum FunkyFace { Sly, Smirk, Fierce, Hurt, Cackle, Tongue }
 
 /// <summary>Everything that can be posed. Distances are pixels from the foot point, Y up is negative.</summary>
@@ -104,7 +105,7 @@ public sealed partial class FunkyRig
         if (!p.FootTop) LegPart(false);
         Skirt(false); Torso();
         if (p.FootTop) { LegPart(true); LegPart(false); }
-        if (p.TwoHands && p.Drawn) Fist(HaF, true);
+        if (p.TwoHands && p.Drawn) Fist(HaF, true); if (p.Drawn && p.Held == Grip.Shoulder) Katana(HaN, p.Sword + p.Roll);
         Head(); if (Look.Night && !p.Back) Scarf(); if (p.Drawn && p.Held == Grip.Teeth) Bitten();
         if (p.Drawn && p.Held == Grip.Hand && p.SwordFront) Katana(HaN, p.Sword + p.Roll);
         if (p.Drawn && p.Held == Grip.Body) { Katana(T(p.GX, p.GY), p.Sword + p.Roll); Fist(HaF, true); }

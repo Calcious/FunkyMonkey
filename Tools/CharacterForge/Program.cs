@@ -92,14 +92,18 @@ void Deliver(string id, string dir, int w, int h, List<Clip> clips, int cols, st
     {
         for (int i = 0; i < c.Frames.Count; i++) Check(id, c.Name, i, c.Frames[i].C, w, h);
         bool write = images == null || images.Contains(c.Name);
-        if (write) saves.Add(() => PixelCanvas.Strip(c.Frames.Select(f => f.C).ToList()).SavePng(Path.Combine(art, "Characters", dir, $"{id}_{c.Name}.png")));
-        o.Add($"    {{\"name\":\"{c.Name}\",\"file\":\"{id}_{c.Name}.png\",\"frames\":{c.Frames.Count},\"fps\":{c.Fps},\"loop\":{(c.Loop ? "true" : "false")}}}");
+        // a flourish holds many poses: the same picture is in the strip once, "order" says when it is shown
+        var strip = c.Frames; string order = ""; if (c.Name.StartsWith("flourish_")) { strip = new(); var at = new List<int>(); foreach (var f in c.Frames) { int k = strip.FindIndex(s => Same(s, f)); if (k < 0) { k = strip.Count; strip.Add(f); } at.Add(k); } if (strip.Count < c.Frames.Count) order = $",\"order\":[{string.Join(",", at)}]"; else strip = c.Frames; }
+        if (write) saves.Add(() => PixelCanvas.Strip(strip.Select(f => f.C).ToList()).SavePng(Path.Combine(art, "Characters", dir, $"{id}_{c.Name}.png")));
+        o.Add($"    {{\"name\":\"{c.Name}\",\"file\":\"{id}_{c.Name}.png\",\"frames\":{c.Frames.Count},\"fps\":{c.Fps},\"loop\":{(c.Loop ? "true" : "false")}{order}}}");
         if (write) saves.Add(() => Sheet(c.Frames.Select(f => f.C).ToList(), w, h, cols, 4, false).SavePng(Path.Combine(prev, $"{id}_{c.Name}_4x.png")));
     }
     if (images == null) saves.Add(() => Sheet(clips.SelectMany(c => c.Frames.Select(f => f.C)).ToList(), w, h, 12, 1, true).SavePng(Path.Combine(prev, $"{id}_silhouettes.png")));
     Parallel.Invoke(saves.ToArray());
     File.WriteAllText(Path.Combine(art, "Characters", dir, $"{id}.anims.json"), $"{{\n  \"id\":\"{id}\",\"frameWidth\":{w},\"frameHeight\":{h},\"footY\":8,\n  \"clips\":[\n{string.Join(",\n", o)}\n  ]\n}}\n");
 }
+
+bool Same(Fig a, Fig b) => a.C.Px.AsSpan().SequenceEqual(b.C.Px) && a.Swords.Count == b.Swords.Count && (a.Swords.Count == 0 || a.Swords[^1] with { Order = 0 } == b.Swords[^1] with { Order = 0 });
 
 // A clipped frame touches the cell border; anything below the foot line would sink into the floor.
 void Check(string id, string clip, int i, PixelCanvas c, int w, int h)
