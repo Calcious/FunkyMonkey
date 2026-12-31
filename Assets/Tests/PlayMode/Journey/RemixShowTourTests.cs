@@ -34,8 +34,10 @@ namespace FunkyMonkey.Tests
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            SharedState.DropTestHandlers();
             option?.Dispose();
             option = null;
+            Time.captureDeltaTime = 0f;
             Time.timeScale = 1f;
             yield return EmptyStage.Clear();
             Time.timeScale = 1f;
@@ -226,18 +228,21 @@ namespace FunkyMonkey.Tests
         /// <summary>
         /// WCAG 2.3.1, measured on the picture: in no second may a quarter of the screen flash more than three times.
         /// A flash is a pair of opposite changes of at least a tenth of the brightest white.
+        /// The show runs on real time, so the pictures are paced: sixty a second like on most screens, not as many as this computer happens
+        /// to manage. Chance always falls the same way, and nothing else runs beside it (Quiet).
         /// </summary>
-        [UnityTest, Timeout(600000)]
+        [UnityTest, Timeout(600000), Category("Quiet")]
         public IEnumerator NeverMoreThanThreeFlashesInASecond([Values(false, true)] bool calm)
         {
             SceneManager.LoadScene("Hub");
             yield return new WaitForSeconds(0.5f);
-            if (calm) option = new CalmOption();
+            option = new CalmOption(calm);   // both are said out loud: a run that was stopped may have left the option behind
             var report = new List<string>();
             var tooMany = new List<string>();
             foreach (string id in Ids())
             {
                 GameProgress.SetRemixAttack(id);
+                Time.captureDeltaTime = 0f;   // loading takes the time it takes
                 yield return Enter(BossIds.MetalGoat);
                 int most = 0;
                 yield return Flashes(id, (n, line) => { most = n; report.Add(line); });
@@ -251,22 +256,29 @@ namespace FunkyMonkey.Tests
         {
             var eye = new RenderTexture(64 * Fine, 36 * Fine, 24);
             var read = new Texture2D(64 * Fine, 36 * Fine, TextureFormat.RGB24, false);
+            Time.captureDeltaTime = 1f / 60f;
+            Random.InitState(60);
             Stand((Vector2)boss.transform.position + new Vector2(-5f, 0.02f));
             yield return new WaitForSeconds(0.6f);
             yield return Begin(id);
-            yield return ToTheStage();
+            for (float end = Time.realtimeSinceStartup + 10f; !RemixPerformance.OnStage && Time.realtimeSinceStartup < end;) yield return null;   // the stage is loaded, that too in real time
+            Assert.IsTrue(RemixPerformance.OnStage);
             var extreme = new float[64 * 36];
             var way = new int[64 * 36];
             var turns = new List<float>[64 * 36];   // plus is brighter, minus is darker
             for (int i = 0; i < turns.Length; i++) { turns[i] = new List<float>(); extreme[i] = -1f; }
             var show = player.GetComponent<RemixPerformance>();
             float clock = 0f;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            double due = 0;
             int frames = 0;
             float whole = -1f;
             int wholeWay = 0;
             var wholeTurns = new List<float>();
             while (RemixPerformance.Playing || clock < show.Show.Length + 0.6f)
             {
+                due = System.Math.Max(due + 1.0 / 60.0, watch.Elapsed.TotalSeconds - 0.005);   // a late picture is not made up for by a rush
+                while (watch.Elapsed.TotalSeconds < due) System.Threading.Thread.Sleep(due - watch.Elapsed.TotalSeconds > 0.003 ? 1 : 0);
                 yield return null;   // the end of a frame never comes without a screen
                 clock += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
                 frames++;

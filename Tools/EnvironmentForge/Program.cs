@@ -36,7 +36,7 @@ void Mock(string name, Location l, double cx, double cy, int tick, double funky,
 }
 
 // The katana wheel as the game hangs it: six blades there, four still missing. Funky stands where he uses it.
-void RackMock(Location l) { KatanaWheel.Look(l, root, Path.Combine(prev, "katana_plate.png")); Save2(l.Mock(49, 3.625, 20, (s, X, Y) => { KatanaWheel.Draw(s, l, X(49), Y(0), k => k is not (3 or 4 or 8 or 9)); StandIn.Funky(s, X(47.4), Y(0)); }), "shrine_rack"); }
+void RackMock(Location l) { KatanaWheel.Look(l, root, Path.Combine(prev, "katana_plate.png")); Save2(l.Mock(49, 3.625, 20, (s, X, Y) => { KatanaWheel.Draw(s, l, X(49), Y(0), k => k is not (3 or 4 or 8 or 9)); StandIn.Funky(s, X(45.6), Y(0)); }), "shrine_rack"); }
 void StadiumMocks(Location l) { string n = l.Doc.id; Mock(n, l, 15, 3.625, 20, 11, 19, true); Mock(n + "_left", l, 10, 3.625, 40, 6, 14); Mock(n + "_right", l, 20, 3.625, 70, 17, 24, true); Mock(n + "_high", l, 15, 4.375, 90, 13, 16, gate: 4); }
 void Save2(PixelCanvas m, string name) { m.SavePng(Path.Combine(prev, name + ".png")); m.Upscale(2).SavePng(Path.Combine(prev, name + "@2x.png")); }
 // Chase as code will dress it: pillars every 8 units, smashed to the right of the goat, obstacles ahead of Funky.

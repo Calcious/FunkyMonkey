@@ -29,7 +29,7 @@ namespace FunkyMonkey.Tests.BossPlay
         [SetUp]
         public void SetUp()
         {
-            GameEvents.ResetAll();
+            SharedState.DropTestHandlers();
             UnityEngine.SceneManagement.Scene left = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
             if (left.path.StartsWith("Assets/Scenes")) foreach (GameObject root in left.GetRootGameObjects()) Object.DestroyImmediate(root);
             Time.captureDeltaTime = 1f / 60f;
@@ -71,7 +71,7 @@ namespace FunkyMonkey.Tests.BossPlay
             Time.timeScale = 1f;
             foreach (Object o in owned) if (o != null) Object.DestroyImmediate(o);
             owned.Clear();
-            GameEvents.ResetAll();
+            SharedState.DropTestHandlers();
         }
 
         // ---------------------------------------------------------------- the room

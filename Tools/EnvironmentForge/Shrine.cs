@@ -42,7 +42,7 @@ public static class Shrine
         L.Save("relic_shelf.png", RelicShelf()); L.Prop("relic_shelf", "relic_shelf.png", ShelfX, 0, -20, 8, 7, interact: "relics");
         L.Save("arcade.png", Arcade()); L.Prop("arcade", "arcade.png", ArcadeX, 0, -20, 12, 8, interact: "rematch");
         // Ten katanas on a wheel between the closet and the gate. The game hangs and turns them (KatanaRack).
-        KatanaWheel.Save(L, root); L.Prop("katana_rack", "katana_wheel.png", RackX, 0, -20, interact: "katanas"); L.Save("katana_halo.png", BladeGlow()); L.Save("katana_mote.png", Spark());
+        KatanaWheel.Save(L, root); L.Prop("katana_rack", "katana_wheel.png", RackX, 0, -20, interact: "katanas"); L.Save("katana_halo.png", BladeGlow(112, 32)); L.Save("katana_halo_small.png", BladeGlow(56, 16)); L.Save("katana_mote.png", Spark());
         // Outfit closet, under the hanging lantern.
         L.Save("closet.png", Closet()); L.Prop("closet", "closet.png", ClosetX, 0, -20, 6, 6, interact: "closet");
         foreach (var (x, y, i) in new[] { (1.6, 6.0, 0), (4.6, 6.0, 1), (ClosetX, 6.9, 3), (EndX, 6.4, 4), (PoleX, 6.6, 5) }) L.Prop("lantern_" + i, "lantern.png", x, y, -26, 6, 7, "top-center");
@@ -59,17 +59,16 @@ public static class Shrine
         L.Light(ToriiX, 5.6, "#ECC174", 7, .55); L.Light(DummyX, 4.2, "#F7BC52", 5.5, .7); L.Light(6, 3.4, "#F7BC52", 5.5, .8); L.Light(7, 4.8, "#F0227A", 3, .4); L.Light(GateX, 2.6, "#F0227A", 4, .6);
         L.Light(ClosetX, 5.9, "#F2B134", 3, .6); L.Light(EndX, 5.4, "#F2B134", 3, .6); L.Light(ClosetX, 1.7, "#F7BC52", 2.5, .5);
         L.Light(PoleX, 5.6, "#F2B134", 3, .6); L.Light(ShelfX, 1.8, "#7FE0C8", 2.5, .5); L.Light(ArcadeX, 2, "#6FB8FF", 2.5, .5);
-        L.Light(RackX, 1.4, "#F7BC52", 2.8, .6); L.Light(RackX, 4.6, "#F7BC52", 5.5, .35); foreach (int side in new[] { -1, 1 }) L.Light(RackX + side * 4.1, 5.9, "#F7BC52", 3, .5);   // the blade he can reach, the whole wheel, its lanterns
+        L.Light(RackX, .7, "#F7BC52", 1.8, .6); L.Light(RackX, 2.3, "#F7BC52", 3.6, .35); foreach (int side in new[] { -1, 1 }) L.Light(RackX + side * 2.05, 2.95, "#F7BC52", 1.95, .5);   // the blade he can reach, the whole wheel, its lanterns
         L.WriteJson(); return L;
     }
 
     static PixelCanvas SkyLayer(Location L, bool dusk = false)
     {
-        var c = L.NewLayer(.92); int w = c.Width; c = new PixelCanvas(w + 192, c.Height);   // six units more on the right, for the drift at the katana wheel (SkyDrift)
+        var c = L.NewLayer(.92); int w = c.Width;
         double mx = 396, my = 146, r = 94;
         c.Shade(0, 0, c.Width, 415, (x, y) => Pick(Sky, Math.Clamp(y / 330.0, 0, 1) * .98 + (Fbm(x / 90.0, y / 26.0, 4, 3) - .5) * .14, x, y));
         for (int i = 0; i < 150; i++) { int x = (int)(Hash(i, 0, 9) * w), y = (int)(Hash(i, 1, 9) * 210); c.Set(x, y, i % 9 == 0 ? C("C9D9C4") : C(i % 2 == 0 ? "35605F" : "254B4D")); if (i % 27 == 0) { c.Set(x - 1, y, C("4F807A")); c.Set(x + 1, y, C("4F807A")); c.Set(x, y - 1, C("4F807A")); c.Set(x, y + 1, C("4F807A")); } }
-        for (int i = 0; i < 32; i++) c.Set(w + (int)(Hash(i, 0, 19) * 192), (int)(Hash(i, 1, 19) * 210), i % 9 == 0 ? C("C9D9C4") : C(i % 2 == 0 ? "35605F" : "254B4D"));
         Glow(c, mx, my, 190, 170, C("D98A4A"), .42, 1);
         // The moon is a record: grooves, two light wedges, a magenta label.
         c.Ellipse(new(mx, my), r, r, (u, v) =>
@@ -477,11 +476,11 @@ public static class Shrine
 
     static PixelCanvas Spark() { var c = new PixelCanvas(3, 3); c.Rect(0, 1, 3, 1, Hit.White.WithAlpha(150)); c.Rect(1, 0, 1, 3, Hit.White.WithAlpha(150)); c.Set(1, 1, Hit.White); return c; }
 
-    /// <summary>A burst of light along one blade, pointed at both ends, white: the game gives it the colour of the boss. 112 x 32.</summary>
-    static PixelCanvas BladeGlow()
+    /// <summary>A burst of light along one blade, pointed at both ends, white: the game gives it the colour of the boss.</summary>
+    static PixelCanvas BladeGlow(int w, int h)
     {
-        var c = new PixelCanvas(112, 32);
-        c.Shade(0, 0, 111, 31, (x, y) => { double u = Math.Abs(x - 55.5) / 56, v = Math.Abs(y - 15.5) / 12, q = 1 - Math.Pow(u, 1.6) - v; return q <= 0 ? Rgba.Clear : Hit.White.WithAlpha((byte)(Math.Ceiling(q * 5) / 5 * 220)); });
+        var c = new PixelCanvas(w, h);
+        c.Shade(0, 0, w - 1, h - 1, (x, y) => { double u = Math.Abs(x + .5 - w / 2.0) * 2 / w, v = Math.Abs(y + .5 - h / 2.0) / (h * .375), q = 1 - Math.Pow(u, 1.6) - v; return q <= 0 ? Rgba.Clear : Hit.White.WithAlpha((byte)(Math.Ceiling(q * 5) / 5 * 220)); });
         return c;
     }
 

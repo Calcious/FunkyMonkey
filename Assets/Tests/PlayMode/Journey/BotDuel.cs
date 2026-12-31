@@ -213,6 +213,7 @@ namespace FunkyMonkey.Tests
                 yield return null;
             }
             Time.captureDeltaTime = 0f;
+            Time.timeScale = 1f;   // the last blow still holds the picture
             GameEvents.BossTelegraph -= Tell;
             GameEvents.HitResolved -= Hit;
             GameEvents.BossStaggered -= Dazed;

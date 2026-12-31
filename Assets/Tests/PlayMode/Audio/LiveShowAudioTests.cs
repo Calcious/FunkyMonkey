@@ -13,6 +13,7 @@ using FunkyMonkey.UI;
 namespace FunkyMonkey.Tests
 {
     /// <summary>The real game raises the cues, and what the AudioDirector really starts is written down: Remix Attacks, their meter, and the finishing screens.</summary>
+    [Category("Quiet")]   // it listens to the running mix in real time
     public class LiveShowAudioTests
     {
         private readonly List<string> heard = new List<string>();

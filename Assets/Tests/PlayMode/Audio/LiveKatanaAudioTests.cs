@@ -13,6 +13,7 @@ using Object = UnityEngine.Object;
 namespace FunkyMonkey.Tests
 {
     /// <summary>The katana wheel of the real Shrine: what the AudioDirector really starts.</summary>
+    [Category("Quiet")]   // it listens to the running mix in real time
     public class LiveKatanaAudioTests
     {
         private readonly List<string> heard = new List<string>();

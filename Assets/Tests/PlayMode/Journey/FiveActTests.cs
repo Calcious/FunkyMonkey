@@ -260,7 +260,7 @@ namespace FunkyMonkey.Tests
         [UnityTest, Timeout(60000)]
         public IEnumerator ComboPopUpsCanBeTurnedOff()
         {
-            bool before = GameplaySettings.ComboCallouts;
+            System.IDisposable options = SharedState.KeepOptions();
             SceneManager.LoadScene("Hub");
             yield return new WaitForSeconds(0.5f);
             UiServices.Navigation.RetryBoss(BossIds.MetalGoat);
@@ -277,13 +277,13 @@ namespace FunkyMonkey.Tests
                 yield return null;
                 Assert.That(callout.Showing, Is.EqualTo("Quick Draw"));
             }
-            finally { GameplaySettings.ComboCallouts = before; }
+            finally { options.Dispose(); }
         }
 
         [UnityTest, Timeout(60000)]
         public IEnumerator ShrineShowsComboNamesAndTheClosetChangesClothes()
         {
-            bool before = GameplaySettings.ComboCallouts;
+            System.IDisposable options = SharedState.KeepOptions();
             GameplaySettings.ComboCallouts = true;
             try
             {
@@ -324,7 +324,7 @@ namespace FunkyMonkey.Tests
                 player = Object.FindFirstObjectByType<PlayerController>();
                 Assert.That(player.animator.set, Is.Not.EqualTo(classic), "The outfit is remembered");
             }
-            finally { GameplaySettings.ComboCallouts = before; }
+            finally { options.Dispose(); }
         }
 
         [UnityTest, Timeout(60000)]

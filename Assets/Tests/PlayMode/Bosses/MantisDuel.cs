@@ -94,6 +94,7 @@ namespace FunkyMonkey.Tests
                 else if (Mathf.Abs(gap) < 2.2f && Time.time >= nextPress) { input.PressAttack(); nextPress = Time.time + 0.14f; }
             }
             Time.captureDeltaTime = 0f;
+            Time.timeScale = 1f;   // the last blow still holds the picture
             GameEvents.BossStaggered -= Dazed;
             GameEvents.BossTelegraph -= Tell;
             GameEvents.HitResolved -= Hit;

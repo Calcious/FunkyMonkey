@@ -37,6 +37,7 @@ namespace FunkyMonkey.Tests
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            SharedState.DropTestHandlers();
             Time.timeScale = 1f;
             yield return EmptyStage.Clear();   // the next test must not begin in an arena
             Time.timeScale = 1f;

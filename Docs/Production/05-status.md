@@ -5,6 +5,15 @@
 - In Unity: open `Assets/Scenes/MainMenu.unity` and press Play.
 - The button list lives in `Assets/Scripts/UI/Shared/ControlsGuide.cs` and feeds the Controls screen and every on-screen hint. A test checks it against the real bindings.
 
+## Added in 0.16 (requested 2026-12-31)
+
+- The blade is in plain sight in every swing: `BladeView` draws it, `SwingHold` keeps it out for a moment at the end of a swing, `KatanaTrail` and `SlashArc.shader` let the slash follow the blade. The slash color belongs to the move (its boss), the blade to the katana. Timing, reach, damage and hitstop are those of 0.15 and are locked by the owner. Setting `BladeView.Look` to `BladeLook.One` in a test shows the old look for a comparison.
+- Moves that show no sword at a blow, on purpose: Anarchy, Silent Wing, the last blow of Final Goodbye.
+- Katana wheel: smaller, with a close-up when Funky steps up to it. The katana he carries leaves an outline on the wheel. Details: `26-katanas-and-outfits.md`.
+- Tests: `Tools/test.sh changed|full|extra duels`, two Unity runs at a time, one plan that names every test class. Spec: `27-testing.md`.
+- From here on an update has one theme and stays small.
+- Next, 0.17: drawing and sheathing the katana. Not in 0.16.
+
 ## Added in 0.15 (requested 2026-12-30)
 
 - Katanas: ten, one per boss and Funky's own, one bonus each. Outfits: one bonus each. Spec and numbers: `26-katanas-and-outfits.md`. Rules: `Katanas`, `OutfitBonuses`, `BuildTotals`; save version 7. In the hand: `KatanaInHand`, `KatanaOnPicture`, `KatanaTrail`. A new katana picture needs the two commands named in the spec.
@@ -176,7 +185,7 @@ Format: `# version | title | date`, `> summary`, `## section`, `- bullet`.
 - Open: the document says players may put moves in any order; CLAUDE.md says "eligible" slots. Today each starting move fits only its own slot.
 
 ## Testing
-`Tools/verify.sh` rebuilds content and scenes and runs all tests. `JourneyTests` plays the real scenes with a simulated keyboard.
+How to run the tests: `27-testing.md`. `Tools/verify.sh` rebuilds content and scenes and runs them all. `JourneyTests` plays the real scenes with a simulated keyboard.
 `BotDuel` (category Balance, run on request) is a rough difficulty probe.
 
 ## Not verified

@@ -79,10 +79,13 @@ namespace FunkyMonkey.Tests
     public class UiScreenBuildTests
     {
         private GameObject host;
+        private const string SeenKey = "ui.patchNotesSeen";   // opening the patch notes marks them as read
+        private string seen;
 
         [SetUp]
         public void SetUp()
         {
+            seen = PlayerPrefs.HasKey(SeenKey) ? PlayerPrefs.GetString(SeenKey) : null;
             var data = new UiPreviewData(true);
             UiServices.Progress = data; UiServices.Loadout = data; UiServices.Navigation = data; UiServices.Settings = data; UiServices.Wardrobe = data; UiServices.Relics = data;
             host = new GameObject("UI test");
@@ -91,6 +94,7 @@ namespace FunkyMonkey.Tests
         [TearDown]
         public void TearDown()
         {
+            if (seen != null) PlayerPrefs.SetString(SeenKey, seen); else PlayerPrefs.DeleteKey(SeenKey);
             UnityEngine.Object.DestroyImmediate(host);
             foreach (EventSystem system in UnityEngine.Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None)) UnityEngine.Object.DestroyImmediate(system.gameObject);
             UiServices.Progress = null; UiServices.Loadout = null; UiServices.Navigation = null; UiServices.Settings = null; UiServices.Wardrobe = null; UiServices.Relics = null;

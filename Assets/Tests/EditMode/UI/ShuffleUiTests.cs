@@ -241,7 +241,8 @@ namespace FunkyMonkey.Tests
         [Test]
         public void TheSwitchIsRemembered()
         {
-            bool before = GameplaySettings.SuggestedShuffle;
+            const string key = "loadout.suggestedShuffle";
+            bool had = PlayerPrefs.HasKey(key), before = GameplaySettings.SuggestedShuffle;
             try
             {
                 GameplaySettings.SuggestedShuffle = true;
@@ -249,7 +250,7 @@ namespace FunkyMonkey.Tests
                 new GameServices().SuggestedShuffle = false;
                 Assert.IsFalse(GameplaySettings.SuggestedShuffle);
             }
-            finally { GameplaySettings.SuggestedShuffle = before; }
+            finally { if (had) GameplaySettings.SuggestedShuffle = before; else PlayerPrefs.DeleteKey(key); }
         }
     }
 }

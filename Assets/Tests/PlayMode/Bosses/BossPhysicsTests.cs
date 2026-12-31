@@ -26,7 +26,7 @@ namespace FunkyMonkey.Tests.BossPlay
         [SetUp]
         public void SetUp()
         {
-            GameEvents.ResetAll();
+            SharedState.DropTestHandlers();
             // A scene test may have run before this one. Only a scene of the game: the test runner lives in a scene of its own.
             UnityEngine.SceneManagement.Scene left = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
             if (left.path.StartsWith("Assets/Scenes")) foreach (GameObject root in left.GetRootGameObjects()) Object.DestroyImmediate(root);
@@ -55,7 +55,7 @@ namespace FunkyMonkey.Tests.BossPlay
             foreach (Object o in owned)
                 if (o != null) Object.Destroy(o);
             owned.Clear();
-            GameEvents.ResetAll();
+            SharedState.DropTestHandlers();
         }
 
         private GameObject Make(string name)

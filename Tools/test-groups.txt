@@ -1,0 +1,52 @@
+# Which test classes belong to which files. Tools/test.sh changed reads this; Tools/test.sh full only checks that no class is missing.
+#
+#   part of a path (regular expression, case matters) : test classes that run when such a file has changed
+#
+# A file may match several lines; all of them count. A changed test file always runs its own classes. EditMode/* means every EditMode
+# class except those named under "slow". A new test class must be named here, or Tools/test.sh stops with an error. Tests marked
+# [Explicit] never run by themselves and stand under "on request", so that nobody overlooks them.
+
+smoke      : EditMode/* TitleTests PlayerCombatTests KatanaMenuTests SharedStateGuardTests
+on request : BotDuel MantisDuel FilmProof TrailerShots BladeViewTests.Film
+extra duels: MantisDuel BotDuel.Average BotDuel.HawkAverage BotDuel.CrowAverage BotDuel.DubAverage BotDuel.RapAverage BotDuel.PunkAverage BotDuel.OwlAverage BotDuel.PopAverage
+slow       : SuggestedBuildTests MainstreamMantisRulesTests
+
+# Funky, his moves and his gear
+Scripts/(Player|Core|Input)/                      : PlayerCombatTests HeldAttackTests RemixSystemsPlayTests OffHandAndWallTests GearBonusPlayTests FreshSaveGearTests MantisRewardPlayTests ShrinePracticeTests
+Scripts/Player/Remix|Core/Remix|ShowFx|CalmShow|FlashBudget|PresentationRoot\.Show|Art/Remix/ : RemixShowTourTests RemixTourTests HitmakerTourTests LiveShowAudioTests
+Scripts/Player/ComboFlow|BuildShuffle|SuggestedBuild|SuggestedWords|Core/(Build|MoveTraits|Outfit|Katanas|OffHands) : SuggestedBuildTests ShuffleTourTests GearBonusPlayTests FreshSaveGearTests
+Data/Moves/                                       : PlayerCombatTests RemixSystemsPlayTests RemixTourTests SuggestedBuildTests
+Characters/funky|SwingHold|BladeView|KatanaInHand|KatanaTrail|KatanaFrames|Art/Katanas/ : BladeViewTests KatanaInHandTests PlayerCombatTests RemixTourTests
+
+# The Shrine and the katanas
+Katana|WheelMotion|WheelTouch|Environments/shrine/ : KatanaInHandTests KatanaMenuTests ShrineRackTests LiveKatanaAudioTests BladeViewTests
+Scripts/Game/|Scenes/Hub|Environments/shrine/|Data/Practice/|PracticeDummy : ShrineRackTests ShrinePracticeTests ShrineGatheringTests SceneTourTests JourneyTests KatanaMenuTests
+
+# Bosses: what they share, then each of them
+Bosses/(Boss|Staged|StagePrelude|Collapsing|GrownAttacks)|Scripts/Encounter/|BossGrowth : BossPhysicsTests FiveActTests GrownTourTests JourneyTests MainstreamMantisTests ElectroPopFlamingoTests PunkRatTests KurtCrowbainTests McBambooTests BassPeacockTests SynthHawkTests EmoOwlTests MainstreamMantisRulesTests
+MetalGoat|Metal\.unity|ChaseCourse|ChaseObstacle|StagePyro|Characters/goat   : FiveActTests JourneyTests
+SynthHawk|Synth\.unity|PhaseShift|HawkPilot|(Characters|Environments)/hawk                  : SynthHawkTests
+BassPeacock|BassPad|Dub\.unity|PeacockPilot|(Characters|Environments)/dub               : BassPeacockTests
+McBamboo|Rap\.unity|PassingTrain|BambooPilot|(Characters|Environments)/rap       : McBambooTests
+KurtCrowbain|Grunge\.unity|CrowPilot|(Characters|Environments)/crow                         : KurtCrowbainTests
+PunkRat|Punk\.unity|RatPilot|(Characters|Environments)/punk                                  : PunkRatTests
+EmoOwl|Emo\.unity|BelfryBell|OwlPilot|Bridge|NaveCandles|(Characters|Environments)/owl      : EmoOwlTests OwlBridgeTests
+Pop[A-Z]\w*\.|Pop\.unity|DanceFloor|HoloPlatforms|ElectroPop|Parade|(Characters|Environments)/pop : ElectroPopFlamingoTests ParadeTests
+Mantis|Main\.unity|Environments/main|Characters/mantis                              : MainstreamMantisTests MantisChartTests MantisPounceTests FinaleTests MantisRewardPlayTests MainstreamMantisRulesTests
+Plant                                             : PlantTests
+World/|Passage            : PlantTests ParadeTests OwlBridgeTests FiveActTests SceneTourTests
+TapePilot|ShowPilot|Pilot                         : ParadeTests PlantTests OwlBridgeTests
+
+# What the player sees and hears around the fights
+Scripts/Presentation/|Art/VFX/                    : RemixShowTourTests FinishTourTests SceneTourTests PlayerCombatTests FiveActTests
+Scripts/UI/|Art/(UI|Title|Portraits|Intros)/      : JourneyTests SceneTourTests TitleTests FinishTourTests KatanaMenuTests ShrineRackTests TutorialTests
+UI/.*(Finish|Victory|Result|Defeat)|AudioEventRouter\.Finish : FinishTourTests FinaleTests LiveShowAudioTests
+Scripts/Audio/|Assets/Audio/|AudioLibrary         : LiveShowAudioTests LiveKatanaAudioTests FinishTourTests JourneyTests
+Ending|Music                                      : EndingTests FinaleTests
+Tutorial                                          : TutorialTests
+Scripts/Progression/|Scripts/SaveManager          : JourneyTests TutorialTests FreshSaveGearTests EndingTests
+MainMenu\.unity|Scripts/Title                     : TitleTests JourneyTests
+
+# Everything else that can break the whole game
+Assets/Editor/|Packages/|ProjectSettings/|Assets/Settings/|InputSystem_Actions|Resources/|Assets/Scripts/[^/]*\.cs : JourneyTests SceneTourTests TitleTests PlayerCombatTests
+Tests/PlayMode/(SharedStateGuard|Journey/(EmptyStage|CalmOption|JourneyTests)) : SharedStateGuardTests JourneyTests SceneTourTests FinishTourTests ShrineRackTests

@@ -9,9 +9,9 @@ namespace FunkyMonkey.Tests
         private readonly bool had = PlayerPrefs.HasKey(PresentationSettings.ReducedFlashingKey);
         private readonly int was = PlayerPrefs.GetInt(PresentationSettings.ReducedFlashingKey, 0);
 
-        public CalmOption()
+        public CalmOption(bool calm = true)
         {
-            PlayerPrefs.SetInt(PresentationSettings.ReducedFlashingKey, 1);
+            PlayerPrefs.SetInt(PresentationSettings.ReducedFlashingKey, calm ? 1 : 0);
             PresentationSettings.Refresh();
         }
 

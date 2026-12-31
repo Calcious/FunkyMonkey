@@ -264,7 +264,8 @@ namespace FunkyMonkey
             playerFlash = FighterFlash.For(fighter, picture);
             playerReact = HitReact.For(picture, fighter);
             playerRim = FighterRim.For(picture);
-            KatanaInHand.For(playerController);
+            KatanaInHand katana = KatanaInHand.For(playerController);
+            if (katana != null) katana.Effects = fx;
             if (arenaCamera != null) arenaCamera.target = fighter.transform;
         }
 
@@ -732,7 +733,11 @@ namespace FunkyMonkey
         {
             // Behind his back, below the move name: straight behind him the hat would cover its face.
             float back = playerController != null ? -playerController.Facing : -1f;
-            fx.Play(MoveStyles.MarkOf(moveId), (Vector2)fighter.position + new Vector2(back * 1.8f, 1.45f), 1f, FxOrder.Behind, fighter);
+            BladeView view = fx.Swing = BladeView.Now;
+            if (view == null) fx.Play(MoveStyles.MarkOf(moveId), (Vector2)fighter.position + new Vector2(back * 1.8f, 1.45f), 1f, FxOrder.Behind, fighter);
+            // smaller, higher and without its flash in one color, so that the eye stays on the blade
+            else fx.Play(MoveStyles.MarkOf(moveId), (Vector2)fighter.position + new Vector2(back * 1.5f, 2.1f), 1f, FxOrder.Behind, fighter, 1, null, 0f, default, 0f, view.MarkScale);
+            fx.Swing = null;
         }
 
         private void OnAttackActive(GameObject attacker, string attackId, Vector2 center, float facing)
@@ -742,7 +747,9 @@ namespace FunkyMonkey
             {
                 SetPlayer(attacker);
                 if (CameLate(attackId)) { OpenLateCut(attackId, center, facing); return; }
+                fx.Swing = BladeView.Now;
                 Slash(attacker.transform, attackId, center, facing, swing++);
+                fx.Swing = null;
                 return;
             }
             if (CopyKicks(attacker, center, facing)) return;

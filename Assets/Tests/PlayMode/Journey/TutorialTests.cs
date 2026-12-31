@@ -20,7 +20,7 @@ namespace FunkyMonkey.Tests
     {
         private const string TracksKey = "tutorial.tracksDone";
         private string folder, save;
-        private int tracksBefore;
+        private System.IDisposable options;
         private Dictionary<string, byte[]> before;
         private TutorialDirector tape;
         private ScriptedPlayerInput input;
@@ -39,7 +39,7 @@ namespace FunkyMonkey.Tests
             if (Directory.Exists(folder)) Directory.Delete(folder, true);
             Directory.CreateDirectory(folder);
             save = Path.Combine(folder, "save.json");
-            tracksBefore = PlayerPrefs.GetInt(TracksKey, 0);
+            options = SharedState.KeepOptions();
             PlayerPrefs.DeleteKey(TracksKey);
             GameProgress.UseStore(new ProgressStore(save, save + ".none"));
             GameEvents.BossTelegraph += OnWarning;
@@ -79,7 +79,7 @@ namespace FunkyMonkey.Tests
             Time.timeScale = 1f;
             GameProgress.UseStore(null);
             if (Directory.Exists(folder)) Directory.Delete(folder, true);
-            PlayerPrefs.SetInt(TracksKey, tracksBefore);
+            options.Dispose();
             PlayerPrefs.Save();
         }
 

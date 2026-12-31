@@ -27,7 +27,7 @@ namespace FunkyMonkey.Tests
         public IEnumerator SetUp()
         {
             yield return EmptyStage.Clear();
-            GameEvents.ResetAll();
+            SharedState.DropTestHandlers();
         }
 
         [TearDown]
@@ -35,7 +35,7 @@ namespace FunkyMonkey.Tests
         {
             Time.timeScale = 1f;
             Clear();
-            GameEvents.ResetAll();
+            SharedState.DropTestHandlers();
         }
 
         private void Clear()

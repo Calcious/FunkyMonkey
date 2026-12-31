@@ -32,6 +32,7 @@ namespace FunkyMonkey.Tests
         [TearDown]
         public void TearDown()
         {
+            SharedState.DropTestHandlers();
             Time.timeScale = 1f;
             GameProgress.UseStore(null);
             if (File.Exists(save)) File.Delete(save);

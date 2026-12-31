@@ -256,7 +256,7 @@ namespace FunkyMonkey.Tests
             Save(shots.ToArray(), 6, 2, "ending");
         }
 
-        [UnityTest, Timeout(300000)]
+        [UnityTest, Timeout(300000), Category("Quiet")]
         public IEnumerator WhatItCostsInAFight()
         {
             yield return Enter(BossIds.MetalGoat);
@@ -458,7 +458,7 @@ namespace FunkyMonkey.Tests
             Object.Destroy(ghost.gameObject);
         }
 
-        [UnityTest, Timeout(120000)]
+        [UnityTest, Timeout(120000), Category("Quiet")]
         public IEnumerator PaintingCostsNoGarbageAndLittleTime()
         {
             yield return Enter(BossIds.EmoOwl);

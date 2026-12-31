@@ -13,12 +13,12 @@ namespace FunkyMonkey.Tests
     public class ShuffleTourTests
     {
         private string save;
-        private bool mode;
+        private System.IDisposable options;
 
         [SetUp]
         public void SetUp()
         {
-            mode = GameplaySettings.SuggestedShuffle;
+            options = SharedState.KeepOptions();
             GameplaySettings.SuggestedShuffle = false;
             save = Path.Combine(Application.temporaryCachePath, "shuffle_tour.json");
             if (File.Exists(save)) File.Delete(save);
@@ -30,7 +30,7 @@ namespace FunkyMonkey.Tests
         [TearDown]
         public void TearDown()
         {
-            GameplaySettings.SuggestedShuffle = mode;
+            options.Dispose();
             PlayerPrefs.Save();
             Time.timeScale = 1f;
             GameProgress.UseStore(null);

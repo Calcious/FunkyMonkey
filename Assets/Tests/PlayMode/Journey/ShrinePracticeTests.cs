@@ -48,6 +48,7 @@ namespace FunkyMonkey.Tests
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            SharedState.DropTestHandlers();
             float end = Time.realtimeSinceStartup + 8f;
             while (RemixPerformance.Playing && Time.realtimeSinceStartup < end) yield return null;
             Time.timeScale = 1f;

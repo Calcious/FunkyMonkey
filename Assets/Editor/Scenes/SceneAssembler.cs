@@ -223,7 +223,9 @@ namespace FunkyMonkey.EditorTools
             var box = wall.AddComponent<BoxCollider2D>();
             box.size = new Vector2(1f, 24f);
             box.offset = new Vector2(0f, 8f);
-            area.FindObject("home_wall").transform.SetParent(wall.transform, true);
+            Transform look = area.FindObject("home_wall").transform;
+            look.SetParent(wall.transform, true);
+            look.localPosition += new Vector3(0.25f, 0f, 0f);   // only the picture: its lighter rim would show at the edge of the view
 
             var gathering = new GameObject("Gathering").AddComponent<ShrineGathering>();
             gathering.player = player;
@@ -307,30 +309,41 @@ namespace FunkyMonkey.EditorTools
             const string folder = "Assets/Art/Katanas/";
             var middle = new Vector2(0.5f, 0.5f);
             var pictures = ScriptableObject.CreateInstance<KatanaPictures>();
+            // Ten rests and the one that lies flat. The flat one has another name in the older, large pictures.
+            Sprite[] Eleven(string rests, int size, Sprite flat) => area.Loose(rests, KatanaPictures.Rests, size, size, middle).Append(flat).ToArray();
             foreach (Katana katana in FunkyMonkey.Katanas.All)
+            {
+                string art = katana.Art;
+                Sprite Small(string file) => area.Loose(file, 1, 56, 22, middle)[0];
+                Sprite Large(string file) => area.Loose(file, 1, 96, 32, middle)[0];
                 pictures.entries.Add(new KatanaPictures.Entry
                 {
-                    art = katana.Art,
-                    rack = CharacterArtImporter.SliceStrip($"{folder}rack_{katana.Art}.png", 1, 96, 32, middle)[0],
-                    empty = area.Loose($"wheel_{katana.Art}_flat.png", 1, 96, 32, middle)[0],
-                    big = CharacterArtImporter.SliceStrip($"{folder}big_{katana.Art}.png", 1, 192, 64, middle)[0],
-                    turned = area.Loose($"wheel_{katana.Art}.png", 10, 104, 104, middle),
-                    glow = area.Loose($"wheel_{katana.Art}_glow_flat.png", 1, 96, 32, middle)[0],
-                    glowTurned = area.Loose($"wheel_{katana.Art}_glow.png", 10, 104, 104, middle),
-                    lights = area.Loose($"wheel_{katana.Art}_lights.png", 9, 96, 32, middle),
-                    bigGlow = area.Loose($"plate_{katana.Art}_glow.png", 1, 192, 64, middle)[0],
-                    bigLights = area.Loose($"plate_{katana.Art}_lights.png", 9, 192, 64, middle),
-                    turnedEmpty = area.Loose($"wheel_{katana.Art}_empty.png", 10, 104, 104, middle)
+                    art = art,
+                    big = CharacterArtImporter.SliceStrip($"{folder}big_{art}.png", 1, 192, 64, middle)[0],
+                    bigGlow = area.Loose($"plate_{art}_glow.png", 1, 192, 64, middle)[0],
+                    bigLights = area.Loose($"plate_{art}_lights.png", 9, 192, 64, middle),
+                    lights = area.Loose($"wheel_{art}_lights.png", 9, 96, 32, middle),
+                    small = new KatanaPictures.Hung
+                    {
+                        blade = Eleven($"small_{art}.png", 64, Small($"small_{art}_flat.png")), glow = Eleven($"small_{art}_glow.png", 64, Small($"small_{art}_glow_flat.png")),
+                        empty = Eleven($"small_{art}_empty.png", 64, Small($"small_{art}_empty_flat.png")), worn = Eleven($"small_{art}_worn.png", 64, Small($"small_{art}_worn_flat.png"))
+                    },
+                    large = new KatanaPictures.Hung
+                    {
+                        blade = Eleven($"wheel_{art}.png", 104, CharacterArtImporter.SliceStrip($"{folder}rack_{art}.png", 1, 96, 32, middle)[0]), glow = Eleven($"wheel_{art}_glow.png", 104, Large($"wheel_{art}_glow_flat.png")),
+                        empty = Eleven($"wheel_{art}_empty.png", 104, Large($"wheel_{art}_flat.png")), worn = Eleven($"wheel_{art}_worn.png", 104, Large($"wheel_{art}_worn_flat.png"))
+                    }
                 });
-            pictures.worn = area.Loose("katana_worn.png", 1, 9, 9, middle)[0];
+            }
             pictures.label = area.Loose("katana_label.png", 10, 62, 62, middle);
+            pictures.labelSmall = area.Loose("katana_label_small.png", 10, 32, 32, middle);
+            pictures.wheelLarge = area.Loose("katana_wheel_large.png", 1, 320, 294, new Vector2(0.5f, 0f))[0];
+            pictures.glint = area.Loose("katana_glint.png", 1, 160, 147, new Vector2(0.5f, 0f))[0];
             pictures.halo = area.Loose("katana_halo.png", 1, 112, 32, middle)[0];
+            pictures.haloSmall = area.Loose("katana_halo_small.png", 1, 56, 16, middle)[0];
             pictures.mote = area.Loose("katana_mote.png", 1, 3, 3, middle)[0];
             AssetDatabase.CreateAsset(pictures, "Assets/Resources/" + KatanaPictures.ResourcePath + ".asset");
             area.FindObject("katana_rack").AddComponent<KatanaRack>().pictures = pictures;
-            // The wheel is as tall as the view: the moon steps aside while the camera is there.
-            float at = area.FindProp("katanas").x;
-            area.Root.transform.Find("Background/sky").gameObject.AddComponent<SkyDrift>().stretch = new Vector4(at - 7.5f, at - 2f, at + 3f, at + 14f);
             Device(area, "katanas", ShrineSpotKind.Katanas, "Katanas", ui, 6f);
         }
 

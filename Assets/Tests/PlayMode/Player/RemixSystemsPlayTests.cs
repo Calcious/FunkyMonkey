@@ -35,7 +35,7 @@ namespace FunkyMonkey.Tests
         public IEnumerator SetUp()
         {
             yield return EmptyStage.Clear();
-            GameEvents.ResetAll();
+            SharedState.DropTestHandlers();
             Block("Floor", 8, new Vector2(0f, -0.5f), new Vector2(60f, 1f));
             var go = new GameObject("Player");
             spawned.Add(go);
@@ -52,7 +52,7 @@ namespace FunkyMonkey.Tests
         {
             foreach (GameObject go in spawned) if (go != null) Object.DestroyImmediate(go);
             spawned.Clear();
-            GameEvents.ResetAll();
+            SharedState.DropTestHandlers();
             Assert.IsFalse(RemixPerformance.Playing);
             Assert.AreEqual(1f, Time.timeScale, "the clock runs again");
         }
@@ -265,7 +265,7 @@ namespace FunkyMonkey.Tests
             Assert.AreEqual(1f, player.RemixMeter);
         }
 
-        [UnityTest]
+        [UnityTest, Category("Quiet")]
         public IEnumerator TheSceneStopsTheWorldAndCanBeSkipped()
         {
             player.EquipRemixAttack(RemixAttacks.LastWord);
@@ -291,7 +291,7 @@ namespace FunkyMonkey.Tests
             Assert.AreEqual(0f, player.RemixMeter, 0.05f);
         }
 
-        [UnityTest]
+        [UnityTest, Category("Quiet")]
         public IEnumerator WithoutScenesItDoesTheSameInAMoment()
         {
             player.RemixCinematics = false;

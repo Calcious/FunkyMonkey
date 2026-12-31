@@ -17,7 +17,7 @@ namespace FunkyMonkey.Tests
     {
         private const string Shots = "Logs/shots/play/";
         private string save;
-        private bool reduced;
+        private System.IDisposable options;
         private Keyboard keys;
         private InputSettings.BackgroundBehavior background;
         private InputSettings.EditorInputBehaviorInPlayMode editorInput;
@@ -31,7 +31,7 @@ namespace FunkyMonkey.Tests
             if (File.Exists(save)) File.Delete(save);
             GameProgress.UseStore(new ProgressStore(save, save + ".none"));
             GameProgress.NewGame();
-            reduced = PresentationSettings.ReducedFlashing;
+            options = SharedState.KeepOptions();
             background = InputSystem.settings.backgroundBehavior;
             editorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
@@ -44,7 +44,7 @@ namespace FunkyMonkey.Tests
         [TearDown]
         public void TearDown()
         {
-            Reduce(reduced);
+            options.Dispose();
             InputSystem.RemoveDevice(keys);
             InputSystem.settings.backgroundBehavior = background;
             InputSystem.settings.editorInputBehaviorInPlayMode = editorInput;
@@ -179,7 +179,7 @@ namespace FunkyMonkey.Tests
             Assert.Greater(screen.Clock - skipped, FinishGate.LongestWait - .1f, "the finished picture could be seen");
         }
 
-        [UnityTest, Timeout(90000)]
+        [UnityTest, Timeout(90000), Category("Quiet")]
         public IEnumerator ReducedFlashingAndTheOtherScreens()
         {
             Reduce(true);

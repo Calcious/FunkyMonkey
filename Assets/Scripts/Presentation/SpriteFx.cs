@@ -8,6 +8,8 @@ namespace FunkyMonkey
         [Min(4)] public int capacity = 72;
         /// <summary>Everything here goes on while the world stands still for a Remix Attack.</summary>
         public bool OnStage { get; set; }
+        /// <summary>Set while the slash of one of Funky's moves is played: it leaves room for his blade.</summary>
+        public BladeView Swing { get; set; }
 
         private sealed class Slot
         {
@@ -18,11 +20,17 @@ namespace FunkyMonkey
             public Vector3 velocity;
             public float time, left;   // left only counts for clips drawn as a loop
             public int serial;
+            public BladeView view;
+            public SlashShape shape;
+            public float began;
         }
 
         private Slot[] slots;
         private VfxLibrary library;
         private int nextSerial;
+        private Material arcMaterial;
+        private MaterialPropertyBlock arcBlock;
+        private static readonly int FrameId = Shader.PropertyToID("_Frame"), ShapeId = Shader.PropertyToID("_Shape"), FadeId = Shader.PropertyToID("_Fade");
 
         private void Awake() => Prepare();
 
@@ -78,7 +86,64 @@ namespace FunkyMonkey
             slot.renderer.sortingOrder = order;
             slot.renderer.color = tint ?? Color.white;
             slot.renderer.enabled = true;
+            Dress(slot, effect, order);
             Show(slot);
+        }
+
+        /// <summary>A slash or a mark gets the material that leaves room for the blade; everything else gets the plain one back.</summary>
+        private void Dress(Slot slot, string effect, int order)
+        {
+            SlashShape shape = Swing != null ? SlashShape.Of(effect) : default;
+            bool special = Swing != null && (order == FxOrder.Slash || shape.Mark);
+            if (special && arcMaterial == null)
+            {
+                var shader = Resources.Load<Shader>(KatanaFrames.Folder + "SlashArc");
+                if (shader != null) arcMaterial = new Material(shader) { name = "Slash Arc" };
+                arcBlock = new MaterialPropertyBlock();
+            }
+            special &= arcMaterial != null;
+            if (!special)
+            {
+                if (slot.view == null) return;
+                slot.view = null;
+                slot.renderer.sharedMaterial = library.effectMaterial;
+                slot.renderer.SetPropertyBlock(null);
+                slot.renderer.flipY = false;
+                return;
+            }
+            slot.view = Swing;
+            slot.shape = shape;
+            slot.began = slot.time;
+            slot.renderer.sharedMaterial = arcMaterial;
+            slot.renderer.flipY = shape.Upside;
+        }
+
+        private void OnDestroy() { if (arcMaterial != null) Destroy(arcMaterial); }
+
+        /// <summary>Bright at the start, then in clear steps to nothing. False: it is over.</summary>
+        private bool Fade(Slot slot, ref int frame)
+        {
+            BladeView view = slot.view;
+            float age = slot.time - slot.began, share = age / view.ArcSeconds, strength, gone = 0f;
+            int way = slot.shape.Way;
+            if (slot.shape.Mark) strength = view.MarkStrength;
+            else if (way != 0)
+            {
+                // one full sweep that runs out from its tail towards the blade
+                if (share >= 1f) return false;
+                frame = Mathf.Min(frame, 1);
+                strength = view.ArcStrength * (share < 0.35f ? 1f : share < 0.65f ? 0.75f : 0.5f);
+                gone = Mathf.Clamp01((share - 0.15f) / 0.85f);
+            }
+            else strength = view.ArcStrength * (share < 0.4f ? 1f : share < 1f ? 0.8f : 0.6f);
+            Rect rect = slot.clip.frames[frame].rect;
+            arcBlock.Clear();
+            arcBlock.SetTexture("_MainTex", slot.clip.frames[frame].texture);
+            arcBlock.SetVector(FrameId, new Vector4(rect.x, rect.y, rect.width, rect.height));
+            arcBlock.SetVector(ShapeId, new Vector4(slot.shape.Middle.x, slot.shape.Middle.y, way != 0 ? view.ArcPixels : 0f, slot.shape.Mark ? 1f : 0f));
+            arcBlock.SetVector(FadeId, new Vector4(strength, gone, slot.renderer.flipX ? way : -way, view.Gap));
+            slot.renderer.SetPropertyBlock(arcBlock);
+            return true;
         }
 
         /// <summary>First frame to use when a bright flash is not allowed right now.</summary>
@@ -87,6 +152,22 @@ namespace FunkyMonkey
             Prepare();
             VfxClip clip = library != null ? library.Find(effect) : null;
             return clip != null ? clip.reducedStart : 0;
+        }
+
+        /// <summary>Which picture of an effect is on the screen now, and where.</summary>
+        public bool Playing(string effect, out int frame, out Vector3 at, out bool mirrored)
+        {
+            frame = 0; at = default; mirrored = false;
+            if (slots == null) return false;
+            foreach (Slot slot in slots)
+            {
+                if (slot.clip == null || slot.clip.name != effect || !slot.renderer.enabled) continue;
+                frame = System.Array.IndexOf(slot.clip.frames, slot.renderer.sprite);
+                at = slot.renderer.transform.position;
+                mirrored = slot.renderer.flipX;
+                return frame >= 0;
+            }
+            return false;
         }
 
         /// <summary>Ends every copy of one effect.</summary>
@@ -118,13 +199,14 @@ namespace FunkyMonkey
             }
         }
 
-        private static void Show(Slot slot)
+        private void Show(Slot slot)
         {
             VfxClip clip = slot.clip;
             int frame = Mathf.FloorToInt(slot.time * clip.fps + 0.001f);
             if (clip.loop) frame %= clip.frames.Length;
             else if (frame >= clip.frames.Length) { Stop(slot); return; }
 
+            if (slot.view != null && !Fade(slot, ref frame)) { Stop(slot); return; }
             slot.renderer.sprite = clip.frames[frame];
             Vector3 at = slot.offset;
             if (!ReferenceEquals(slot.follow, null))

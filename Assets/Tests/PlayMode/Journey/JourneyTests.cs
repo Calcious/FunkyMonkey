@@ -22,9 +22,12 @@ namespace FunkyMonkey.Tests
         private InputSettings.BackgroundBehavior background;
         private InputSettings.EditorInputBehaviorInPlayMode editorInput;
 
+        private IDisposable options;
+
         [SetUp]
         public void SetUp()
         {
+            options = SharedState.KeepOptions();
             folder = Path.Combine(Application.temporaryCachePath, "journey_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);
             GameProgress.UseStore(new ProgressStore(Path.Combine(folder, "progress.json"), Path.Combine(folder, "none.json")));
@@ -40,6 +43,7 @@ namespace FunkyMonkey.Tests
         [TearDown]
         public void TearDown()
         {
+            options.Dispose();
             SceneManager.sceneLoaded -= Widescreen;
             InputSystem.RemoveDevice(keyboard);
             InputSystem.settings.backgroundBehavior = background;

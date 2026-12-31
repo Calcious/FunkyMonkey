@@ -96,29 +96,28 @@ static partial class KatanaWheel
         return o;
     }
 
-    /// <summary>A small gold light for the katana he wears.</summary>
-    static PixelCanvas Mark() { var c = new PixelCanvas(9, 9); c.Ellipse(new(4.5, 4.5), 4.5, 4.5, C("F2B134").WithAlpha(70)); c.Ellipse(new(4.5, 4.5), 2.5, 2.5, C("F2B134")); c.Rect(3, 3, 2, 2, C("FFF3CF")); return c; }
 
     public static void Save(Location l, string root)
     {
         var record = Source(root, "katana_wheel_record.png");
-        l.Save("katana_wheel.png", Still(root, record)); l.Save("katana_label.png", AtRest(LabelOf(record), Label, 0));
-        l.Save("katana_worn.png", Mark());
+        var still = Still(root, record); l.Save("katana_wheel_large.png", still); l.Save("katana_label.png", AtRest(LabelOf(record), Label, 0));
         foreach (string key in Keys)
         {
             l.Save($"wheel_{key}.png", AtRest(Blade(root, key, false), Turned, 90)); l.Save($"wheel_{key}_flat.png", Rimmed(Blade(root, key, true)));
             SaveLight(l, root, key);
             l.Save($"wheel_{key}_empty.png", Rimmed(AtRest(Blade(root, key, true), Turned, 90)));
         }
+        SaveSmall(l, root, still);
     }
 
-    /// <summary>For the review pictures: the wheel at rest with blade 0 at the bottom. x, y is the middle of its foot.</summary>
+    /// <summary>For the review pictures: the wheel of the Shrine at rest with the first katana below, which he wears. x, y is the middle of its foot.</summary>
     public static void Draw(PixelCanvas s, Location l, int x, int y, Func<int, bool> owned)
     {
+        s.Blit(Frame(l.Art("katana_label_small.png"), 0, SmallLabel), x - SmallLabel / 2, y - SmallHub - SmallLabel / 2);
         for (int k = 0; k < Rests; k++)
         {
-            double a = (-90 + 36 * k) * Math.PI / 180; var strip = l.Art($"wheel_{Keys[k]}{(owned(k) ? "" : "_empty")}.png"); int cx = x + (int)Math.Round(Math.Cos(a) * BladeAt), cy = y - Hub - (int)Math.Round(Math.Sin(a) * BladeAt);
-            for (int j = 0; j < Turned; j++) for (int i = 0; i < Turned; i++) { var p = strip.Get(k * Turned + i, j); if (p.A > 0) s.Set(cx - Turned / 2 + i, cy - Turned / 2 + j, p); }
+            double a = (-90 + 36 * k) * Math.PI / 180; int cx = x + (int)Math.Round(Math.Cos(a) * SmallBladeAt) - SmallTurned / 2, cy = y - SmallHub - (int)Math.Round(Math.Sin(a) * SmallBladeAt) - SmallTurned / 2;
+            s.Blit(Frame(l.Art($"small_{Keys[k]}{(k == 0 ? "_worn" : owned(k) ? "" : "_empty")}.png"), k, SmallTurned), cx, cy);
         }
     }
 }

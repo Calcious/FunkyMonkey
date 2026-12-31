@@ -257,7 +257,7 @@ namespace FunkyMonkey.Tests
             Assert.LessOrEqual(ComboForecast.StatPart + Enum.GetValues(typeof(BonusStat)).Length, ComboForecast.ConfigPart, "every bonus has its own bit");
         }
 
-        [Test]
+        [Test, Category("Quiet")]   // it measures milliseconds
         public void ItIsQuickEnoughForAPress()
         {
             Beat(BossIds.Standard);

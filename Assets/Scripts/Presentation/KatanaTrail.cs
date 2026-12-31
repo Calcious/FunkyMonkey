@@ -84,7 +84,8 @@ namespace FunkyMonkey
             if (count < Memory) count++;
         }
 
-        public void Tick(float delta, SpriteRenderer body)
+        /// <param name="order">Behind Funky as a rule, over the slash while he strikes.</param>
+        public void Tick(float delta, SpriteRenderer body, int order)
         {
             for (int i = 0; i < count; i++) places[i].Age += delta;
             float life = PresentationSettings.ReducedFlashing ? Seconds * 0.5f : Seconds;
@@ -101,7 +102,7 @@ namespace FunkyMonkey
             mesh.SetColors(colors);
             mesh.SetTriangles(all, 0, Dots * 6, 0);
             picture.sortingLayerID = body.sortingLayerID;
-            picture.sortingOrder = body.sortingOrder - 2;
+            picture.sortingOrder = order;
         }
 
         private void Sweep(in Place now, in Place before, float life)

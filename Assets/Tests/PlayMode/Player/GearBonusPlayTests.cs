@@ -38,7 +38,7 @@ namespace FunkyMonkey.Tests
         public IEnumerator SetUp()
         {
             yield return EmptyStage.Clear();
-            GameEvents.ResetAll();
+            SharedState.DropTestHandlers();
             Block("Floor", 8, new Vector2(0f, -0.5f), new Vector2(80f, 1f));
             var go = new GameObject("Player") { tag = "Player" };
             spawned.Add(go);
@@ -57,7 +57,7 @@ namespace FunkyMonkey.Tests
             Time.timeScale = 1f;
             foreach (Object o in spawned) if (o != null) Object.DestroyImmediate(o);
             spawned.Clear();
-            GameEvents.ResetAll();
+            SharedState.DropTestHandlers();
         }
 
         private GameObject Block(string name, int layer, Vector2 position, Vector2 size)

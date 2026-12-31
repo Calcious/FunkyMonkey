@@ -51,14 +51,17 @@ Version 7 adds the katana. Older saves get every katana whose boss is beaten and
 * Master pictures (192x64, hilt left): `Tools/CharacterForge/katanas/*.png`.
 
 ## Shrine
-One giant record on an ornate dark red and gold frame, with the ten katanas around it. Using it turns the wheel so that the chosen katana comes within Funky's reach; browsing turns it on, place by place. A panel at the side shows name, story and bonus. Empty places show a dark outline and name the boss. New katanas arrive once, together, with light.
+A record on an ornate dark red and gold frame, about twice as high as Funky, with the ten katanas around it. Using it moves the camera in to twice the size and turns the wheel so that the chosen katana comes within Funky's reach; browsing turns it on, place by place. A panel at the side shows name, story and bonus. Empty places show a dark outline and name the boss. New katanas arrive once, together, with light.
 
 **As built** (every number provisional, in `KatanaRack`, `WheelMotion` and `UiLayout.Katana`)
 * The frame and the light on the grooves stand still; the label and the katanas turn, 36 degrees apart, the short way. A new press only moves the goal, so quick presses never queue. At rest each katana uses a picture drawn for that angle.
-* Keyboard, gamepad, or a mouse click on a katana. The wheel opens at the worn one, which a small gold light on the label marks. Equipping makes the katana leap to Funky; the wheel keeps its picture.
-* Only the chosen katana shows its nine lights and full glow. Reduced flashing calms them.
+* Two sets of pictures: small ones for the room, detailed ones for the close-up. They change places behind a short glint while the camera moves. In the close-up Funky covers a part of the wheel; the chosen place stays visible.
+* Keyboard, gamepad, or a mouse click on a katana, also while the camera still moves. The wheel opens at the worn one.
+* The place of the worn katana shows its outline as a hologram in its own colors, with a soft pulse. Equipping makes the katana leap to Funky, and the one he wore flies back.
+* Leaving works at any moment and returns camera, wheel and control as they were.
+* Only the close-up has the nine lights and the full glow, and only on the chosen katana. Reduced flashing calms them, softens the glint and keeps the hologram steady.
 * Sounds and other listeners use `KatanaRack.Turning`, `Settled`, `Taken` and `Refused`.
-* The room grew by 10 units for it. Near the wheel the moon drifts aside.
+* The room keeps the 10 units it once grew by. The sky and the moon stand still.
 * **After changing a katana picture:** run `dotnet run --project Tools/EnvironmentForge -c Release -- shrine`, then `SceneAssembler.BuildHub`. The game reads the pictures from `Assets/Resources/KatanaPictures.asset`, which only BuildHub writes. If something is missing there, the rack logs one error and hangs without its light, or stays empty.
 * Tests: `ShrineRackTests` (PlayMode), `WheelMotionTests` (EditMode).
 
