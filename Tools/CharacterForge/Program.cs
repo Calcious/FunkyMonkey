@@ -69,6 +69,10 @@ if (only == "owl_save") foreach (var (id, look) in FunkyLooks()) Deliver(id, id,
 if (only is "all" or "funky" or "dance") DanceSheet();
 if (only == "dance") foreach (var (id, look) in FunkyLooks()) foreach (var c in FunkyClips.Pop(look)) for (int i = 0; i < c.Frames.Count; i++) Check(id, c.Name, i, c.Frames[i].C, 192, 144);
 if (only == "dance_save") foreach (var (id, look) in FunkyLooks()) Deliver(id, id, 192, 144, FunkyClips.All(look).ToList(), 4, FunkyClips.PopNames);
+// The clips with the drawn sword: "drawn" checks them, "drawn_look <file> <outfit:katana,...> <clips> <columns> <scale> [ground]" only looks, "drawn_save" writes them for every outfit and leaves all other pictures alone.
+if (only == "drawn") FunkyDrawnLook.Check();
+if (only == "drawn_look") FunkyDrawnLook.Sheet(args[1], args[2].Split(",").Select(s => (s.Split(":")[1], FunkyLooks().First(l => l.Item1 == "funky" + s.Split(":")[0]).Item2)).ToList(), args[3].Split(","), int.Parse(args[4]), int.Parse(args[5]), args.Length > 6 ? args[6] : "3A3F55");
+if (only == "drawn_save") foreach (var (id, look) in FunkyLooks()) { if (args.Length > 1 && !args[1].Split(",").Contains(id)) continue; var all = FunkyClips.All(look).ToList(); Deliver(id, id, 192, 144, all, 4, all.Select(c => c.Name).Where(FunkyClips.IsDrawnClip).ToArray()); }
 // The seven clips learned from Mainstream Mantis: "signed" only looks, "signed_save" writes them for every outfit and leaves all other pictures alone.
 if (only == "signed") { FunkyClips.MarkSigned(); foreach (var c in FunkyClips.Mantis(FunkyLook.Classic)) RemixSheet($"funky_mantis_{c.Name}", new() { c }, 144, 7); foreach (string s in FunkyClips.SignedSpots()) Console.WriteLine(s); }
 if (only == "signed_save") foreach (var (id, look) in FunkyLooks()) Deliver(id, id, 192, 144, FunkyClips.All(look).ToList(), 4, FunkyClips.MantisNames);

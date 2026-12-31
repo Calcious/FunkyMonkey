@@ -27,10 +27,41 @@ namespace FunkyMonkey.Tests
                     {
                         bool found = frames.TryFind(outfit.animations, clip.frames[i], out KatanaPose pose);
                         Assert.AreEqual(poses[i].HasValue, found, outfit.id + " " + clip.name + " " + i);
-                        if (found) { swords++; Assert.That(pose.Blade, Is.InRange(0f, 1.2f)); }
+                        // only in a flourish the blade grows to the length of a swing
+                        if (found) { swords++; Assert.That(pose.Blade, Is.InRange(0f, clip.name.StartsWith("flourish_") ? 1.5f : 1.2f), clip.name + " " + i); }
                     }
                 }
                 Assert.Greater(swords, 1600, outfit.id);
+            }
+        }
+
+        private static bool Out(KatanaPose? pose) => pose.HasValue && !pose.Value.Sheathed;
+
+        [TestCase("sheathe", true, false)]
+        [TestCase("quick_draw_drawn", true, true)]
+        [TestCase("execution_drawn", true, false)]
+        [TestCase("flourish_funky", false, true)]
+        [TestCase("flourish_owl", false, true)]
+        [TestCase("flourish_punk", false, true)]
+        public void TheBladeBeginsAndEndsWhereTheGameExpectsIt(string clip, bool begins, bool ends)
+        {
+            KatanaPose?[] poses = KatanaFrames.Load().Poses(clip);
+            Assert.IsNotNull(poses);
+            Assert.AreEqual(begins, Out(poses.First()));
+            Assert.AreEqual(ends, Out(poses.Last()));
+        }
+
+        [Test]
+        public void AFlourishEndsAsHeStandsWithTheBladeOut()
+        {
+            KatanaFrames frames = KatanaFrames.Load();
+            KatanaPose guard = frames.Poses("idle_drawn")[0].Value;
+            foreach (string clip in frames.Clips.Where(c => c.StartsWith("flourish_")))
+            {
+                KatanaPose last = frames.Poses(clip).Last().Value;
+                Assert.AreEqual(guard.Hand, last.Hand, clip);
+                Assert.AreEqual(guard.Angle, last.Angle, clip);
+                Assert.AreEqual(guard.Blade, last.Blade, clip);
             }
         }
 

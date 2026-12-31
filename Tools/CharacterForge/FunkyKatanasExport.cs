@@ -42,7 +42,7 @@ public static partial class FunkyKatanas
             w.Write(c.Name); w.Write(c.Frames.Count); foreach (var f in c.Frames)
             {
                 w.Write((byte)(f.Swords.Count > 0 ? 1 : 0)); if (f.Swords.Count == 0) continue; var s = f.Swords[^1];
-                w.Write((short)Math.Round(s.At.X * 4)); w.Write((short)Math.Round(s.At.Y * 4)); w.Write((ushort)Math.Round(((s.Angle % 360 + 360) % 360) * 100)); w.Write((ushort)Math.Round(Math.Max(0, s.Blade) * 1000)); w.Write(s.Mirrored);
+                w.Write((short)Math.Round(s.At.X * 4)); w.Write((short)Math.Round(s.At.Y * 4)); w.Write((ushort)Math.Round(((s.Angle % 360 + 360) % 360) * 100)); w.Write((ushort)Math.Round((Math.Max(0, s.Blade) + (s.Blade > 0 ? s.Grown * .5 : 0)) * 1000)); w.Write(s.Mirrored);
             }
         }
         w.Flush(); return m.ToArray();

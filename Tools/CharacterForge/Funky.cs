@@ -23,6 +23,10 @@ public sealed class FunkyPose
     public bool Drawn = false, SwordFront = true, TwoHands = false, FarHandOnHilt = true, Back = false, Flip = false, NPlant = false, FPlant = false, HatOff = false, HideHilt = false, FootTop = false, LookBack = false;
     // Grip.Body straps the sword across him like a guitar, handle at (GX, GY) in body space, and the far hand frets it HFX pixels up the blade.
     public double GX = 0, GY = 0, Horned = 0;
+    /// <summary>More than 0: the near hand holds the hilt of the sheathed sword, that many pixels from the mouth of the sheath.</summary>
+    public double Pull = 0;
+    /// <summary>How much longer than the carried blade the game shows it: 0 as carried (42 px), 1 as in a swing (63 px). The picture itself stays the same.</summary>
+    public double Grown = 0;
     /// <summary>That hand throws the metal horns sign, turned by Horned degrees.</summary>
     public bool HornN = false, HornF = false;
     /// <summary>That hand is open, fingers spread, turned by Palmed degrees.</summary>
@@ -72,7 +76,7 @@ public sealed partial class FunkyRig
     void Solve()
     {
         Hip = W(p.HipX, p.HipY); Neck = T(3, -18.5); ShN = T(-2.5, -15); ShF = T(5.5, -15.5);
-        Pt near = p.NPlant ? new Pt(CX + p.OffX + p.HNX, Ground - 2.5 + p.HNY) : ShN + new Pt(p.HNX, p.HNY).Rotate(p.Roll);
+        Pt near = p.Pull > 0 ? Mouth + Dir(SayaAng + 180, p.Pull) : p.NPlant ? new Pt(CX + p.OffX + p.HNX, Ground - 2.5 + p.HNY) : ShN + new Pt(p.HNX, p.HNY).Rotate(p.Roll);
         (ElN, HaN) = Ik(ShN, near, Upper, Fore, p.EN);
         Pt far = p.Drawn && p.Held == Grip.Body ? T(p.GX, p.GY) + Dir(p.Sword + p.Roll, p.HFX) + new Pt(0, 1) : p.TwoHands ? HaN - Dir(p.Sword + p.Roll, 5) : p.FPlant ? new Pt(CX + p.OffX + p.HFX, Ground - 2.5 + p.HFY) : p.FarHandOnHilt ? Mouth + Dir(SayaAng + 180, 5) : ShF + new Pt(p.HFX, p.HFY).Rotate(p.Roll);
         (ElF, HaF) = Ik(ShF, far, Upper, Fore, p.EF);
@@ -330,7 +334,7 @@ public sealed partial class FunkyRig
             t.Dash(Look.Accent, Ink, 2, at + Dir(a, 2), pommel); t.Dash(Look.Accent, Rgba.Hex("4A1420"), 2, at + Dir(a, 2) + n, pommel + n);
             Pt q0 = at + Dir(a, 3); t.Free(Gold.Mid, q0 - n * 2.4, q0 + n * 2.4);
         });
-        g.Swords.Add(new(at, a, blade, false, g.Now));
+        g.Swords.Add(new(at, a, blade, false, g.Now) { Grown = p.Grown });
     }
 
     /// <summary>Small angles would only smear the hand-placed face, so they snap to upright.</summary>

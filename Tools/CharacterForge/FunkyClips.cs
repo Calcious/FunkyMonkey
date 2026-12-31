@@ -34,9 +34,11 @@ public static partial class FunkyClips
         yield return Make("heal", 12, false, Heal());
         yield return Make("quick_draw", 28, false, QuickDraw()); yield return Make("rake", 21, false, Rake()); yield return Make("banana_boogie", 20, false, Boogie());
         yield return Make("cyclone", 25, false, Cyclone()); yield return Make("execution", 17, false, Execution()); yield return Make("victory", 11, false, Victory());
-        foreach (var c in Metal(look)) yield return c; foreach (var c in Synth(look)) yield return c; foreach (var c in Grunge(look)) yield return c; foreach (var c in Bass(look)) yield return c; foreach (var c in Rap(look)) yield return c; foreach (var c in Riot(look)) yield return c; foreach (var c in Walls(look)) yield return c; foreach (var c in Emo(look)) yield return c; foreach (var c in Pop(look)) yield return c; foreach (var c in Mantis(look)) yield return c;
+        foreach (var c in Metal(look)) yield return c; foreach (var c in Synth(look)) yield return c; foreach (var c in Grunge(look)) yield return c; foreach (var c in Bass(look)) yield return c; foreach (var c in Rap(look)) yield return c; foreach (var c in Riot(look)) yield return c; foreach (var c in Walls(look)) yield return c; foreach (var c in Emo(look)) yield return c; foreach (var c in Pop(look)) yield return c; foreach (var c in Mantis(look)) yield return c; foreach (var c in Drawn(look)) yield return c;
     }
-    static Clip Render(FunkyLook look, string n, int fps, bool loop, IEnumerable<FunkyPose> p) => new(n, fps, loop, p.ToArray().AsParallel().AsOrdered().Select(q => { var f = FunkyRig.Draw(q, look); if (f.Swords.Count > 0) FunkyKatanas.Mark(f, FunkyRig.Draw(q, look, true)); return f; }).ToList());
+    /// <summary>To look at a few clips quickly: the others get no pictures.</summary>
+    public static Func<string, bool> Only;
+    static Clip Render(FunkyLook look, string n, int fps, bool loop, IEnumerable<FunkyPose> p) => Only != null && !Only(n) ? new(n, fps, loop, new()) : new(n, fps, loop, p.ToArray().AsParallel().AsOrdered().Select(q => { var f = FunkyRig.Draw(q, look); if (f.Swords.Count > 0) { var bare = FunkyRig.Draw(q, look, true); FunkyKatanas.Mark(f, bare); if (f.Swords[^1].Grown > 0) FunkyKatanas.Wipe(f, bare); } return f; }).ToList());
 
     // Uneven on purpose: sink, hold, sudden look, hold, sway back. Feet never move.
     /// <summary>In front of the big wheel in the Shrine: head back, one hand keeps the hat on, the tail thinks about it. Once a round he shifts his weight and pushes the brim up.</summary>

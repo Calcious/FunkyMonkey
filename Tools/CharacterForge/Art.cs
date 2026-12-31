@@ -146,7 +146,9 @@ public sealed class Stamp
 
 /// <summary>A sword in a frame: the middle of the gripping hand, where the blade points, how much of its length shows (0: it is in the sheath, only the hilt shows), and which part of the frame it is.</summary>
 public sealed record Held(Pt At, double Angle, double Blade, bool Mirrored, int Order) { /// <summary>Last part that is the tail holding it, or 0.</summary>
-    public int Tail; }
+    public int Tail;
+    /// <summary>0: as long as he carries it, 1: as long as in a swing. Only the table for the game and the preview know it.</summary>
+    public double Grown; }
 
 /// <summary>A character frame built from parts, back to front.</summary>
 public sealed class Fig(int w, int h)
