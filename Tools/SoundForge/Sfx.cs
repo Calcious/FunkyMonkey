@@ -242,6 +242,9 @@ public static partial class Sfx
         Mantis(); // Sfx.Mantis.cs, likewise, with the gold record and the tutorial
         ShrineSounds(); // Sfx.Shrine.cs, likewise: the practice dummy, its mat, and the evening before the last fight
         Parade(); // Sfx.Parade.cs, likewise: the mirror ball and the tiles of the flamingo's parade
+        Finish(); // Sfx.Finish.cs, likewise: the screen after a duel
+        Shows(); // Sfx.Shows.cs, likewise: Remix Attacks in the arena
+        KatanaSounds(); // Sfx.Katana.cs, likewise: the wheel in the Shrine
     }
     /// <summary>A crowd roaring: a swell of breathy noise with separate voices inside it. peak = loudest point, 0..1.</summary>
     static void Cheer(S s, double t, double dur, int voices, double g, double peak)

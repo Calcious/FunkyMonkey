@@ -15,9 +15,11 @@ namespace FunkyMonkey.UI
         private UiButton button;
         private UiPrompts prompts;
         private Image mirror;
-        private PixelText nameText, blurb, count;
+        private PixelText nameText, blurb, bonus, count;
         private GameObject wornTag;
         private SpriteClip clip;
+        private SpriteAnimSet clothes;
+        private KatanaOnPicture katana;
 
         protected override int Order => 50;
         protected override UiControl DefaultFocus => button;
@@ -33,6 +35,7 @@ namespace FunkyMonkey.UI
             Frame.SetAsLastSibling();
             UiKit.Label(Frame, "Closet", UiLayout.Closet.Sign, Palette.Gold, TextAlign.Center, big: true);
             mirror = UiKit.Icon(Frame, "icon_funky_96", UiLayout.Closet.Mirror);
+            katana = new KatanaOnPicture(mirror);
             page = UiKit.Group(Frame, "Page", UiLayout.Full);
             prompts = UiKit.Prompts(Frame);
         }
@@ -55,7 +58,8 @@ namespace FunkyMonkey.UI
             carousel.AddArrows(page, UiLayout.Closet.Rail(visible));
             nameText = UiKit.Label(page, "", UiLayout.Closet.Name, Palette.Gold, big: true);
             blurb = UiKit.Label(page, "", UiLayout.Closet.Blurb, Palette.Cream, TextAlign.Start, TextAlign.Start, wrap: true);
-            count = UiKit.Label(page, "", UiLayout.Closet.Count, UiTheme.Dim);
+            bonus = UiTerms.On(UiKit.Label(page, "", UiLayout.Closet.Bonus, Palette.Gold));
+            count = UiKit.Label(page, "", UiLayout.Closet.Count, UiTheme.Dim, TextAlign.End);
             UiRect w = UiLayout.Closet.Worn;
             RectTransform tag = UiKit.Group(page, "Worn", w);
             UiKit.Img(tag, "tag_gold", new UiRect(0, 0, w.W, w.H));
@@ -78,6 +82,7 @@ namespace FunkyMonkey.UI
             blurb.color = outfit.Locked ? UiTheme.Dim : Palette.Cream;
             nameText.color = outfit.Locked ? UiTheme.Dim : Palette.Gold;
             mirror.color = outfit.Locked ? UiTheme.LockedIcon : Color.white;
+            bonus.Text = OutfitBonuses.Find(outfit.Id)?.Bonus ?? "";   // also while it is locked: worth knowing before the fight
             count.Text = carousel.Index + 1 + " of " + outfits.Count;
             wornTag.SetActive(worn);
             button.Text = outfit.Locked ? "Not earned yet" : worn ? "Wearing it" : "Wear it";
@@ -88,14 +93,15 @@ namespace FunkyMonkey.UI
                 int index = window.At(i);
                 hangers[i].Show(outfits[index], index == carousel.Index, outfits[index].Id == UiServices.Wardrobe.Worn);
             }
-            SpriteAnimSet set = UiServices.Wardrobe.Animations(outfit.Id);
-            clip = set != null ? set.Find("idle") : null;
+            clothes = UiServices.Wardrobe.Animations(outfit.Id);
+            clip = clothes != null ? clothes.Find("idle") : null;
             if (clip != null && (clip.frames == null || clip.frames.Length == 0)) clip = null;
             DrawMirror();
 
             prompts.Clear();
             if (outfits.Count > 1) prompts.Add(PromptAction.Navigate, "Browse");
             if (!worn && !outfit.Locked) prompts.Add(PromptAction.Confirm, "Wear");
+            prompts.Add(PromptAction.Terms, "Explain", NextTerm);
             prompts.Add(PromptAction.Back, "Back", OnBack);
         }
 
@@ -105,6 +111,7 @@ namespace FunkyMonkey.UI
             {
                 // No animations supplied: his portrait keeps the mirror from standing empty.
                 UiKit.SetIcon(mirror, UiTheme.Portrait(BossCatalog.FunkyId, 96), UiLayout.Closet.Mirror);
+                katana.Show(null, null);
                 return;
             }
             Sprite frame = clip.frames[(int)(Time.unscaledTime * clip.fps) % clip.frames.Length];
@@ -115,6 +122,7 @@ namespace FunkyMonkey.UI
             mirror.sprite = frame;
             mirror.enabled = true;
             UiKit.Place(mirror, new UiRect(UiLayout.Closet.FootX - left, UiLayout.Closet.FootY - down, w * scale, h * scale));
+            katana.Show(clothes, KatanaShelf.Current.Worn);
         }
 
         /// <summary>Puts on the outfit in the mirror.</summary>
@@ -132,6 +140,8 @@ namespace FunkyMonkey.UI
             if (clip != null) DrawMirror();
             if (IsTop && Ready) carousel.PollWheel();
         }
+
+        protected override void OnDestroy() { katana?.Destroy(); base.OnDestroy(); }
 
         protected override void OnBack() { UiSignals.PlaySound(UiSignals.SoundBack); Close(); }
 

@@ -137,6 +137,10 @@ namespace FunkyMonkey
             TrueQuickDraw = "true_quick_draw", TrueQuickDraw2 = "true_quick_draw_2", TrueRakeA = "true_rake_a", TrueRakeB = "true_rake_b", TrueRake3 = "true_rake_3", TrueBananaBoogie = "true_banana_boogie",
             TrueBananaLand = "true_banana_land", TrueCyclone = "true_cyclone", TrueCycloneOut = "true_cyclone_out", TrueExecution = "true_execution", TrueExecutionBloom = "true_execution_bloom", TrueHit = "true_hit";
 
+        /// <summary>What stands on the stage while Funky performs a Remix Attack, and the burst of a full meter (Tools/VfxForge/Shows.cs).</summary>
+        public const string ShowAmp = "show_amp", ShowCar = "show_car", ShowBulb = "show_bulb", ShowButton = "show_button", ShowMic = "show_mic", ShowDumpster = "show_dumpster", ShowMoon = "show_moon",
+            ShowRecord = "show_record", ReadyBurst = "ready_burst", BulbBurst = "bulb_burst", ShowBall = "show_ball", ShowTile = "show_tile", TileBurst = "tile_burst", AfroWave = "afro_wave";
+
         /// <summary>The off-hand, walls, and bosses who have been practicing (Tools/VfxForge/OffHand.cs). The thrown things are "hand_" and OffHand.Art.</summary>
         public const string HandFlash = "hand_flash", HandHit = "hand_hit", PickBurst = "pick_burst", MirrorPulse = "mirror_pulse", CherryBlast = "cherry_blast", WallDust = "wall_dust", WallKick = "wall_kick",
             GrownFire = "grown_fire_", IronHide = "iron_hide", SmokeOut = "smoke_out";

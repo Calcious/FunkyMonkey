@@ -30,14 +30,18 @@ if (args.Length > 1 && args[0] == "signed") { MantisGifts.Look(Path.Combine(args
 bool signedOnly = args.Length > 0 && args[0] == "signed_save";
 bool giftsOnly = args.Length > 0 && args[0] == "mantis_save";
 
+// The stage of the Remix Attacks: "shows <file.png>" only looks, "shows_save" writes them.
+if (args.Length > 1 && args[0] == "shows") { MantisGifts.Look(args[1], Shows.All()); return; }
+bool showsOnly = args.Length > 0 && args[0] == "shows_save";
+
 // Off-hand and walls: "hands <folder>" only looks, "hands_save" writes these pictures and the list, and leaves all others alone.
 if (args.Length > 1 && args[0] == "hands") { OffHand.Look(args[1]); return; }
 bool handsOnly = args.Length > 0 && args[0] == "hands_save";
 // "pop_save" does the same for the flamingo.
 bool popOnly = args.Length > 0 && args[0] == "pop_save";
 
-List<Effect> all = [.. Slashes.All(), .. Impacts.All(), .. Dust.All(), .. Telegraphs.All(), .. Axe.All(), .. Shield.All(), .. Hurt.All(), .. Metal.All(), .. Funk.All(), .. Neon.All(), .. Metal.Charged(), .. Relics.All(), .. Grunge.All(), .. Grunge.Wrecks(), .. Dub.All(), .. Grunge.Echo(), .. Rap.All(), .. Punk.All(), .. OffHand.All(), .. Emo.All(), .. Pop.All(), .. MantisGifts.All(), .. MantisMoves.All(), .. TrueStyle.All()];
-foreach (Effect e in signedOnly ? MantisMoves.All().Concat(TrueStyle.All()) : giftsOnly ? MantisGifts.All() : handsOnly ? OffHand.All() : popOnly ? Pop.All() : all) PixelCanvas.Strip(e.Frames).SavePng(Path.Combine(outDir, e.Name + ".png"));
+List<Effect> all = [.. Slashes.All(), .. Impacts.All(), .. Dust.All(), .. Telegraphs.All(), .. Axe.All(), .. Shield.All(), .. Hurt.All(), .. Metal.All(), .. Funk.All(), .. Neon.All(), .. Metal.Charged(), .. Relics.All(), .. Grunge.All(), .. Grunge.Wrecks(), .. Dub.All(), .. Grunge.Echo(), .. Rap.All(), .. Punk.All(), .. OffHand.All(), .. Emo.All(), .. Pop.All(), .. MantisGifts.All(), .. MantisMoves.All(), .. TrueStyle.All(), .. Shows.All()];
+foreach (Effect e in showsOnly ? Shows.All() : signedOnly ? MantisMoves.All().Concat(TrueStyle.All()) : giftsOnly ? MantisGifts.All() : handsOnly ? OffHand.All() : popOnly ? Pop.All() : all) PixelCanvas.Strip(e.Frames).SavePng(Path.Combine(outDir, e.Name + ".png"));
 
 File.WriteAllText(Path.Combine(outDir, "vfx.json"), JsonSerializer.Serialize(new
 {
@@ -50,7 +54,7 @@ File.WriteAllText(Path.Combine(outDir, "vfx.json"), JsonSerializer.Serialize(new
     })
 }, new JsonSerializerOptions { WriteIndented = true }));
 Console.WriteLine($"{all.Count} effects written to {outDir}");
-if (handsOnly || popOnly || giftsOnly || signedOnly) return;
+if (handsOnly || popOnly || giftsOnly || signedOnly || showsOnly) return;
 
 if (args.Length > 0 && args[0] == "mock") { Mock.Run(root, args[1], all); return; }
 if (args.Length > 0 && args[0] == "neon") { Mock.Neon(root, args[1], all); return; }

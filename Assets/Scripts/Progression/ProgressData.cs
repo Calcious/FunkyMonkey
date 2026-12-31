@@ -10,6 +10,7 @@ namespace FunkyMonkey
         public int slot;
         public string[] moves;
         public string moveTech, remixAttack, offHand;
+        public string katana;                                 // since version 7; older ones have none
     }
 
     /// <summary>
@@ -19,7 +20,7 @@ namespace FunkyMonkey
     [Serializable]
     public class ProgressData
     {
-        public const int CurrentVersion = 6;
+        public const int CurrentVersion = 7;
 
         public int version;                                   // 0 when read from a prototype save
         public List<string> completedLevels = new List<string>();
@@ -34,7 +35,7 @@ namespace FunkyMonkey
         public List<string> unlockedRelics = new List<string>(), equippedRelics = new List<string>();
 
         // Since version 5.
-        public string remixAttack = "";                       // empty until a boss is beaten
+        public string remixAttack = RemixAttacks.FunkyExplosion;   // was empty until the first win before version 7
         public List<SavedLoadout> savedLoadouts = new List<SavedLoadout>();   // at most MaxSaved, each in a slot of its own
         public const int MaxSaved = 10;
 
@@ -45,6 +46,18 @@ namespace FunkyMonkey
         /// <summary>The last concert was heard to its end or skipped. Older saves have not seen it.</summary>
         public bool endingSeen;
 
+        // Since version 7.
+        public string katana = KatanaIds.Funky;
+        /// <summary>Katanas whose arrival in the Shrine's rack has been shown. Funky's own hung there before the story began and is never in it.</summary>
+        public List<string> seenKatanas = new List<string>();
+
+        /// <summary>His own katana is always his; the others come with the first win over their boss.</summary>
+        public bool OwnsKatana(string katanaId)
+        {
+            Katana katana = Katanas.Find(katanaId);
+            return katana != null && (katana.Boss == null || completedLevels.Contains(katana.Boss));
+        }
+
         /// <summary>His kunai are his own; everything else belongs to a beaten boss.</summary>
         public bool OwnsOffHand(string offHandId)
         {
@@ -52,11 +65,11 @@ namespace FunkyMonkey
             return hand != null && (hand.Boss == null || completedLevels.Contains(hand.Boss));
         }
 
-        /// <summary>A Remix Attack belongs to a beaten boss.</summary>
+        /// <summary>Funky Explosion is his own; the others belong to a beaten boss.</summary>
         public bool OwnsRemix(string remixId)
         {
             RemixAttack attack = RemixAttacks.Find(remixId);
-            return attack != null && completedLevels.Contains(attack.Boss);
+            return attack != null && (attack.IsOwn || completedLevels.Contains(attack.Boss));
         }
 
         /// <summary>Funky knows his own moves, and those of every boss he has beaten. Nobody knows an id that does not exist.</summary>
@@ -103,13 +116,16 @@ namespace FunkyMonkey
 
             if (string.IsNullOrEmpty(equippedMoveTech) || !Knows(equippedMoveTech)) equippedMoveTech = MoveTechIds.Dodge;
 
-            if (!OwnsRemix(remixAttack))
-            {
-                remixAttack = "";
-                foreach (RemixAttack attack in RemixAttacks.All) if (remixAttack == "" && OwnsRemix(attack.Id)) remixAttack = attack.Id;
-            }
+            if (!OwnsRemix(remixAttack)) remixAttack = RemixAttacks.FunkyExplosion;
 
             if (!OwnsOffHand(offHand)) offHand = OffHands.Kunai;
+
+            if (!OwnsKatana(katana)) katana = KatanaIds.Funky;
+            var seen = new List<string>();
+            if (seenKatanas != null)
+                foreach (string id in seenKatanas)
+                    if (OwnsKatana(id) && Katanas.BossOf(id) != null && !seen.Contains(id)) seen.Add(id);
+            seenKatanas = seen;
 
             var saved = new List<SavedLoadout>();
             if (savedLoadouts != null)

@@ -28,7 +28,7 @@ public static partial class FunkyClips
     public static IEnumerable<Clip> All(FunkyLook look)
     {
         Clip Make(string n, int fps, bool loop, IEnumerable<FunkyPose> p) => Render(look, n, fps, loop, p);
-        yield return Make("idle", 10, true, Idle()); yield return Make("idle_fidget", 12, false, Fidget()); yield return Make("run", 16, true, Run());
+        yield return Make("idle", 10, true, Idle()); yield return Make("idle_fidget", 12, false, Fidget()); yield return Make("run", 16, true, Run()); yield return Make("look_up", 8, true, LookUp());
         yield return Make("jump", 20, false, Jump()); yield return Make("air_jump", 17, false, AirJump()); yield return Make("fall", 12, true, Fall()); yield return Make("land", 16, false, Land());
         yield return Make("dodge", 20, false, Dodge()); yield return Make("hurt", 12, false, Hurt()); yield return Make("death", 11, false, Death());
         yield return Make("heal", 12, false, Heal());
@@ -36,9 +36,24 @@ public static partial class FunkyClips
         yield return Make("cyclone", 25, false, Cyclone()); yield return Make("execution", 17, false, Execution()); yield return Make("victory", 11, false, Victory());
         foreach (var c in Metal(look)) yield return c; foreach (var c in Synth(look)) yield return c; foreach (var c in Grunge(look)) yield return c; foreach (var c in Bass(look)) yield return c; foreach (var c in Rap(look)) yield return c; foreach (var c in Riot(look)) yield return c; foreach (var c in Walls(look)) yield return c; foreach (var c in Emo(look)) yield return c; foreach (var c in Pop(look)) yield return c; foreach (var c in Mantis(look)) yield return c;
     }
-    static Clip Render(FunkyLook look, string n, int fps, bool loop, IEnumerable<FunkyPose> p) => new(n, fps, loop, p.ToArray().AsParallel().AsOrdered().Select(q => FunkyRig.Draw(q, look)).ToList());
+    static Clip Render(FunkyLook look, string n, int fps, bool loop, IEnumerable<FunkyPose> p) => new(n, fps, loop, p.ToArray().AsParallel().AsOrdered().Select(q => { var f = FunkyRig.Draw(q, look); if (f.Swords.Count > 0) FunkyKatanas.Mark(f, FunkyRig.Draw(q, look, true)); return f; }).ToList());
 
     // Uneven on purpose: sink, hold, sudden look, hold, sway back. Feet never move.
+    /// <summary>In front of the big wheel in the Shrine: head back, one hand keeps the hat on, the tail thinks about it. Once a round he shifts his weight and pushes the brim up.</summary>
+    static IEnumerable<FunkyPose> LookUp()
+    {
+        for (int i = 0; i < 16; i++)
+        {
+            double t = i / 16.0; int k = i; double push = k is 10 or 11 or 12 ? 1 : k is 9 or 13 ? .5 : 0;
+            yield return Stand.With(p =>
+            {
+                p.FarHandOnHilt = false; p.HipX += Sin(t) * 1.5; p.HipY += .8 - Math.Cos(t * Math.PI * 4) * .8; p.Lean = -7; p.HeadX = -2; p.HeadRot = -20 - push * 5; p.Hat = -4 - push * 7; p.HatY = push * 1.5;
+                p.HFX = 7.5 - push * 3; p.HFY = -19 - push * 5; p.EF = 1; p.HNX = -4 + Sin(t) * 1; p.HNY = 20; p.Face = k is > 8 and < 14 ? FunkyFace.Smirk : FunkyFace.Sly;
+                p.Tail = 170 + Sin(t) * 9; p.Bend = 70 + Sin(t - .15) * 26; p.Curl = 130 + Sin(t - .3) * 55;
+            });
+        }
+    }
+
     static IEnumerable<FunkyPose> Idle()
     {
         double[] sway = { 0, 1, 2, 2, 2, -1, -2, -2, -1, -1, 0, 0 }, dip = { 0, 1, 3, 3, 2, 0, 1, 2, 2, 1, 0, 0 }, head = { 0, 0, 0, 12, 12, -10, -10, -10, 0, 0, 10, 0 };

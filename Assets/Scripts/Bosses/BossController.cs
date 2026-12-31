@@ -176,6 +176,7 @@ namespace FunkyMonkey
             if (State != BossState.Dormant && State != BossState.Intro) return;
             FindTarget();
             IsFighting = true;
+            carried = 0f;
             RaiseHealth();
             GameEvents.BossPhaseChanged?.Invoke(definition.id, Act);
             if (GrowthLevel > 0) GameEvents.BossGrown?.Invoke(gameObject, GrowthLevel);
@@ -188,6 +189,7 @@ namespace FunkyMonkey
             ClearHazards();
             IsFighting = false;
             doses.Clear();
+            carried = 0f;
             if (State == BossState.Defeated || State == BossState.Dormant) return;
             current = null;
             EnterIdle(0f);
@@ -215,6 +217,7 @@ namespace FunkyMonkey
             if (IsInvulnerable) return HitOutcome.Guarded;
 
             float share = hit.Remix ? 1f : DamageShare(hit);
+            if (hit.Remix && !hit.Echo) CarryOver(hit.Amount * (GrowthLevel >= BossGrowth.Passive ? PassiveHide : 1f), hit.AttackId);
             HitOutcome outcome = Lose(hit.Amount * share * (GrowthLevel >= BossGrowth.Passive ? PassiveHide : 1f), hit.Point == Vector2.zero ? Middle : hit.Point, KindOf(hit, share), out bool actEnded);
             if (share < 1f && outcome == HitOutcome.Hit)
             {
@@ -237,6 +240,56 @@ namespace FunkyMonkey
 
         /// <summary>Blows cannot take him below this, whatever they are worth.</summary>
         protected virtual float HealthFloor => 0f;
+
+        public float RemixLoss(float amount) => Health - Mathf.Min(Health, Mathf.Max(definition.ActEndHealth(Act), HealthFloor, Health - amount * (GrowthLevel >= BossGrowth.Passive ? PassiveHide : 1f)));
+
+        // ---------------------------------------------------------------- what a Remix Attack has left over
+
+        private float carried, carryIn;
+        private string carriedFrom;
+        /// <summary>What the end of an act cut off a Remix Attack. It arrives in the next act in which blows count.</summary>
+        public float Carried => carried;
+        /// <summary>Beats of Greatest Hits still to come. Funky counts them and tells him.</summary>
+        public int BeatsOwed { get; private set; }
+        public void ExpectBeats(int beats) => BeatsOwed = beats;
+        /// <summary>Part of a Remix Attack is waiting for a moment when he can be hurt.</summary>
+        public bool OwesRest => IsFighting && IsAlive && (carried > 0f || BeatsOwed > 0 && !CanBeReached);
+        private int LastAct => definition.actThresholds.Count + 1;
+        /// <summary>Some acts are won by other means: a chase, bells, bins, a bridge.</summary>
+        private bool ActHasHealth => Act >= LastAct || definition.ActEndHealth(Act) > 0f;
+        /// <summary>The health he had when the current act began, if nobody touched him before it.</summary>
+        private float ActTop
+        {
+            get
+            {
+                float top = definition.maxHealth;
+                for (int act = 1; act < Act; act++) if (definition.ActEndHealth(act) > 0f) top = definition.ActEndHealth(act);
+                return top;
+            }
+        }
+
+        private void CarryOver(float amount, string attackId)
+        {
+            if (Act >= LastAct) return;   // nothing comes after the last one
+            float left = amount - (Health - Mathf.Max(definition.ActEndHealth(Act), HealthFloor));
+            if (left <= 0f) return;
+            carried += left;
+            carriedFrom = attackId;
+            carryIn = RemixAttacks.CarryDelay;
+        }
+
+        /// <summary>Waits until he can be hurt again. Never takes more than half of an act, counting what he lost before it began; the rest is gone.</summary>
+        private void TickCarried(float dt)
+        {
+            if (carried <= 0f || !ActHasHealth || !CanBeReached) return;
+            carryIn -= dt;
+            if (carryIn > 0f) return;
+            float end = definition.ActEndHealth(Act), half = end + (ActTop - end) * (1f - RemixAttacks.CarryLimit), amount = Mathf.Min(carried, Health - half);
+            carried = 0f;
+            if (amount < 1f) return;
+            GameEvents.RemixAftershock?.Invoke(gameObject, carriedFrom, amount, Middle);
+            Lose(amount, Middle, DamageKind.Dealt, out _);
+        }
 
         private Vector2 Middle => Position + new Vector2(0f, definition.bodySize.y * 0.6f);
         private static DamageKind KindOf(in DamageInfo hit, float share) =>
@@ -300,6 +353,7 @@ namespace FunkyMonkey
         {
             if (State == BossState.Defeated) return;
             doses.Clear();
+            carried = 0f;
             current = null;
             IsFighting = false;
             Enter(BossState.Defeated, 0f);
@@ -334,6 +388,7 @@ namespace FunkyMonkey
             clock += dt;
             StateTime += dt;
             TickPoison(dt);
+            TickCarried(dt);
             if (staggerImmuneLeft > 0f && State != BossState.Staggered) staggerImmuneLeft -= dt;
             if (IsFighting && State != BossState.PhaseTransition) OnTick(dt);
             if (!pendingStagger && State != BossState.Staggered)
@@ -582,10 +637,8 @@ namespace FunkyMonkey
         /// <summary>He gets health back, but never more than he had when the act began.</summary>
         protected void Mend(float amount)
         {
-            float top = definition.maxHealth;
-            for (int act = 1; act < Act; act++) if (definition.ActEndHealth(act) > 0f) top = definition.ActEndHealth(act);
             float before = Health;
-            Health = Mathf.Max(Health, Mathf.Min(top, Health + amount));
+            Health = Mathf.Max(Health, Mathf.Min(ActTop, Health + amount));
             if (Health > before) GameEvents.DamageShown?.Invoke(gameObject, Health - before, Middle, DamageKind.Healed);
             RaiseHealth();
         }

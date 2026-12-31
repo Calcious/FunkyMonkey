@@ -26,7 +26,7 @@ namespace FunkyMonkey.UI
             Explain(flashing, "Fewer bright flashes and less shaking");
             Explain(callouts, "The words that pop up around the fight");
             Explain(numbers, "What every hit really takes, from you too");
-            Explain(cinema, "Off: Remix Attacks strike at once, just as hard");
+            Explain(cinema, "Off: no pictures, a quick show, just as hard");
             Explain(hold, "Hold the button to run your whole combo");
             master.Changed += v => UiServices.Settings.MasterVolume = v;
             music.Changed += v => UiServices.Settings.MusicVolume = v;

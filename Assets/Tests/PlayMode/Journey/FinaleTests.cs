@@ -81,9 +81,18 @@ namespace FunkyMonkey.Tests
         [UnityTest, Timeout(600000)]
         public IEnumerator FromTheEighthVictoryToTheTitleAndBackForMore()
         {
-            UiServices.Navigation.Continue();
-            yield return Until(() => Place == "Hub", 15f, "the Shrine");
+            // From the title, as a player comes: a test before this one may have ended in the Shrine, and its old scene must not count.
+            SceneManager.LoadScene(GameServices.TitleScene);
+            yield return Until(() => Place == GameServices.TitleScene, 15f, "the title first");
             yield return null;
+            int loads = 0;
+            void Loaded(Scene scene, LoadSceneMode mode) { if (scene.name == "Hub") loads++; }
+            SceneManager.sceneLoaded += Loaded;
+            for (int i = 0; i < 3; i++) { UiServices.Navigation.Continue(); yield return null; }
+            yield return Until(() => Place == "Hub", 15f, "the Shrine");
+            yield return new WaitForSecondsRealtime(3f);
+            SceneManager.sceneLoaded -= Loaded;
+            Assert.AreEqual(1, loads, "an impatient Continue loads the Shrine once");
             var gathering = Object.FindFirstObjectByType<ShrineGathering>();
             Assert.IsTrue(gathering.Playing, "his scene is in the build, so the rivals come");
             yield return TapUntil(Key.Enter, () => gathering.Settled, 60f, "the gathering");
@@ -111,7 +120,7 @@ namespace FunkyMonkey.Tests
             Assert.IsTrue(new ProgressStore(save, save + ".none").Load().completedLevels.Contains(BossIds.MainstreamMantis), "on disk before the concert");
             VictoryScreen Result() => Object.FindFirstObjectByType<VictoryScreen>();
             yield return TapUntil(Key.Enter, () => Result() != null && Result().IsOpen, 40f, "the result");
-            yield return new WaitForSeconds(1.6f);
+            yield return JourneyTests.ShowOver(Result());
             yield return JourneyTests.Capture("FIN_2_result");
             yield return TapUntil(Key.Enter, () => Place == EndingDirector.SceneName, 30f, "the concert");
             var show = Object.FindFirstObjectByType<EndingDirector>();

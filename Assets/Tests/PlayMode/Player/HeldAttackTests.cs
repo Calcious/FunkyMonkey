@@ -96,7 +96,7 @@ namespace FunkyMonkey.Tests
             player.Input = input = new ScriptedPlayerInput();
             dummy = Block("Boss", 10, new Vector2(1.9f, 1.2f), new Vector2(1.4f, 2.4f)).AddComponent<TargetDummy>();
             Assert.IsTrue(player.SetLoadout(new ComboLoadout { moveIds = (string[])moves.Clone() }, out string error), error);
-            GameEvents.PlayerAttackStarted = (who, id, slot) => begun.Add(id);
+            GameEvents.PlayerAttackStarted -= Begin; GameEvents.PlayerAttackStarted += Begin;
             Time.timeScale = 10f;
             yield return new WaitForSeconds(6.5f);   // Showtime and Showboat have to be the same for both
             Time.timeScale = Speed;
@@ -117,6 +117,8 @@ namespace FunkyMonkey.Tests
             yield return new WaitForSeconds(1f);
             into.AddRange(dummy.Hits);
         }
+
+        private void Begin(GameObject who, string id, ComboSlot slot) => begun.Add(id);
 
         private static string Tell(List<DamageInfo> hits) => string.Join("\n", hits.GroupBy(h => (h.Echo ? "echo of " : "") + h.AttackId).OrderBy(g => g.Key)
             .Select(g => g.Key + ": " + string.Join(", ", g.Select(h => h.Amount.ToString("0.0")))));

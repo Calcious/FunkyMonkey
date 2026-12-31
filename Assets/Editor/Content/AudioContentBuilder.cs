@@ -74,9 +74,10 @@ namespace FunkyMonkey.EditorTools
             else if (Is("sfx.goat.") || Is("sfx.hawk.") || Is("sfx.crow.") || Is("sfx.dub.") || Is("sfx.rap.") || Is("sfx.punk.") || Is("sfx.owl.") || Is("sfx.pop.") || Is("sfx.mantis.")) { e.maxSimultaneous = 2; e.minInterval = 0.06f; e.pitchVariation = id.EndsWith(".telegraph") ? 0f : 0.03f; }
             else if (Is("sfx.player.footstep")) { e.pitchVariation = 0.08f; e.volume = 0.7f; }
             else if (Is("sfx.hand."))
-            { // often and close together: softer than the sword, never more than two of a kind
+            { // what flies stays soft; what lands is as loud as the sword
                 if (id.EndsWith(".throw")) Set(0.75f, 0.1f, 2, 0.04f);
-                else if (id.EndsWith(".hit")) Set(0.75f, 0.05f, 2, 0.04f);
+                else if (id.EndsWith(".hit") || id.EndsWith(".burst")) Set(0.9f, 0.04f, 3, 0.04f);
+                else if (id == "sfx.hand.blocked" || id == "sfx.hand.dazed") Set(0.9f, 0.08f, 2, 0.03f);
                 else Set(0.75f, 0.1f, 2, 0.03f);
             }
             else if (Is("sfx.gate.")) e.pitchVariation = 0f;
@@ -84,6 +85,19 @@ namespace FunkyMonkey.EditorTools
             else if (Is("sfx.dummy.thud")) Set(0.8f, 0.05f, 2, 0.05f);   // under every hit
             else if (Is("sfx.dummy.")) Set(0.8f, 0.3f, 1, 0.03f);
             else if (Is("sfx.shrine.")) Set(0.85f, 1f, 1, 0f);
+            else if (Is("sfx.katana."))
+            { // in tune with the song of the Shrine; the pitch follows the hand, so nothing is left to chance
+                if (Is("sfx.katana.turn")) Set(0.8f, 0.07f, 2, 0f);
+                else if (id == "sfx.katana.settle") Set(0.8f, 0.1f, 1, 0f);
+                else if (id == "sfx.katana.refused") Set(0.8f, 0.2f, 1, 0f);
+                else Set(0.8f, 0.1f, 1, 0f);
+            }
+            else if (Is("sfx.show.")) Set(id.EndsWith(".struck") ? 1f : 0.9f, 0f, 1, 0f);   // pieces of music, and nothing in the game is bigger than how they end
+            else if (Is("sfx.finish."))
+            {
+                Set(0.9f, 0f, 2, 0f);   // in tune with each other
+                if (id == "sfx.finish.rain") { e.loop = true; e.maxSimultaneous = 1; }
+            }
 
             if (Is("sfx.mantis.cover_") && id.EndsWith(".impact")) Set(0.85f, 0.2f, 2, 0f);   // a volley is one blow, always at the same pitch
             else if (Is("sfx.mantis.stolen_") || Is("sfx.mantis.hook")) Set(0.9f, 0.06f, 2, 0f);   // they are a tune
@@ -346,6 +360,8 @@ namespace FunkyMonkey.EditorTools
                 case "sfx.remix.owl.midnight_waltz":
                 case "sfx.remix.owl.final_goodbye":
                 case "sfx.remix.punk.anarchy": Set(0.8f, 0.6f, 1, 0f); break;
+                case "sfx.remix.funky.special":
+                case "sfx.remix.funky.special_hit":
                 case "sfx.remix.goat.special":
                 case "sfx.remix.hawk.special":
                 case "sfx.remix.crow.special":
@@ -396,11 +412,12 @@ namespace FunkyMonkey.EditorTools
                 case "sfx.goat.hammer_answer": Set(0.75f, 0.3f, 1, 0.03f); break;
                 case "sfx.punk.smoke": Set(0.85f, 1f, 1, 0f); break;   // the cloud and both trails appear together
                 case "sfx.hand.cowbell.bounce": Set(0.75f, 0.1f, 2, 0.015f); break;
-                case "sfx.hand.cowbell.hit": Set(0.75f, 0.05f, 2, 0.015f); break;   // it is always the same bell
+                case "sfx.hand.cowbell.hit": Set(0.9f, 0.05f, 3, 0.015f); break;   // it is always the same bell
                 case "sfx.hand.guitar_pick.hit":
-                case "sfx.hand.guitar_pick.burst": Set(0.75f, 0.05f, 3, 0f); break;   // in tune; three can stick at once
-                case "sfx.hand.mirror_ball.burst": Set(0.7f, 0.2f, 1, 0f); break;
-                case "sfx.hand.cherry_bomb.burst": Set(0.8f, 0.08f, 2, 0.05f); break;
+                case "sfx.hand.guitar_pick.burst": Set(0.9f, 0.05f, 3, 0f); break;   // in tune; three can stick at once
+                case "sfx.hand.mirror_ball.burst": Set(0.8f, 0.2f, 1, 0f); break;
+                case "sfx.hand.cherry_bomb.burst": Set(0.9f, 0.08f, 2, 0.05f); break;
+                case "sfx.hand.raven_quill.burst": Set(0.75f, 0.1f, 2, 0.03f); break;   // it has made up its mind, but nothing has landed
                 case "sfx.hand.charge": Set(0.6f, 0.1f, 1, 0.04f); break;
                 case "sfx.hand.denied": Set(0.7f, 0.15f, 1, 0.03f); break;
                 case "sfx.player.wall_grab": Set(0.8f, 0.12f, 1, 0.05f); break;

@@ -214,7 +214,7 @@ namespace FunkyMonkey.Tests
             var screen = Object.FindFirstObjectByType<VictoryScreen>();
             for (float t = 0f; t < 40f && !screen.IsOpen; t += Time.deltaTime) { director.SkipDialogue(); yield return null; }
             Assert.That(screen.IsOpen);
-            yield return new WaitForSecondsRealtime(1.8f);
+            yield return JourneyTests.ShowOver(screen);
             yield return JourneyTests.Capture("F7_victory");
         }
 

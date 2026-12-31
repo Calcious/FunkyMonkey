@@ -20,6 +20,8 @@ namespace FunkyMonkey.UI
         private readonly PixelText title, config, configText;
         private readonly UiPie pie;
         private readonly List<Row> rows = new List<Row>();
+        /// <summary>The katana and the outfit, below the moves.</summary>
+        private readonly PixelText[] gearNames = new PixelText[2], gearWords = new PixelText[2], gearTotals = new PixelText[2];
 
         public BonusPanel(Transform parent)
         {
@@ -37,6 +39,13 @@ namespace FunkyMonkey.UI
                 row.First = UiTerms.On(UiKit.Label(row.Root, "", UiLayout.Loadout.BonusFirst, Palette.Cream));
                 row.Second = UiTerms.On(UiKit.Label(row.Root, "", UiLayout.Loadout.BonusSecond, Palette.Cream));
                 rows.Add(row);
+            }
+            for (int i = 0; i < gearNames.Length; i++)
+            {
+                UiRect r = UiLayout.Loadout.Gear.Row(i, UiLayout.Loadout.GearStep);
+                gearNames[i] = UiKit.Label(root, "", r, Palette.Cream);
+                gearWords[i] = UiTerms.On(UiKit.Label(root, "", r, Palette.Cream));
+                gearTotals[i] = UiKit.Label(root, "", r, Palette.Gold, TextAlign.End);
             }
         }
 
@@ -75,6 +84,29 @@ namespace FunkyMonkey.UI
                 row.Second.color = line.Second.Contains("%") ? words : UiTheme.Dim;
                 UiKit.Place(row.Count, roomy ? UiLayout.Loadout.BonusCount : UiLayout.Loadout.TightName);
                 UiKit.Place(row.First, roomy ? UiLayout.Loadout.BonusFirst : UiLayout.Loadout.TightText);
+            }
+            ShowGear(equipped, preview, criticalsOff);
+        }
+
+        private void ShowGear(IReadOnlyList<string> equipped, IReadOnlyList<string> preview, bool criticalsOff)
+        {
+            string katana = KatanaShelf.Current.Worn, outfit = UiServices.Wardrobe.Worn;
+            int cap = UiServices.Relics.BonusCap;
+            var before = new BuildTotals(equipped, katana, outfit, cap);
+            BuildTotals now = preview != null ? new BuildTotals(preview, katana, outfit, cap) : before;
+            List<GearLine> lines = BonusText.Gear(katana, outfit, now, before, criticalsOff, UiTheme.Body, UiLayout.Loadout.Gear.W);
+            for (int i = 0; i < gearNames.Length; i++)
+            {
+                GearLine line = i < lines.Count ? lines[i] : null;
+                gearNames[i].Text = line != null ? line.Label : "";
+                gearWords[i].Text = line != null ? line.Words : "";
+                gearTotals[i].Text = line != null ? line.Total : "";
+                if (line == null) continue;
+                UiRect r = UiLayout.Loadout.Gear.Row(i, UiLayout.Loadout.GearStep);
+                int x = UiTheme.Body.Measure(line.Label) + BonusText.GearGap;
+                UiKit.Place(gearWords[i], new UiRect(r.X + x, r.Y, r.W - x, r.H));
+                gearNames[i].color = UiTheme.Rgb(line.Brand.TextColor);
+                gearTotals[i].color = line.Changed ? Palette.Gold : Palette.Cream;
             }
         }
     }

@@ -172,7 +172,7 @@ public static partial class Sfx
         // ---- the raven's quill: a flick, and nothing. Then it has thought about it ----
         Def("sfx.hand.raven_quill.throw", 2, -21, 0.3, (s, v) => s.Whoosh(0, 0.13, 1500 + 200 * v, 4300, 1.8, 1, 0.25).Crack(0, 1500, 6000, 0.003, 0.5).Plume(0.08, 0.2, 1300, 600, 0.4, 0.2).Fade(0.18, 0.295));
         Def("sfx.hand.raven_quill.burst", 2, -19.5, 0.26, (s, v) => s.Ghostly(0, B5 + 2 * v, 0.08, 0.5).Whoosh(0.03, 0.2, 1200, 5200 + 300 * v, 1.9, 1.1, 0.6).Metal(0.03, 3300, 0.02, 0.2).Fade(0.18, 0.255));
-        Def("sfx.hand.raven_quill.hit", 3, -17.5, 0.2, (s, v) => s.Crack(0, 1200, 8000, 0.006, 0.9).Metal(0, 2550 + 150 * v, 0.02, 0.5).Thump(0, 300, 140, 0.01, 0.02, 0.5).Str(0, new[] { B4, D5, Fs5 }[v], 0.08, 0.35).Fade(0.12, 0.195));
+        Def("sfx.hand.raven_quill.hit", 4, -12.0, 0.34, (s, v) => s.Struck(0.35).Metal(0, 2350 + 130 * v, 0.028, 0.5).Str(0, new[] { B4, D5, Fs5, Cs5 }[v], 0.12, 0.6).Plume(0.015, 0.2, 2200, 900, 0.5, 0.15).Dense(1.8).Fade(0.2, 0.335));
         Def("sfx.hand.raven_quill.bounce", 2, -24, 0.14, (s, v) => s.Crack(0, 900, 4000, 0.005, 0.7).Add(Ins.Block(900 + 90 * v, 0.5, 0.004)).Whoosh(0.02, 0.1, 1500, 800, 1, 0.4, 0.2).Fade(0.08, 0.136));
 
         // ---- the last trash bin ----

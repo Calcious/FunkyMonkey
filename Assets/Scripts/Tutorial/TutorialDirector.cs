@@ -68,7 +68,7 @@ namespace FunkyMonkey
 
         private void Awake()
         {
-            GameProgress.BeginSandbox(new ProgressData());
+            GameProgress.BeginSandbox(new ProgressData { remixAttack = "" });
             sandboxed = true;
             controls = new PlayerControls();
             vitals = player.GetComponent<PlayerVitals>();
@@ -197,7 +197,7 @@ namespace FunkyMonkey
             if (bosses != null) lent.completedLevels.AddRange(bosses);
             if (moves != null) lent.comboLoadout = (string[])moves.Clone();
             if (tech != null) lent.equippedMoveTech = tech;
-            if (remix != null) lent.remixAttack = remix;
+            lent.remixAttack = remix ?? "";   // his own waits as well: the meter has a track of its own
             if (relics != null) lent.unlockedRelics.AddRange(relics);
             GameProgress.BeginSandbox(lent);
             GameServices.AnnounceLent();
@@ -270,6 +270,7 @@ namespace FunkyMonkey
         {
             Playing = false;
             struggle = 0f;
+            remark = null;
             player.SetControlEnabled(true);
             step.Begin?.Invoke();
             Ui.ShowGoal(step);
@@ -286,6 +287,7 @@ namespace FunkyMonkey
             Playing = false;
             Sound("tick");
             Ui.ShowGoal(step);
+            if (remark != null) Ui.ShowNote(remark);   // time to read the last one
             if (step.Linger > 0f) yield return new WaitForSeconds(step.Linger);
         }
 
@@ -302,7 +304,8 @@ namespace FunkyMonkey
         }
 
         /// <summary>A word about what he is looking at, on the second line.</summary>
-        public void Remark(string words) => Ui.ShowNote(words);
+        public void Remark(string words) { remark = words; Ui.ShowNote(words); }
+        private string remark;
 
         /// <summary>His health is all but gone. Nobody loses here: back to the start of what he was doing.</summary>
         private IEnumerator Rewind(TutorialTrack track, TutorialStep step)

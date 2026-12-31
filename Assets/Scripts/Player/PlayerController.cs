@@ -56,6 +56,7 @@ namespace FunkyMonkey
         private float meter;
         private float driveLeft;                  // Midnight Convertible: seconds of extra attack speed
         private float costumeLeft;                // Costume Change: seconds of extra damage
+        private float explosionLeft;              // Funky Explosion: seconds of extra critical chance
         private float screamIn, screamDamage;     // Unplugged: the echo that is still to come
         private IDamageable foe;
         private bool foeWasStaggered;
@@ -99,6 +100,8 @@ namespace FunkyMonkey
         private int controlReturnedFrame = -1;
 
         private RelicEffects relics;
+        private string katanaId, outfitId;        // null: none, which gives nothing
+        private float gearDamage, gearAir, gearSpeed, gearRun, gearRemix;   // what only katana and outfit give, as shares of one
         private float techRecharge = 1f;
         private int speedPerStep;
         private float slowTo = 1f, slowLeft;
@@ -316,7 +319,7 @@ namespace FunkyMonkey
 
         // ---------- Public requests ----------
 
-        private float RunSpeed => tuning.runSpeed * (1f + relics.Speed + (config == BuildConfig.Duet ? BuildConfigs.DuetSpeed : 0f)) * (slowLeft > 0f ? slowTo : 1f) * Rush;
+        private float RunSpeed => tuning.runSpeed * (1f + relics.Speed + gearRun + (config == BuildConfig.Duet ? BuildConfigs.DuetSpeed : 0f)) * (slowLeft > 0f ? slowTo : 1f) * Rush;
 
         /// <summary>Above 1 he runs for his life, on the way from one place to the next.</summary>
         public float Rush { get; set; } = 1f;
@@ -363,25 +366,45 @@ namespace FunkyMonkey
             ApplyBonuses();
         }
 
+        public string KatanaId => katanaId;
+
+        /// <summary>Puts on a katana and an outfit: what they are worth, not how they look. Null or an unknown id gives nothing.</summary>
+        public void EquipGear(string katana, string outfit)
+        {
+            katanaId = katana;
+            outfitId = outfit;
+            ApplyBonuses();
+        }
+
+        /// <summary>The one place where moves, katana, outfit and set are turned into what the fight uses.</summary>
         private void ApplyBonuses()
         {
             config = BuildConfigs.Of(loadout.moveIds, out guestMove);
-            CriticalChance = relics.NoCriticals ? 0 : BuildBonuses.Total(loadout.moveIds, BonusStat.CriticalChance, relics.BonusCap);
-            techRecharge = 1f + BuildBonuses.Total(loadout.moveIds, BonusStat.TechRecharge, relics.BonusCap) * 0.01f + (config == BuildConfig.Duet ? BuildConfigs.DuetRecharge : 0f);
-            EchoChance = BuildBonuses.Total(loadout.moveIds, BonusStat.Echo, relics.BonusCap);
-            showtimePercent = BuildBonuses.Total(loadout.moveIds, BonusStat.Showtime, relics.BonusCap);
-            underdogPercent = BuildBonuses.Total(loadout.moveIds, BonusStat.Underdog, relics.BonusCap);
-            lastWordsPercent = BuildBonuses.Total(loadout.moveIds, BonusStat.LastWords, relics.BonusCap);
-            spotlightPercent = BuildBonuses.Total(loadout.moveIds, BonusStat.Spotlight, relics.BonusCap);
-            stillnessPercent = BuildBonuses.Total(loadout.moveIds, BonusStat.Stillness, relics.BonusCap);
+            var totals = new BuildTotals(loadout.moveIds, katanaId, outfitId, relics.BonusCap);
+            CriticalChance = relics.NoCriticals ? 0 : totals[BonusStat.CriticalChance];
+            techRecharge = 1f + totals.Share(BonusStat.TechRecharge) + (config == BuildConfig.Duet ? BuildConfigs.DuetRecharge : 0f);
+            EchoChance = totals[BonusStat.Echo];
+            showtimePercent = totals[BonusStat.Showtime];
+            underdogPercent = totals[BonusStat.Underdog];
+            lastWordsPercent = totals[BonusStat.LastWords];
+            spotlightPercent = totals[BonusStat.Spotlight];
+            stillnessPercent = totals[BonusStat.Stillness];
             royalties = relics.TeachersDamage > 0f && BuildBonuses.Teachers(loadout.moveIds) >= RelicEffects.TeachersNeeded ? relics.TeachersDamage : 0f;
             if (spotlightPercent <= 0) SpotlightOut();
-            staggerBonus = 1f + BuildBonuses.Total(loadout.moveIds, BonusStat.Stagger, relics.BonusCap) * 0.01f;
+            staggerBonus = 1f + totals.Share(BonusStat.Stagger);
             RestartShowtime();
-            speedPerStep = BuildBonuses.Total(loadout.moveIds, BonusStat.AttackSpeed, relics.BonusCap);
+            speedPerStep = totals[BonusStat.AttackSpeed];
+            gearSpeed = totals.Share(BonusStat.StepSpeed);
+            gearDamage = totals.Share(BonusStat.Damage);
+            gearAir = totals.Share(BonusStat.AirDamage);
+            gearRun = totals.Share(BonusStat.MoveSpeed);
+            gearRemix = totals.Share(BonusStat.RemixGain);
             if (vitals == null) return;
-            vitals.BossReduction = BuildBonuses.Total(loadout.moveIds, BonusStat.BossDamage, relics.BonusCap);
-            vitals.StageReduction = BuildBonuses.Total(loadout.moveIds, BonusStat.StageDamage, relics.BonusCap);
+            vitals.BossReduction = totals[BonusStat.BossDamage];
+            vitals.StageReduction = totals[BonusStat.StageDamage];
+            vitals.FlaskBonus = totals.Share(BonusStat.FlaskHeal);
+            vitals.Poise = totals.Share(BonusStat.Poise);
+            vitals.Lifesteal = totals.Share(BonusStat.Lifesteal);
         }
 
         /// <summary>Applies a combo if it is valid; otherwise keeps the current one.</summary>
@@ -513,6 +536,7 @@ namespace FunkyMonkey
             TickLateCuts(dt);
             moveTech.TickCooldown(this, dt * techRecharge);
             if (State != PlayerState.Attacking && State != PlayerState.MoveTech) sequencer.Tick(dt);
+            AnnounceMeter();
             if (TryRemix()) return;
             if (Practicing) KeepReady();
             TickOffHand(dt);
@@ -811,7 +835,7 @@ namespace FunkyMonkey
             {
                 UnhitSeconds = unhitSeconds, HealthShare = vitals.maxHealth > 0f ? vitals.Health / vitals.maxHealth : 1f, FlasksGone = vitals.maxFlasks - vitals.Flasks
             });
-            critical = !relics.NoCriticals && (Flow.SureCritical | CriticalRoll() * 100f < CriticalChance + Flow.CriticalChance); // one roll per move, for all of its hits
+            critical = !relics.NoCriticals && (Flow.SureCritical | CriticalRoll() * 100f < CriticalChance + Flow.CriticalChance + ExplosionBonus); // one roll per move, for all of its hits
             if (echo != null) echo.StopRecording();
             echo = null;
             if (EchoRoll() * 100f < EchoChance)
@@ -829,7 +853,7 @@ namespace FunkyMonkey
             jumpRising = false;
             SetState(PlayerState.Attacking);
             stateTime = moveTime = 0f;
-            moveSpeed = BuildBonuses.SpeedAt(speedPerStep, moveSlot) + Flow.TempoSpeed + (config == BuildConfig.PowerTrio ? BuildConfigs.TrioAttackSpeed : 0f)
+            moveSpeed = BuildBonuses.SpeedAt(speedPerStep, moveSlot) + gearSpeed + Flow.TempoSpeed + (config == BuildConfig.PowerTrio ? BuildConfigs.TrioAttackSpeed : 0f)
                 + (driveLeft > 0f ? RemixAttacks.DriveSpeed : 0f);
             Flow.SetSpeed(moveSpeed);
             guestPlays = config == BuildConfig.Featuring && MoveIds.Shown(move.id) == guestMove;
@@ -1042,7 +1066,7 @@ namespace FunkyMonkey
                 {
                     AttackId = attackId,
                     Team = Team.Player,
-                    Amount = window.damage * (isCritical ? BuildBonuses.CriticalMultiplier : 1f) * (1f + DamageBonus + (airborne ? relics.AirDamage : 0f) + (own ? ComboBonus : 0f)) * blowPower,
+                    Amount = window.damage * (isCritical ? BuildBonuses.CriticalMultiplier : 1f) * (1f + DamageBonus + (airborne ? AirBonus : 0f) + (own ? ComboBonus : 0f)) * blowPower,
                     Airborne = airborne,
                     Critical = isCritical,
                     Charged = charged,
@@ -1081,8 +1105,13 @@ namespace FunkyMonkey
         }
 
         /// <summary>Everything that makes all his blows stronger, 0.05 is 5%.</summary>
-        private float DamageBonus => relics.Damage + royalties + (ShowtimeBonus + UnderdogBonus + SpotlightBonus) * 0.01f + (costumeLeft > 0f ? RemixAttacks.CostumeDamage : 0f)
+        private float DamageBonus => relics.Damage + gearDamage + royalties + (ShowtimeBonus + UnderdogBonus + SpotlightBonus) * 0.01f + (costumeLeft > 0f ? RemixAttacks.CostumeDamage : 0f)
             + (config == BuildConfig.SoloAct ? BuildConfigs.SoloActDamage : config == BuildConfig.Supergroup ? BuildConfigs.SupergroupDamage : 0f);
+
+        /// <summary>For everything he does off the ground.</summary>
+        private float AirBonus => relics.AirDamage + gearAir;
+        /// <summary>Extra critical chance in percent after Funky Explosion, otherwise 0. A relic that switches criticals off wins.</summary>
+        public int ExplosionBonus => explosionLeft > 0f && !relics.NoCriticals ? RemixAttacks.ExplosionCritical : 0;
 
         /// <summary>For the blows of the guest move itself, and for an echo of them.</summary>
         private float GuestBonus => guestPlays ? BuildConfigs.GuestDamage : 0f;
@@ -1124,7 +1153,7 @@ namespace FunkyMonkey
             CountMove();
         }
 
-        private void GainMeter(float damage) => AddMeter(damage / RemixAttacks.DamagePerPoint * Mathf.Max(0f, 1f + relics.RemixGain + (config == BuildConfig.Supergroup ? BuildConfigs.SupergroupMeter : 0f)));
+        private void GainMeter(float damage) => AddMeter(damage / RemixAttacks.DamagePerPoint * Mathf.Max(0f, 1f + relics.RemixGain + gearRemix + (config == BuildConfig.Supergroup ? BuildConfigs.SupergroupMeter : 0f)));
 
         /// <summary>Keeps an eye on the boss he fights, to notice when he is staggered.</summary>
         private void Watch(IDamageable target)
@@ -1132,6 +1161,7 @@ namespace FunkyMonkey
             if (!(target is IFoe) || foe == target) return;
             foe = target;
             foeWasStaggered = false;
+            if (beatsLeft > 0) ExpectBeats(beatsLeft);
         }
 
         // ---------- Remix Attack ----------
@@ -1154,14 +1184,27 @@ namespace FunkyMonkey
             ShowMeter();
         }
 
+        private float meterLost, meterLostAt = -1f;   // what blows took in this step
+
+        /// <summary>A full meter is locked: only his Remix Attack empties it. If the last point and a blow come in the same step, the point wins.</summary>
         private void AddMeter(float points)
         {
-            if (remixAttack == null || points == 0f) return;
-            float next = Mathf.Clamp(meter + points, 0f, RemixAttacks.MeterMax);
+            if (remixAttack == null || points == 0f || MeterFull) return;
+            bool sameStep = meterLostAt == Time.fixedTime;
+            float next = Mathf.Max(0f, meter + points);
+            if (points > 0f && next + (sameStep ? meterLost : 0f) >= RemixAttacks.MeterMax - MeterSlack) next = RemixAttacks.MeterMax;
+            if (points < 0f)
+            {
+                meterLost = (sameStep ? meterLost : 0f) + meter - next;
+                meterLostAt = Time.fixedTime;
+            }
             if (next == meter) return;
             meter = next;
             ShowMeter();
         }
+
+        private const float MeterSlack = 0.01f;   // sums of small shares may miss the last point by a hair
+        private bool MeterFull => meter >= RemixAttacks.MeterMax;
 
         /// <summary>For tests, rewards and the tutorial. Adds this share of a full meter.</summary>
         public void FillRemixMeter(float share = 1f) => AddMeter(RemixAttacks.MeterMax * share);
@@ -1175,6 +1218,7 @@ namespace FunkyMonkey
             bool idle = !controlEnabled || !gone && foe.IsAlive && foe is IFoe away && !away.CanBeReached;
             if (driveLeft > 0f && !idle) driveLeft -= dt;
             if (costumeLeft > 0f && !idle) costumeLeft -= dt;
+            if (explosionLeft > 0f && !idle) explosionLeft -= dt;
             bool staggered = !gone && foe is IStaggerable s && s.IsStaggered;
             if (staggered && !foeWasStaggered && !IsPractice(foe))
                 for (int i = 0; i < relics.FlasksOnStagger; i++) vitals.RefillFlask();
@@ -1187,15 +1231,22 @@ namespace FunkyMonkey
             if (screamIn <= 0f && !gone && foe.IsAlive && vitals.IsAlive) RemixBlow(foe, screamDamage, 0f, true);
         }
 
+        private void ExpectBeats(int beats)
+        {
+            beatsLeft = beats;
+            if (foe as UnityEngine.Object != null && foe is IFoe told) told.ExpectBeats(beats);
+        }
+
         /// <summary>Greatest Hits goes on by itself: one beat after another, each in the style of one rival. It waits while he is out of reach.</summary>
         private void TickEncore(bool gone, float dt)
         {
-            if (gone || !foe.IsAlive || !vitals.IsAlive) { beatsLeft = 0; return; }
+            if (gone || !foe.IsAlive || !vitals.IsAlive) { ExpectBeats(0); return; }
             if (foe is IFoe hidden && !hidden.CanBeReached) return;
             nextBeat -= dt;
             if (nextBeat > 0f) return;
             nextBeat = RemixAttacks.HitEvery;
-            string style = BossIds.Standard[BossIds.Standard.Length - beatsLeft--];
+            string style = BossIds.Standard[BossIds.Standard.Length - beatsLeft];
+            ExpectBeats(beatsLeft - 1);
             GameEvents.EncoreBeat?.Invoke(gameObject, style, (Vector2)((Component)foe).transform.position + new Vector2(0f, 1.2f));
             RemixBlow(foe, RemixAttacks.HitDamage * RemixTimes, 0f, true, true);
         }
@@ -1206,7 +1257,7 @@ namespace FunkyMonkey
             if (remixAttack == null) { remixPress.Clear(); return false; }
             if (State != PlayerState.Grounded && State != PlayerState.Airborne && State != PlayerState.Attacking && State != PlayerState.OnWall) return false;
             remixPress.Clear();
-            IDamageable target = meter >= RemixAttacks.MeterMax ? RemixTarget() : null;
+            IDamageable target = MeterFull ? RemixTarget() : null;
             if (target == null)
             {
                 GameEvents.RemixAttackDenied?.Invoke(gameObject);
@@ -1216,17 +1267,22 @@ namespace FunkyMonkey
             sequencer.Reset();
             ClearPresses();
             EnterNeutral();
+            meterLostAt = -1f;
             meter = 0f;
+            readyOwed = true;
             ShowMeter();
             lostLately = vitals.LostLately(RemixAttacks.DiarySeconds);   // before the scene takes its time
             Watch(target);
             Face(((Component)target).transform.position.x - body.position.x);
             RemixAttack played = remixAttack;
             bool cinematic = RemixCinematics;
+            float damage = RemixDamage(played), shown = target is IFoe one ? one.RemixLoss(damage) : damage;
+            ShowStage stage = SetStage(target);
             if (performance == null) performance = gameObject.AddComponent<RemixPerformance>();
             vitals.GrantSafety(0.6f);   // the world may take one more step before it stands still
             GameEvents.RemixAttackStarted?.Invoke(gameObject, played.Id, cinematic ? RemixPerformance.CinematicImpact : RemixPerformance.ShortImpact, cinematic);
-            performance.Begin(cinematic, () => GameEvents.RemixAttackImpact?.Invoke(gameObject, played.Id), () => LandRemix(played, target));
+            performance.Begin(cinematic, RemixShows.Find(played.Id), stage, spriteRenderer, animator, () => GameEvents.RemixAttackImpact?.Invoke(gameObject, played.Id),
+                (share, at) => GameEvents.RemixShowHit?.Invoke(((Component)target).gameObject, Mathf.Floor(shown * share), at), () => LandRemix(played, target, damage, stage));
             return true;
         }
 
@@ -1245,17 +1301,23 @@ namespace FunkyMonkey
             return null;
         }
 
-        private void LandRemix(RemixAttack played, IDamageable target)
+        /// <summary>Everything the first blow is worth. Nothing changes it while the world stands still.</summary>
+        private float RemixDamage(RemixAttack played)
         {
+            float damage = RemixAttacks.Damage * RemixTimes;
+            return played.Id != RemixAttacks.GarbageDayId ? damage : damage * (1f + RemixAttacks.GarbageDay * BuildBonuses.UnderdogAt(1, vitals.maxHealth > 0f ? vitals.Health / vitals.maxHealth : 1f));
+        }
+
+        private void LandRemix(RemixAttack played, IDamageable target, float damage, in ShowStage stage)
+        {
+            TakePlace(stage.Home);
+            Face(stage.Way);
             GameEvents.RemixAttackEnded?.Invoke(gameObject, played.Id);
-            vitals.GrantSafety(0.6f);
+            vitals.GrantSafety(AfterShowSafety);
             if (target as UnityEngine.Object == null || !target.IsAlive) return;
-            float damage = RemixAttacks.Damage * RemixTimes, stagger = RemixAttacks.Stagger;
+            float stagger = RemixAttacks.Stagger;
             switch (played.Id)
             {
-                case RemixAttacks.GarbageDayId:
-                    damage *= 1f + RemixAttacks.GarbageDay * BuildBonuses.UnderdogAt(1, vitals.maxHealth > 0f ? vitals.Health / vitals.maxHealth : 1f);
-                    break;
                 case RemixAttacks.DearDiary: vitals.Heal(lostLately * RemixAttacks.DiaryShare); break;
                 case RemixAttacks.LastWord: stagger = RemixAttacks.LastWordStagger; break;
                 case RemixAttacks.GuestList: Flow.StoreVolume(RemixAttacks.GuestListVolume); break;
@@ -1264,7 +1326,7 @@ namespace FunkyMonkey
                     for (int i = 0; i < 4; i++) moveTech.TickCooldown(this, 60f);   // every charge is back
                     break;
                 case RemixAttacks.GreatestHits:
-                    beatsLeft = BossIds.Standard.Length;
+                    ExpectBeats(BossIds.Standard.Length);
                     nextBeat = RemixAttacks.HitDelay;
                     break;
                 case RemixAttacks.Unplugged:
@@ -1276,13 +1338,14 @@ namespace FunkyMonkey
             HitOutcome outcome = RemixBlow(target, damage, stagger * StaggerTimes, false);
             if (outcome == HitOutcome.Hit && played.Id == RemixAttacks.HellOfASolo && target is IPoisonable victim) victim.Poison(RemixAttacks.BurnDamage * RemixTimes, RemixAttacks.BurnSeconds);
             if (played.Id == RemixAttacks.CostumeChange) costumeLeft = RemixAttacks.CostumeSeconds;
+            if (played.Id == RemixAttacks.FunkyExplosion) explosionLeft = RemixAttacks.ExplosionSeconds;
             if (played.Id != RemixAttacks.DearDiary) return;
             feathersOwed = RemixAttacks.Feathers;
             if (target is IFoe back && target.IsAlive && back.CanBeReached) LetFeathersLoose((Component)target);   // otherwise they come out when he can be reached again
         }
 
-        /// <summary>What relics make of everything a Remix Attack does.</summary>
-        private float RemixTimes => Mathf.Max(0f, 1f + relics.RemixDamage + relics.Damage);
+        /// <summary>What relics and outfit make of everything a Remix Attack does.</summary>
+        private float RemixTimes => Mathf.Max(0f, 1f + relics.RemixDamage + relics.Damage + gearDamage);
 
         private HitOutcome RemixBlow(IDamageable target, float damage, float stagger, bool echoed, bool beat = false)
         {
@@ -1406,9 +1469,10 @@ namespace FunkyMonkey
             DropLateCuts();
             ClearEchoes();
             Flow.Clear();
-            meter = driveLeft = screamIn = costumeLeft = aimLeft = 0f;
+            meterLostAt = -1f;
+            meter = driveLeft = screamIn = costumeLeft = explosionLeft = aimLeft = 0f;
             calm = 0f;
-            beatsLeft = 0;
+            ExpectBeats(0);
             stillnessPays = false;
             SpotlightOut();
             foe = null;

@@ -40,8 +40,19 @@ namespace FunkyMonkey
         public static Action<float, bool> RemixMeterChanged;
         /// <summary>A Remix Attack begins and everything stands still: player, attack id, seconds until the impact, true with a cinematic.</summary>
         public static Action<GameObject, string, float, bool> RemixAttackStarted;
-        public static Action<GameObject, string> RemixAttackImpact;                // the picture explodes; also when the scene is skipped
+        public static Action<GameObject, string> RemixAttackImpact;                // the picture explodes; with a skipped scene at the skip, without scenes with the finisher
         public static Action<GameObject, string> RemixAttackEnded;                 // the fight goes on and the blow lands
+        /// <summary>The part of a Remix Attack in the arena (RemixShows): player, choreography, stage, seconds until its finisher. Only Funky moves.</summary>
+        public static Action<GameObject, RemixShow, ShowStage, float> RemixShowStarted;
+        public static Action<GameObject, ShowCue> RemixShowCue;                    // effects, light and camera
+        /// <summary>A moment that wants a sound: player, attack id, name of the sound (Docs/Production/24-remix-performances.md).</summary>
+        public static Action<GameObject, string, string> RemixShowSound;
+        /// <summary>Part of the coming blow, shown on the way: boss, amount, where. Nothing is lost yet; the last number is what remains.</summary>
+        public static Action<GameObject, float, Vector2> RemixShowHit;
+        public static Action<GameObject, string> RemixShowStruck;                  // the finisher goes off; the world still stands
+        public static Action<GameObject> RemixShowEnded;                           // always, also when it is broken off
+        /// <summary>The Remix Meter has just become full and he can use it: once per filling, never at the practice dummy.</summary>
+        public static Action<GameObject> RemixMeterReady;
         public static Action<GameObject> RemixAttackDenied;                        // pressed too early, or nobody can be hit
         /// <summary>How full Funky's own stagger bar is, 0 to 1.</summary>
         public static Action<float> PlayerBalanceChanged;
@@ -104,6 +115,8 @@ namespace FunkyMonkey
         public static Action<GameObject, Vector2, Vector2, float, bool> StoodStill;
         public static Action<GameObject, Vector2, float> StillStruck;               // his strike from behind: player, middle of the blow, facing
         public static Action<GameObject> StillnessPaid;                            // he kept calm long enough: this combo is stronger
+        /// <summary>The rest of a Remix Attack that the end of an act had cut off arrives. Boss, id of the attack, damage, where. DamageShown follows at once.</summary>
+        public static Action<GameObject, string, float, Vector2> RemixAftershock;
         /// <summary>Greatest Hits: one beat of the encore. Player, whose style (boss id), where.</summary>
         public static Action<GameObject, string, Vector2> EncoreBeat;
         public static Action<GameObject, Vector2> CopyAppeared, CopyBroken;        // a hologram
@@ -143,10 +156,10 @@ namespace FunkyMonkey
             PlayerJumped = PlayerAirJumped = PlayerLanded = Footstep = null; PlayerHealthChanged = null; FlasksChanged = null; FlaskCharge = null; PlayerDied = null;
             BossTelegraph = null; BossHealthChanged = null; BossPhaseChanged = null; BossDashMarked = null; BossBlinked = null; PadBounced = null; BossDied = null; BossStaggered = null; BossAbsorbed = null; SceneryBroken = null; TravelStarted = null; TravelEnded = null; RunSignal = null;
             EncounterStateChanged = null; DialogueLine = null; VictoryRecorded = null; DuelFinished = null; LocationEntered = null; RelicUnlocked = null; PlayerRegenerated = null;
-            ComboFlowChanged = null; TraitFired = null; ComboRefrained = null; DiscordChanged = null; RemixMeterChanged = null; RemixAttackStarted = null; RemixAttackImpact = null; RemixAttackEnded = null; RemixAttackDenied = null; PlayerBalanceChanged = null; PlayerStaggered = null;
+            ComboFlowChanged = null; TraitFired = null; ComboRefrained = null; DiscordChanged = null; RemixMeterChanged = null; RemixAttackStarted = null; RemixAttackImpact = null; RemixAttackEnded = null; RemixAttackDenied = null; RemixShowStarted = null; RemixShowCue = null; RemixShowSound = null; RemixShowHit = null; RemixShowStruck = null; RemixShowEnded = null; RemixMeterReady = null; PlayerBalanceChanged = null; PlayerStaggered = null;
             OffHandThrown = null; OffHandBurst = null; OffHandBounced = null; OffHandChanged = null; OffHandDenied = OffHandCaught = null; WallGrabbed = null; WallJumped = null; BossGrown = null; BossEchoed = null;
             DamageShown = null; SpotMoved = null; SpotFlashed = null; StepMarked = null; CopyAppeared = CopyBroken = null; FunkySlowed = null; PoseCalled = null; PoseTaken = null; BossSpotlit = null; HoloPlatform = null; PlayerSpotlit = null;
-            MantisRecordShown = null; MantisMarked = null; MantisContractTorn = null; StoodStill = null; StillStruck = null; StillnessPaid = null; EncoreBeat = null;
+            MantisRecordShown = null; MantisMarked = null; MantisContractTorn = null; StoodStill = null; StillStruck = null; StillnessPaid = null; EncoreBeat = null; RemixAftershock = null;
             BossHeld = null; BossGlint = null; SilenceBroken = null; BellRung = null; EyesOpened = null; MothCut = null; CandleSnuffed = null; BinBlownOut = null; ShowtimeChanged = null; AttackEchoed = null; EchoBegan = null; MoveTechStruck = null; WordReturned = null; WordAnswered = null; VinylTurned = null; SignalWarned = null; BossWinded = null; LidBounced = null; BossCaught = null; PipeWarned = null; FlaskTaken = null; FlaskRefilled = null; FlaskDrunk = null;
         }
     }

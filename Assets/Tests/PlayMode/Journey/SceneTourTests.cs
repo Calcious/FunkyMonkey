@@ -107,7 +107,7 @@ namespace FunkyMonkey.Tests
             yield return JourneyTests.Capture("L_loadout");
             loadout.Close();
             GameProgress.RecordDuel(BossIds.EmoOwl, new DuelStats { seconds = 263f, hitsTaken = 7, flasksUsed = 1, act = 5 }, true, 290f);
-            foreach (System.Type type in new[] { typeof(SavedCombosScreen), typeof(RelicScreen), typeof(ClosetScreen), typeof(BossSelectScreen), typeof(RematchScreen), typeof(JukeboxScreen), typeof(GlossaryScreen) })
+            foreach (System.Type type in new[] { typeof(SavedCombosScreen), typeof(RelicScreen), typeof(ClosetScreen), typeof(KatanaScreen), typeof(BossSelectScreen), typeof(RematchScreen), typeof(JukeboxScreen), typeof(GlossaryScreen) })
             {
                 var screen = (UiScreen)Object.FindFirstObjectByType(type, FindObjectsInactive.Include) ?? (UiScreen)new GameObject(type.Name).AddComponent(type);
                 screen.Open();

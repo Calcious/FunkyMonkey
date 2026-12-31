@@ -47,6 +47,15 @@ if (only is "concert" or "concert_save") foreach (var (id, w, h, cx, all) in new
 if (only is "all" or "mantis") { Directory.CreateDirectory(Path.Combine(art, "Characters", "mantis")); var man = MantisClips.Everything().ToList(); Deliver("mantis", "mantis", 400, 176, man, 4); MantisTiming.Save(Path.Combine(art, "Characters", "mantis"), man); }
 if (only is "all" or "mantis" or "mantis_fx") { MantisStrips.Save(art, prev); Portraits.SaveMantis(art, prev); }
 // "mantis_covers" writes only the white and gold effects of his covers and sheets that compare them with the originals.
+// The ten katanas. "katana_look <folder>" shows the masters large.
+if (only == "katana_look") { FunkyKatanas.LookMasters(root, args[1] + "/masters.png"); FunkyKatanas.LookRack(root, args[1] + "/rack.png"); }
+if (only == "katana_rack") FunkyKatanas.SaveRack(root, art);
+if (only == "katana_survey") FunkyKatanas.Survey();
+if (only == "katana_sheet") FunkyKatanas.Contact(args[1], args[2].Split(','), args[3] == "all" ? FunkyKatanas.Keys : args[3].Split(','), args[4].Split(','), int.Parse(args[5]), args.Length > 6 ? int.Parse(args[6]) : 104, args.Length > 7 ? int.Parse(args[7]) : 100);
+if (only == "katana_proof") FunkyKatanas.Proof(args[1], Path.Combine(art, "Characters"));
+if (only == "katana_save") foreach (var (id, look) in FunkyLooks()) { var all = FunkyClips.All(look).ToList(); Deliver(id, id, 192, 144, all, 4, all.Where(c => c.Name == "look_up" || c.Frames.Any(f => f.Swords.Count > 0)).Select(c => c.Name).ToArray()); }
+if (only == "katana_export") { FunkyKatanas.Export(art, FunkyLooks()); FunkyKatanas.Icons(art, args[1]); }
+if (only == "katana_strays") { FunkyKatanas.LookSmall(args[1]); FunkyKatanas.Strays(); }
 if (only == "mantis_covers") MantisCovers.Save(art, prev);
 // "mantis_only <clips>" writes just these clips of his (comma between them), the list of clips and the timing table.
 if (only == "mantis_only") { var man = MantisClips.Everything().ToList(); Deliver("mantis", "mantis", 400, 176, man, 4, args[1].Split(",")); MantisTiming.Save(Path.Combine(art, "Characters", "mantis"), man); }

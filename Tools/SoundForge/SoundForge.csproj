@@ -8,4 +8,11 @@
     <RootNamespace>SoundForge</RootNamespace>
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Scripts/UI/Shared/FinishPlan.cs" Link="FinishPlan.cs" />
+    <Compile Include="../../Assets/Tests/EditMode/Audio/ShowScore.cs" Link="ShowScore.cs" />
+    <Compile Include="../../Assets/Scripts/Audio/SafetyCeiling.cs" Link="SafetyCeiling.cs" />
+    <Compile Include="../../Assets/Scripts/Audio/ShowRests.cs" Link="ShowRests.cs" />
+    <Compile Include="../../Assets/Scripts/Audio/WheelTouch.cs" Link="WheelTouch.cs" />
+  </ItemGroup>
 </Project>

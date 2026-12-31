@@ -12,6 +12,10 @@ namespace FunkyMonkey.UI
     {
         /// <summary>Supplied by the scene: true while the boss cannot be hurt during the fight.</summary>
         public Func<bool> BossUntouchable { get; set; }
+        /// <summary>Part of a Remix Attack is still to come.</summary>
+        public Func<bool> BossOwes { get; set; }
+        /// <summary>The golden record at the end of the bar can be seen.</summary>
+        public bool ShowsRest => rest != null && rest.Shown;
         /// <summary>Supplied by the scene: his stagger bar, 0 to 1, and whether he is staggered right now.</summary>
         public Func<float> BossStagger { get; set; }
         /// <summary>Whether the stagger bar is up. Some bosses use it while they cannot be hurt.</summary>
@@ -31,6 +35,7 @@ namespace FunkyMonkey.UI
         private UiBar health, bossHealth;
         private UiKeyHint healHint, techHint;
         private UiBarLock bossLock;
+        private RestMark rest;
         private Color bossColor = Palette.Orange;
         private Image badge, techIcon, techFill, techPlate, techEmblem, flaskGold, flaskFlash, flaskBurst;
         private GameObject techBar;
@@ -51,6 +56,16 @@ namespace FunkyMonkey.UI
         private static readonly Color Immune = new Color32(0x8E, 0x96, 0xA8, 255), Waiting = new Color32(0x6E, 0x7E, 0x86, 255);
         private RectTransform remixGroup;
         private Image remixIcon, remixFill, remixGlow, discordMark;
+        private MeterGlow meterGlow;
+        private PixelText readyWord, readyShout;
+        private const float ShoutTime = 1.9f, ShoutPunch = .1f, ShoutFade = .35f, ShoutHeight = 3.4f;
+        private float shoutAge = ShoutTime;
+        private Transform shouter;
+        private Camera view;
+        /// <summary>The words over his head that the meter is full can be read right now.</summary>
+        public bool ShoutsReady => IsOpen && readyShout != null && readyShout.enabled;
+        /// <summary>How brightly the Remix Meter glows, 0 to 1.</summary>
+        public float RemixGlow => meterGlow != null && ShowsRemixMeter ? meterGlow.Strength : 0f;
         private UiKeyHint remixHint;
         private PixelText balanceWord;
         private readonly Image[] balancePips = new Image[UiLayout.Hud.BalancePips];
@@ -90,6 +105,9 @@ namespace FunkyMonkey.UI
             GameEvents.ShowtimeChanged += OnShowtime;
             GameEvents.RemixMeterChanged += OnRemixMeter;
             GameEvents.RemixAttackDenied += OnRemixDenied;
+            GameEvents.RemixMeterReady += OnMeterReady;
+            GameEvents.RemixAttackStarted += OnRemixPlayed;
+            GameEvents.DialogueLine += OnTalk;
             GameEvents.PlayerBalanceChanged += OnBalance;
             GameEvents.PlayerStaggered += OnLostBalance;
             GameEvents.DiscordChanged += OnDiscord;
@@ -115,6 +133,9 @@ namespace FunkyMonkey.UI
             GameEvents.ShowtimeChanged -= OnShowtime;
             GameEvents.RemixMeterChanged -= OnRemixMeter;
             GameEvents.RemixAttackDenied -= OnRemixDenied;
+            GameEvents.RemixMeterReady -= OnMeterReady;
+            GameEvents.RemixAttackStarted -= OnRemixPlayed;
+            GameEvents.DialogueLine -= OnTalk;
             GameEvents.PlayerBalanceChanged -= OnBalance;
             GameEvents.PlayerStaggered -= OnLostBalance;
             GameEvents.DiscordChanged -= OnDiscord;
@@ -149,11 +170,20 @@ namespace FunkyMonkey.UI
 
             remixGroup = UiKit.Group(playerGroup, "Remix Meter", UiLayout.Full);
             UiRect m = UiLayout.Hud.RemixBar;
+            meterGlow = new MeterGlow(remixGroup, m, UiLayout.Hud.RemixIcon);
             remixGlow = UiKit.Img(remixGroup, "remix_glow", new UiRect(m.X - 3, m.Y - 3, m.W + 6, m.H + 6), Palette.Magenta);
             UiKit.Img(remixGroup, "remix_frame", m);
             remixFill = UiKit.Img(remixGroup, "remix_fill", new UiRect(m.X + 2, m.Y + 2, m.W - 4, m.H - 4));
             remixIcon = UiKit.Icon(remixGroup, "remix_goat", UiLayout.Hud.RemixIcon);
             remixHint = UiKeyHint.Create(remixGroup, PromptAction.Remix, UiLayout.Hud.RemixKey);
+            meterGlow.BringGleamForward();
+            readyWord = UiKit.Label(remixGroup, "Ready!", ReadyWord, Palette.Gold);
+            readyWord.Outline = true;
+            readyShout = UiKit.Label(Root, "REMIX ATTACK READY!", new UiRect(0, 0, ShoutWidth, 24), Palette.Gold, TextAlign.Center, big: true);
+            readyShout.Outline = true;
+            readyShout.rectTransform.anchorMin = readyShout.rectTransform.anchorMax = Vector2.zero;
+            readyShout.rectTransform.pivot = UiKit.Center;
+            readyShout.enabled = false;
             balanceWord = UiKit.Label(playerGroup, "", UiLayout.Hud.BalanceWord, Palette.Cream);
             for (int i = 0; i < balancePips.Length; i++) balancePips[i] = UiKit.Img(playerGroup, "balance_off", UiLayout.Hud.BalancePip.Column(i, UiLayout.Hud.BalanceStep));
 
@@ -164,6 +194,7 @@ namespace FunkyMonkey.UI
             staggerFill = UiKit.Img(bossGroup, "track_fill", new UiRect(s.X + 1, s.Y + 1, s.W - 2, s.H - 2));
             bossHealth = UiBar.Create(bossGroup, UiLayout.Hud.BossHealth, "bar_frame_boss", Palette.Orange);
             bossLock = UiBarLock.Create(bossGroup, UiLayout.Hud.BossHealth, UiLayout.Hud.Untouchable);
+            rest = new RestMark(bossGroup, UiLayout.Hud.BossRest);
             bossName = UiKit.Label(bossGroup, "", UiLayout.Hud.BossName, Palette.Cream);
             discordMark = UiKit.Icon(bossGroup, "discord", UiLayout.Hud.Discord);
             acts = new Image[UiLayout.Hud.MostActs];
@@ -273,6 +304,7 @@ namespace FunkyMonkey.UI
             bool appeared = equipped != hasRemix;
             remixShare = Mathf.Clamp01(share);
             hasRemix = equipped;
+            if (remixShare < 1f) EndShout();   // a blow took some of it again: the words would lie
             if (appeared || remixShare < remixShown) remixShown = remixShare; // spent at once, filled smoothly
             if (remixGroup == null) return;
             DrawRemix();
@@ -289,17 +321,47 @@ namespace FunkyMonkey.UI
 
         private void OnRemixDenied(GameObject player) => deniedLeft = DeniedTime;
 
+        private const int ShoutWidth = 320, ShoutTop = 96, ShoutBottom = 60;
+        private static UiRect ReadyWord => new UiRect(UiLayout.Hud.RemixKey.X + UiPrompts.GlyphWidth(PromptAction.Remix) + 5, UiLayout.Hud.RemixKey.Y, 50, UiLayout.Hud.RemixKey.H);
+
+        private void OnMeterReady(GameObject player) { shouter = player.transform; shoutAge = 0f; }
+        private void OnRemixPlayed(GameObject player, string id, float seconds, bool cinematic) => EndShout();
+        private void OnTalk(string speaker, string line) { if (!string.IsNullOrEmpty(line)) EndShout(); }
+        private void EndShout() { shoutAge = ShoutTime; if (readyShout != null) readyShout.enabled = false; }
+
+        /// <summary>Big words over his head. They follow him and stay between the bars and the combo.</summary>
+        private void DrawShout()
+        {
+            shoutAge += Time.deltaTime;
+            if (view == null) view = Camera.main;
+            bool show = shoutAge < ShoutTime && shouter != null && view != null && !BlocksGameplay;
+            readyShout.enabled = show;
+            if (!show) return;
+            bool calm = UiServices.Settings.ReducedFlashing;
+            Vector2 canvas = Root.rect.size;
+            Vector3 spot = view.WorldToViewportPoint(shouter.position + Vector3.up * ShoutHeight);
+            float rise = calm ? 0f : 10f * shoutAge / ShoutTime;
+            readyShout.rectTransform.anchoredPosition = new Vector2(Mathf.Round(Mathf.Clamp(spot.x * canvas.x, ShoutWidth / 2f, canvas.x - ShoutWidth / 2f)), Mathf.Round(Mathf.Clamp(spot.y * canvas.y + rise, ShoutBottom, canvas.y - ShoutTop)));
+            readyShout.rectTransform.localScale = Vector3.one * (!calm && shoutAge < ShoutPunch ? 2f : 1f);
+            Color color = calm || Mathf.Repeat(shoutAge, .5f) < .3f ? Palette.Gold : Palette.Cream;
+            readyShout.color = Palette.Alpha(color, Mathf.Clamp01((ShoutTime - shoutAge) / ShoutFade));
+        }
+
         private void DrawRemix()
         {
             remixGroup.gameObject.SetActive(hasRemix);
             if (!hasRemix) return;
             bool full = remixShare >= 1f && remixShown >= 1f, calm = UiServices.Settings.ReducedFlashing;
             int width = Mathf.RoundToInt((UiLayout.Hud.RemixBar.W - 4) * remixShown);
+            if (!full) width = Mathf.Min(width, UiLayout.Hud.RemixBar.W - 6);   // only a full meter may look full: from then on it is locked
             remixFill.enabled = width > 8; // narrower than its slanted ends
             remixFill.rectTransform.sizeDelta = new Vector2(width, UiLayout.Hud.RemixBar.H - 4);
             remixFill.color = full ? Palette.Gold : Palette.Magenta;
-            remixGlow.enabled = full;
-            remixGlow.color = Palette.Alpha(Palette.Magenta, calm ? .8f : .65f + .35f * Mathf.Sin(Time.time * 4f));
+            meterGlow.Draw(full ? 1f : Mathf.Min(remixShare, .999f), width, Time.time, calm);
+            remixGlow.enabled = remixShare >= MeterGlow.NearlyReady;
+            remixGlow.color = Palette.Alpha(full ? Palette.Gold : Palette.Magenta, Mathf.Max(.5f, meterGlow.Strength));
+            readyWord.enabled = full;
+            UiKit.Place(readyWord, ReadyWord);
             remixIcon.color = full ? Color.white : Waiting;
             remixHint.gameObject.SetActive(full);
             float shake = deniedLeft > 0f ? Mathf.Sin(deniedLeft * 60f) * (calm ? 1f : 3f) * deniedLeft / DeniedTime : 0f;
@@ -418,7 +480,7 @@ namespace FunkyMonkey.UI
         private void OnEncounter(string bossId, EncounterState state)
         {
             bool over = state == EncounterState.Victory || state == EncounterState.Defeat || state == EncounterState.Leaving || state == EncounterState.Inactive;
-            if (over) { discord = false; offBalance = balance = 0f; Close(); return; }
+            if (over) { discord = false; offBalance = balance = 0f; rest?.Clear(); Close(); return; }
             Open();
             BossCard card = BossCatalog.Find(bossId);
             if (card != null) { bossName.Text = card.Name; bossColor = UiTheme.Rgb(card.Color); ShowActs(card.Acts); }
@@ -448,7 +510,7 @@ namespace FunkyMonkey.UI
             DrawActs();
         }
 
-        private void ShowBoss(bool on) { if (!on) bossLock.Clear(); bossGroup.gameObject.SetActive(on); comboGroup.gameObject.SetActive(on); }
+        private void ShowBoss(bool on) { if (!on) { bossLock.Clear(); rest.Clear(); } bossGroup.gameObject.SetActive(on); comboGroup.gameObject.SetActive(on); }
 
         protected override void OnOpened()
         {
@@ -471,6 +533,7 @@ namespace FunkyMonkey.UI
             }
             UpdateTech();
             hand.Tick(Time.deltaTime);
+            DrawShout();
             if (hasRemix)
             {
                 remixShown = Mathf.MoveTowards(remixShown, remixShare, MeterSpeed * Time.deltaTime);
@@ -488,6 +551,8 @@ namespace FunkyMonkey.UI
             bool locked = bossGroup.gameObject.activeSelf && BossUntouchable != null && BossUntouchable();
             bossLock.Set(locked, UiServices.Settings.ReducedFlashing);
             bossHealth.Color = locked ? Palette.Steel : bossColor;
+            UiRect bar = UiLayout.Hud.BossHealth;
+            if (bossGroup.gameObject.activeSelf) rest.Tick(BossOwes != null && BossOwes(), bar, bar.X + 2 + (bar.W - 4) * bossFraction, Time.time, Time.deltaTime, UiServices.Settings.ReducedFlashing);
         }
 
         private void UpdateTech()

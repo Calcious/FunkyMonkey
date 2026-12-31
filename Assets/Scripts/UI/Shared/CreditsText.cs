@@ -21,6 +21,8 @@ namespace FunkyMonkey.UI
         {
             new CreditLine("Funky Monkey", Magenta, true, 28), new CreditLine("Stylish Samurai", Gold, true, 60),
             new CreditLine("Created and developed by", Dim, false, 18), new CreditLine("Ausgrave Royalty", Cream, true, 60),
+            new CreditLine("Made with AI, directed by a human", Gold, false, 24),
+            new CreditLine("Code and art: Claude", Cream, false, 18), new CreditLine("Music: Suno and Claude", Cream, false, 18), new CreditLine("Katana art: Retro Diffusion", Cream, false, 42),
             new CreditLine("Made with Unity", Dim, false, 60)
         };
 

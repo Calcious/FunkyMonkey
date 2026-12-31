@@ -30,7 +30,7 @@ namespace FunkyMonkey.Tests
         public void EverySoundAnOffHandClaimsExistsAndNoneIsLeftOver()
         {
             string[] claimed = OffHands.All.Select(h => h.Id).Append(AudioRoutes.GoldRecord).Distinct().SelectMany(h => Kinds.Select(k => AudioRoutes.Hand(h, k))).Where(id => id != null)
-                .Concat(new[] { AudioRoutes.HandDenied, AudioRoutes.HandCharge }).ToArray();
+                .Concat(new[] { AudioRoutes.HandDenied, AudioRoutes.HandCharge, AudioRoutes.HandBlocked, AudioRoutes.HandDazed }).ToArray();
             Assert.That(RenderedIds().Where(id => id.StartsWith("sfx.hand.")), Is.EquivalentTo(claimed));
         }
 
@@ -50,6 +50,37 @@ namespace FunkyMonkey.Tests
         [TestCase("hand.unknown", "throw", false)]
         [TestCase(null, "hit", false)]
         public void OnlyTheRightOffHandsHaveMoreToSay(string hand, string what, bool heard) => Assert.AreEqual(heard, AudioRoutes.Hand(hand, what) != null);
+
+        [Test]
+        public void EveryHitHasEnoughTakesForThreeQuickThrows()
+        {
+            foreach (OffHand hand in OffHands.All)
+                Assert.That(Directory.GetFiles(Path.Combine(Application.dataPath, "Audio/Sfx"), "sfx.hand." + hand.Art + ".hit_*.wav").Length, Is.GreaterThanOrEqualTo(3), hand.Id);
+        }
+
+        [Test]
+        public void ThrowsThatLandAreAsLoudAsTheSwordAndThoseInTheAirAreNot()
+        {
+            var library = Resources.Load<AudioLibrary>("AudioLibrary");
+            Assert.IsTrue(library.TryGet("sfx.hit.light", out AudioEntry sword));
+            foreach (OffHand hand in OffHands.All)
+            {
+                Assert.IsTrue(library.TryGet(AudioRoutes.Hand(hand.Id, "hit"), out AudioEntry hit), hand.Id);
+                Assert.IsTrue(library.TryGet(AudioRoutes.Hand(hand.Id, "throw"), out AudioEntry flight), hand.Id);
+                Assert.AreEqual(sword.volume, hit.volume, 0.001f, hand.Id);
+                Assert.Less(flight.volume, hit.volume, hand.Id);
+                Assert.GreaterOrEqual(hit.maxSimultaneous, 3, hand.Id);
+            }
+        }
+
+        [Test]
+        public void HeavyThrowsPushTheMusicBackFurther()
+        {
+            float light = AudioRoutes.HandDuck(OffHands.Kunai, false).depth;
+            foreach (string heavy in new[] { OffHands.Cowbell, OffHands.CherryBomb }) Assert.Less(AudioRoutes.HandDuck(heavy, false).depth, light, heavy);
+            Assert.Less(AudioRoutes.HandDuck(OffHands.GuitarPick, true).depth, AudioRoutes.HandDuck(OffHands.GuitarPick, false).depth, "the pick that goes off");
+            Assert.GreaterOrEqual(AudioRoutes.HandDuck(OffHands.CherryBomb, false).depth, 0.6f, "never more than the Closer");
+        }
 
         [Test]
         public void WallsAndGrownBossesHaveSounds()

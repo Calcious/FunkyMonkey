@@ -22,6 +22,7 @@ namespace FunkyMonkey
         {
             GameServices.LoadoutChanged += ApplyLoadout;
             GameServices.OutfitChanged += ApplyOutfit;
+            GameServices.KatanaChanged += ApplyGear;
             GameServices.ControlsChanged += ApplyControls;
             GameEvents.EncounterStateChanged += OnEncounter;
         }
@@ -30,6 +31,7 @@ namespace FunkyMonkey
         {
             GameServices.LoadoutChanged -= ApplyLoadout;
             GameServices.OutfitChanged -= ApplyOutfit;
+            GameServices.KatanaChanged -= ApplyGear;
             GameServices.ControlsChanged -= ApplyControls;
             GameEvents.EncounterStateChanged -= OnEncounter;
         }
@@ -47,8 +49,12 @@ namespace FunkyMonkey
             player.Vitals.RefillForEncounter();
         }
 
+        /// <summary>What katana and outfit are worth. How they look is somebody else's business.</summary>
+        private void ApplyGear() => player.EquipGear(GameProgress.Katana, GameProgress.Outfit);
+
         private void ApplyOutfit()
         {
+            ApplyGear();
             OutfitLibrary outfits = OutfitLibrary.Load();
             if (outfits != null && player.animator != null) player.animator.Swap(outfits.Find(GameProgress.Outfit));
         }

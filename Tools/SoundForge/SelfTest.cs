@@ -31,7 +31,7 @@ public static class SelfTest
             var cents = notes.Select(m => 1200 * Math.Log2(Pitch(f(m), Hz(m)) / Hz(m))).ToArray(); bool fail = cents.Any(c => Math.Abs(c) > 12); if (fail) bad++;
             Console.WriteLine($"{name,-20} cents off: {string.Join("  ", cents.Select(c => c.ToString("+0.0;-0.0")))}{(fail ? "  FAIL" : "")}");
         }
-        return bad + Sfx.CheckRemixes() + Sfx.CheckTravel() + Sfx.CheckOffHand() + Sfx.CheckGrown() + Sfx.CheckOwl() + Sfx.CheckPop() + Sfx.CheckMantis() + Sfx.CheckShrine() + Sfx.CheckParade() + Songs.CheckGates();
+        return bad + Sfx.CheckRemixes() + Sfx.CheckTravel() + Sfx.CheckOffHand() + Sfx.CheckGrown() + Sfx.CheckOwl() + Sfx.CheckPop() + Sfx.CheckMantis() + Sfx.CheckShrine() + Sfx.CheckParade() + Sfx.CheckFinish() + Sfx.CheckShows() + Sfx.CheckKatanas() + ShowMix.Check() + Songs.CheckGates();
     }
     // Best lag within 80 cents of the target, averaged over several periods for precision.
     static double Pitch(float[] x, double target)

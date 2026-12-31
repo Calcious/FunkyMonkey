@@ -14,6 +14,10 @@ namespace FunkyMonkey
         bool CanBeRemixed { get; }
         /// <summary>A blow would land on him now, even where a Remix Attack has no room.</summary>
         bool CanBeReached => CanBeRemixed;
+        /// <summary>What a Remix Attack of this size will really take from him right now, for the numbers shown on the way.</summary>
+        float RemixLoss(float amount) => amount;
+        /// <summary>So many beats of an encore are still to come.</summary>
+        void ExpectBeats(int beats) { }
         /// <summary>Nothing done to him counts: he is only there to be practiced on.</summary>
         bool IsPractice => false;
     }

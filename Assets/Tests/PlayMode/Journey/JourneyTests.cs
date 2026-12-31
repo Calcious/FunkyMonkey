@@ -81,8 +81,8 @@ namespace FunkyMonkey.Tests
             yield return Seconds(0.3f);
             Assert.That(Time.timeScale, Is.EqualTo(1f), "Escape should resume");
 
-            // Venture gate at x = 46.5
-            yield return Walk(46.5f);
+            // To the Venture gate, wherever the room has it
+            yield return Walk(SpotX(ShrineSpotKind.Venture));
             yield return Shot("06_venture");
             yield return Tap(Key.E);
             yield return Until(() => Scene("LevelSelect"), 12f, "The Venture gate should open boss select");
@@ -160,7 +160,7 @@ namespace FunkyMonkey.Tests
             yield return Seconds(1f);
             yield return Shot("13_victory");
             yield return TapUntil(Key.Enter, () => { VictoryScreen v = UnityEngine.Object.FindFirstObjectByType<VictoryScreen>(); return v != null && v.IsOpen; }, 30f, "The victory screen should appear");
-            yield return Seconds(1.6f);
+            yield return ShowOver(UnityEngine.Object.FindFirstObjectByType<VictoryScreen>());
             yield return Shot("14_result");
             yield return TapUntil(Key.Enter, () => Scene("Hub"), 15f, "The result should return to the Shrine");
 
@@ -208,6 +208,7 @@ namespace FunkyMonkey.Tests
             yield return Menu(UnityEngine.Object.FindFirstObjectByType<OptionsMenu>(), "21_options");
             yield return Menu(UnityEngine.Object.FindFirstObjectByType<TitleScreen>().gameObject.AddComponent<ControlsScreen>(), "22_controls");
             yield return Menu(UnityEngine.Object.FindFirstObjectByType<PatchNotesScreen>(), "23_patch_notes");
+            yield return Menu(UnityEngine.Object.FindFirstObjectByType<CreditsScreen>(), "24_credits");
         }
 
         private IEnumerator Menu(UiScreen screen, string shot)
@@ -350,6 +351,14 @@ namespace FunkyMonkey.Tests
             }
         }
 
+        /// <summary>Where a device of the Shrine stands. Tests ask the room, so that moving furniture breaks none.</summary>
+        public static float SpotX(ShrineSpotKind kind)
+        {
+            foreach (ShrineSpot spot in UnityEngine.Object.FindObjectsByType<ShrineSpot>(FindObjectsSortMode.None)) if (spot.kind == kind) return spot.transform.position.x;
+            Assert.Fail("No " + kind + " in this Shrine");
+            return 0f;
+        }
+
         private IEnumerator Walk(float x)
         {
             Transform player = Player().transform;
@@ -365,6 +374,14 @@ namespace FunkyMonkey.Tests
         }
 
         public static IEnumerator Capture(string name) => Shot(name);
+
+        /// <summary>Waits until the show of a result screen is over and its button works. How long that takes depends on the grade.</summary>
+        public static IEnumerator ShowOver(VictoryScreen screen)
+        {
+            for (float end = Time.realtimeSinceStartup + 12f; !screen.CanChoose && Time.realtimeSinceStartup < end;) yield return null;
+            Assert.IsTrue(screen.CanChoose, $"the choice is open after the show ({screen.Level}, clock {screen.Clock:0.0})");
+            Debug.Log($"RESULT {TestContext.CurrentContext.Test.Name}: grade {screen.Level}, choice after {screen.Clock:0.0} s, skipped {screen.Skipped}");
+        }
 
         /// <summary>Headless runs have no screen, so menus are drawn through the camera for the picture.</summary>
         private static IEnumerator Shot(string name)

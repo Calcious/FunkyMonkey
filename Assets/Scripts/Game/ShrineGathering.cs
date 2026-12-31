@@ -24,11 +24,11 @@ namespace FunkyMonkey
         public GameObject homeWall;
         public Light2D sun;
         public SpriteRenderer sky, far;
-        [Tooltip("Middle of the terrace, where the door stands.")] public float doorX = 62f;
+        [Tooltip("Middle of the terrace, where the door stands.")] public float doorX;
         [Tooltip("What the camera may show with the terrace open.")] public Rect wideBounds;
 
         [Header("Tuning (provisional)")]
-        [Tooltip("Funky enters the terrace here when the scene plays.")] public float entryX = 49.6f;
+        [Tooltip("Funky enters the terrace here when the scene plays.")] public float entryX;
         public Color duskLight = new Color(1f, 0.86f, 0.7f);
         public float duskSeconds = 6f;
 

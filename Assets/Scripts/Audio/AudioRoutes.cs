@@ -22,7 +22,7 @@ namespace FunkyMonkey
             RemixReady = "sfx.player.remix_ready", RemixDenied = "sfx.player.remix_denied", LostBalance = "sfx.player.staggered", VolumeUp = "sfx.player.volume",
             Refrain = "sfx.player.refrain", Discord = "sfx.player.discord", TechReady = "sfx.player.tech_ready", Dice = "sfx.ui.dice";
 
-        public const string HandDenied = "sfx.hand.denied", HandCharge = "sfx.hand.charge", WallGrab = "sfx.player.wall_grab", WallSlide = "sfx.player.wall_slide", WallJump = "sfx.player.wall_jump",
+        public const string HandDenied = "sfx.hand.denied", HandBlocked = "sfx.hand.blocked", HandDazed = "sfx.hand.dazed", HandCharge = "sfx.hand.charge", WallGrab = "sfx.player.wall_grab", WallSlide = "sfx.player.wall_slide", WallJump = "sfx.player.wall_jump",
             BossGrown = "sfx.boss.grown", BossEchoed = "sfx.boss.echoed";
 
         public const string RoofRainAmbience = "sfx.ambience.roof_rain", BelfryAmbience = "sfx.ambience.belfry", BinBlowout = "sfx.punk.blowout",
@@ -76,6 +76,23 @@ namespace FunkyMonkey
         {
             RemixAttack attack = RemixAttacks.Find(remixId);
             return attack == null ? null : "sfx.remix." + attack.Voice + (wholeScene ? ".special" : ".special_hit");
+        }
+
+        public const string KatanaTurnForward = "sfx.katana.turn_forward", KatanaTurnBack = "sfx.katana.turn_back", KatanaSettled = "sfx.katana.settle", KatanaRefused = "sfx.katana.refused", KatanasArrive = "sfx.katana.arrive";
+        public static readonly string KatanaTurnPrefix = "sfx.katana.turn", KatanaHumPrefix = "sfx.katana.hum.", KatanaDrawPrefix = "sfx.katana.draw.";
+        /// <summary>The light inside a blade, and the blade as it leaves the wheel, by the name of its pictures.</summary>
+        public static string KatanaHum(string art) => KatanaHumPrefix + art;
+        public static string KatanaDraw(string art) => KatanaDrawPrefix + art;
+
+        public static readonly string ShowPrefix = "sfx.show.", ScenePrefix = "sfx.remix.";   // not sounds themselves
+        /// <summary>A moment of a Remix Attack in the arena. The three passes of the car have one name and three sounds. pass counts from 1.</summary>
+        public static string Show(string cue, int pass = 1) => ShowPrefix + cue + (cue == "hawk.pass" ? pass.ToString() : "");
+        /// <summary>The same moment for the short version, where the show has one that runs faster.</summary>
+        public static string ShowHurried(string cue, int pass = 1) => Show(cue, pass) + ".fast";
+        public static string ShowStruck(string remixId)
+        {
+            RemixAttack attack = RemixAttacks.Find(remixId);
+            return attack == null ? null : ShowPrefix + attack.Voice + ".struck";
         }
 
         public const string FunkyMovePrefix = "funky.";
@@ -227,7 +244,7 @@ namespace FunkyMonkey
         private static bool Belongs(string blowId, string attackId) => blowId != null && blowId.StartsWith(attackId, StringComparison.Ordinal);
 
         // Ids from Docs/Production/22-mainstream-mantis.md. They are heard as soon as somebody uses them.
-        public static readonly string StandStill = "tech.stand_still", GoldRecord = "hand.gold_record", MantisRemixPrefix = "mantis_remix.";
+        public static readonly string StandStill = "tech.stand_still", FinishPrefix = "sfx.finish.", FinishRain = "sfx.finish.rain", GoldRecord = "hand.gold_record", MantisRemixPrefix = "mantis_remix.";
         private static string TeacherOf(string id) => MoveIds.BossOf(id) ?? (id != null && (id == StandStill || id.StartsWith(MantisRemixPrefix, StringComparison.Ordinal)) ? BossIds.MainstreamMantis : null);
 
         /// <summary>A hazard of the Mantis as it strikes. In a cover every beat is a volley, and a volley is one blow; the library's minimum interval keeps it to one sound.</summary>
@@ -296,6 +313,36 @@ namespace FunkyMonkey
                 || what == "burst" && (handId == OffHands.GuitarPick || handId == OffHands.MirrorBall || handId == OffHands.CherryBomb || handId == OffHands.RavenQuill);
             return has ? "sfx.hand." + hand.Art + "." + what : null;
         }
+
+        /// <summary>The sound for a moment of the finishing screen, or null for silence. A run without a grade is treated like the lowest. The gold leaf is a loop, see FinishRain.</summary>
+        public static string Finish(FinishCue cue, DuelGrade grade, int index)
+        {
+            char g = grade == DuelGrade.S ? 's' : grade == DuelGrade.A ? 'a' : grade == DuelGrade.B ? 'b' : 'c';
+            switch (cue)
+            {
+                case FinishCue.Open: return FinishPrefix + "open." + (g == 'a' ? 'b' : g);
+                case FinishCue.Gong: return FinishPrefix + "gong";
+                case FinishCue.Lamp: return FinishPrefix + "lamp_" + "abcd"[index % 4];
+                case FinishCue.Record: return FinishPrefix + (g == 's' ? "record.s" : "record");
+                case FinishCue.Funky: return FinishPrefix + (g == 'b' ? "funky.b" : "funky.spin");
+                case FinishCue.Title: return FinishPrefix + (g == 's' ? "title.s" : "title");
+                case FinishCue.Panel: return FinishPrefix + "panel";
+                case FinishCue.Slash: return FinishPrefix + "slash";
+                case FinishCue.Count: return FinishPrefix + "count." + g;
+                case FinishCue.Hush: return FinishPrefix + "hush";
+                case FinishCue.Grade: return FinishPrefix + "grade." + g;
+                case FinishCue.Burst: return FinishPrefix + (g == 'b' ? "burst.b" : "burst");
+                case FinishCue.BestRun: return FinishPrefix + "best";
+                case FinishCue.FirstWin: return FinishPrefix + "first";
+                case FinishCue.Skipped: return FinishPrefix + "skip." + g;
+                case FinishCue.Defeat: return FinishPrefix + "defeat";
+                default: return null;
+            }
+        }
+
+        /// <summary>How far the music steps back when a throw lands, and for how long: a little for what is light, more for the bell, the bomb and the pick that goes off.</summary>
+        public static (float depth, float hold, float release) HandDuck(string handId, bool goesOff) =>
+            goesOff || handId == OffHands.Cowbell || handId == OffHands.CherryBomb ? (0.65f, 0.1f, 0.3f) : (0.8f, 0.06f, 0.2f);
 
         /// <summary>Contact sound for a resolved hit, or null for silence.</summary>
         public static string Contact(HitOutcome outcome, bool heavy)

@@ -15,6 +15,8 @@ namespace FunkyMonkey
         private static readonly string[] Playable = { BossIds.MetalGoat, BossIds.SynthHawk, BossIds.KurtCrowbain, BossIds.BassPeacock, BossIds.McBamboo, BossIds.PunkRat, BossIds.EmoOwl, BossIds.ElectroPopFlamingo, BossIds.MainstreamMantis };
 
         public static event Action LoadoutChanged, ControlsChanged, OutfitChanged;
+        /// <summary>Another katana is worn. GameProgress.Katana says which.</summary>
+        public static event Action KatanaChanged;
 
         private readonly MoveLibrary library;
         private readonly PortraitLibrary portraits;
@@ -47,7 +49,7 @@ namespace FunkyMonkey
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => LoadoutChanged = ControlsChanged = OutfitChanged = null;
+        private static void ResetStatics() => LoadoutChanged = ControlsChanged = OutfitChanged = KatanaChanged = null;
 
         public GameServices()
         {
@@ -87,7 +89,7 @@ namespace FunkyMonkey
             return dressed != null ? dressed : portraits.Find(id, size);
         }
         public string RewardText(string bossId) =>
-            Array.IndexOf(Playable, bossId) < 0 ? "" : "Learned five remixed moves, " + RemixNames.Tech(bossId) + ", the Remix Attack " + RemixAttacks.OfBoss(bossId)?.Name + " and a new throw, " + OffHands.OfBoss(bossId)?.Name + "." + (bossId == BossIds.MainstreamMantis ? " Funky's own five moves have found their true style. New in the Shrine: the outfit Hitmaker and the relic Royalties." : "");
+            Array.IndexOf(Playable, bossId) < 0 ? "" : "Learned five remixed moves, " + RemixNames.Tech(bossId) + ", the Remix Attack " + RemixAttacks.OfBoss(bossId)?.Name + " and a new throw, " + OffHands.OfBoss(bossId)?.Name + ". New katana: " + Katanas.OfBoss(bossId)?.Name + "." + (bossId == BossIds.MainstreamMantis ? " Funky's own five moves have found their true style. New in the Shrine: the outfit Hitmaker and the relic Royalties." : "");
 
         // ---------------------------------------------------------------- loadout
 
@@ -152,7 +154,7 @@ namespace FunkyMonkey
             UiSignals.GameSaved?.Invoke();
         }
 
-        public IReadOnlyList<MoveView> OwnedRemixes => Array.ConvertAll(Array.FindAll(RemixAttacks.All, a => GameProgress.OwnsRemix(a.Id)), a => new MoveView(a.Id, a.Name, a.Text));
+        public IReadOnlyList<MoveView> OwnedRemixes => RemixAttacks.All.Where(a => GameProgress.OwnsRemix(a.Id)).OrderBy(a => a.IsOwn ? 0 : 1).Select(a => new MoveView(a.Id, a.Name, a.Text)).ToList();   // his own first
         public IReadOnlyList<LockedView> LockedRemixes => Lessons(id => RemixAttacks.OfBoss(id)?.Name ?? "A Remix Attack", id => RemixAttacks.OfBoss(id) is RemixAttack a ? new MoveView(a.Id, a.Name, a.Text) : null);
         public string EquippedRemix => string.IsNullOrEmpty(GameProgress.RemixAttack) ? null : GameProgress.RemixAttack;
 
@@ -194,7 +196,7 @@ namespace FunkyMonkey
         public Suggestion Suggest(Term keyword)
         {
             suggested = suggested ?? new BuildShuffle(library);
-            var pool = new ShufflePool { Moves = OwnedMoves, Techs = OwnedTechs, Remixes = OwnedRemixes, OffHands = OwnedOffHands, Relics = GameProgress.EquippedRelics, Equipped = GameProgress.Loadout };
+            var pool = new ShufflePool { Moves = OwnedMoves, Techs = OwnedTechs, Remixes = OwnedRemixes, OffHands = OwnedOffHands, Relics = GameProgress.EquippedRelics, Equipped = GameProgress.Loadout, Katana = GameProgress.Katana, Outfit = GameProgress.Outfit };
             Suggestion found = suggested.Roll(pool, keyword, () => Dice());
             if (found == null) return null;
             GameProgress.SetLoadout(found.Moves);
@@ -213,8 +215,10 @@ namespace FunkyMonkey
         public void Delete(int slot) { if (GameProgress.DeleteLoadout(slot)) UiSignals.GameSaved?.Invoke(); }
         public bool LoadFrom(int slot)
         {
+            string worn = GameProgress.Katana;
             if (!GameProgress.LoadLoadout(slot)) return false;
             Announce();
+            if (GameProgress.Katana != worn) KatanaChanged?.Invoke();
             return true;
         }
 
@@ -223,6 +227,7 @@ namespace FunkyMonkey
         {
             LoadoutChanged?.Invoke();
             OutfitChanged?.Invoke();
+            KatanaChanged?.Invoke();
             UiSignals.LoadoutChanged?.Invoke();
         }
 
@@ -267,6 +272,18 @@ namespace FunkyMonkey
         }
 
         public SpriteAnimSet Animations(string outfitId) => OutfitLibrary.Load() != null ? OutfitLibrary.Load().Find(outfitId) : null;
+
+        // ---------------------------------------------------------------- katanas
+
+        /// <summary>Puts on a katana he owns, saves it and tells everybody. For the rack in the Shrine.</summary>
+        /// <returns>False when nothing changed: not his yet, unknown, or worn already.</returns>
+        public static bool WearKatana(string katanaId)
+        {
+            if (GameProgress.Katana == katanaId || !GameProgress.SetKatana(katanaId)) return false;
+            KatanaChanged?.Invoke();
+            UiSignals.GameSaved?.Invoke();
+            return true;
+        }
 
         // ---------------------------------------------------------------- relics
 

@@ -10,6 +10,7 @@ namespace FunkyMonkey.UI
         public JukeboxScreen Jukebox { get; private set; }
         public RelicScreen Relics { get; private set; }
         public ClosetScreen Closet { get; private set; }
+        public KatanaScreen Katanas { get; private set; }
         public PauseMenu Pause { get; private set; }
         public AreaTitleCard AreaTitle { get; private set; }
         /// <summary>Only up while Funky stands at the practice dummy.</summary>
@@ -25,6 +26,7 @@ namespace FunkyMonkey.UI
             Jukebox = gameObject.AddComponent<JukeboxScreen>();
             Relics = gameObject.AddComponent<RelicScreen>();
             Closet = gameObject.AddComponent<ClosetScreen>();
+            Katanas = gameObject.AddComponent<KatanaScreen>();
             Hud = gameObject.AddComponent<BattleHud>();
             Hud.BossStagger = () => dummy != null ? dummy.StaggerShare : 0f;
             Hud.BossShowsStagger = () => dummy != null;
@@ -74,5 +76,8 @@ namespace FunkyMonkey.UI
 
         /// <summary>Call from the Shrine's closet.</summary>
         public void OpenCloset() => Closet.Open();
+
+        /// <summary>Call from the Shrine's katana rack.</summary>
+        public void OpenKatanas() => Katanas.Open();
     }
 }

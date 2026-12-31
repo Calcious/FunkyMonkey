@@ -26,6 +26,7 @@ namespace FunkyMonkey
         private string blipId;
         private int blipsLeft;
         private float nextBlip;
+        private string finishedBoss;   // whose result the finishing screen will show
         private bool uiTypes; // the dialogue box reports its own typing, so our timed blips stand down
 
         private void Awake() => director = GetComponent<AudioDirector>();
@@ -63,7 +64,6 @@ namespace FunkyMonkey
             GameEvents.BossWinded += OnBossWinded;
             GameEvents.FlaskTaken += OnFlaskTaken;
             GameEvents.FlaskDrunk += OnFlaskDrunk;
-            GameEvents.RemixMeterChanged += OnRemixMeter;
             GameEvents.RemixAttackStarted += OnRemixStarted;
             GameEvents.RemixAttackImpact += OnRemixImpact;
             GameEvents.RemixAttackDenied += OnRemixDenied;
@@ -91,6 +91,9 @@ namespace FunkyMonkey
             GameEvents.BinBlownOut += OnBinBlownOut;
             ListenToPop();
             ListenToMantis();
+            ListenToFinish();
+            ListenToShow();
+            ListenToWheel();
             GameEvents.EncounterStateChanged += OnEncounter;
             GameEvents.DialogueLine += OnDialogue;
             UiSignals.SoundRequested += OnUiSound;
@@ -137,7 +140,6 @@ namespace FunkyMonkey
             GameEvents.BossWinded -= OnBossWinded;
             GameEvents.FlaskTaken -= OnFlaskTaken;
             GameEvents.FlaskDrunk -= OnFlaskDrunk;
-            GameEvents.RemixMeterChanged -= OnRemixMeter;
             GameEvents.RemixAttackStarted -= OnRemixStarted;
             GameEvents.RemixAttackImpact -= OnRemixImpact;
             GameEvents.RemixAttackDenied -= OnRemixDenied;
@@ -165,6 +167,9 @@ namespace FunkyMonkey
             GameEvents.BinBlownOut -= OnBinBlownOut;
             LeavePop();
             LeaveMantis();
+            LeaveFinish();
+            LeaveShow();
+            LeaveWheel();
             GameEvents.EncounterStateChanged -= OnEncounter;
             GameEvents.DialogueLine -= OnDialogue;
             UiSignals.SoundRequested -= OnUiSound;
@@ -210,6 +215,8 @@ namespace FunkyMonkey
             breath.End();
             rings = 0;
             onBridge = onParade = false;
+            director.StepBack(1f, 0f);
+            director.GuardOutput();
             string track = AudioRoutes.SceneMusic(scene.name);
             if (SceneFlow.StartInArena) track = null; // a retry skips the lounge; the duel track starts with the fight
             if (track == null || !director.PlayMusic(track)) director.StopMusic();
@@ -219,6 +226,7 @@ namespace FunkyMonkey
         private void OnEncounter(string bossId, EncounterState state)
         {
             bossVoice = AudioRoutes.BossVoice(bossId);
+            finishedBoss = bossId;
             if (state != EncounterState.Fighting) breath.End();
             hand.Fight(state == EncounterState.Fighting || state == EncounterState.PhaseTransition);
             switch (state)
@@ -271,13 +279,36 @@ namespace FunkyMonkey
             }
             string id = outcome == HitOutcome.Guarded && hit.Team == Team.Boss ? AudioRoutes.Remix(MoveTechIds.IronGuard) + "_hit" : AudioRoutes.Contact(outcome, hit.Heavy || hit.Critical);
             if (id == null) return;
-            if (hit.Thrown && (outcome == HitOutcome.Hit || outcome == HitOutcome.Killed)) id = hand.HitIsBurst(hit.AttackId, Time.frameCount) ? null : AudioRoutes.Hand(hit.AttackId, "hit") ?? id;
+            if (hit.Thrown && hit.Team != Team.Boss && AudioRoutes.Hand(hit.AttackId, "hit") is string thrown)
+            {
+                OnThrowLanded(hit, outcome, thrown, id);
+                return;
+            }
             director.PlayOneShot(id);
             if (outcome == HitOutcome.Evaded) return;
             if (hit.Critical && !criticalHeard) { criticalHeard = true; director.PlayOneShot(AudioRoutes.Critical); }
             if (hit.Charged && !chargeHeard) { chargeHeard = true; director.PlayOneShot(AudioRoutes.ChargeSpent); }
             if (hit.Team == Team.Boss && outcome == HitOutcome.Hit) director.PlayOneShot(AudioRoutes.Hurt);
             if (hit.Heavy || outcome == HitOutcome.Killed) director.Duck();
+        }
+
+        /// <summary>What Funky threw has arrived: on a boss who takes it, on one who is reeling already (a second, deeper blow), or on one it cannot hurt (it glances off).</summary>
+        private void OnThrowLanded(in DamageInfo hit, HitOutcome outcome, string sound, string contact)
+        {
+            if (outcome != HitOutcome.Hit && outcome != HitOutcome.Killed)
+            {
+                director.PlayOneShot(outcome == HitOutcome.Guarded ? AudioRoutes.HandBlocked : contact);
+                return;
+            }
+            bool goesOff = hand.HitIsBurst(hit.AttackId, Time.frameCount);
+            if (!goesOff) director.PlayOneShot(sound);
+            if (hit.OnStaggered) director.PlayOneShot(AudioRoutes.HandDazed);
+            if (outcome == HitOutcome.Killed) director.Duck();
+            else
+            {
+                var (depth, hold, release) = AudioRoutes.HandDuck(hit.AttackId, goesOff);
+                director.Duck(depth, hold, release);
+            }
         }
 
         private void OnAttackActive(GameObject attacker, string attackId, Vector2 center, float facing)
@@ -432,16 +463,9 @@ namespace FunkyMonkey
 
         // ---------------------------------------------------------------- the remix systems
 
-        private bool meterFull, sceneSounds;
+        private bool sceneSounds;
         private float impactAt;
         private int comboPoints;
-
-        private void OnRemixMeter(float share, bool owned)
-        {
-            bool full = owned && share >= 1f;
-            if (full && !meterFull) director.PlayOneShot(AudioRoutes.RemixReady);
-            meterFull = full;
-        }
 
         private void OnRemixStarted(GameObject player, string remixId, float seconds, bool cinematic)
         {
@@ -449,16 +473,16 @@ namespace FunkyMonkey
             impactAt = Time.unscaledTime + seconds;
             if (!cinematic) return;
             director.StopAllEffects();
-            director.Duck(0.06f, seconds, 0.8f);   // the held breath needs silence
+            director.Duck(0.06f, seconds + RemixPerformance.CinematicSeconds - RemixPerformance.CinematicImpact, 0.8f);   // the held breath needs silence, and the show takes over from here
             director.PlayOneShot(AudioRoutes.Special(remixId, true));
         }
 
-        /// <summary>The scene carries its own impact. A skipped one, or none at all, needs the impact alone.</summary>
+        /// <summary>The scene carries its own impact. When it is skipped, or there was none, the finisher in the arena is only a frame away and needs no other blow beside it.</summary>
         private void OnRemixImpact(GameObject player, string remixId)
         {
             if (sceneSounds && Time.unscaledTime > impactAt - 0.15f) return;
             if (sceneSounds) director.StopAllEffects();
-            director.PlayOneShot(AudioRoutes.Special(remixId, false));
+            if (RemixShows.Find(remixId) == null) director.PlayOneShot(AudioRoutes.Special(remixId, false));
         }
 
         private void OnRemixDenied(GameObject player) => director.PlayOneShot(AudioRoutes.RemixDenied);
@@ -582,10 +606,11 @@ namespace FunkyMonkey
         private int leftAt = -1; // the frame in which the last trip began
 
         private void OnRunSignal(int way) { if (way != 0) director.PlayOneShot(AudioRoutes.RunArrow); }
-        private void OnSaved() => director.PlayOneShot(AudioRoutes.UiSave);
+        private void OnSaved() { if (!WheelSaves) director.PlayOneShot(AudioRoutes.UiSave); }
 
         private void OnUiSound(string id)
         {
+            if (WheelAnswers(id)) return;
             if (id != UiSignals.SoundType)
             {
                 director.PlayOneShot(id);

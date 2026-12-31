@@ -25,6 +25,7 @@ namespace FunkyMonkey.UI
         {
             var hud = gameObject.AddComponent<BattleHud>();
             hud.BossUntouchable = IsBossUntouchable;
+            hud.BossOwes = () => Boss != null && Boss.OwesRest;
             hud.BossStagger = () => Boss != null ? Boss.StaggerShare : 0f;
             hud.BossShowsStagger = () => Boss != null && Boss.ShowsStagger;
             hud.BossDazed = () => Boss != null && Boss.IsStaggered;

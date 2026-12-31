@@ -44,13 +44,13 @@ namespace FunkyMonkey
         public const float Start = 0.65f;
 
         public override string Name => "The Big One";
-        public override string[] Intro => new[] { "Every rival has one song they are proud of. Beat them, and you may play it.", "This one belongs to a goat. I borrowed it. He knows. He is not happy." };
+        public override string[] Intro => new[] { "You have one big song of your own. Every rival has one too: beat them, and you may play it.", "This one belongs to a goat. I borrowed it. He knows. He is not happy." };
         public override string Outro => "And that was the quiet version.";
         public override float StartX => 16f;
 
         protected override void Write()
         {
-            Add("Fill the Remix Meter, top left. {Attack}", "Every hit on a boss fills it a little.", "Keep the combos going until the meter glows. {Attack}", check: () => Funky.RemixMeter >= 1f);
+            Add("Fill the Remix Meter, top left. {Attack}", "Every hit on a boss fills it. Getting hurt lowers it, until it is full.", "Keep the combos going until the meter glows. {Attack}", check: () => Funky.RemixMeter >= 1f);
             Add("It glows. Play your Remix Attack! {Remix}", "It never misses, however far away the boss is.", "The meter has to be full. Then press {Remix}.").Linger = 1.2f;
         }
 
@@ -190,9 +190,10 @@ namespace FunkyMonkey
             "Relics: something good, something bad, always on. You earn them.",
             "Arcade: fight a rival you have beaten again.",
             "Jukebox: choose the music.",
-            "Closet: every rival leaves you an outfit.",
+            "Closet: every rival leaves you an outfit. Each has a bonus.",
             "Glossary: explains every word that lights up. Also in the pause menu."
         };
+        private const string Rack = "They hang on the big record wheel in the Shrine. Choose one there.";
         private readonly bool[] seen = new bool[TutorialRoom.Devices];
         private int standing;
         private float dwelt;
@@ -211,6 +212,8 @@ namespace FunkyMonkey
                 () => { Room.HideMarker(); Room.Light(0, true); Funky.Vitals.Spend(Hurt); }).Linger = 1.2f;
             Add("Now walk past the other four. {Move}", "Each one lights up and says what it does.", "Walk to the right and stop at everything that is still dark.", TutorialRoom.Devices - 1,
                 () => { for (int i = 1; i < seen.Length; i++) seen[i] = false; standing = -1; }).Linger = 3f;
+            Add("Now swing the goat's katana. {Attack}", "Every boss you beat leaves you a katana. Each has one bonus.", "Press {Attack} five times and watch the light on the blade.", 5,
+                () => GameServices.WearKatana(KatanaIds.Goat)).Linger = 3f;
         }
 
         public override void Setup()
@@ -230,8 +233,11 @@ namespace FunkyMonkey
 
         public override void OnRegenerated() { if (Step == 1) Count(); }
 
+        public override void OnAttack(string moveId, ComboSlot slot) { if (Step == 3) Count(); }
+
         public override void Tick(float dt)
         {
+            if (Step == 3 && Tape.Current.Done >= 3) Tape.Remark(Rack);
             if (Step != 2) return;
             int at = -1;
             for (int i = 0; i < seen.Length; i++) if (Mathf.Abs(Funky.transform.position.x - TutorialRoom.DeviceX(i)) < 0.9f) at = i;

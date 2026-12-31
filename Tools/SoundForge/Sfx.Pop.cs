@@ -173,7 +173,7 @@ public static partial class Sfx
 
         // ---- Glow Sticks: bent until they crack, and off they go, three at once ----
         Def("sfx.hand.glow_sticks.throw", 3, -21.5, 0.24, (s, v) => { for (int i = 0; i < 3; i++) s.Crack(0.014 * i, 1500, 5500, 0.004, 0.6 - 0.1 * i).Whoosh(0.01 + 0.018 * i, 0.15, 1300 + 260 * i + 90 * v, 3200 + 300 * i, 1.7, 0.7, 0.25); s.Star(0.02, B5 + v, 0.14, 0.05).Fade(0.14, 0.236); });
-        Def("sfx.hand.glow_sticks.hit", 4, -18, 0.2, (s, v) => s.Add(Ins.Block(980 + 70 * v, 0.9, 0.007)).Crack(0, 1100, 5500, 0.005, 0.7).Star(0, new[] { E5, Gs5, B5, Cs6 }[v], 0.5, 0.05).Thump(0, 280, 130, 0.01, 0.02, 0.5).Fade(0.12, 0.196));
+        Def("sfx.hand.glow_sticks.hit", 4, -13.0, 0.3, (s, v) => s.Struck(0.15).Add(Ins.Block(980 + 70 * v, 1, 0.01), 0, 0.9).Star(0, new[] { E5, Gs5, B5, Cs6 }[v], 0.6, 0.07).Dense(1.8).Fade(0.18, 0.296));
         Def("sfx.hand.glow_sticks.bounce", 3, -23.5, 0.13, (s, v) => s.Add(Ins.Block(1250 + 110 * v, 0.7, 0.005)).Add(Ins.Block(1050 + 90 * v, 0.4, 0.004), 0.04, 0.6).Crack(0, 1200, 4500, 0.003, 0.3).Fade(0.08, 0.126));
 
         // ---- the owl's bridge ----

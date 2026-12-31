@@ -207,6 +207,7 @@ namespace FunkyMonkey.EditorTools
             Device(area, "relics", ShrineSpotKind.Relics, "Relics", ui);
             Device(area, "rematch", ShrineSpotKind.Rematch, "Rematch", ui);
             Device(area, "closet", ShrineSpotKind.Closet, "Closet", ui);
+            Katanas(area, ui);
             Gathering(area, player, view, ui);
             Practice(area);
             Save("Hub");
@@ -229,6 +230,7 @@ namespace FunkyMonkey.EditorTools
             gathering.view = view;
             gathering.ui = ui;
             gathering.homeWall = wall;
+            gathering.entryX = edge - 0.9f;
             gathering.sun = GameObject.Find("Global Light 2D").GetComponent<Light2D>();
             gathering.sky = area.Root.transform.Find("Background/sky").GetComponent<SpriteRenderer>();
             gathering.far = area.Root.transform.Find("Background/far").GetComponent<SpriteRenderer>();
@@ -299,10 +301,43 @@ namespace FunkyMonkey.EditorTools
             BossFactory.Configure(dummy, definition, Anims("dummy"));
         }
 
-        /// <summary>One device of the Shrine, one thing it does.</summary>
-        private static void Device(EnvironmentBuilder area, string interact, ShrineSpotKind kind, string prompt, UI.ShrineUi ui)
+        /// <summary>The furniture is a prop of the room; the blades hang on it while the game runs.</summary>
+        private static void Katanas(EnvironmentBuilder area, UI.ShrineUi ui)
         {
-            ShrineSpot spot = Trigger(kind + "Spot", new Vector3(area.FindProp(interact).x, 0f, 0f), new Vector2(3f, 3f)).AddComponent<ShrineSpot>();
+            const string folder = "Assets/Art/Katanas/";
+            var middle = new Vector2(0.5f, 0.5f);
+            var pictures = ScriptableObject.CreateInstance<KatanaPictures>();
+            foreach (Katana katana in FunkyMonkey.Katanas.All)
+                pictures.entries.Add(new KatanaPictures.Entry
+                {
+                    art = katana.Art,
+                    rack = CharacterArtImporter.SliceStrip($"{folder}rack_{katana.Art}.png", 1, 96, 32, middle)[0],
+                    empty = area.Loose($"wheel_{katana.Art}_flat.png", 1, 96, 32, middle)[0],
+                    big = CharacterArtImporter.SliceStrip($"{folder}big_{katana.Art}.png", 1, 192, 64, middle)[0],
+                    turned = area.Loose($"wheel_{katana.Art}.png", 10, 104, 104, middle),
+                    glow = area.Loose($"wheel_{katana.Art}_glow_flat.png", 1, 96, 32, middle)[0],
+                    glowTurned = area.Loose($"wheel_{katana.Art}_glow.png", 10, 104, 104, middle),
+                    lights = area.Loose($"wheel_{katana.Art}_lights.png", 9, 96, 32, middle),
+                    bigGlow = area.Loose($"plate_{katana.Art}_glow.png", 1, 192, 64, middle)[0],
+                    bigLights = area.Loose($"plate_{katana.Art}_lights.png", 9, 192, 64, middle),
+                    turnedEmpty = area.Loose($"wheel_{katana.Art}_empty.png", 10, 104, 104, middle)
+                });
+            pictures.worn = area.Loose("katana_worn.png", 1, 9, 9, middle)[0];
+            pictures.label = area.Loose("katana_label.png", 10, 62, 62, middle);
+            pictures.halo = area.Loose("katana_halo.png", 1, 112, 32, middle)[0];
+            pictures.mote = area.Loose("katana_mote.png", 1, 3, 3, middle)[0];
+            AssetDatabase.CreateAsset(pictures, "Assets/Resources/" + KatanaPictures.ResourcePath + ".asset");
+            area.FindObject("katana_rack").AddComponent<KatanaRack>().pictures = pictures;
+            // The wheel is as tall as the view: the moon steps aside while the camera is there.
+            float at = area.FindProp("katanas").x;
+            area.Root.transform.Find("Background/sky").gameObject.AddComponent<SkyDrift>().stretch = new Vector4(at - 7.5f, at - 2f, at + 3f, at + 14f);
+            Device(area, "katanas", ShrineSpotKind.Katanas, "Katanas", ui, 6f);
+        }
+
+        /// <summary>One device of the Shrine, one thing it does.</summary>
+        private static void Device(EnvironmentBuilder area, string interact, ShrineSpotKind kind, string prompt, UI.ShrineUi ui, float width = 3f)
+        {
+            ShrineSpot spot = Trigger(kind + "Spot", new Vector3(area.FindProp(interact).x, 0f, 0f), new Vector2(width, 3f)).AddComponent<ShrineSpot>();
             spot.kind = kind;
             spot.prompt = prompt;
             spot.ui = ui;
@@ -999,11 +1034,26 @@ namespace FunkyMonkey.EditorTools
             outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.Hitmaker, animations = Anims("funky_hitmaker") });
             AssetDatabase.CreateAsset(outfits, "Assets/Resources/OutfitLibrary.asset");
 
+            BuildRemixArt();
+            BuildIntros();
+        }
+
+        /// <summary>The pictures of the Remix Attacks (Tools/RemixForge) and all effects with their props (Tools/VfxForge). No scene is touched.</summary>
+        [MenuItem("Funky Monkey/Rebuild Remix Pictures")]
+        public static void BuildRemixShow()
+        {
+            VfxContentBuilder.Build();
+            BuildRemixArt();
+        }
+
+        private static void BuildRemixArt()
+        {
             var scenes = ScriptableObject.CreateInstance<UI.RemixArtLibrary>();
             var middle = new Vector2(0.5f, 0.5f);
             foreach (RemixAttack attack in RemixAttacks.All)
             {
                 string folder = "Assets/Art/Remix/" + attack.Art;
+                if (!System.IO.File.Exists(folder + "/back.png")) { Debug.LogWarning("No pictures yet for " + attack.Name); continue; }   // the game shows a plain card
                 scenes.entries.Add(new UI.RemixArtLibrary.Entry
                 {
                     art = attack.Art,
@@ -1014,7 +1064,7 @@ namespace FunkyMonkey.EditorTools
                 });
             }
             AssetDatabase.CreateAsset(scenes, "Assets/Resources/RemixArtLibrary.asset");
-            BuildIntros();
+            AssetDatabase.SaveAssets();
         }
 
         /// <summary>The showcase pictures. A boss without them simply is not introduced.</summary>

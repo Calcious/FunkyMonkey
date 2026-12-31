@@ -70,7 +70,7 @@ namespace FunkyMonkey
     {
         public const int Steps = 5;
         /// <summary>Parts of a build, as bits: the attributes of the five steps, the build bonuses, the set, then the relics.</summary>
-        public const int StatPart = Steps, ConfigPart = 24, RelicPart = 25, All = ~0;
+        public const int StatPart = Steps, ConfigPart = 28, RelicPart = 29, All = ~0;
         public static int Bit(int part) => 1 << part;
         public static int StatBit(BonusStat stat) => 1 << StatPart + (int)stat;
 
@@ -98,6 +98,7 @@ namespace FunkyMonkey
         private readonly int[] caps;                                    // every limit a mix of the relics puts on the bonuses
         private readonly int[] capOf = new int[8];
         private readonly int[][] stats;                                 // by limit, then by bonus
+        private readonly int[] gear;                                    // katana and outfit, by bonus
         private bool teachers;
         private int[] current;
         private readonly MoveFacts[] moves = new MoveFacts[Steps];
@@ -115,8 +116,11 @@ namespace FunkyMonkey
         /// <summary>How much of something a step had in the last forecast, over all moments. Only good for comparing.</summary>
         public float Meter(ComboMeter meter, int step) => meters[(int)meter, step];
 
-        public ComboForecast(IReadOnlyList<string> worn)
+        /// <param name="worn">Relics.</param>
+        /// <param name="katana">It and the outfit are always there, whatever part of the build is left out. Null counts for nothing.</param>
+        public ComboForecast(IReadOnlyList<string> worn, string katana = null, string outfit = null)
         {
+            gear = BuildTotals.Gear(katana, outfit);
             flow.Roll = () => rolls[Math.Min(roll++, rolls.Length - 1)];
             for (int mask = 0; mask < relics.Length; mask++)
                 for (int i = 0; i < worn.Count && i < Relics.Slots; i++)
@@ -182,7 +186,8 @@ namespace FunkyMonkey
             }
         }
 
-        public int Stat(BonusStat stat) => (on & StatBit(stat)) != 0 ? current[(int)stat] : 0;
+        /// <summary>What the fight would get out of BuildTotals.</summary>
+        public int Stat(BonusStat stat) => BuildTotals.Sum(stat, (on & StatBit(stat)) != 0 ? current[(int)stat] : 0, gear[(int)stat]);
 
         /// <summary>Worth per second, in points of damage.</summary>
         /// <param name="parts">Bits of the parts that count; All for the build as it is.</param>
@@ -213,9 +218,9 @@ namespace FunkyMonkey
             flow.Clear();
             flow.TechRecharging = m.Recharging;
             bool set = (on & Bit(ConfigPart)) != 0;
-            float bonus = relic.Damage + (teachers ? relic.TeachersDamage : 0f) + 0.01f * (Stat(BonusStat.Showtime) * Math.Min(BuildBonuses.ShowtimeSteps, (int)m.Unhit) + BuildBonuses.UnderdogAt(Stat(BonusStat.Underdog), m.Health) + (m.Recharging ? Stat(BonusStat.Spotlight) : 0) + (m.Committed ? 0 : Stat(BonusStat.Stillness)))
+            float bonus = relic.Damage + Stat(BonusStat.Damage) * 0.01f + (teachers ? relic.TeachersDamage : 0f) + 0.01f * (Stat(BonusStat.Showtime) * Math.Min(BuildBonuses.ShowtimeSteps, (int)m.Unhit) + BuildBonuses.UnderdogAt(Stat(BonusStat.Underdog), m.Health) + (m.Recharging ? Stat(BonusStat.Spotlight) : 0) + (m.Committed ? 0 : Stat(BonusStat.Stillness)))
                 + (set && config == BuildConfig.SoloAct ? BuildConfigs.SoloActDamage : set && config == BuildConfig.Supergroup ? BuildConfigs.SupergroupDamage : 0f);
-            float staggerTimes = (1f + Stat(BonusStat.Stagger) * 0.01f) * (1f + relic.Stagger), repeats = 1f + Stat(BonusStat.Echo) * 0.01f, chance = relic.NoCriticals ? 0f : Stat(BonusStat.CriticalChance);
+            float staggerTimes = (1f + Stat(BonusStat.Stagger) * 0.01f) * (1f + relic.Stagger), repeats = 1f + Stat(BonusStat.Echo) * 0.01f, chance = relic.NoCriticals ? 0f : Stat(BonusStat.CriticalChance), air = relic.AirDamage + Stat(BonusStat.AirDamage) * 0.01f;
             var now = new FunkyNow { UnhitSeconds = m.Unhit, HealthShare = m.Health, FlasksGone = m.Flasks };
             float seconds = 0f, staggered = 0f, damage = 0f;
             var each = new Tally();
@@ -228,7 +233,7 @@ namespace FunkyMonkey
                     MoveFacts move = moves[step];
                     if (flow.HasDiscord) meters[(int)ComboMeter.Discord, step]++;   // before a move uses it up
                     flow.Begin((on & Bit(step)) != 0 ? move.Id : move.Plain, (ComboSlot)step, now);
-                    float speed = BuildBonuses.SpeedAt(Stat(BonusStat.AttackSpeed), (ComboSlot)step) + flow.TempoSpeed + (set && config == BuildConfig.PowerTrio ? BuildConfigs.TrioAttackSpeed : 0f);
+                    float speed = BuildBonuses.SpeedAt(Stat(BonusStat.AttackSpeed), (ComboSlot)step) + Stat(BonusStat.StepSpeed) * 0.01f + flow.TempoSpeed + (set && config == BuildConfig.PowerTrio ? BuildConfigs.TrioAttackSpeed : 0f);
                     flow.SetSpeed(speed);
                     float critical = relic.NoCriticals ? 0f : flow.SureCritical ? 1f : Math.Min(1f, (chance + flow.CriticalChance) * 0.01f);
                     meters[(int)ComboMeter.Volume, step] += flow.Volume;
@@ -241,7 +246,7 @@ namespace FunkyMonkey
                     float dealt = 0f, shaken = 0f;
                     foreach (MoveFacts.Blow blow in move.Blows)
                     {
-                        float amount = blow.Damage * times * Math.Max(0f, 1f + bonus + (blow.Air ? relic.AirDamage : 0f) + own + flow.VolumeDamage) * flow.DamageTimes(blow.Air, m.Staggered, m.FoeHealth);
+                        float amount = blow.Damage * times * Math.Max(0f, 1f + bonus + (blow.Air ? air : 0f) + own + flow.VolumeDamage) * flow.DamageTimes(blow.Air, m.Staggered, m.FoeHealth);
                         shaken += blow.Stagger * staggerTimes * flow.StaggerTimes(m.FoeStagger);
                         amount += flow.ClaimAnswer();
                         flow.Land(amount, m.Committed);

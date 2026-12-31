@@ -8,6 +8,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../ForgeCore/ForgeCore.csproj" />
+    <!-- Reads filtered PNGs, for pictures in sources/ that were not made by a forge. -->
+    <Compile Include="../UiForge/PngReader.cs" Link="PngReader.cs" />
     <!-- The course over the owl's bridge as plain numbers, so the review pictures show what is played. -->
     <Compile Include="../../Assets/Scripts/World/BridgeLayout.cs" Link="BridgeLayout.cs" />
     <Compile Include="../../Assets/Scripts/World/ParadeLayout.cs" Link="ParadeLayout.cs" />

@@ -2,14 +2,14 @@
   "id": "shrine",
   "displayName": "Funky Shrine",
   "pixelsPerUnit": 32,
-  "widthUnits": 76,
+  "widthUnits": 86,
   "parallaxRule": "x = layout.x + (camera.x - parallaxOriginX) * parallax. 0 = fixed in the world, 1 = locked to the camera, negative = foreground. Horizontal only.",
   "parallaxOriginX": 10,
   "positionRule": "Layers: x,y is the bottom-left corner. Props: x,y is the pivot. Platforms: x is the left end, y is the walkable top (sprite top edge). Draw characters at order 0 to 9. After a non-looping prop finishes, loop idleFile if it is set.",
   "cameraBounds": {
     "minX": 0,
     "minY": -2,
-    "maxX": 76,
+    "maxX": 86,
     "maxY": 10
   },
   "spawns": {
@@ -26,11 +26,11 @@
       "y": 0
     },
     "venture": {
-      "x": 46.5,
+      "x": 56.5,
       "y": 0
     },
     "exit": {
-      "x": 46.5,
+      "x": 56.5,
       "y": 0
     },
     "returnFromBoss": {
@@ -53,8 +53,12 @@
       "x": 43,
       "y": 0
     },
+    "katanas": {
+      "x": 49,
+      "y": 0
+    },
     "mantisDoor": {
-      "x": 62,
+      "x": 72,
       "y": 0
     }
   },
@@ -65,7 +69,7 @@
       "parallax": 0.92,
       "x": -1,
       "y": -2.5,
-      "width": 27,
+      "width": 34,
       "height": 13,
       "order": -100
     },
@@ -75,7 +79,7 @@
       "parallax": 0.7,
       "x": -1,
       "y": -2.5,
-      "width": 39,
+      "width": 42,
       "height": 13,
       "order": -80
     },
@@ -85,7 +89,7 @@
       "parallax": 0.4,
       "x": -1,
       "y": -2.5,
-      "width": 56,
+      "width": 62,
       "height": 13,
       "order": -60
     },
@@ -95,7 +99,7 @@
       "parallax": 0,
       "x": -1,
       "y": -2.5,
-      "width": 78,
+      "width": 88,
       "height": 13,
       "order": -40
     },
@@ -105,7 +109,7 @@
       "parallax": 0,
       "x": -1,
       "y": -2.5,
-      "width": 78,
+      "width": 88,
       "height": 2.5,
       "order": -5
     },
@@ -115,7 +119,7 @@
       "parallax": -0.25,
       "x": -1,
       "y": -2.5,
-      "width": 92,
+      "width": 105,
       "height": 13,
       "order": 50
     }
@@ -134,7 +138,7 @@
       "id": "floor",
       "x": 0,
       "y": 0,
-      "width": 76,
+      "width": 86,
       "collision": "ground",
       "sprite": null,
       "order": -10
@@ -273,7 +277,7 @@
     {
       "id": "venture_gate",
       "file": "venture_gate.png",
-      "x": 46.5,
+      "x": 56.5,
       "y": 0,
       "pivot": "bottom-center",
       "order": -20,
@@ -371,6 +375,26 @@
       "idleFps": 0
     },
     {
+      "id": "katana_rack",
+      "file": "katana_wheel.png",
+      "x": 49,
+      "y": 0,
+      "pivot": "bottom-center",
+      "order": -20,
+      "frames": 1,
+      "fps": 0,
+      "loop": false,
+      "autoplay": false,
+      "parallax": 0,
+      "flipX": false,
+      "width": 10,
+      "height": 9.1875,
+      "interact": "katanas",
+      "idleFile": null,
+      "idleFrames": 0,
+      "idleFps": 0
+    },
+    {
       "id": "closet",
       "file": "closet.png",
       "x": 43,
@@ -453,7 +477,7 @@
     {
       "id": "lantern_4",
       "file": "lantern.png",
-      "x": 49.3,
+      "x": 59.3,
       "y": 6.4,
       "pivot": "top-center",
       "order": -26,
@@ -493,7 +517,7 @@
     {
       "id": "banner",
       "file": "banner.png",
-      "x": 49.3,
+      "x": 59.3,
       "y": 0,
       "pivot": "bottom-center",
       "order": -22,
@@ -613,7 +637,7 @@
     {
       "id": "wall_right",
       "file": "edge_wall.png",
-      "x": 76.5,
+      "x": 86.5,
       "y": -2.5,
       "pivot": "bottom-center",
       "order": 20,
@@ -633,7 +657,7 @@
     {
       "id": "home_wall",
       "file": "edge_wall.png",
-      "x": 50.5,
+      "x": 60.5,
       "y": -2.5,
       "pivot": "bottom-center",
       "order": 21,
@@ -721,7 +745,7 @@
       "intensity": 0.4
     },
     {
-      "x": 46.5,
+      "x": 56.5,
       "y": 2.6,
       "color": "#F0227A",
       "radius": 4,
@@ -735,7 +759,7 @@
       "intensity": 0.6
     },
     {
-      "x": 49.3,
+      "x": 59.3,
       "y": 5.4,
       "color": "#F2B134",
       "radius": 3,
@@ -767,6 +791,34 @@
       "y": 2,
       "color": "#6FB8FF",
       "radius": 2.5,
+      "intensity": 0.5
+    },
+    {
+      "x": 49,
+      "y": 1.4,
+      "color": "#F7BC52",
+      "radius": 2.8,
+      "intensity": 0.6
+    },
+    {
+      "x": 49,
+      "y": 4.6,
+      "color": "#F7BC52",
+      "radius": 5.5,
+      "intensity": 0.35
+    },
+    {
+      "x": 44.9,
+      "y": 5.9,
+      "color": "#F7BC52",
+      "radius": 3,
+      "intensity": 0.5
+    },
+    {
+      "x": 53.1,
+      "y": 5.9,
+      "color": "#F7BC52",
+      "radius": 3,
       "intensity": 0.5
     }
   ]

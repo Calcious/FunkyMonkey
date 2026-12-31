@@ -79,7 +79,6 @@ namespace FunkyMonkey
             relics = new List<string>();
             if (!BossIds.IsBoss(bossId) || IsCleared(bossId)) return false;
             Data.completedLevels.Add(bossId);
-            if (!Data.OwnsRemix(Data.remixAttack)) Data.remixAttack = RemixAttacks.OfBoss(bossId)?.Id ?? "";
             relics = Data.UnlockRelics();
             Write();
             return true;
@@ -120,7 +119,7 @@ namespace FunkyMonkey
             Write();
         }
 
-        /// <summary>Empty when no boss has been beaten yet.</summary>
+        /// <summary>Never empty: Funky Explosion is his own.</summary>
         public static string RemixAttack => Data.remixAttack;
         public static bool OwnsRemix(string remixId) => Data.OwnsRemix(remixId);
         public static bool SetRemixAttack(string remixId)
@@ -141,6 +140,27 @@ namespace FunkyMonkey
             return true;
         }
 
+        public static string Katana => Data.katana;
+        public static bool OwnsKatana(string katanaId) => Data.OwnsKatana(katanaId);
+        /// <summary>The rules side only. Menus use GameServices.WearKatana, which also tells everybody.</summary>
+        public static bool SetKatana(string katanaId)
+        {
+            if (!Data.OwnsKatana(katanaId)) return false;
+            Data.katana = katanaId;
+            Write();
+            return true;
+        }
+
+        /// <summary>He owns it, but its arrival in the Shrine's rack has not been shown yet.</summary>
+        public static bool KatanaIsNew(string katanaId) => Katanas.BossOf(katanaId) != null && Data.OwnsKatana(katanaId) && !Data.seenKatanas.Contains(katanaId);
+        /// <summary>The arrival has been shown. Asking again changes nothing.</summary>
+        public static void RememberKatana(string katanaId)
+        {
+            if (!KatanaIsNew(katanaId)) return;
+            Data.seenKatanas.Add(katanaId);
+            Write();
+        }
+
         /// <summary>How many of his rivals are beaten. Mainstream Mantis is nobody's rival and has none.</summary>
         public static int Rivals(string bossId)
         {
@@ -153,12 +173,12 @@ namespace FunkyMonkey
         /// <returns>Null for an empty slot.</returns>
         public static SavedLoadout SavedLoadout(int slot) => Data.savedLoadouts.Find(s => s.slot == slot);
 
-        /// <summary>Keeps the equipped combo, Move Tech and Remix Attack in a slot, replacing what was there.</summary>
+        /// <summary>Keeps the equipped combo, Move Tech, Remix Attack, off-hand and katana in a slot, replacing what was there.</summary>
         public static bool SaveLoadout(int slot)
         {
             if (slot < 0 || slot >= ProgressData.MaxSaved) return false;
             Data.savedLoadouts.RemoveAll(s => s.slot == slot);
-            Data.savedLoadouts.Add(new SavedLoadout { slot = slot, moves = (string[])Data.comboLoadout.Clone(), moveTech = Data.equippedMoveTech, remixAttack = Data.remixAttack, offHand = Data.offHand });
+            Data.savedLoadouts.Add(new SavedLoadout { slot = slot, moves = (string[])Data.comboLoadout.Clone(), moveTech = Data.equippedMoveTech, remixAttack = Data.remixAttack, offHand = Data.offHand, katana = Data.katana });
             Write();
             return true;
         }
@@ -179,6 +199,7 @@ namespace FunkyMonkey
             if (!string.IsNullOrEmpty(saved.moveTech) && Data.Knows(saved.moveTech)) Data.equippedMoveTech = saved.moveTech;
             if (Data.OwnsRemix(saved.remixAttack)) Data.remixAttack = saved.remixAttack;
             if (Data.OwnsOffHand(saved.offHand)) Data.offHand = saved.offHand;
+            if (Data.OwnsKatana(saved.katana)) Data.katana = saved.katana;
             Write();
             return true;
         }

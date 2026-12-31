@@ -15,8 +15,8 @@ public static class Shrine
     static readonly Rgba[] Warm = Ramp("3A1E28 6B3530 A9582F DE8A35 F7BC52 FCE3A0");
     static readonly Rgba Gold = CorePalette.Gold, Mag = CorePalette.Magenta, Cream = CorePalette.Cream, Ink = CorePalette.Ink;
 
-    /// <summary>From left to right: altar, practice mat, jukebox, relic shelf, arcade cabinet, closet, gate. Every one has three units of floor of its own.</summary>
-    const double HomeEnd = 50, Width = 76, DoorX = 62, DummyX = 15, ToriiX = 27, JukeX = 28, ShelfX = 35.6, ArcadeX = 39.3, ClosetX = 43, GateX = 46.5, PoleX = 37.45, EndX = 49.3;
+    /// <summary>From left to right: altar, practice mat, jukebox, relic shelf, arcade cabinet, closet, katana rack, gate. Every one has three units of floor of its own.</summary>
+    const double HomeEnd = 60, Width = 86, DoorX = 72, RackX = 49, DummyX = 15, ToriiX = 27, JukeX = 28, ShelfX = 35.6, ArcadeX = 39.3, ClosetX = 43, GateX = 56.5, PoleX = 37.45, EndX = 59.3;
     /// <summary>The practice mat between the lounge and the speakers. The dummy stands in its middle.</summary>
     const double MatLeft = 9.9, MatRight = 20.1;
 
@@ -41,6 +41,8 @@ public static class Shrine
         L.Save("rival_jukebox.png", Jukebox()); L.Prop("rival_jukebox", "rival_jukebox.png", JukeX, 0, -20, 6, 6, interact: "music");
         L.Save("relic_shelf.png", RelicShelf()); L.Prop("relic_shelf", "relic_shelf.png", ShelfX, 0, -20, 8, 7, interact: "relics");
         L.Save("arcade.png", Arcade()); L.Prop("arcade", "arcade.png", ArcadeX, 0, -20, 12, 8, interact: "rematch");
+        // Ten katanas on a wheel between the closet and the gate. The game hangs and turns them (KatanaRack).
+        KatanaWheel.Save(L, root); L.Prop("katana_rack", "katana_wheel.png", RackX, 0, -20, interact: "katanas"); L.Save("katana_halo.png", BladeGlow()); L.Save("katana_mote.png", Spark());
         // Outfit closet, under the hanging lantern.
         L.Save("closet.png", Closet()); L.Prop("closet", "closet.png", ClosetX, 0, -20, 6, 6, interact: "closet");
         foreach (var (x, y, i) in new[] { (1.6, 6.0, 0), (4.6, 6.0, 1), (ClosetX, 6.9, 3), (EndX, 6.4, 4), (PoleX, 6.6, 5) }) L.Prop("lantern_" + i, "lantern.png", x, y, -26, 6, 7, "top-center");
@@ -51,20 +53,23 @@ public static class Shrine
         L.Platform("floor", 0, 0, Width, null); L.Platform("loft", 1, 2.5, 4, "deck");
         foreach (var (x, i) in new[] { (1.3, 0), (4.7, 1) }) L.Prop("post_" + i, "platform_post.png", x, 0, -12);
 
-        L.Doc.spawns = new() { ["player"] = new(24, 0), ["dummy"] = new(DummyX, 0), ["loadout"] = new(6, 0), ["venture"] = new(GateX, 0), ["exit"] = new(GateX, 0), ["returnFromBoss"] = new(31.5, 0), ["music"] = new(JukeX, 0), ["relics"] = new(ShelfX, 0), ["rematch"] = new(ArcadeX, 0), ["closet"] = new(ClosetX, 0), ["mantisDoor"] = new(DoorX, 0) };
+        L.Doc.spawns = new() { ["player"] = new(24, 0), ["dummy"] = new(DummyX, 0), ["loadout"] = new(6, 0), ["venture"] = new(GateX, 0), ["exit"] = new(GateX, 0), ["returnFromBoss"] = new(31.5, 0), ["music"] = new(JukeX, 0), ["relics"] = new(ShelfX, 0), ["rematch"] = new(ArcadeX, 0), ["closet"] = new(ClosetX, 0), ["katanas"] = new(RackX, 0), ["mantisDoor"] = new(DoorX, 0) };
         // Behind the home wall: seen only once all eight are beaten. The game puts these over the night.
         L.Save("dusk_sky.png", SkyLayer(L, true)); L.Save("dusk_far.png", Far(L, true)); L.Save("mantis_door.png", MantisDoor(1)); L.Save("mantis_door_rise.png", MantisDoor(0)); L.Save("mantis_door_idle.png", MantisDoor(2));
         L.Light(ToriiX, 5.6, "#ECC174", 7, .55); L.Light(DummyX, 4.2, "#F7BC52", 5.5, .7); L.Light(6, 3.4, "#F7BC52", 5.5, .8); L.Light(7, 4.8, "#F0227A", 3, .4); L.Light(GateX, 2.6, "#F0227A", 4, .6);
         L.Light(ClosetX, 5.9, "#F2B134", 3, .6); L.Light(EndX, 5.4, "#F2B134", 3, .6); L.Light(ClosetX, 1.7, "#F7BC52", 2.5, .5);
         L.Light(PoleX, 5.6, "#F2B134", 3, .6); L.Light(ShelfX, 1.8, "#7FE0C8", 2.5, .5); L.Light(ArcadeX, 2, "#6FB8FF", 2.5, .5);
+        L.Light(RackX, 1.4, "#F7BC52", 2.8, .6); L.Light(RackX, 4.6, "#F7BC52", 5.5, .35); foreach (int side in new[] { -1, 1 }) L.Light(RackX + side * 4.1, 5.9, "#F7BC52", 3, .5);   // the blade he can reach, the whole wheel, its lanterns
         L.WriteJson(); return L;
     }
 
     static PixelCanvas SkyLayer(Location L, bool dusk = false)
     {
-        var c = L.NewLayer(.92); int w = c.Width; double mx = 396, my = 146, r = 94;
-        c.Shade(0, 0, w, 415, (x, y) => Pick(Sky, Math.Clamp(y / 330.0, 0, 1) * .98 + (Fbm(x / 90.0, y / 26.0, 4, 3) - .5) * .14, x, y));
+        var c = L.NewLayer(.92); int w = c.Width; c = new PixelCanvas(w + 192, c.Height);   // six units more on the right, for the drift at the katana wheel (SkyDrift)
+        double mx = 396, my = 146, r = 94;
+        c.Shade(0, 0, c.Width, 415, (x, y) => Pick(Sky, Math.Clamp(y / 330.0, 0, 1) * .98 + (Fbm(x / 90.0, y / 26.0, 4, 3) - .5) * .14, x, y));
         for (int i = 0; i < 150; i++) { int x = (int)(Hash(i, 0, 9) * w), y = (int)(Hash(i, 1, 9) * 210); c.Set(x, y, i % 9 == 0 ? C("C9D9C4") : C(i % 2 == 0 ? "35605F" : "254B4D")); if (i % 27 == 0) { c.Set(x - 1, y, C("4F807A")); c.Set(x + 1, y, C("4F807A")); c.Set(x, y - 1, C("4F807A")); c.Set(x, y + 1, C("4F807A")); } }
+        for (int i = 0; i < 32; i++) c.Set(w + (int)(Hash(i, 0, 19) * 192), (int)(Hash(i, 1, 19) * 210), i % 9 == 0 ? C("C9D9C4") : C(i % 2 == 0 ? "35605F" : "254B4D"));
         Glow(c, mx, my, 190, 170, C("D98A4A"), .42, 1);
         // The moon is a record: grooves, two light wedges, a magenta label.
         c.Ellipse(new(mx, my), r, r, (u, v) =>
@@ -151,10 +156,10 @@ public static class Shrine
             for (int i = 0; i < 60; i++) c.Line(P(i / 60.0), P((i + 1) / 60.0), Teal[0]);
             for (int i = 1; i < n; i++) { var p = P((double)i / n); var q = i % 3 == 0 ? C("C2407A") : i % 3 == 1 ? C("D89A3C") : C("3C9488"); c.Rect((int)p.X - 1, (int)p.Y + 1, 3, 4, q); c.Set((int)p.X, (int)p.Y + 2, Rgba.Lerp(q, Cream, .6)); }
         }
-        Wire(9.6, 6.6, 23.2, 6.3, 16, 14); Wire(30.8, 6.3, PoleX, 6.7, 24, 13); Wire(PoleX, 6.7, ClosetX, 7.0, 20, 11); Wire(ClosetX, 7.0, 49.4, 6.6, 20, 12);
+        Wire(9.6, 6.6, 23.2, 6.3, 16, 14); Wire(30.8, 6.3, PoleX, 6.7, 24, 13); Wire(PoleX, 6.7, ClosetX, 7.0, 20, 11); Wire(ClosetX, 7.0, EndX + .1, 6.6, 26, 21);
         // Poles hold the lanterns between the devices and by the gate.
-        foreach (double px in new[] { PoleX, ClosetX, 49.4 }) { c.Rect(X(px) - 2, Y(7.2), 5, Y(0) - Y(7.2), Wood[1]); c.Rect(X(px) - 2, Y(7.2), 1, Y(0) - Y(7.2), Wood[3]); c.Rect(X(px) - 12, Y(7.0), 25, 4, Wood[2]); c.Rect(X(px) - 12, Y(7.0), 25, 1, Wood[4]); }
-        Glow(c, X(ClosetX), Y(5.9), 78, 90, C("F2B134"), .5); Glow(c, X(PoleX), Y(5.6), 78, 90, C("F2B134"), .5); Glow(c, X(EndX), Y(5.4), 78, 90, C("F2B134"), .5); Glow(c, X(ShelfX), Y(1.6), 80, 70, C("5FC8B4"), .3); Glow(c, X(ArcadeX), Y(1.8), 80, 70, C("5AA0F0"), .3); Glow(c, X(GateX), Y(1.5), 120, 70, Mag, .35);
+        foreach (double px in new[] { PoleX, ClosetX, EndX + .1 }) { c.Rect(X(px) - 2, Y(7.2), 5, Y(0) - Y(7.2), Wood[1]); c.Rect(X(px) - 2, Y(7.2), 1, Y(0) - Y(7.2), Wood[3]); c.Rect(X(px) - 12, Y(7.0), 25, 4, Wood[2]); c.Rect(X(px) - 12, Y(7.0), 25, 1, Wood[4]); }
+        Glow(c, X(ClosetX), Y(5.9), 78, 90, C("F2B134"), .5); Glow(c, X(PoleX), Y(5.6), 78, 90, C("F2B134"), .5); Glow(c, X(EndX), Y(5.4), 78, 90, C("F2B134"), .5); Glow(c, X(ShelfX), Y(1.6), 80, 70, C("5FC8B4"), .3); Glow(c, X(ArcadeX), Y(1.8), 80, 70, C("5AA0F0"), .3); Glow(c, X(GateX), Y(1.5), 120, 70, Mag, .35); Glow(c, X(RackX), Y(2.6), 150, 100, C("D98A4A"), .3);
         return c;
     }
 
@@ -255,7 +260,7 @@ public static class Shrine
         // Broad steps under the door.
         for (int k = 0; k < 3; k++) { int hw = 118 - k * 16, y = b - 6 - k * 6; c.Rect(mid - hw, y, hw * 2, 6, Stone[2]); c.Rect(mid - hw, y, hw * 2, 1, Stone[4]); for (int i = mid - hw + 14 + k * 7; i < mid + hw; i += 33) c.Rect(i, y + 1, 1, 5, Stone[0]); }
         // Two poles carry a line with a pennant for each of the eight.
-        double[] poles = { 50.9, 59.35, 64.65, 74.9 }; foreach (double p in poles) { int x = X(p); c.Rect(x - 3, Y(6.9), 6, b - Y(6.9), Red[1]); c.Rect(x - 3, Y(6.9), 2, b - Y(6.9), Red[3]); c.Rect(x - 5, Y(6.9) - 3, 10, 4, C("A87A38")); c.Rect(x - 5, b - 9, 10, 9, Ink); }
+        double[] poles = { DoorX - 11.1, DoorX - 2.65, DoorX + 2.65, DoorX + 12.9 }; foreach (double p in poles) { int x = X(p); c.Rect(x - 3, Y(6.9), 6, b - Y(6.9), Red[1]); c.Rect(x - 3, Y(6.9), 2, b - Y(6.9), Red[3]); c.Rect(x - 5, Y(6.9) - 3, 10, 4, C("A87A38")); c.Rect(x - 5, b - 9, 10, 9, Ink); }
         string[] colors = { "FF7A1A", "2EF58A", "C98A4B", "E8688A", "FF9AC8", "9B6CFF", "8CCB3F", "3FA9F5" }; double[] places = { -8.8, -6.8, -5.1, -3.35, 3.35, 5.1, 7.2, 9.1 };   // as in ShrineGathering.Rivals
         foreach (var (x0, x1, first) in new[] { (poles[0], poles[1], 0), (poles[2], poles[3], 4) })
         {
@@ -268,7 +273,7 @@ public static class Shrine
             }
         }
         // Low stone lamps between the guests and the steps.
-        foreach (double p in new[] { 59.5, 64.5 }) Glow(c, X(p), Y(1.2), 60, 50, C("F2B134"), .3);
+        foreach (double p in new[] { DoorX - 2.5, DoorX + 2.5 }) Glow(c, X(p), Y(1.2), 60, 50, C("F2B134"), .3);
     }
 
     /// <summary>His door: marble and gold, straight out of the lobby. 160 x 224, twelve frames. 0: it comes out of the ground, 1: it opens, 2: it stands open.</summary>
@@ -468,6 +473,17 @@ public static class Shrine
         Roof(c, 46, 11, 43, 13, Ramp("0C171D 13262C 1C393E 2D5A5C"), Gold, .3, 6); c.Ellipse(new(46, 20), 4, 4, Gold); c.Ellipse(new(46, 20), 2, 2, jade);
         c.Outline(Ink);
     }));
+
+
+    static PixelCanvas Spark() { var c = new PixelCanvas(3, 3); c.Rect(0, 1, 3, 1, Hit.White.WithAlpha(150)); c.Rect(1, 0, 1, 3, Hit.White.WithAlpha(150)); c.Set(1, 1, Hit.White); return c; }
+
+    /// <summary>A burst of light along one blade, pointed at both ends, white: the game gives it the colour of the boss. 112 x 32.</summary>
+    static PixelCanvas BladeGlow()
+    {
+        var c = new PixelCanvas(112, 32);
+        c.Shade(0, 0, 111, 31, (x, y) => { double u = Math.Abs(x - 55.5) / 56, v = Math.Abs(y - 15.5) / 12, q = 1 - Math.Pow(u, 1.6) - v; return q <= 0 ? Rgba.Clear : Hit.White.WithAlpha((byte)(Math.Ceiling(q * 5) / 5 * 220)); });
+        return c;
+    }
 
     /// <summary>Rematch: an arcade cabinet that plays an old fight again and again.</summary>
     static PixelCanvas Arcade() => PixelCanvas.Strip(Frames(12, 64, 108, (c, i, t) =>

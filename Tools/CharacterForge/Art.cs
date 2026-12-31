@@ -129,7 +129,7 @@ public sealed class Stamp
     {
         var (c, pv) = Turned(deg); for (int y = c.Height - 1; y >= 0; y--) for (int x = 0; x < c.Width; x++) if (c.Get(x, y).A > 0) return y + 1 - pv.Y; return 0;
     }
-    static PixelCanvas S2(PixelCanvas s)
+    public static PixelCanvas S2(PixelCanvas s)
     {
         var o = new PixelCanvas(s.Width * 2, s.Height * 2);
         for (int y = 0; y < s.Height; y++) for (int x = 0; x < s.Width; x++)
@@ -144,10 +144,23 @@ public sealed class Stamp
     }
 }
 
+/// <summary>A sword in a frame: the middle of the gripping hand, where the blade points, how much of its length shows (0: it is in the sheath, only the hilt shows), and which part of the frame it is.</summary>
+public sealed record Held(Pt At, double Angle, double Blade, bool Mirrored, int Order) { /// <summary>Last part that is the tail holding it, or 0.</summary>
+    public int Tail; }
+
 /// <summary>A character frame built from parts, back to front.</summary>
 public sealed class Fig(int w, int h)
 {
     public readonly int W = w, H = h; public readonly PixelCanvas C = new(w, h); public readonly Mat[] M = new Mat[w * h];
+    /// <summary>Which part painted each pixel last, counted up. Only Funky needs it: the game draws his sword again and must know what lies in front of it.</summary>
+    public readonly int[] Order = new int[w * h]; public int Now; public bool Bare; public readonly List<Held> Swords = new();
+    /// <summary>The finished picture before the effects in front were drawn, to know their pixels.</summary>
+    public Rgba[]? Was;
+    /// <summary>After the whole picture was bent: where every pixel and the sword went.</summary>
+    public void Bent(int[] order, Func<Pt, Pt> to)
+    {
+        order.CopyTo(Order, 0); for (int i = 0; i < Swords.Count; i++) { var s = Swords[i]; Pt a = to(s.At), d = to(s.At + Geo.Dir(s.Angle, 10)) - a; Swords[i] = s with { At = a, Angle = Math.Atan2(d.Y, d.X) * 180 / Math.PI, Blade = s.Blade * d.Length / 10 }; } Was = (Rgba[])C.Px.Clone();
+    }
 
     public void Add(Mat m, Rgba line, Action<Part> draw)
     {
@@ -155,11 +168,12 @@ public sealed class Fig(int w, int h)
     }
     void Merge(PixelCanvas t, Mat m, Rgba line)
     {
+        Now++;
         for (int y = 0; y < H; y++) for (int x = 0; x < W; x++)
         {
             int i = y * W + x;
-            if (t.Px[i].A > 0) { C.Px[i] = t.Px[i]; M[i] = m; }
-            else if (line.A > 0 && C.Px[i].A > 0 && (t.Get(x - 1, y).A > 0 || t.Get(x + 1, y).A > 0 || t.Get(x, y - 1).A > 0 || t.Get(x, y + 1).A > 0)) C.Px[i] = line;
+            if (t.Px[i].A > 0) { C.Px[i] = t.Px[i]; M[i] = m; Order[i] = Now; }
+            else if (line.A > 0 && C.Px[i].A > 0 && (t.Get(x - 1, y).A > 0 || t.Get(x + 1, y).A > 0 || t.Get(x, y - 1).A > 0 || t.Get(x, y + 1).A > 0)) { C.Px[i] = line; Order[i] = Now; }
         }
     }
     public void Stamp(Stamp s, Pt at, double deg, Mat m, Rgba line, bool flip = false)
@@ -181,7 +195,7 @@ public sealed class Fig(int w, int h)
     }
     public void ClearBelow(int y0) { for (int i = y0 * W; i < C.Px.Length; i++) { C.Px[i] = Rgba.Clear; M[i] = Mat.None; } }
     public void Finish(Rgba ink) => C.Outline(ink);
-    public Fig Flipped() { var o = new Fig(W, H); o.C.Blit(C, 0, 0, true); for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) o.M[y * W + x] = M[y * W + W - 1 - x]; return o; }
+    public Fig Flipped() { var o = new Fig(W, H); o.C.Blit(C, 0, 0, true); for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { o.M[y * W + x] = M[y * W + W - 1 - x]; o.Order[y * W + x] = Order[y * W + W - 1 - x]; } o.Now = Now; o.Swords.AddRange(Swords.Select(s => s with { At = new(W - s.At.X, s.At.Y), Angle = 180 - s.Angle, Mirrored = !s.Mirrored })); return o; }
 
     /// <summary>Tapered crescent swept between two angles on an ellipse: bright leading edge, dark torn tail.</summary>
     public void Smear(Pt c, double rx, double ry, double tilt, double from, double to, double thick, Rgba edge, Rgba body, Rgba tail, bool behind = false, double edgeW = .28)

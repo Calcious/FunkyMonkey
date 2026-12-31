@@ -249,7 +249,7 @@ namespace FunkyMonkey.Tests
             yield return null;
             Assert.That(new ProgressStore(save, save + ".none").Load().completedLevels, Has.Member(BossIds.MainstreamMantis), "written to the disk before anything else happens");
             yield return Until(() => { duel.SkipDialogue(); return UnityEngine.Object.FindFirstObjectByType<VictoryScreen>().IsOpen; }, 20f, "the result");
-            yield return new WaitForSecondsRealtime(1.6f);
+            yield return JourneyTests.ShowOver(UnityEngine.Object.FindFirstObjectByType<VictoryScreen>());
             yield return JourneyTests.Capture("END_12_victory_" + goal);
             UiButton next = UnityEngine.Object.FindObjectsByType<UiButton>(FindObjectsSortMode.None).First(b => b.Text == (goal == EndingDirector.SceneName ? "Take the stage" : "Return to Shrine"));
             next.OnSubmit(null);

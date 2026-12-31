@@ -66,10 +66,14 @@ namespace FunkyMonkey
         /// <summary>Percent less damage from the boss himself, and from fire, traps and projectiles. Set from the combo.</summary>
         public int BossReduction { get; set; }
         public int StageReduction { get; set; }
+        /// <summary>From katana and outfit, as shares of one: flasks heal this much more, blows shake his balance this much less, and this much of what a boss really loses comes back.</summary>
+        public float FlaskBonus { get; set; }
+        public float Poise { get; set; }
+        public float Lifesteal { get; set; }
         /// <summary>Hits always refill the last flask. A relic raises how many they refill.</summary>
         public bool CanEarnFlask => IsAlive && Flasks < Mathf.Min(maxFlasks, earnedUpTo + relics.ExtraRefills);
-        /// <summary>Share of full health one flask gives, with relics.</summary>
-        public float FlaskHeal => relics.FlaskHeal > 0f ? relics.FlaskHeal : flaskHealFraction;
+        /// <summary>Share of full health one flask gives, with relics and outfit.</summary>
+        public float FlaskHeal => (relics.FlaskHeal > 0f ? relics.FlaskHeal : flaskHealFraction) * (1f + FlaskBonus);
         /// <summary>Added to damage taken for what Funky is doing at that moment. Set by the controller.</summary>
         public System.Func<float> ExtraDamageTaken;
         /// <summary>Asked before a blow lands. True means it was stopped. Set by the controller.</summary>
@@ -119,7 +123,7 @@ namespace FunkyMonkey
         {
             sinceBlow = 0f;
             if (immuneLeft > 0f || balanceMax <= 0f) return false;
-            balance = hit.Floors ? balanceMax : balance + Mathf.Max(0f, hit.Stagger * (hit.FromStage ? stageStagger : 1f) * (1f + relics.StaggerTaken));
+            balance = hit.Floors ? balanceMax : balance + Mathf.Max(0f, hit.Stagger * (hit.FromStage ? stageStagger : 1f) * Mathf.Max(0f, 1f + relics.StaggerTaken - Poise));
             if (balance < balanceMax) { ShowBalance(); return false; }
             balance = 0f;
             ShowBalance();
@@ -161,7 +165,7 @@ namespace FunkyMonkey
         /// <summary>The boss tells him what he really lost, however it was done.</summary>
         public void Dealt(float lost)
         {
-            if (relics.Siphon > 0f && IsAlive && lost > 0f) siphoned += lost * relics.Siphon;
+            if (IsAlive && lost > 0f) siphoned += lost * (relics.Siphon + Lifesteal);
         }
 
         private void TickSiphon(float dt)

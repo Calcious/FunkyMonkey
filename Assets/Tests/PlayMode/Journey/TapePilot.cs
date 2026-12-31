@@ -210,6 +210,7 @@ namespace FunkyMonkey.Tests
                 int next = 1 + tape.Current.Done;
                 if (Go(TutorialRoom.DeviceX(next), 0.2f)) input.Move = Vector2.zero;
             }
+            else if (tape.StepIndex == 3 && Every(0.3f)) input.PressAttack();
         }
 
         private void Duel()

@@ -109,11 +109,13 @@ namespace FunkyMonkey.Tests
             Assert.IsEmpty(Spots(ShrineSpotKind.Mantis));
             Assert.IsEmpty(Spots(ShrineSpotKind.Rival));
             Assert.IsNull(GameObject.Find("MantisDoor"));
-            Assert.AreEqual(50f, gathering.view.outerBounds.xMax);
-            player.transform.position = new Vector3(48f, 0.05f);
+            float edge = gathering.view.outerBounds.xMax;
+            Assert.That(edge - JourneyTests.SpotX(ShrineSpotKind.Venture), Is.InRange(2f, 6f), "the view ends behind the gate");
+            Assert.Less(edge, gathering.doorX - 8f, "and before the terrace");
+            player.transform.position = new Vector3(edge - 2f, 0.05f);
             input.Move = Vector2.right;
             yield return new WaitForSeconds(1.5f);
-            Assert.Less(player.transform.position.x, 50.1f, "the wall holds");
+            Assert.Less(player.transform.position.x, edge + 0.1f, "the wall holds");
             yield return JourneyTests.Capture("gather_0_closed");
         }
 

@@ -37,7 +37,7 @@ namespace FunkyMonkey
         /// <summary>Words a build can be about. What builds up always counts, so a new one joins in without a line of its own.</summary>
         public static bool IsIdea(Term term) => Lines.ContainsKey(term.Name) || term.Group == TermGroup.BuildUp;
 
-        /// <summary>The glossary word for a build bonus, or null for protection.</summary>
+        /// <summary>The glossary word for a bonus that moves give, or null for protection. What only katanas and outfits give needs none: a suggestion never swaps them, so it takes no credit for them.</summary>
         public static string WordOf(BonusStat stat)
         {
             switch (stat)

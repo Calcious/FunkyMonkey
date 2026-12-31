@@ -15,7 +15,8 @@ namespace FunkyMonkey.EditorTools
             {
                 scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
                 locationPathName = "Builds/Windows/FunkyMonkey.exe",
-                target = BuildTarget.StandaloneWindows64
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.CompressWithLz4HC   // lossless: pixel art shrinks a lot, nothing changes on screen
             });
             BuildSummary s = report.summary;
             Debug.Log($"WindowsBuild: {s.result}, {s.totalErrors} errors, {s.totalSize / 1048576} MB, {s.totalTime.TotalSeconds:0}s");

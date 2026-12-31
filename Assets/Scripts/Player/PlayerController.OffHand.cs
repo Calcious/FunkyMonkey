@@ -210,7 +210,7 @@ namespace FunkyMonkey
             var hit = new DamageInfo
             {
                 AttackId = hand.Id, Team = Team.Player, Thrown = true, Remix = feather, Airborne = airborne,
-                Amount = damage * (feather ? RemixTimes : 1f + DamageBonus + (airborne ? relics.AirDamage : 0f)),
+                Amount = damage * (feather ? RemixTimes : 1f + DamageBonus + (airborne ? AirBonus : 0f)),
                 Stagger = hand.Stagger * StaggerTimes, StaggerTimes = StaggerTimes, OnStaggered = target is IStaggerable dazed && dazed.IsStaggered,
                 Point = at, Direction = new Vector2(facing, 0f), Source = gameObject
             };

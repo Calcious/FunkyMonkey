@@ -21,6 +21,18 @@ namespace FunkyMonkey.UI
         public BuildSlice(string moveId) { MoveId = moveId; Brand = MoveBrand.Of(moveId); }
     }
 
+    /// <summary>What the worn katana or outfit gives, in one line.</summary>
+    public sealed class GearLine
+    {
+        /// <summary>The katana's name, or what kind of thing it is where the name has no room.</summary>
+        public string Label;
+        public string Words;
+        /// <summary>What the fight uses, when moves or other gear give the same thing too. Otherwise "".</summary>
+        public string Total = "";
+        public MoveBrand Brand;
+        public bool Changed;
+    }
+
     /// <summary>Plain words for BuildBonuses. Engine-free, so UiForge can check that they fit.</summary>
     public static class BonusText
     {
@@ -118,8 +130,45 @@ namespace FunkyMonkey.UI
                 case BonusStat.Spotlight: return percent + "% Spotlight damage";
                 case BonusStat.Stillness: return percent + "% Stillness damage";
                 case BonusStat.AttackSpeed: return percent + "% attack speed a step";
+                case BonusStat.StepSpeed: return percent + "% attack speed";
+                case BonusStat.RemixGain: return percent + "% faster Remix Meter";
+                case BonusStat.Lifesteal: return percent + "% of your damage heals";
                 default: return "-" + percent + "% traps";
             }
+        }
+
+        /// <summary>The katana, then the outfit. Their own sentence where it fits, a shorter form with the same number where it does not.</summary>
+        /// <param name="now">What the fight uses for the combo being shown, and for the equipped one.</param>
+        public static List<GearLine> Gear(string katanaId, string outfitId, BuildTotals now, BuildTotals before, bool criticalsOff, PixelFont font, int width)
+        {
+            var lines = new List<GearLine>();
+            Katana katana = Katanas.Find(katanaId);
+            if (katana != null) lines.Add(Worn(new[] { katana.Name, "Katana" }, katana.Bonus, katana.Stats, katana.Boss, now, before, criticalsOff, font, width));
+            OutfitBonus outfit = OutfitBonuses.Find(outfitId);
+            if (outfit != null) lines.Add(Worn(new[] { "Outfit" }, outfit.Bonus, outfit.Stats, OutfitIds.BossOf(outfitId), now, before, criticalsOff, font, width));
+            return lines;
+        }
+
+        /// <summary>Between the parts of a gear line.</summary>
+        public const int GearGap = 5;
+
+        private static GearLine Worn(string[] labels, string bonus, (BonusStat stat, int percent)[] stats, string boss, BuildTotals now, BuildTotals before, bool criticalsOff, PixelFont font, int width)
+        {
+            var (stat, percent) = stats[0];
+            var line = new GearLine { Brand = boss == null ? MoveBrand.Funky : MoveBrand.OfBoss(boss) };
+            bool off = criticalsOff && stat == BonusStat.CriticalChance;
+            if (!off && now[stat] != percent) line.Total = "Total " + now[stat] + "%";
+            line.Changed = !off && now[stat] != before[stat];
+            string small = Brief(stat, percent), whole = bonus.TrimEnd('.');
+            string[] texts = off ? new[] { "No criticals, turned off by a relic", "No criticals" } : new[] { whole, (small[0] == '-' ? "" : "+") + small };
+            foreach (string label in labels)
+                foreach (string text in texts)
+                {
+                    line.Label = label;
+                    line.Words = text;
+                    if (font.Measure(label) + GearGap + font.Measure(text) + (line.Total == "" ? 0 : GearGap + font.Measure(line.Total)) <= width) return line;
+                }
+            return line;
         }
 
         /// <summary>The build configuration in one line: its reward, or how to get one.</summary>

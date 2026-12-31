@@ -60,10 +60,10 @@ namespace FunkyMonkey
         private readonly Dictionary<(string, int), float> best = new Dictionary<(string, int), float>();
         private readonly float typical;               // what five moves picked blindly score
 
-        public SuggestedBuild(IEnumerable<MoveFacts> owned, IReadOnlyList<string> relics)
+        public SuggestedBuild(IEnumerable<MoveFacts> owned, IReadOnlyList<string> relics, string katana = null, string outfit = null)
         {
             worn = relics.ToArray();
-            forecast = new ComboForecast(worn);
+            forecast = new ComboForecast(worn, katana, outfit);
             List<MoveFacts> all = owned.ToList();
             for (int i = 0; i < Steps; i++) fits[i] = all.FindAll(m => m.Slots[i]);
             Compare();

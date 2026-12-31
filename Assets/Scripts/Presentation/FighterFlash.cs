@@ -84,6 +84,9 @@ namespace FunkyMonkey
             afterLeft = afterFlashSeconds;
         }
 
+        /// <summary>Ends a flash at once, before time stands still and keeps it on him.</summary>
+        public void Calm() => flashLeft = afterLeft = 0f;
+
         public void Trail(float seconds)
         {
             trailLeft = seconds;

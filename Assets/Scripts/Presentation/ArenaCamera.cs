@@ -61,6 +61,8 @@ namespace FunkyMonkey
         public float maxShake = 0.4f;
         public float traumaDecay = 1.7f;
         public float shakeFrequency = 22f;
+        [Tooltip("In the show of a Remix Attack: slower and heavier. Fast shaking of its bright pictures would flicker.")] public float showShakeFrequency = 8f;
+        [Range(0f, 1f), Tooltip("Strength of that shaking with Reduced flashing.")] public float calmShowShake = 0.5f;
         [Range(0f, 0.3f)] public float punchZoom = 0.12f;
         public float punchSeconds = 0.45f;
 
@@ -95,7 +97,14 @@ namespace FunkyMonkey
             if (player != null) target = player.transform;
         }
 
-        private void OnDisable() => EndPunch();
+        private void OnDisable()
+        {
+            EndPunch();
+            if (staged <= 0f) return;
+            leading = false;
+            staged = 0.0001f;
+            Staged(position, 1f);
+        }
 
         // ---------------------------------------------------------------- requests
 
@@ -111,7 +120,7 @@ namespace FunkyMonkey
         /// <summary>Short zoom. Full strength is for an act change and the finishing blow; a combo Closer uses a fraction.</summary>
         public void PunchIn(float strength = 1f)
         {
-            if (strength <= 0f) return;
+            if (strength <= 0f || staged > 0f) return;   // a show has its own zoom
             // The pixel perfect camera owns the zoom. It steps aside briefly, except where that would drop its black bars.
             bool controlled = pixelPerfect != null && pixelPerfect.enabled;
             if (controlled && pixelPerfect.cropFrame != PixelPerfectCamera.CropFrame.None) return;
@@ -124,6 +133,62 @@ namespace FunkyMonkey
             punchStrength = punching ? Mathf.Max(punchStrength, strength) : strength;
             punching = true;
             punchLeft = punchSeconds;
+        }
+
+        // ---------------------------------------------------------------- a Remix Attack in the arena
+
+        private const float ReturnSeconds = 0.35f, NoZoom = 1f;
+        private float staged, stagedZoom = NoZoom, stagedTilt;   // staged: 1 while a show leads the view, then back to 0
+        private Vector2 stagedAt;
+        private bool leading;
+        private float stagedClock;   // the shaking of a show starts from the same place every time, so its picture does not depend on when it is played
+
+        /// <summary>A show leads the view until Release, however the world stands. Called every frame. It never looks out of the bounds.</summary>
+        /// <param name="zoom">2 is twice as near.</param>
+        public void Perform(Vector2 focus, float zoom, float tilt)
+        {
+            if (staged <= 0f)
+            {
+                EndPunch();
+                baseSize = cam.orthographicSize;
+                if (pixelPerfect != null && pixelPerfect.enabled) { pixelPerfect.enabled = false; disabledPixelPerfect = true; }
+            }
+            if (!leading) stagedClock = 0f;
+            staged = 1f;
+            leading = true;
+            stagedAt = focus;
+            stagedZoom = Mathf.Max(0.5f, zoom);
+            stagedTilt = tilt;
+        }
+
+        /// <summary>The view goes back to the fight.</summary>
+        public void Release() => leading = false;
+
+        public bool IsStaged => staged > 0f;
+
+        private Vector2 Staged(Vector2 fight, float dt)
+        {
+            if (staged <= 0f) return fight;
+            if (!leading) staged = Mathf.MoveTowards(staged, 0f, dt / ReturnSeconds);
+            if (staged <= 0f)
+            {
+                cam.orthographicSize = baseSize;
+                transform.rotation = Quaternion.identity;
+                if (disabledPixelPerfect && pixelPerfect != null) pixelPerfect.enabled = true;
+                disabledPixelPerfect = false;
+                return fight;
+            }
+            float share = Mathf.SmoothStep(0f, 1f, staged), tilt = stagedTilt * share, size = baseSize * Mathf.Lerp(1f, 1f / stagedZoom, share);
+            Rect bounds = Bounds();
+            float cos = Mathf.Cos(tilt * Mathf.Deg2Rad), sin = Mathf.Abs(Mathf.Sin(tilt * Mathf.Deg2Rad));
+            // A tilted view needs more room. If the place has less, it comes nearer.
+            float wide = cam.aspect * cos + sin, high = cos + cam.aspect * sin;
+            if (bounds.width > 0f && bounds.height > 0f) size = Mathf.Min(size, Mathf.Max(baseSize, Mathf.Min(bounds.width * 0.5f / wide, bounds.height * 0.5f / high)));
+            if (bounds.width > 0f && bounds.height > 0f && tilt != 0f) size = Mathf.Min(size, Mathf.Min(bounds.width * 0.5f / wide, bounds.height * 0.5f / high));
+            cam.orthographicSize = size;
+            transform.rotation = Quaternion.Euler(0f, 0f, tilt);
+            Vector2 at = Vector2.Lerp(fight, stagedAt, share);
+            return bounds.width > 0f && bounds.height > 0f ? CameraMath.Clamp(at, new Vector2(size * wide, size * high), bounds) : at;
         }
 
         public void SetEncounterState(EncounterState state)
@@ -149,15 +214,16 @@ namespace FunkyMonkey
 
         private void LateUpdate()
         {
-            float dt = Time.deltaTime, fxDelta = PixelMath.UnscaledDelta;
+            float dt = Time.deltaTime, fxDelta = PixelMath.ShowDelta;
             TickPunch(fxDelta);
-            var half = new Vector2(cam.orthographicSize * cam.aspect, cam.orthographicSize);
+            float usual = staged > 0f ? baseSize : cam.orthographicSize;
+            var half = new Vector2(usual * cam.aspect, usual);
 
             if (target != null) Follow(dt, half);
             else if (!placed) { position = transform.position; placed = true; }
 
-            Vector2 shake = TickShake(fxDelta);
-            transform.position = PixelMath.Snap(new Vector3(position.x + shake.x, position.y + shake.y, transform.position.z));
+            Vector2 shake = TickShake(fxDelta), at = Staged(position, fxDelta);
+            transform.position = PixelMath.Snap(new Vector3(at.x + shake.x, at.y + shake.y, transform.position.z));
         }
 
         private void Follow(float dt, Vector2 half)
@@ -214,12 +280,14 @@ namespace FunkyMonkey
 
         private Vector2 TickShake(float dt)
         {
+            stagedClock += dt;
             trauma = Mathf.Max(0f, trauma - traumaDecay * dt);
             rumbleLeft -= dt;
             float level = rumbleLeft > 0f ? Mathf.Max(trauma, rumble) : trauma;
             if (level <= 0f || dt <= 0f) return Vector2.zero;
             float amount = CameraMath.ShakeAmount(level, PresentationSettings.ScreenShake, maxShake);
-            float t = Time.unscaledTime * shakeFrequency;
+            if (IsStaged && PresentationSettings.ReducedFlashing) amount *= calmShowShake;
+            float t = IsStaged ? stagedClock * showShakeFrequency : Time.unscaledTime * shakeFrequency;
             return new Vector2(Mathf.PerlinNoise(t, 3.7f) * 2f - 1f, Mathf.PerlinNoise(8.1f, t) * 2f - 1f) * amount;
         }
 

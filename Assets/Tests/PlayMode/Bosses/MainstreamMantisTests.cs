@@ -198,6 +198,39 @@ namespace FunkyMonkey.Tests
             }
         }
 
+        /// <summary>The full Remix Meter, its words and a whole performance have to be readable in the white studio too.</summary>
+        [UnityTest, Timeout(280000)]
+        public IEnumerator TheRemixMeterReadsInTheWhiteStudio()
+        {
+            yield return Begin(false);
+            yield return Skip(2, MainstreamMantisBoss.SideBAct, MainstreamMantisBoss.CoverAct);
+            player.Vitals.RefillForEncounter();
+            player.EquipRemixAttack(RemixAttacks.GreatestHits);
+            player.FillRemixMeter(0.95f);
+            yield return new WaitForSeconds(0.6f);
+            yield return JourneyTests.Capture("RS_white_95");
+            player.Vitals.RefillForEncounter();
+            player.FillRemixMeter();
+            var hud = Object.FindFirstObjectByType<FunkyMonkey.UI.BattleHud>();
+            yield return Until(() => hud.ShoutsReady, 2f, "the words");
+            yield return new WaitForSeconds(0.1f);
+            yield return JourneyTests.Capture("RS_white_ready1");
+            yield return new WaitForSeconds(0.3f);
+            yield return JourneyTests.Capture("RS_white_ready2");
+            float health = mantis.Health;
+            for (float t = 0f; t < 20f && !RemixPerformance.Playing; t += Time.unscaledDeltaTime) { player.Vitals.RefillForEncounter(); player.FillRemixMeter(); input.PressRemix(); yield return null; }
+            Assert.IsTrue(RemixPerformance.Playing);
+            var show = player.GetComponent<RemixPerformance>();
+            float next = 0.05f;
+            while (RemixPerformance.Playing)
+            {
+                if (!RemixPerformance.OnStage || show.ShowTime < next) { yield return null; continue; }
+                yield return JourneyTests.Capture("RS_white_" + Mathf.RoundToInt(show.ShowTime * 100f).ToString("000"));
+                next += 0.4f;
+            }
+            Assert.Less(mantis.Health, health);
+        }
+
         /// <summary>
         /// With Reduced flashing, measured on the picture itself: through the whole scene the view never swings between light and dark
         /// more than three times within a second (a swing is a tenth of full brightness there and back, over the whole view).

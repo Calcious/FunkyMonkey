@@ -9,7 +9,7 @@ namespace FunkyMonkey.UI
     public static class UiInput
     {
         private static int polledFrame, consumedFrame;
-        private static bool back, advance, pause, dice, saves, terms, filter;
+        private static bool back, advance, pause, dice, saves, terms, filter, press;
 
         public static InputKind Kind { get; private set; }
         public static bool PointerLast { get; private set; } = true;
@@ -24,6 +24,8 @@ namespace FunkyMonkey.UI
 
         // One press does one thing: whoever takes it first hides it from every other screen this frame.
         public static bool TakeBack() { Poll(); return Take(back); }
+        /// <summary>Any key, mouse button or pad button went down this frame. It is only looked at, so whoever owns the press can still take it.</summary>
+        public static bool AnyPress { get { Poll(); return press; } }
         public static bool TakeAdvance() { Poll(); return Take(advance); }
         public static bool TakePause() { Poll(); return Take(pause); }
         /// <summary>Loadout only: shuffle the combo, open the saved combos.</summary>
@@ -45,7 +47,7 @@ namespace FunkyMonkey.UI
         {
             if (polledFrame == Time.frameCount) return;
             polledFrame = Time.frameCount;
-            back = advance = pause = dice = saves = terms = filter = false;
+            back = advance = pause = dice = saves = terms = filter = press = false;
 
             Keyboard keys = Keyboard.current;
             if (keys != null)
@@ -57,12 +59,13 @@ namespace FunkyMonkey.UI
                 filter = keys.qKey.wasPressedThisFrame;
                 terms = keys.tKey.wasPressedThisFrame;
                 advance = keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame || keys.spaceKey.wasPressedThisFrame;
-                if (keys.anyKey.wasPressedThisFrame) { PointerLast = false; SetKind(InputKind.KeyboardMouse); }
+                if (keys.anyKey.wasPressedThisFrame) { press = true; PointerLast = false; SetKind(InputKind.KeyboardMouse); }
             }
             Mouse mouse = Mouse.current;
             if (mouse != null)
             {
                 bool click = mouse.leftButton.wasPressedThisFrame;
+                press |= click || mouse.rightButton.wasPressedThisFrame;
                 advance |= click;
                 if (click || mouse.delta.ReadValue().sqrMagnitude > 9f) { PointerLast = true; SetKind(InputKind.KeyboardMouse); }
             }
@@ -76,14 +79,17 @@ namespace FunkyMonkey.UI
                 saves |= pad.buttonNorth.wasPressedThisFrame;
                 filter |= pad.leftShoulder.wasPressedThisFrame;
                 terms |= pad.rightShoulder.wasPressedThisFrame;
+                press |= AnyButton(pad);
                 if (AnyInput(pad)) { PointerLast = false; SetKind(pad is DualShockGamepad ? InputKind.PlayStation : InputKind.Xbox); }
             }
         }
 
-        private static bool AnyInput(Gamepad pad) =>
+        private static bool AnyInput(Gamepad pad) => AnyButton(pad) || pad.dpad.ReadValue().sqrMagnitude > .2f || pad.leftStick.ReadValue().sqrMagnitude > .2f;
+
+        private static bool AnyButton(Gamepad pad) =>
             pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame || pad.buttonNorth.wasPressedThisFrame ||
             pad.startButton.wasPressedThisFrame || pad.selectButton.wasPressedThisFrame || pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame ||
-            pad.leftTrigger.wasPressedThisFrame || pad.rightTrigger.wasPressedThisFrame || pad.dpad.ReadValue().sqrMagnitude > .2f || pad.leftStick.ReadValue().sqrMagnitude > .2f;
+            pad.leftTrigger.wasPressedThisFrame || pad.rightTrigger.wasPressedThisFrame;
 
         private static void SetKind(InputKind kind)
         {

@@ -34,6 +34,9 @@ namespace FunkyMonkey
 
         /// <summary>Frame time that keeps running during hitstop but stops when the game is paused.</summary>
         public static float UnscaledDelta => Time.timeScale <= 0f ? 0f : Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+
+        /// <summary>The same, but it also runs while the world stands still for a Remix Attack.</summary>
+        public static float ShowDelta => RemixPerformance.OnStage ? Mathf.Min(Time.unscaledDeltaTime, 0.05f) : UnscaledDelta;
     }
 
     /// <summary>Sorting orders on the Default layer. Fighters draw at 10 and boss hazards at 20.</summary>

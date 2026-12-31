@@ -13,7 +13,8 @@ namespace FunkyMonkey.UI
         public UiPreviewData(bool withSamples)
         {
             samples = withSamples;
-            if (samples) EquippedRemix = RemixAttacks.HellOfASolo;
+            EquippedRemix = samples ? RemixAttacks.HellOfASolo : RemixAttacks.FunkyExplosion;
+            Katanas = new SampleKatanas(this);
         }
 
         public bool HasSave => samples;
@@ -80,7 +81,7 @@ namespace FunkyMonkey.UI
         public IReadOnlyList<LockedView> LockedOffHands { get; } = System.Array.ConvertAll(BossCatalog.Bosses, b => new LockedView(b.Id, OffHands.OfBoss(b.Id)?.Name ?? "Something to throw", "Beat " + b.Name + " to learn it."));
         public string EquippedOffHand { get; private set; } = OffHands.Kunai;
         public void EquipOffHand(string offHandId) => EquippedOffHand = offHandId;
-        public IReadOnlyList<MoveView> OwnedRemixes => samples ? new[] { new MoveView(RemixAttacks.HellOfASolo, "Hell of a Solo", RemixAttacks.Find(RemixAttacks.HellOfASolo).Text) } : new MoveView[0];
+        public IReadOnlyList<MoveView> OwnedRemixes => System.Array.ConvertAll(samples ? new[] { RemixAttacks.FunkyExplosion, RemixAttacks.HellOfASolo } : new[] { RemixAttacks.FunkyExplosion }, id => new MoveView(id, RemixAttacks.Find(id).Name, RemixAttacks.Find(id).Text));
         public IReadOnlyList<LockedView> LockedRemixes { get; } = System.Array.ConvertAll(BossCatalog.Bosses, b => new LockedView(b.Id, RemixAttacks.OfBoss(b.Id)?.Name ?? "A Remix Attack", "Beat " + b.Name + " to learn it."));
         public string EquippedRemix { get; private set; }
         public void EquipRemix(string remixId) => EquippedRemix = remixId;
@@ -96,7 +97,7 @@ namespace FunkyMonkey.UI
         public Suggestion Suggest(Term keyword)
         {
             suggested = suggested ?? new BuildShuffle(MoveLibrary.CreateStarting());
-            Suggestion found = suggested.Roll(new ShufflePool { Moves = OwnedMoves, Techs = OwnedTechs, Remixes = OwnedRemixes, OffHands = OwnedOffHands, Relics = relicsWorn, Equipped = slots }, keyword, () => Random.value);
+            Suggestion found = suggested.Roll(new ShufflePool { Moves = OwnedMoves, Techs = OwnedTechs, Remixes = OwnedRemixes, OffHands = OwnedOffHands, Relics = relicsWorn, Equipped = slots, Katana = Katanas.Worn, Outfit = Worn }, keyword, () => Random.value);
             if (found == null) return null;
             found.Moves.CopyTo(slots, 0);
             EquippedTech = found.Tech ?? EquippedTech;
@@ -107,7 +108,7 @@ namespace FunkyMonkey.UI
         private readonly SavedLoadout[] saved = new SavedLoadout[ProgressData.MaxSaved];
         public int SavedSlots => saved.Length;
         public SavedLoadout Saved(int slot) => saved[slot];
-        public void SaveTo(int slot) => saved[slot] = new SavedLoadout { slot = slot, moves = (string[])slots.Clone(), moveTech = EquippedTech, remixAttack = EquippedRemix, offHand = EquippedOffHand };
+        public void SaveTo(int slot) => saved[slot] = new SavedLoadout { slot = slot, moves = (string[])slots.Clone(), moveTech = EquippedTech, remixAttack = EquippedRemix, offHand = EquippedOffHand, katana = Katanas.Worn };
         public void Delete(int slot) => saved[slot] = null;
         public bool LoadFrom(int slot)
         {
@@ -116,7 +117,23 @@ namespace FunkyMonkey.UI
             EquippedTech = saved[slot].moveTech;
             EquippedRemix = saved[slot].remixAttack;
             if (!string.IsNullOrEmpty(saved[slot].offHand)) EquippedOffHand = saved[slot].offHand;
+            Katanas.Wear(saved[slot].katana);
             return true;
+        }
+
+        /// <summary>Funky's own and those of the bosses whose moves he has. A preview puts this into KatanaShelf.Current.</summary>
+        public KatanaShelf Katanas { get; }
+
+        private sealed class SampleKatanas : KatanaShelf
+        {
+            private readonly UiPreviewData data;
+            private string worn = KatanaIds.Funky;
+            public SampleKatanas(UiPreviewData data) => this.data = data;
+            public override string Worn => worn;
+            public override bool Owns(string id) => FunkyMonkey.Katanas.Find(id) is Katana k && data.OwnsSet(k.Boss);
+            public override void Wear(string id) { if (Owns(id)) worn = id; }
+            public override bool IsNew(string id) => false;
+            public override void Remember(string id) { }
         }
 
         public IReadOnlyList<OutfitView> Outfits { get; set; } = new[]

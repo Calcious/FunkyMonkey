@@ -9,11 +9,14 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\ForgeCore\ForgeCore.csproj" />
-    <!-- Layout and text rules are shared with the game so the mocks cannot drift from the real screens. -->
-    <Compile Include="..\..\Assets\Scripts\UI\Shared\*.cs" LinkBase="Shared" />
+    <!-- HudContrast and MeterGlow need the engine and stay out. Layout and text rules are shared with the game so the mocks cannot drift from the real screens. -->
+    <Compile Include="..\..\Assets\Scripts\UI\Shared\*.cs" Exclude="..\..\Assets\Scripts\UI\Shared\HudContrast.cs;..\..\Assets\Scripts\UI\Shared\MeterGlow.cs" LinkBase="Shared" />
     <Compile Include="..\..\Assets\Scripts\Core\Ids.cs" LinkBase="Shared" />
     <Compile Include="..\..\Assets\Scripts\Core\OffHands.cs" LinkBase="Shared" />
     <Compile Include="..\..\Assets\Scripts\Core\BuildBonuses.cs" LinkBase="Shared" />
+    <Compile Include="..\..\Assets\Scripts\Core\Katanas.cs" LinkBase="Shared" />
+    <Compile Include="..\..\Assets\Scripts\Core\OutfitBonuses.cs" LinkBase="Shared" />
+    <Compile Include="..\..\Assets\Scripts\Core\BuildTotals.cs" LinkBase="Shared" />
     <Compile Include="..\..\Assets\Scripts\Core\Relics.cs" LinkBase="Shared" />
     <Compile Include="..\..\Assets\Scripts\Core\BuildConfigs.cs" LinkBase="Shared" />
     <Compile Include="..\..\Assets\Scripts\Core\MoveTraits.cs" LinkBase="Shared" />

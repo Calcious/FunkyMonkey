@@ -180,8 +180,9 @@ public static partial class FunkyClips
     /// <summary>Narrows the finished picture toward the middle, for a body that turns away from us.</summary>
     static void Squash(Fig g, double k)
     {
-        if (k > .97) return; var s = (Rgba[])g.C.Px.Clone(); var m = (Mat[])g.M.Clone(); Array.Clear(g.C.Px); Array.Clear(g.M);
-        for (int y = 0; y < G; y++) for (int x = 0; x < g.W; x++) { int sx = (int)Math.Floor(CX + (x + .5 - CX) / k); if (sx < 0 || sx >= g.W) continue; g.C.Px[y * g.W + x] = s[y * g.W + sx]; g.M[y * g.W + x] = m[y * g.W + sx]; }
+        if (k > .97) return; var s = (Rgba[])g.C.Px.Clone(); var m = (Mat[])g.M.Clone(); Array.Clear(g.C.Px); Array.Clear(g.M); var order = new int[g.Order.Length];
+        for (int y = 0; y < G; y++) for (int x = 0; x < g.W; x++) { int sx = (int)Math.Floor(CX + (x + .5 - CX) / k); if (sx < 0 || sx >= g.W) continue; g.C.Px[y * g.W + x] = s[y * g.W + sx]; g.M[y * g.W + x] = m[y * g.W + sx]; order[y * g.W + x] = g.Order[y * g.W + sx]; }
+        g.Bent(order, q => new(CX + (q.X - CX) * k, q.Y));
     }
     /// <summary>Half a dozen lights running round the edge of the record.</summary>
     static void Groove(Fig g, double up, double a, bool flip, int dir) { for (int i = 1; i < 11; i++) { double z = a - dir * i * 11; Pt o = new(Cos(z / 360) * 57 * (flip ? -1 : 1), Sin(z / 360) * 11); Lamp(g, At(0, 34 + up) + o, i < 5 ? 2 : 1, i < 3 ? Pearl : i < 6 ? Aqua : i < 9 ? Mag : Violet); } }

@@ -53,7 +53,7 @@ namespace FunkyMonkey.UI
         bool EquipSet(string bossId);
         void EquipTech(string techId);
 
-        /// <summary>One Remix Attack per beaten boss. Empty before the first win.</summary>
+        /// <summary>Funky Explosion from the start, and one more per beaten boss.</summary>
         IReadOnlyList<MoveView> OwnedRemixes { get; }
         IReadOnlyList<LockedView> LockedRemixes { get; }
         /// <summary>Null when there is none.</summary>
@@ -113,7 +113,7 @@ namespace FunkyMonkey.UI
         public OutfitView(string id, string name, string description, string lockedHint = null) { Id = id; Name = name; Description = description; LockedHint = lockedHint; }
     }
 
-    /// <summary>What hangs in the closet, with the outfits still to be earned from bosses. Outfits only change how Funky looks.</summary>
+    /// <summary>What hangs in the closet, with the outfits still to be earned from bosses. An outfit changes how Funky looks and gives him one bonus, see OutfitBonuses.</summary>
     public interface IWardrobeView
     {
         IReadOnlyList<OutfitView> Outfits { get; }

@@ -109,6 +109,7 @@ namespace FunkyMonkey
             slide = Part(set, "remix_apocalypse", 4);
             leap = Part(set, "remix_feedback", 4);
             bow = Part(set, "remix_final_transmission", 1, 21, 1);
+            KatanaInHand.For(funky.picture, set, GameProgress.Katana);
         }
 
         private static EndingPart Part(SpriteAnimSet set, string clip, int beats, int from = 0, int count = 0, bool thereAndBack = false)

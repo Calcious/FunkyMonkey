@@ -65,6 +65,9 @@ namespace FunkyMonkey.Tests
         /// <summary>The same duel several times with other luck: one duel alone says little.</summary>
         [UnityTest, Timeout(280000)] public IEnumerator Series([Values("Pop", "Emo", "Punk")] string scene, [Values(90, 65, 25)] int skill, [Values(1, 2, 3, 4)] int seed) => Duel($"series_{scene.ToLowerInvariant()}_{skill}_{seed}", skill * 0.01f, scene: scene, seed: seed);
 
+        /// <summary>The whole fight with a Remix Attack whenever the meter is full, and nothing can kill him: what the carried rest does to every boss.</summary>
+        [UnityTest, Timeout(420000)] public IEnumerator Shows([Values("Metal", "Synth", "Grunge", "Dub", "Rap", "Punk", "Emo", "Pop")] string scene) => Duel($"shows_{scene.ToLowerInvariant()}", 0.9f, scene: scene, shows: true);
+
         /// <summary>Act 2: stand where no skull is falling, hop over rollers, sidestep shots, drink when hurt.</summary>
         private static void Survive(PlayerController player, BossController goat, ScriptedPlayerInput input, float skill)
         {
@@ -109,7 +112,7 @@ namespace FunkyMonkey.Tests
             }
         }
 
-        private static IEnumerator Duel(string label, float dodgeChance, bool goatMoves = false, string scene = "Metal", string[] set = null, int rivals = 0, int seed = 7)
+        private static IEnumerator Duel(string label, float dodgeChance, bool goatMoves = false, string scene = "Metal", string[] set = null, int rivals = 0, int seed = 7, bool shows = false)
         {
             string save = Path.Combine(Application.temporaryCachePath, "duel.json");
             GameProgress.UseStore(new ProgressStore(save, save + ".none"));
@@ -156,6 +159,8 @@ namespace FunkyMonkey.Tests
             GameEvents.BossTelegraph += Tell;
             GameEvents.HitResolved += Hit;
             BossController goat = director.boss;
+            RemixDiary diary = shows ? new RemixDiary(goat) : null;
+            if (shows) { player.EquipRemixAttack(RemixAttacks.FunkyExplosion); player.RemixCinematics = false; }
             float nextPress = 0f;
             HawkPilot hawkPilot = goat is SynthHawkBoss ? new HawkPilot(dodgeChance) : null;
             CrowPilot crowPilot = goat is KurtCrowbainBoss ? new CrowPilot(dodgeChance) : null;
@@ -167,6 +172,7 @@ namespace FunkyMonkey.Tests
             bool pilot = popPilot != null || owlPilot != null || ratPilot != null || hawkPilot != null || crowPilot != null || peacockPilot != null || bambooPilot != null;
             while ((director.State == EncounterState.Fighting || director.State == EncounterState.PhaseTransition) && Time.time - start < 420f)
             {
+                if (shows) player.Vitals.GrantSafety(1f);
                 if (goat.Act != act)
                 {
                     act = goat.Act;
@@ -188,6 +194,7 @@ namespace FunkyMonkey.Tests
                     yield return null;
                     continue;
                 }
+                if (shows && player.RemixMeter >= 1f && goat.CanBeRemixed) { input.PressRemix(); yield return null; continue; }
                 if (dodgeAt > 0f && Time.time >= dodgeAt) { dodgeAt = -1f; input.Move = new Vector2(Mathf.Sign(gap), 0f); input.PressMoveTech(); }
                 else if (player.Vitals.Health < 50f && player.Vitals.Flasks > 0 && opening) { input.Move = Vector2.zero; input.PressHeal(); }
                 else if (!goat.IsInvulnerable && !holdBack && player.OffHandCharges > 0 && Mathf.Abs(gap) > 2.2f && Mathf.Abs(gap) < 8f) { player.Face(gap); input.PressOffHand(); }
@@ -212,13 +219,14 @@ namespace FunkyMonkey.Tests
             ratPilot?.Dispose();
             owlPilot?.Dispose();
             popPilot?.Dispose();
+            diary?.Dispose();
             GameEvents.WordAnswered -= Answered;
 
             string report = $"{label}: {director.State} after {Time.time - start:0}s, boss {goat.Health:0}, Funky {player.Vitals.Health:0}, flasks left {player.Vitals.Flasks}, tells {telegraphs}, staggers {staggers}, words answered {answers}\n"
                 + "  " + string.Join("; ", acts) + "\n"
                 + "  damage taken: " + string.Join(", ", hurt.OrderByDescending(p => p.Value).Select(p => $"{p.Key} {p.Value:0}")) + "\n"
                 + "  contacts: " + string.Join(", ", outcomes.OrderBy(p => p.Key).Select(p => $"{p.Key} x{p.Value}")) + "\n"
-                + "  attacks used: " + string.Join(", ", used.OrderByDescending(p => p.Value).Select(p => $"{p.Key} x{p.Value}"));
+                + "  attacks used: " + string.Join(", ", used.OrderByDescending(p => p.Value).Select(p => $"{p.Key} x{p.Value}")) + (diary != null ? "\n  " + diary : "");
             Directory.CreateDirectory("Logs");
             File.WriteAllText($"Logs/duel_{label}.txt", report);
             GameProgress.UseStore(null);

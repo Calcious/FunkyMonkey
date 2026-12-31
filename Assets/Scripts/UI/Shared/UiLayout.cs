@@ -127,6 +127,8 @@ namespace FunkyMonkey.UI
             /// <summary>The Discord mark, at the open end of the boss's health bar.</summary>
             public static readonly UiRect Discord = new UiRect(374, 9, 18, 18);
             public static readonly UiRect BossHealth = new UiRect(396, 10, 234, 16);
+            /// <summary>The rest of a Remix Attack waits at the far end of the bar.</summary>
+            public static readonly UiRect BossRest = new UiRect(622, 3, 15, 15);
             public static readonly UiRect Act = new UiRect(560, 41, 12, 12);
             public const int ActStep = 14, Acts = 5, MostActs = 7;
             /// <summary>Lamp i of so many. More than the usual five grow to the left, so the last one stays at the end of the bar.</summary>
@@ -147,16 +149,24 @@ namespace FunkyMonkey.UI
 
         public static class Result
         {
-            public static readonly UiRect Banner = new UiRect(130, 28, 380, 44);
-            public static readonly UiRect Portrait = new UiRect(104, 88, 96, 96);
-            public static readonly UiRect Panel = new UiRect(92, 80, 456, 114);
-            public static readonly UiRect Stat = new UiRect(222, 89, 108, 12), StatValue = new UiRect(336, 89, 92, 12);
-            public const int StatStep = 17;
-            public static readonly UiRect Grade = new UiRect(440, 82, 96, 84), GradeNote = new UiRect(428, 170, 120, 12);
-            public static readonly UiRect Line = new UiRect(92, 204, 456, 55);
-            public static readonly UiRect Button = new UiRect(230, 262, 180, 22);
-            public static readonly UiRect FirstOfTwo = new UiRect(230, 250, 180, 22);
+            public static readonly UiRect Banner = new UiRect(222, 6, 376, 46);
+            public static readonly UiRect Panel = new UiRect(196, 62, 428, 152);
+            public static readonly UiRect Portrait = new UiRect(216, 80, 96, 96), PortraitName = new UiRect(206, 188, 116, 14);
+            public static readonly UiRect Stat = new UiRect(338, 82, 104, 12), StatValue = new UiRect(442, 82, 62, 12);
+            public const int StatStep = 20;
+            /// <summary>The middle of the seal behind the grade.</summary>
+            public const int SealX = 562, SealY = 128;
+            public static readonly UiRect Grade = new UiRect(514, 86, 96, 84), GradeNote = new UiRect(506, 187, 108, 14);
+            /// <summary>The scroll below. A line of encouragement needs less of it than the rewards of a first win.</summary>
+            public static readonly UiRect Strip = new UiRect(196, 218, 428, 78), ShortStrip = new UiRect(196, 218, 428, 40);
+            public static readonly UiRect Line = new UiRect(212, 224, 396, 66), ShortLine = new UiRect(212, 223, 396, 30);
+            public static readonly UiRect Button = new UiRect(320, 302, 180, 22), ShortButton = new UiRect(320, 276, 180, 22);
+            public static readonly UiRect FirstOfTwo = new UiRect(320, 262, 180, 22);
             public const int ButtonStep = 27;
+            /// <summary>The record behind Funky, and where he stands. He is drawn twice as large as the interface.</summary>
+            public const int RecordX = 100, RecordY = 186, FootY = 296, FunkyScale = 2;
+            /// <summary>A katana that was just won floats over Funky's head.</summary>
+            public static readonly UiRect Katana = new UiRect(4, 46, 192, 64);
         }
 
         public static class Pause
@@ -178,9 +188,9 @@ namespace FunkyMonkey.UI
 
         public static class Loadout
         {
-            public static readonly UiRect Slots = new UiRect(16, 46, 280, 19);
+            public static readonly UiRect Slots = new UiRect(16, 46, 280, 17);
             /// <summary>The five steps, then the Move Tech, the Remix Attack and the off-hand a little apart.</summary>
-            public const int SlotStep = 20, TechGap = 3;
+            public const int SlotStep = 18, TechGap = 3;
             public static UiRect Slot(int index) => new UiRect(Slots.X, Slots.Y + index * SlotStep + (index >= 5 ? TechGap : 0), Slots.W, Slots.H);
             public static readonly UiRect Dice = new UiRect(336, 15, 84, 22), Mode = new UiRect(422, 15, 130, 22), Saves = new UiRect(554, 15, 60, 22), ReadOnly = new UiRect(340, 12, 146, 28);
             /// <summary>One button per owner: all five moves at once. Funky, nine bosses and his true style fill the row.</summary>
@@ -202,12 +212,12 @@ namespace FunkyMonkey.UI
             /// <summary>A Remix Attack or an off-hand has a picture and a long name, so it is headed differently.</summary>
             public static readonly UiRect RemixIcon = new UiRect(14, 7, 32, 32), RemixName = new UiRect(54, 9, 244, 14), RemixOwner = new UiRect(54, 25, 244, 12);
 
-            /// <summary>Build bonuses, under the slots. The pie stands on the left. Three owners get an emblem and two lines each; up to five share the same space in one line each.</summary>
-            public static readonly UiRect Bonus = new UiRect(16, 210, 280, 116);
-            public static readonly UiRect BonusTitle = new UiRect(8, 6, 264, 12), ConfigText = new UiRect(8, 19, 268, 12); // inside Bonus; the configuration is named at the right end of the title line
-            public const int BonusTop = 36, RoomyRows = 3, RoomyStep = 25, TightStep = 12, BonusRows = 6;
+            /// <summary>Build bonuses, under the slots. The pie stands on the left. Three owners get an emblem and two lines each; up to six share the same space in one line each. The katana and the outfit have a line each below.</summary>
+            public static readonly UiRect Bonus = new UiRect(16, 195, 280, 131);
+            public static readonly UiRect BonusTitle = new UiRect(8, 5, 264, 12), ConfigText = new UiRect(8, 17, 268, 12), Gear = new UiRect(8, 104, 264, 12); // inside Bonus; the configuration is named at the right end of the title line
+            public const int BonusTop = 31, RoomyRows = 3, RoomyStep = 24, TightStep = 12, BonusRows = 6, GearStep = 12;
             public static readonly UiRect BonusEmblem = new UiRect(80, 1, 15, 22), BonusCount = new UiRect(98, 0, 16, 24), BonusFirst = new UiRect(117, 0, 161, 12), BonusSecond = new UiRect(117, 12, 161, 12);
-            public static readonly UiRect BonusPie = new UiRect(10, 40, 64, 64);                         // inside Bonus
+            public static readonly UiRect BonusPie = new UiRect(10, 35, 64, 64);                         // inside Bonus
             public static readonly UiRect TightName = new UiRect(80, 0, 16, 12), TightText = new UiRect(98, 0, 178, 12);
         }
 
@@ -242,8 +252,8 @@ namespace FunkyMonkey.UI
             // Inside the panel:
             public static readonly UiRect Name = new UiRect(16, 9, 266, 20), SetName = new UiRect(16, 32, 266, 12), SetText = new UiRect(16, 45, 270, 12);
             public static readonly UiRect Step = new UiRect(16, 65, 66, 16), StepEmblem = new UiRect(84, 65, 15, 16), StepName = new UiRect(104, 65, 180, 16);
-            public const int StepStep = 17;
-            public static readonly UiRect Note = new UiRect(16, 207, 266, 24), Load = new UiRect(14, 238, 70, 22), Save = new UiRect(98, 238, 92, 22), Delete = new UiRect(204, 238, 72, 22);
+            public const int StepStep = 16;
+            public static readonly UiRect Note = new UiRect(16, 212, 266, 24), Load = new UiRect(14, 238, 70, 22), Save = new UiRect(98, 238, 92, 22), Delete = new UiRect(204, 238, 72, 22);
         }
 
         public static class Relics
@@ -380,6 +390,20 @@ namespace FunkyMonkey.UI
             public static readonly UiRect Icon = new UiRect(6, 6, 48, 48), Title = new UiRect(62, 12, 172, 14), Name = new UiRect(62, 30, 172, 14); // inside the box
         }
 
+        /// <summary>Beside the katana wheel, which stays in view on the right: one plate with everything about the katana below.</summary>
+        public static class Katana
+        {
+            public static readonly UiRect Plate = new UiRect(14, 16, 300, 300);
+            public static readonly UiRect Sign = new UiRect(14, 24, 300, 24);
+            public static readonly UiRect Blade = new UiRect(68, 54, 192, 64), Rail = new UiRect(62, 54, 204, 64);
+            public const int Mote = 3;
+            public static readonly UiRect Name = new UiRect(28, 122, 272, 24), State = new UiRect(28, 146, 190, 14), Count = new UiRect(220, 146, 80, 14);
+            public static readonly UiRect Story = new UiRect(28, 166, 272, 42), Bonus = new UiRect(28, 212, 272, 42);
+            public static readonly UiRect Equip = new UiRect(74, 278, 180, 22);
+            /// <summary>Where a click may meet a katana of the wheel.</summary>
+            public static readonly UiRect Wheel = new UiRect(318, 0, 322, 330);
+        }
+
         public static class Closet
         {
             public static readonly UiRect Sign = new UiRect(352, 10, 180, 34);
@@ -394,7 +418,7 @@ namespace FunkyMonkey.UI
             public static UiRect Rail(int count) { UiRect first = Hanger(0, count); return new UiRect(first.X, first.Y + 10, Hanger(count - 1, count).Right - first.X, HangerH - 10); }
             public static readonly UiRect Drawer = new UiRect(280, 172, 328, 144);
             public static readonly UiRect Name = new UiRect(296, 182, 302, 24), Worn = new UiRect(500, 279, 66, 20);
-            public static readonly UiRect Blurb = new UiRect(296, 212, 296, 40), Wear = new UiRect(296, 278, 180, 22), Count = new UiRect(296, 257, 100, 12);
+            public static readonly UiRect Blurb = new UiRect(296, 212, 296, 40), Wear = new UiRect(296, 278, 180, 22), Bonus = new UiRect(296, 257, 300, 14), Count = new UiRect(520, 189, 76, 12);
         }
 
         public static class Records
@@ -443,7 +467,7 @@ namespace FunkyMonkey.UI
             public const int OneLine = 22, OneLineDrop = 3, LineStep = 13, TickStep = 14;
             /// <summary>On top of the heading of the loadout or the relics: what to do is the title now.</summary>
             public static readonly UiRect Cue = new UiRect(14, 11, 322, 29);
-            public static readonly UiRect EndFirst = new UiRect(206, 108, 330, 24), EndSecond = new UiRect(206, 138, 330, 24);
+            public static readonly UiRect EndFirst = new UiRect(324, 104, 288, 24), EndSecond = new UiRect(324, 138, 288, 24);
             public static readonly UiRect PausePanel = new UiRect(48, 40, 200, 276), PauseTitle = new UiRect(48, 54, 200, 24), PauseItem = new UiRect(66, 92, 164, 22);
             public static readonly UiRect TapePanel = new UiRect(272, 14, 320, 316), TapeTitle = new UiRect(272, 20, 320, 24), TapeRow = new UiRect(288, 48, 278, 20);
             public const int TapeStep = 22, SideGap = 8;

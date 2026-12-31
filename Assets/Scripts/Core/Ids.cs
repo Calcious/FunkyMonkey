@@ -136,7 +136,7 @@ namespace FunkyMonkey
             RemixPower = "relic.remix_power", RiskyRecovery = "relic.risky_recovery", SteadyFeet = "relic.steady_feet", Siphon = "relic.siphon", Royalties = "relic.royalties";
     }
 
-    /// <summary>Funky's clothes. They only change how he looks.</summary>
+    /// <summary>Funky's clothes. What each one gives is in OutfitBonuses.</summary>
     public static class OutfitIds
     {
         public const string Classic = "classic", SaturdayNight = "saturday_night", TourShirt = "tour_shirt", NeonRider = "neon_rider", FlannelDrifter = "flannel_drifter", MainStage = "main_stage", GoldenEra = "golden_era", RiotGear = "riot_gear", Nocturne = "nocturne", Headliner = "headliner", Hitmaker = "hitmaker";

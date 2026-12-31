@@ -62,10 +62,10 @@ namespace FunkyMonkey.Tests
         }
 
         /// <summary>A fresh duel against a goat who only stands there. Every part starts one, or he would reach the end of an act and be untouchable.</summary>
-        private IEnumerator Enter()
+        private IEnumerator Enter(string bossId = BossIds.MetalGoat)
         {
             EncounterDirector before = Object.FindFirstObjectByType<EncounterDirector>(), director = null;
-            UiServices.Navigation.RetryBoss(BossIds.MetalGoat);
+            UiServices.Navigation.RetryBoss(bossId);
             yield return new WaitForSeconds(1f);
             for (float t = 0f; t < 12f && (director == null || director == before || director.State != EncounterState.Fighting); t += Time.deltaTime)
             {
@@ -121,7 +121,7 @@ namespace FunkyMonkey.Tests
                 for (int slot = 0; slot < 5; slot++)
                 {
                     string expected = player.Loadout[(ComboSlot)slot];
-                    started = null;
+                    if (started != expected) started = null;   // the press he has kept may have started it already, while the last photograph was taken
                     for (float t = 0f; t < 2.5f && started != expected; t += Time.deltaTime) { input.PressAttack(); yield return null; }
                     Assert.That(started, Is.EqualTo(expected));
                     int hits = player.library.Find(started).hits.Count;
@@ -182,6 +182,9 @@ namespace FunkyMonkey.Tests
             yield return Enter();
             boss.enabled = true;   // he has to be able to be hurt
             yield return null;
+            // The blow alone would end his first act, and the beats would wait for the next one: his acts end later here.
+            boss.definition = Object.Instantiate(boss.definition);
+            boss.definition.maxHealth = 600f;
             player.FillRemixMeter();
             int beats = 0;
             GameEvents.EncoreBeat += (who, id, at) => beats++;
@@ -208,6 +211,34 @@ namespace FunkyMonkey.Tests
             UiServices.Wardrobe.Wear(OutfitIds.Nocturne);
             yield return null;
             StringAssert.Contains("nocturne", player.animator.set.name);
+        }
+
+        /// <summary>The first blow or one of the beats may end his act. The beats still owed wait until he can be reached again; none is lost.</summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator NoBeatIsLostWhenHisActEndsInBetween()
+        {
+            SceneManager.LoadScene("Hub");
+            yield return new WaitForSeconds(0.5f);
+            yield return Enter(BossIds.SynthHawk);   // his second act ends by itself; the goat has to be run away from
+            boss.enabled = true;
+            int beats = 0, atChange = -1;
+            GameEvents.EncoreBeat += (who, id, at) => beats++;
+            GameEvents.BossPhaseChanged += (id, act) => { if (act == 2) atChange = beats; };
+            player.FillRemixMeter();
+            input.PressRemix();
+            for (float t = 0f; t < 2f && !RemixPerformance.Playing; t += Time.unscaledDeltaTime) yield return null;
+            Assert.IsTrue(RemixPerformance.Playing);
+            while (RemixPerformance.Playing) { Assert.AreEqual(0, beats, "no beat while the world stands still"); yield return null; }
+            string seen = "";
+            for (float t = 0f; t < 120f && beats < 8; t += Time.deltaTime)
+            {
+                string now = $"act {boss.Act} reach {boss.CanBeReached} alive {player.Vitals.IsAlive} same {Object.FindFirstObjectByType<PlayerController>() == player}";
+                if (!seen.EndsWith(now)) seen += $"\n{t:0.0}s, beats {beats}, health {boss.Health:0}/{player.Vitals.Health:0}, " + now;
+                player.Vitals.GrantSafety(1f);   // not RefillForEncounter: that begins a new fight, and with it everything owed is gone
+                yield return null;
+            }
+            Assert.That(atChange, Is.InRange(0, 7), "his act ended before the last beat" + seen);
+            Assert.That(beats, Is.EqualTo(8), seen);
         }
 
         private static IEnumerator Scene(string name) { yield return JourneyTests.Capture("HM_" + name); }
@@ -271,7 +302,7 @@ namespace FunkyMonkey.Tests
 
             var victory = go.AddComponent<VictoryScreen>();
             victory.Show(BossIds.MainstreamMantis, true, new DuelResult { Run = new DuelRun { stats = new DuelStats { seconds = 402f }, grade = DuelGrade.A, score = 82, step = 1 }, NewBest = true }, () => { });
-            yield return new WaitForSecondsRealtime(2f);
+            yield return JourneyTests.ShowOver(victory);
             yield return JourneyTests.Capture("HM_menu_victory");
             victory.Close();
             Object.Destroy(go);

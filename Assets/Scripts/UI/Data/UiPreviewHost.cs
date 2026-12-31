@@ -18,7 +18,10 @@ namespace FunkyMonkey.UI
             UiServices.Settings = data;
             UiServices.MoveTech = data;
             UiServices.Wardrobe = data; UiServices.Relics = data;
+            KatanaShelf.Current = data.Katanas;
         }
+
+        private void OnDestroy() => KatanaShelf.Current = null;
 
         private void Start()
         {

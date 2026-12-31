@@ -67,18 +67,20 @@ namespace FunkyMonkey
             new Term(G, "Recharge", "The time until your Move Tech is ready again. The small ring behind Funky's shoulder shows it.", "recharge", "recharges"),
             new Term(G, "Off-hand", "What Funky throws with his other hand. You can throw in the middle of a combo without breaking it.", "off-hand"),
             new Term(G, "Charge", "One throw of your off-hand. Every fight starts with all of them, and sword moves that land bring them back.", "Charge", "Charges"),
-            new Term(G, "Remix Attack", "A huge attack with a button of its own. It uses up a full Remix Meter and reaches the boss from anywhere.", "Remix Attack", "Remix Attacks"),
-            new Term(G, "Remix Meter", "Fills with the damage you deal and loses a little when you are hurt. Full means your Remix Attack is ready.", "Remix Meter"),
+            new Term(G, "Remix Attack", "A huge attack with a button of its own. It uses up a full Remix Meter and reaches the boss from anywhere. Funky knows one from the start, and every boss teaches him another.", "Remix Attack", "Remix Attacks"),
+            new Term(G, "Remix Meter", "Fills with the damage you deal. Being hurt lowers it, until it is full. Full means your Remix Attack is ready.", "Remix Meter"),
+            new Term(G, "Katana", "The sword Funky fights with. Every boss you beat adds one to the big record wheel in the Shrine. A katana never changes your moves, it only adds a bonus of its own.", "katana", "katanas"),
             new Term(G, "Relic", "Gives you something and takes something away. Relics are earned with challenges, and you can wear " + Relics.Slots + ".", "relic", "relics"),
             new Term(G, "Flask", "A drink that heals you. You start every fight with 3.", "flask", "flasks"),
             new Term(G, "Refill", "With no flask left, the damage you deal slowly fills one again. It works as often as you need it.", "refill", "refills"),
 
             new Term(B, "Build bonus", "Every combo move you equip adds to the bonus of its style. The bonus counts all the time, whatever move you use. Move Techs do not add to it.", "build bonus", "build bonuses", "Build bonuses", "style bonus"),
-            new Term(B, "Showtime", "From Bass Peacock moves: more damage for every second without being hit, up to " + BuildBonuses.ShowtimeSteps + " seconds. A hit starts it over.", "Showtime"),
-            new Term(B, "Underdog", "From Punk Rat moves: more damage the lower your health is, strongest at 25% health and below.", "Underdog"),
-            new Term(B, "Famous Last Words", "From Emo Owl moves: your Closer deals more damage.", "Famous Last Words"),
-            new Term(B, "Spotlight", "From Electro Pop Flamingo moves: more damage for " + (int)BuildBonuses.SpotlightSeconds + " seconds after you use your Move Tech.", "Spotlight"),
-            new Term(B, "Stillness", "From Mainstream Mantis moves: stop attacking for " + (int)BuildBonuses.StillnessSeconds + " second, and your next combo deals more damage.", "Stillness"),
+            new Term(B, "Outfit bonus", "Every outfit helps a little, and it counts as long as you wear it. Change clothes at the closet in the Shrine.", "outfit bonus", "outfit bonuses"),
+            new Term(B, "Showtime", "From Bass Peacock moves and the katana Thousand Eyes: more damage for every second without being hit, up to " + BuildBonuses.ShowtimeSteps + " seconds. A hit starts it over.", "Showtime"),
+            new Term(B, "Underdog", "From Punk Rat moves and the katana Safety Pin: more damage the lower your health is, strongest at 25% health and below.", "Underdog"),
+            new Term(B, "Famous Last Words", "From Emo Owl moves and the katana Last Quill: your Closer deals more damage.", "Famous Last Words"),
+            new Term(B, "Spotlight", "From Electro Pop Flamingo moves and the katana Prism Diva: more damage for " + (int)BuildBonuses.SpotlightSeconds + " seconds after you use your Move Tech.", "Spotlight"),
+            new Term(B, "Stillness", "From Mainstream Mantis moves and the katana Platinum Edition: stop attacking for " + (int)BuildBonuses.StillnessSeconds + " second, and your next combo deals more damage.", "Stillness"),
 
             Set(BuildConfig.SoloAct), Set(BuildConfig.Featuring), Set(BuildConfig.Duet), Set(BuildConfig.PowerTrio), Set(BuildConfig.Supergroup)
         };

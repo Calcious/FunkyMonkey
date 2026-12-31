@@ -166,6 +166,7 @@ namespace FunkyMonkey.Tests
                 int track = i;
                 Assert.AreEqual(track, tape.TrackIndex);
                 float from = Time.time;
+                Assert.AreEqual(KatanaIds.Funky, GameProgress.Katana, "a lent katana goes back before the next track");
                 if (track == tape.Tracks.Length - 1 && AudioDirector.Instance != null && AudioDirector.Instance.CurrentMusic != null)
                 {
                     yield return Drive(() => tape.Duelling, 60f, true);
@@ -215,6 +216,7 @@ namespace FunkyMonkey.Tests
                 GameProgress.RecordVictory(BossIds.MetalGoat);
                 GameProgress.RecordDuel(BossIds.MetalGoat, new DuelStats { seconds = 50f }, true, 100f);
                 GameProgress.SetOutfit(OutfitIds.SaturdayNight);
+                GameServices.WearKatana(KatanaIds.Goat);
                 GameProgress.Save();
                 NothingChanged("in track " + i);
                 if (i % 2 == 0) yield return Home();

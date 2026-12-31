@@ -50,16 +50,17 @@ public sealed partial class FunkyRig
     readonly FunkyPose p; readonly Fig g = new(Width, Height); public readonly FunkyLook Look;
     Ramp Haori => Look.Haori; Ramp HaoriFar => Look.HaoriFar; Ramp Hakama => Look.Hakama; Ramp HakamaFar => Look.HakamaFar; Ramp Obi => Look.Obi; Ramp Saya => Look.Saya;
 
-    FunkyRig(FunkyPose pose, FunkyLook look) { p = pose; Look = look; }
+    FunkyRig(FunkyPose pose, FunkyLook look, bool bare = false) { p = pose; Look = look; g.Bare = bare; }
     double Turn => p.Lean + p.Roll;
     Pt T(double x, double y) => Hip + new Pt(x, y).Rotate(Turn);
     Pt W(double x, double y) { Pt h = new(p.HipX, p.HipY); return new Pt(CX + p.OffX, Ground + p.OffY) + h + (new Pt(x, y) - h).Rotate(p.Roll); }
 
-    public static Fig Draw(FunkyPose pose, FunkyLook look)
+    /// <param name="bare">Without the sword, to see which pixels are the sword.</param>
+    public static Fig Draw(FunkyPose pose, FunkyLook look, bool bare = false)
     {
-        var r = new FunkyRig(pose, look); r.Solve(); pose.Before?.Invoke(r.g, r); r.Paint(); r.g.ClearBelow(Ground);
+        var r = new FunkyRig(pose, look, bare); r.Solve(); pose.Before?.Invoke(r.g, r); r.Paint(); r.g.ClearBelow(Ground);
         r.g.Rim(m => m switch { Mat.Fur => Rgba.Hex("E0705E"), Mat.Hair => look.Straw.Hi, Mat.Cloth => look.Haori.Hi, Mat.Pants => look.Hakama.Hi, _ => Rgba.Clear }, -1, 0);
-        r.g.Finish(Ink); pose.After?.Invoke(r.g, r);
+        r.g.Finish(Ink); if (pose.After != null) { r.g.Was = (Rgba[])r.g.C.Px.Clone(); pose.After(r.g, r); var before = r.g.Was; r.g.Now++; for (int i = 0; i < before.Length; i++) if (before[i].A > 0 && before[i] != r.g.C.Px[i] && !r.g.Swords.Any(s => s.Order == r.g.Order[i])) r.g.Order[i] = r.g.Now; }
         return pose.Flip ? r.g.Flipped() : r.g;
     }
 
@@ -111,7 +112,7 @@ public sealed partial class FunkyRig
         if (sword) Katana(TailTip, p.Sword);
         g.Add(Mat.Fur, Fur.Line, t => t.Ribbon(tail.Where((_, i) => i % 5 == 0).ToList(), 2.1, 1.9, 1.7, 1.7, 1.8, 1.3).Form(Fur, 1, 1));
         void Ring(int i) => g.Add(Mat.Gold, Rgba.Clear, t => { Pt a = tail[i], b = tail[i + 1]; Pt n = new Pt(-(b - a).Y, (b - a).X); n *= 1.7 / Math.Max(.01, n.Length); t.Free(Gold.Mid, a - n, a + n); });
-        Ring(18); Ring(20);
+        Ring(18); Ring(20); if (sword && g.Swords.Count > 0) g.Swords[^1].Tail = g.Now;
     }
 
     void LegPart(bool far)
@@ -173,9 +174,10 @@ public sealed partial class FunkyRig
         double a = p.Back ? 180 - p.Saya + p.Roll : SayaAng; Pt m = p.Back ? T(-5, -2) : Mouth, tip = m + Dir(a, 36), mid = Mix(m, tip, .5) + Dir(a + 90, 1.2);
         tip = tip with { Y = Math.Min(tip.Y, Ground - 2) };
         g.Add(Mat.Metal, Ink, t => { t.Ribbon(new[] { m, mid, tip }, 1.5, 1.5, 1.3).Form(Saya, 1, 1); t.Free(Gold.Mid, tip, tip + Dir(a, 1)); Pt b = Mix(m, tip, .3); t.Free(Obi.Mid, b + new Pt(0, -1), b + new Pt(0, 1)); });
-        if (p.Drawn || p.Back || p.HideHilt) return;
+        if (p.Drawn || p.Back || p.HideHilt || g.Bare) return;
         Pt h = m + Dir(a + 180, 11), n = Dir(a + 90, 1);
         g.Add(Mat.Metal, Ink, t => { t.Dash(Look.Accent, CorePalette.Cream, 2, m, h); t.Dash(Look.AccentDark, Look.Accent, 2, m - n, h - n); t.Free(Gold.Mid, m - n * 2.6, m + n * 2.6); t.Dot(h, Gold.Mid); });
+        g.Swords.Add(new(m - Dir(a, 3), a, 0, false, g.Now));
     }
 
     void Skirt(bool far)
@@ -320,7 +322,7 @@ public sealed partial class FunkyRig
     void Katana(Pt at, double a) => Katana(g, at, a, p.Blade);
     public void Katana(Fig g, Pt at, double a, double blade = 1)
     {
-        Pt n = Dir(a - 90, 1), b0 = at + Dir(a, 3.5), b1 = at + Dir(a, BladeLength * blade), mid = Mix(b0, b1, .55) - n * 1.3, pommel = at - Dir(a, 7);
+        if (g.Bare) return; Pt n = Dir(a - 90, 1), b0 = at + Dir(a, 3.5), b1 = at + Dir(a, BladeLength * blade), mid = Mix(b0, b1, .55) - n * 1.3, pommel = at - Dir(a, 7);
         g.Add(Mat.Metal, Ink, t =>
         {
             var c = new[] { b0, mid, b1 }; Pt dn = Dir(a); Pt side = Math.Abs(dn.X) >= Math.Abs(dn.Y) ? new Pt(0, Math.Sign(n.Y)) : new Pt(Math.Sign(n.X), 0); var c2 = c.Select(q => q - side).ToArray();
@@ -328,6 +330,7 @@ public sealed partial class FunkyRig
             t.Dash(Look.Accent, Ink, 2, at + Dir(a, 2), pommel); t.Dash(Look.Accent, Rgba.Hex("4A1420"), 2, at + Dir(a, 2) + n, pommel + n);
             Pt q0 = at + Dir(a, 3); t.Free(Gold.Mid, q0 - n * 2.4, q0 + n * 2.4);
         });
+        g.Swords.Add(new(at, a, blade, false, g.Now));
     }
 
     /// <summary>Small angles would only smear the hand-placed face, so they snap to upright.</summary>

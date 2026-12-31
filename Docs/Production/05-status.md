@@ -5,6 +5,18 @@
 - In Unity: open `Assets/Scenes/MainMenu.unity` and press Play.
 - The button list lives in `Assets/Scripts/UI/Shared/ControlsGuide.cs` and feeds the Controls screen and every on-screen hint. A test checks it against the real bindings.
 
+## Added in 0.15 (requested 2026-12-30)
+
+- Katanas: ten, one per boss and Funky's own, one bonus each. Outfits: one bonus each. Spec and numbers: `26-katanas-and-outfits.md`. Rules: `Katanas`, `OutfitBonuses`, `BuildTotals`; save version 7. In the hand: `KatanaInHand`, `KatanaOnPicture`, `KatanaTrail`. A new katana picture needs the two commands named in the spec.
+- Shrine: the katana wheel (`KatanaRack`, `KatanaScreen`), the room is 10 units longer.
+- Remix Attacks: ten performances with a frozen boss, twice the average damage, Funky Explosion from the start. Spec: `24-remix-performances.md`. The meter is locked at 100%. What the end of an act cuts off arrives in the next act (`RemixAttacks.CarryLimit`, `CarryDelay`; rule in `BossController`); a mark at the boss's bar shows that something is on its way.
+- Finishing screens: one show per rank. Spec: `25-finishing-screens.md`.
+- Sound: throws, performances, finishers, wheel, and a limiter that only touches peaks above -1 dBFS.
+- Build: LZ4HC compression and leaner imports, about 364 MB installed instead of 5 GB.
+- Trailer: `Tools/TrailerForge` (README there) and the explicit tests in `Assets/Tests/PlayMode/Trailer`.
+- Art made with Retro Diffusion: the katanas (`Tools/CharacterForge/katanas`) and the wheel (`Tools/EnvironmentForge/sources`).
+- Open for the owner: all numbers; act 4 of MC Bamboo and Synth Hawk may feel short after a Remix Attack; whether the credits name the font sources (the AI tools are named since 0.15). A physical gamepad was never tried.
+
 ## Added in 0.14 (requested 2026-12-30)
 
 - Mainstream Mantis, seven acts, designed from the owner's answers. Spec: `22-mainstream-mantis.md`. Rules: `MainstreamMantisBoss`, `MantisChart` (act 6), `PlantCourse` (act 3), numbers: `MainstreamMantisContent`. Scene `Main`. Rewards: five remixes, five true versions of the starting moves, Move Tech `StandStillTech`, Remix Attack Greatest Hits, off-hand Gold Record, relic Royalties, outfit Hitmaker. No practice levels in rematches.

@@ -13,9 +13,14 @@ namespace FunkyMonkey.Tests
     public class MantisDuel
     {
         [UnityTest, Timeout(600000)]
-        public IEnumerator Series([Values(90, 65, 25)] int skill, [Values(1, 2, 3, 4)] int seed)
+        public IEnumerator Series([Values(90, 65, 25)] int skill, [Values(1, 2, 3, 4)] int seed) => Duel(skill, seed, $"mantis_{skill}_{seed}", false);
+
+        /// <summary>The whole fight, and nothing can kill him: what the carried rest of the Remix Attacks does to it.</summary>
+        [UnityTest, Timeout(600000)] public IEnumerator Shows() => Duel(90, 1, "shows_mantis", true);
+
+        private static IEnumerator Duel(int skill, int seed, string label, bool safe)
         {
-            string save = Path.Combine(Application.temporaryCachePath, "mantis_duel.json"), label = $"mantis_{skill}_{seed}";
+            string save = Path.Combine(Application.temporaryCachePath, "mantis_duel.json");
             GameProgress.UseStore(new ProgressStore(save, save + ".none"));
             GameProgress.NewGame();
             foreach (string id in BossIds.Standard) GameProgress.RecordVictory(id);
@@ -58,9 +63,11 @@ namespace FunkyMonkey.Tests
             GameEvents.BossStaggered += Dazed;
             GameEvents.BossTelegraph += Tell;
             GameEvents.HitResolved += Hit;
+            var diary = new RemixDiary(mantis);
             var pilot = new MantisPilot(skill * 0.01f);
             while ((director.State == EncounterState.Fighting || director.State == EncounterState.PhaseTransition) && Time.time - start < 540f)
             {
+                if (safe) player.Vitals.GrantSafety(1f);
                 yield return null;
                 if (mantis.Act != act)
                 {
@@ -91,12 +98,13 @@ namespace FunkyMonkey.Tests
             GameEvents.BossTelegraph -= Tell;
             GameEvents.HitResolved -= Hit;
             pilot.Dispose();
+            diary.Dispose();
 
             string report = $"{label}: {director.State} after {Time.time - start:0}s, boss {mantis.Health:0} in act {mantis.Act}, Funky {player.Vitals.Health:0}, flasks left {player.Vitals.Flasks}, staggers {staggers}\n"
                 + "  " + string.Join("; ", acts) + "\n"
                 + "  damage by act: " + string.Join(", ", Enumerable.Range(1, 7).Select(i => $"{i}: {hurtByAct[i]:0}")) + "\n"
                 + "  damage taken: " + string.Join(", ", hurt.OrderByDescending(p => p.Value).Select(p => $"{p.Key} {p.Value:0}")) + "\n"
-                + "  attacks used: " + string.Join(", ", used.OrderByDescending(p => p.Value).Select(p => $"{p.Key} x{p.Value}"));
+                + "  attacks used: " + string.Join(", ", used.OrderByDescending(p => p.Value).Select(p => $"{p.Key} x{p.Value}")) + "\n  " + diary;
             Directory.CreateDirectory("Logs");
             File.WriteAllText($"Logs/duel_{label}.txt", report);
             GameProgress.UseStore(null);

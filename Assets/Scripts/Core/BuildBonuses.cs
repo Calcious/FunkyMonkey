@@ -3,7 +3,12 @@ using System.Collections.Generic;
 
 namespace FunkyMonkey
 {
-    public enum BonusStat { CriticalChance, BossDamage, StageDamage, TechRecharge, AttackSpeed, Echo, Showtime, Stagger, Underdog, LastWords, Spotlight, Stillness }
+    public enum BonusStat
+    {
+        CriticalChance, BossDamage, StageDamage, TechRecharge, AttackSpeed, Echo, Showtime, Stagger, Underdog, LastWords, Spotlight, Stillness,
+        // Only katanas and outfits give these. StepSpeed is the same on every step; AttackSpeed builds up along the combo.
+        StepSpeed, RemixGain, FlaskHeal, MoveSpeed, Poise, AirDamage, Lifesteal, Damage
+    }
 
     /// <summary>What one owner's moves are worth. Boss is null for Funky's own. Percent is per equipped combo move.</summary>
     public sealed class BuildBonusRule

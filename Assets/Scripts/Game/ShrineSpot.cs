@@ -5,9 +5,9 @@ using FunkyMonkey.UI;
 
 namespace FunkyMonkey
 {
-    public enum ShrineSpotKind { Loadout, Venture, Rematch, Closet, Relics, Music, Rival, Mantis }
+    public enum ShrineSpotKind { Loadout, Venture, Rematch, Closet, Relics, Music, Rival, Mantis, Katanas }
 
-    /// <summary>A place in the Shrine where Interact does something: the loadout altar, the relic shelf, the jukebox, the arcade cabinet for rematches, the closet, the Venture gate, a rival or the door to Mainstream Mantis.</summary>
+    /// <summary>A place in the Shrine where Interact does something: the loadout altar, the relic shelf, the jukebox, the arcade cabinet for rematches, the closet, the katana rack, the Venture gate, a rival or the door to Mainstream Mantis.</summary>
     [RequireComponent(typeof(Collider2D))]
     public class ShrineSpot : MonoBehaviour
     {
@@ -64,6 +64,7 @@ namespace FunkyMonkey
             if (kind == ShrineSpotKind.Closet) { ui.OpenCloset(); return; }
             if (kind == ShrineSpotKind.Relics) { ui.OpenRelics(); return; }
             if (kind == ShrineSpotKind.Music) { ui.OpenMusic(); return; }
+            if (kind == ShrineSpotKind.Katanas) { ui.OpenKatanas(); return; }
             if (kind == ShrineSpotKind.Rival) { Used?.Invoke(); return; }
             leaving = true;
             if (ui != null && ui.Pause != null) ui.Pause.CanPause = false;

@@ -161,9 +161,9 @@ public static partial class Sfx
 
         // ---- the gold record: lighter than the dubplate, and it rings, because it is mostly frame ----
         Def("hand.gold_record.throw", 2, -21, 0.32, (s, v) => s.Spin(0, 0.3, 1900 + 150 * v, 26, 20, 1).Whoosh(0, 0.14, 900, 3000, 1.4, 0.6, 0.3).Glass(0, 1850, 0.15, 0.05));
-        Def("hand.gold_record.hit", 3, -17.5, 0.24, (s, v) => s.Glass(0, new[] { 1850, 1976, 2217 }[v], 0.6, 0.045).Crack(0, 1000, 6000, 0.006, 0.7).Thump(0, 270, 120, 0.012, 0.025, 0.6));
+        Def("hand.gold_record.hit", 4, -11.8, 0.36, (s, v) => s.Struck(0.4).Glass(0, new[] { 1850, 1976, 2217, 2093 }[v], 0.6, 0.055).Metal(0, 740 + 20 * v, 0.07, 0.45, 1.01).Dense(2.4));
         Def("hand.gold_record.bounce", 2, -20, 0.2, (s, v) => s.Glass(0, 2217 + 270 * v, 0.6, 0.035).Add(Ins.Block(900 + 80 * v, 0.6, 0.007)).Thump(0, 240, 130, 0.008, 0.014, 0.35));
-        Def("hand.gold_record.burst", 2, -17.5, 0.42, (s, v) => s.Shatter(0, 0.24, 7, 0.6).Glass(0, 1850, 0.5, 0.05).Clavi(0, B4 + 3 * v, 0.08, 0.6).Crack(0, 700, 6000, 0.012, 0.8).Thump(0, 220, 85, 0.016, 0.04, 0.7));
+        Def("hand.gold_record.burst", 2, -18.5, 0.5, (s, v) => s.Shatter(0, 0.3, 9, 0.6).Glass(0, 1850, 0.5, 0.06).Clavi(0, B4 + 3 * v, 0.12, 0.7).Clavi(0.05, Fs5 + 3 * v, 0.14, 0.6).Crack(0, 700, 6000, 0.012, 0.8).Thump(0, 200, 75, 0.018, 0.05, 0.8).Dense(2.4));
 
         // ================ the tutorial: Funky's tape deck, a rehearsal room, a dummy with a soft hammer ================
         void Button(S s, double t, double g) => s.Thump(t, 260, 110, 0.012, 0.025, g).Add(Ins.Block(620, 0.9, 0.009), t, g * 0.7).Crack(t, 900, 4500, 0.006, g * 0.8);

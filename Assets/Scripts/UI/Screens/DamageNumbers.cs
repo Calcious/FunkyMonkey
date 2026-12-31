@@ -33,6 +33,9 @@ namespace FunkyMonkey.UI
         private readonly Dictionary<(GameObject, DamageKind), float> rest = new Dictionary<(GameObject, DamageKind), float>();
         private readonly List<Number> pool = new List<Number>();
         private Camera view;
+        private GameObject toldBoss;     // who has seen parts of a Remix Attack, and how much they came to
+        private float told;
+        private int blowFrame = -1;
 
         protected override int Order => 4; // under the HUD, like the callouts
         protected override bool Modal => false;
@@ -50,8 +53,31 @@ namespace FunkyMonkey.UI
         }
 
         private void Start() => Open(); // built with the scene, so the first hit does not stutter
-        private void OnEnable() => GameEvents.DamageShown += OnDamage;
-        private void OnDisable() => GameEvents.DamageShown -= OnDamage;
+        private void OnEnable()
+        {
+            GameEvents.DamageShown += OnDamage; GameEvents.RemixShowHit += OnPart; GameEvents.RemixAttackStarted += OnRemix; GameEvents.RemixAttackEnded += OnBlow; GameEvents.RemixAftershock += OnRest;
+        }
+
+        private void OnDisable()
+        {
+            GameEvents.DamageShown -= OnDamage; GameEvents.RemixShowHit -= OnPart; GameEvents.RemixAttackStarted -= OnRemix; GameEvents.RemixAttackEnded -= OnBlow; GameEvents.RemixAftershock -= OnRest;
+        }
+
+        private void OnRemix(GameObject player, string id, float seconds, bool cinematic) { toldBoss = null; told = 0f; }
+        private void OnBlow(GameObject player, string id) => blowFrame = Time.frameCount;   // its damage follows in the same breath
+
+        /// <summary>What was left of one: as big and gold as its finisher.</summary>
+        private void OnRest(GameObject boss, string id, float amount, Vector2 at) { toldBoss = null; told = 0f; blowFrame = Time.frameCount; }
+
+        /// <summary>A part of the coming blow. It is not lost yet, so the last number is only what remains.</summary>
+        private void OnPart(GameObject boss, float amount, Vector2 at)
+        {
+            if (toldBoss != boss) { toldBoss = boss; told = 0f; }
+            told += amount;
+            if (!UiServices.Settings.DamageNumbers || amount < 1f) return;
+            Open();
+            Begin(boss, NumberText.Write(Mathf.RoundToInt(amount), DamageKind.Dealt), at, DamageKind.Dealt);
+        }
 
         protected override void Build()
         {
@@ -70,6 +96,13 @@ namespace FunkyMonkey.UI
 
         private void OnDamage(GameObject who, float amount, Vector2 at, DamageKind kind)
         {
+            bool finisher = blowFrame == Time.frameCount && kind == DamageKind.Dealt;
+            if (finisher)
+            {
+                blowFrame = -1;
+                if (who == toldBoss) amount = Mathf.Max(0f, amount - told);
+                toldBoss = null;
+            }
             if (!UiServices.Settings.DamageNumbers) return;
             bool nothing = kind == DamageKind.Blocked && amount < .5f;
             var key = (who, kind);
@@ -81,10 +114,10 @@ namespace FunkyMonkey.UI
                 rest.Remove(key);
             }
             Open();
-            Begin(who, nothing ? "Blocked" : NumberText.Write(Mathf.RoundToInt(amount), kind), at, kind);
+            Begin(who, nothing ? "Blocked" : NumberText.Write(Mathf.RoundToInt(amount), kind), at, kind, finisher);
         }
 
-        private void Begin(GameObject who, string written, Vector2 at, DamageKind kind)
+        private void Begin(GameObject who, string written, Vector2 at, DamageKind kind, bool finisher = false)
         {
             int lane = FreeLane(who);
             Number n = Free();
@@ -92,12 +125,12 @@ namespace FunkyMonkey.UI
             n.Kind = kind;
             n.World = at;
             n.Lane = lane;
-            n.Scale = NumberText.Scale(kind);
+            n.Scale = finisher ? NumberText.FinisherScale : NumberText.Scale(kind);
             n.Age = 0f;
-            n.Life = kind == DamageKind.Critical ? 1f : n.Scale == 0 ? .6f : .8f;
+            n.Life = finisher ? 1.6f : kind == DamageKind.Critical ? 1f : n.Scale == 0 ? .6f : .8f;
             n.Active = true;
             bool pictures = n.Scale > 0 && written.Length <= Digits;
-            Color color = ColorOf(kind);
+            Color color = finisher ? Palette.Gold : ColorOf(kind);
             for (int d = 0; d < Digits; d++)
             {
                 n.Pictures[d].enabled = pictures && d < written.Length;
@@ -163,7 +196,7 @@ namespace FunkyMonkey.UI
             foreach (Number n in pool)
             {
                 if (!n.Active) continue;
-                n.Age += PixelMath.UnscaledDelta; // reads through hitstop, waits while paused
+                n.Age += PixelMath.ShowDelta; // reads through hitstop, waits while paused
                 if (hide || n.Age >= n.Life) { n.Active = false; n.Root.gameObject.SetActive(false); }
                 else Pose(n);
             }

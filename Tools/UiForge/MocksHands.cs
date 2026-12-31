@@ -13,7 +13,7 @@ static partial class Mocks
     const string Rumor = "Word is spreading. They've been practicing.";
 
     /// <summary>What a first win says, as GameServices.RewardText words it.</summary>
-    static string Reward(string boss, string tech) => BossCatalog.Find(boss).Name + " has been outplayed.\nLearned five remixed moves, " + tech + ", the Remix Attack " + RemixAttacks.OfBoss(boss).Name + " and a new throw, " + OffHands.OfBoss(boss).Name + ".";
+    static string Reward(string boss, string tech) => BossCatalog.Find(boss).Name + " has been outplayed.\nLearned five remixed moves, " + tech + ", the Remix Attack " + RemixAttacks.OfBoss(boss).Name + " and a new throw, " + OffHands.OfBoss(boss).Name + ". New katana: " + Katanas.OfBoss(boss).Name + ".";
 
     static void HandChecks()
     {

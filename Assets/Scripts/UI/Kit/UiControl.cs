@@ -12,6 +12,8 @@ namespace FunkyMonkey.UI
     public abstract class UiControl : Selectable, ISubmitHandler, IPointerClickHandler
     {
         public event Action Submitted;
+        /// <summary>Confirmed while locked.</summary>
+        public event Action Denied;
         public event Action FocusGained;
 
         private bool locked;
@@ -91,7 +93,7 @@ namespace FunkyMonkey.UI
         private void TrySubmit()
         {
             if (!IsActive() || !IsInteractable()) return;
-            if (locked) { UiSignals.PlaySound(UiSignals.SoundDenied); return; }
+            if (locked) { UiSignals.PlaySound(UiSignals.SoundDenied); Denied?.Invoke(); return; }
             Confirm();
         }
 

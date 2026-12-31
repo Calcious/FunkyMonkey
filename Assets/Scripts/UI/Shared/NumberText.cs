@@ -18,6 +18,9 @@ namespace FunkyMonkey.UI
         /// <summary>Whole pixels per art pixel. Poison and echoes use the small text font instead: 0.</summary>
         public static int Scale(DamageKind kind) => kind == DamageKind.Small || kind == DamageKind.Blocked ? 0 : kind == DamageKind.Critical ? 2 : 1;
 
+        /// <summary>The last blow of a Remix Attack: nothing else is written as large.</summary>
+        public const int FinisherScale = 4;
+
         public static int Width(string written, int scale) => (written.Length * UiLayout.Numbers.DigitStep + UiLayout.Numbers.DigitW - UiLayout.Numbers.DigitStep) * scale;
     }
 }

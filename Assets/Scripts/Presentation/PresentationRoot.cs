@@ -110,6 +110,7 @@ namespace FunkyMonkey
             dizzyStars = AuraFx.Create(transform, "Dizzy Funky");
             CreateOwl();
             CreatePop();
+            CreateShow();
             onHazardSpawned = OnHazardSpawned;
         }
 
@@ -164,6 +165,7 @@ namespace FunkyMonkey
             HookPop();
             HookHitmaker();
             HookMantis();
+            HookShow();
             PresentationSettings.Refresh();
             HookHazards();
         }
@@ -210,6 +212,7 @@ namespace FunkyMonkey
             UnhookPop();
             UnhookHitmaker();
             UnhookMantis();
+            UnhookShow();
             UnhookHazards();
             burstsLeft = 0;
             telegraphs.CancelAll();
@@ -261,6 +264,7 @@ namespace FunkyMonkey
             playerFlash = FighterFlash.For(fighter, picture);
             playerReact = HitReact.For(picture, fighter);
             playerRim = FighterRim.For(picture);
+            KatanaInHand.For(playerController);
             if (arenaCamera != null) arenaCamera.target = fighter.transform;
         }
 
@@ -309,8 +313,8 @@ namespace FunkyMonkey
 
             if (playerFlash != null && playerVitals != null)
             {
-                playerFlash.Evading = playerVitals.IsAlive && playerVitals.IsEvading;
-                playerFlash.Protected = playerVitals.IsAlive && playerVitals.IsInvulnerable;
+                playerFlash.Evading = !showing && playerVitals.IsAlive && playerVitals.IsEvading;
+                playerFlash.Protected = !showing && playerVitals.IsAlive && playerVitals.IsInvulnerable;
             }
 
             ShowMoveBrand();
@@ -318,6 +322,7 @@ namespace FunkyMonkey
             TickOwl();
             TickPop();
             TickHitmaker();
+            TickShow();
             if (phasing) ShowArrival();
             if (bossController != null && bossController.IsPoisoned) poisonAura.Show(Vfx.RelicPoison, boss.transform, BossCenter() - (Vector2)boss.transform.position, FxOrder.Shield);
             else poisonAura.Hide();
@@ -327,7 +332,7 @@ namespace FunkyMonkey
             else dazedStars.Hide();
             if (playerController != null && playerController.State == PlayerState.Staggered) dizzyStars.Show(Vfx.StaggerStars, player.transform, new Vector2(0f, 2.3f), FxOrder.Spark);
             else dizzyStars.Hide();
-            if (showtimeFull && player != null && playerVitals != null && playerVitals.IsAlive) spotlight.Show(Vfx.ShowtimeFull, player.transform, Vector2.zero, FxOrder.UnderFunky);
+            if (!showing && showtimeFull && player != null && playerVitals != null && playerVitals.IsAlive) spotlight.Show(Vfx.ShowtimeFull, player.transform, Vector2.zero, FxOrder.UnderFunky);
             else spotlight.Hide();
             if (playerController != null && playerController.State == PlayerState.Attacking && playerController.CurrentMoveId == MoveIds.ResonanceSpinRemix && swing > 0)
                 disc.Show(Vfx.ResonanceDisc, player.transform, new Vector2(0f, 0.8f), FxOrder.Slash);
@@ -340,7 +345,7 @@ namespace FunkyMonkey
             else disc.Hide();
             // The closer to the edge, the brighter it burns.
             float defiance = playerController != null && playerVitals != null && playerVitals.IsAlive ? playerController.UnderdogBonus : 0f;
-            if (defiance >= 1f) underdog.Show(Vfx.UnderdogAura, player.transform, Vector2.zero, FxOrder.UnderFunky, Mathf.Clamp01(0.3f + defiance * 0.05f));
+            if (!showing && defiance >= 1f) underdog.Show(Vfx.UnderdogAura, player.transform, Vector2.zero, FxOrder.UnderFunky, Mathf.Clamp01(0.3f + defiance * 0.05f));
             else underdog.Hide();
             if (bossController is McBambooBoss panda && panda.IsListening) listening.Show(Vfx.FlowGuard, boss.transform, Vector2.zero, FxOrder.Behind);
             else if (bossController is McBambooBoss spinner && spinner.State == BossState.Attacking && spinner.CurrentAttackId == McBambooBoss.Headspin) listening.Show(Vfx.SpinWake, boss.transform, Vector2.zero, FxOrder.BossSlash, 1f, spinner.Facing < 0f);
@@ -382,24 +387,15 @@ namespace FunkyMonkey
             HitstopController.Request(0.08f);
         }
 
-        /// <summary>The scene is over, or there was none: what it did to the boss, seen in the arena.</summary>
+        /// <summary>The show is over and the boss takes the blow.</summary>
         private void OnRemixAttackEnded(GameObject user, string remixId)
         {
             SetPlayer(user);
             if (boss == null) return;
             Vector2 middle = BossCenter(), feet = boss.transform.position;
-            switch (remixId)
-            {
-                case RemixAttacks.HellOfASolo: Bright(Vfx.RemixEruption, feet, FxOrder.Slash); break;
-                case RemixAttacks.MidnightConvertible: Bright(Vfx.NeonBlast, middle, FxOrder.Slash); break;
-                case RemixAttacks.Unplugged: Bright(Vfx.FeedbackRingBig, middle, FxOrder.Slash); break;
-                case RemixAttacks.GuestList: Bright(Vfx.Earthshaker, feet, FxOrder.Slash); break;
-                case RemixAttacks.LastWord: Bright(Vfx.DropBoom3, feet, FxOrder.Slash); break;
-                case RemixAttacks.GarbageDayId: Bright(Vfx.HatBlast, feet, FxOrder.Slash); break;
-                case RemixAttacks.DearDiary: BurstDiary(middle, feet); break;
-                case RemixAttacks.CostumeChange: EndCostumeChange(feet); break;
-                case RemixAttacks.GreatestHits: Bright(Vfx.FinalBreak, middle, FxOrder.Slash); break;
-            }
+            // The finisher is still burning from the show; these two leave something behind.
+            if (remixId == RemixAttacks.DearDiary) BurstDiary(middle, feet);
+            else if (remixId == RemixAttacks.CostumeChange) EndCostumeChange(feet);
             Bright(Vfx.FinisherFlash, middle, FxOrder.Behind);
             Shake(killShake);
             if (arenaCamera != null) arenaCamera.PunchIn();

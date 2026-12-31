@@ -82,7 +82,7 @@ namespace FunkyMonkey.Tests
                     Assert.IsTrue(GameProgress.Knows(services.EquippedTech));
                     Assert.AreEqual(found.Tech, services.EquippedTech);
                     Assert.IsTrue(GameProgress.OwnsOffHand(services.EquippedOffHand));
-                    if (beaten.Length > 0) Assert.IsTrue(GameProgress.OwnsRemix(services.EquippedRemix)); else Assert.IsNull(services.EquippedRemix);
+                    Assert.IsTrue(GameProgress.OwnsRemix(services.EquippedRemix));
                 }
             }
         }

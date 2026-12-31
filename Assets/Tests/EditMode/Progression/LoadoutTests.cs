@@ -33,13 +33,14 @@ namespace FunkyMonkey.Tests
         private void Restart() => GameProgress.UseStore(new ProgressStore(file, legacy));
 
         [Test]
-        public void EveryBossTeachesOneRemixAttack()
+        public void OneRemixAttackIsHisOwnAndEveryBossTeachesOne()
         {
             GameProgress.NewGame();
-            Assert.IsTrue(string.IsNullOrEmpty(GameProgress.RemixAttack));
+            Assert.AreEqual(RemixAttacks.FunkyExplosion, GameProgress.RemixAttack, "known from the start and equipped");
             Assert.IsFalse(GameProgress.SetRemixAttack(RemixAttacks.Unplugged));
             GameProgress.RecordVictory(BossIds.KurtCrowbain);
-            Assert.AreEqual(RemixAttacks.Unplugged, GameProgress.RemixAttack, "the first is equipped by itself");
+            Assert.AreEqual(RemixAttacks.FunkyExplosion, GameProgress.RemixAttack, "nothing is swapped behind his back");
+            Assert.IsTrue(GameProgress.SetRemixAttack(RemixAttacks.Unplugged));
             GameProgress.RecordVictory(BossIds.MetalGoat);
             Assert.AreEqual(RemixAttacks.Unplugged, GameProgress.RemixAttack);
             Assert.IsTrue(GameProgress.SetRemixAttack(RemixAttacks.HellOfASolo));
@@ -54,7 +55,7 @@ namespace FunkyMonkey.Tests
             File.WriteAllText(file, "{\"version\":4,\"completedLevels\":[\"" + BossIds.SynthHawk + "\"]}");
             Restart();
             Assert.IsTrue(GameProgress.OwnsRemix(RemixAttacks.MidnightConvertible));
-            Assert.AreEqual(RemixAttacks.MidnightConvertible, GameProgress.RemixAttack);
+            Assert.AreEqual(RemixAttacks.FunkyExplosion, GameProgress.RemixAttack);
         }
 
         [Test]
@@ -193,7 +194,7 @@ namespace FunkyMonkey.Tests
                     Assert.AreEqual(i, System.Array.IndexOf(MoveTraits.All, MoveTraits.Of(id)) / (MoveTraits.All.Length / 5), id);
                 }
                 Assert.IsTrue(GameProgress.Knows(services.EquippedTech));
-                Assert.AreEqual(RemixAttacks.GarbageDayId, services.EquippedRemix);
+                Assert.AreEqual(roll < 0.5f ? RemixAttacks.FunkyExplosion : RemixAttacks.GarbageDayId, services.EquippedRemix, "his own comes first");
             }
         }
     }

@@ -65,7 +65,7 @@ static partial class Mocks
         for (int i = 0; i < 8; i++)
         {
             var r = L.Loadout.Slot(i); var b = MoveBrand.Of(ids[i]); bool f = i == focus;
-            Img(f ? "row_focus" : "row_idle", f ? new(r.X, r.Y, r.W + 11, r.H + 3) : r); Img("tab_white", new(r.X + 10, r.Y + 2, 78, 15), f ? Magenta : i == 5 ? BrightTeal : i == 6 ? Hex(0x9A2C6E) : i == 7 ? Hex(0x8A5A1E) : DeepTeal); Text(n[i], new(r.X + 10, r.Y + 1, 78, 16), Cream, A.Center);
+            Img(f ? "row_focus" : "row_idle", f ? new(r.X, r.Y, r.W + 11, r.H + 3) : r); Img("tab_white", new(r.X + 10, r.Y + 1, 78, 15), f ? Magenta : i == 5 ? BrightTeal : i == 6 ? Hex(0x9A2C6E) : i == 7 ? Hex(0x8A5A1E) : DeepTeal); Text(n[i], new(r.X + 10, r.Y, 78, 16), Cream, A.Center);
             Icon(b.Emblem, new(r.X + 97, r.Y, 15, r.H)); c.Rect(r.X + 119, r.Y + r.H - 5, body.Measure(mv[i]), 1, Hex(b.Color)); Text(mv[i], new(r.X + 119, r.Y - 1, 150, r.H), f ? Cream : Hex(b.TextColor));
         }
     }
@@ -122,9 +122,9 @@ static partial class Mocks
             for (int k = 0; k < 5; k++) Icon(MoveBrand.Of(sets[i][k]).Emblem, Off(L.Saves.Emblem.Column(k, L.Saves.EmblemStep), r)); Text(BuildConfigs.Name(BuildConfigs.Of(sets[i])), Off(L.Saves.Set, r), on ? Cream : Dim); Icon("tech_dodge", Off(L.Saves.Tech, r)); Icon(i % 2 == 0 ? "remix_goat_16" : "remix_dub_16", Off(L.Saves.Remix, r)); if (i != 1) Icon(OffHands.All[i + 1].Icon + "_16", Off(L.Saves.Hand, r)); if (i == 4) Text("!", Off(L.Saves.Mark, r), Rgba.Hex("FF7A1A"), A.Center);
         }
         var p = L.Saves.Panel; Img("panel_gold", new(p.X, p.Y, p.W + 3, p.H + 3)); Text("Combo 4", Off(L.Saves.Name, p), Gold, big: true); var set = BuildConfigs.Of(sets[focus]); Lit(BuildConfigs.Name(set), Off(L.Saves.SetName, p), Gold); Lit(BonusText.Config(set), Off(L.Saves.SetText, p), Dim);
-        string[] n = [.. Enum.GetNames<ComboSlot>(), "Move Tech", "Remix", "Off-hand"], names = ["Bass Drop Remix", "Rake", "Wub Wub Waltz Remix", "No longer known", "Final Verse Remix", "Dodge", "Guest List", "Mirror Ball"], ids = [.. sets[focus], MoveTechIds.Dodge, RemixAttacks.GuestList, OffHands.MirrorBall];
-        for (int i = 0; i < 8; i++) { var b = MoveBrand.Of(ids[i]); Text(n[i], Off(L.Saves.Step.Row(i, L.Saves.StepStep), p), Dim); if (i != 3) Icon(b.Emblem, Off(L.Saves.StepEmblem.Row(i, L.Saves.StepStep), p)); Text(names[i], Off(L.Saves.StepName.Row(i, L.Saves.StepStep), p), i == 3 ? Rgba.Hex("FF7A1A") : Hex(b.TextColor)); }
-        Text("Loading keeps your current move for that step.", Off(L.Saves.Note, p), Rgba.Hex("FF7A1A"), A.Start, A.Start, wrap: true); Button("Load", Off(L.Saves.Load, p), 1); Button("Save here", Off(L.Saves.Save, p)); Button("Delete", Off(L.Saves.Delete, p)); Prompts(("Enter", "Load"), ("Esc", "Back")); Save("saved_combos");
+        string[] n = [.. Enum.GetNames<ComboSlot>(), "Move Tech", "Remix", "Off-hand", "Katana"], names = ["Bass Drop Remix", "Rake", "Wub Wub Waltz Remix", "No longer known", "Final Verse Remix", "Dodge", "Guest List", "Mirror Ball", "Thousand Eyes"], ids = [.. sets[focus], MoveTechIds.Dodge, RemixAttacks.GuestList, OffHands.MirrorBall, KatanaIds.Dub];
+        for (int i = 0; i < 9; i++) { var b = i == 8 ? MoveBrand.OfBoss(Katanas.BossOf(ids[i])) : MoveBrand.Of(ids[i]); Text(n[i], Off(L.Saves.Step.Row(i, L.Saves.StepStep), p), Dim); if (i != 3) Icon(b.Emblem, Off(L.Saves.StepEmblem.Row(i, L.Saves.StepStep), p)); Text(names[i], Off(L.Saves.StepName.Row(i, L.Saves.StepStep), p), i == 3 ? Rgba.Hex("FF7A1A") : Hex(b.TextColor)); }
+        Text("That step keeps what you have now.", Off(L.Saves.Note, p), Rgba.Hex("FF7A1A"), A.Start, A.Start, wrap: true); Button("Load", Off(L.Saves.Load, p), 1); Button("Save here", Off(L.Saves.Save, p)); Button("Delete", Off(L.Saves.Delete, p)); Prompts(("Enter", "Load"), ("Esc", "Back")); Save("saved_combos");
     }
 
     static void Pie(UiRect r, int[] colors, int lit)
@@ -135,13 +135,20 @@ static partial class Mocks
     static void Bonuses(IReadOnlyList<string> now, IReadOnlyList<string> then, bool whole = false)
     {
         var p = L.Loadout.Bonus; Img("panel_teal", p); Text(then != null ? whole ? "If you equip this set" : "If you equip this move" : "Build bonuses", Off(L.Loadout.BonusTitle, p), then != null ? Cream : Gold); var set = BuildConfigs.Of(then ?? now); bool swap = then != null && set != BuildConfigs.Of(now); Lit(BuildConfigs.Name(set), Off(L.Loadout.BonusTitle, p), swap ? Magenta : set == BuildConfig.None ? Dim : Gold, A.End); Lit(BonusText.Config(set), Off(L.Loadout.ConfigText, p), set == BuildConfig.None ? Dim : swap ? Gold : Cream); int i = 0; string fresh = then?.FirstOrDefault(m => !now.Contains(m));
-        var slices = BonusText.Slices(then ?? now, fresh, out int lit); Pie(Off(L.Loadout.BonusPie, p), [.. slices.Select(s => s.Brand.Color)], lit);
+        var slices = BonusText.Slices(then ?? now, fresh, out int lit); Pie(Off(L.Loadout.BonusPie, p), [.. slices.Select(s => s.Brand.Color)], lit); Worn(now, then);
         var lines = BonusText.Lines(now, then); if (lines.Count > L.Loadout.RoomyRows) { foreach (var line in lines) { var at = new UiRect(p.X, p.Y + L.Loadout.BonusTop + i++ * L.Loadout.TightStep, 0, 0); Text("x" + line.Moves, Off(L.Loadout.TightName, at), Hex(line.Brand.TextColor)); Lit(line.Short, Off(L.Loadout.TightText, at), line.Changed ? Gold : Hex(line.Brand.TextColor)); } return; }
         foreach (var line in lines)
         {
             var at = new UiRect(p.X, p.Y + L.Loadout.BonusTop + i++ * L.Loadout.RoomyStep, 0, 0); var words = line.Changed ? Gold : line.Moves == 0 ? Dim : Cream;
             Icon(line.Brand.Emblem, Off(L.Loadout.BonusEmblem, at)); Text("x" + line.Moves, Off(L.Loadout.BonusCount, at), Hex(line.Brand.TextColor)); Lit(line.First, Off(L.Loadout.BonusFirst, at), words); Lit(line.Second, Off(L.Loadout.BonusSecond, at), line.Second.Contains("%") ? words : Dim);
         }
+    }
+
+    static string wornKatana = KatanaIds.Funky, wornOutfit = OutfitIds.Classic;
+    static void Worn(IReadOnlyList<string> now, IReadOnlyList<string> then)
+    {
+        var before = new BuildTotals(now, wornKatana, wornOutfit); var after = new BuildTotals(then ?? now, wornKatana, wornOutfit); int i = 0;
+        foreach (var line in BonusText.Gear(wornKatana, wornOutfit, after, before, false, body, L.Loadout.Gear.W)) { var r = Off(L.Loadout.Gear.Row(i++, L.Loadout.GearStep), L.Loadout.Bonus); int x = body.Measure(line.Label) + BonusText.GearGap; Text(line.Label, r, Hex(line.Brand.TextColor)); Lit(line.Words, new(r.X + x, r.Y, r.W - x, r.H), Cream); Text(line.Total, r, line.Changed ? Gold : Cream, A.End); }
     }
 
     static void LoadoutRow(int row, string id, string name, bool focus, bool equipped)

@@ -9,7 +9,6 @@ namespace FunkyMonkey.UI
         private bool saved;
 
         protected override string Title => "End of the Tape";
-        protected override string Banner => "banner_big";
         protected override UnityEngine.Color TitleColor => Palette.Gold;
         protected override string[] Choices => saved ? new[] { "Continue", "New Game", "Main Menu" } : new[] { "New Game", "Main Menu" };
 
@@ -21,18 +20,20 @@ namespace FunkyMonkey.UI
             if (hasSave) next.Add(goOn);
             next.Add(newGame);
             next.Add(menu);
-            ShowResult(run != null ? ShowtimeDummy.Id : BossCatalog.FunkyId, next.ToArray());
-            Slash.enabled = false;
-            Line.Text = run != null ? "Dummy Samurai has been outplayed. Your saved game was not touched." : "You know enough. The rest is style. Your saved game was not touched.";
-            UiKit.Clear(Extra);
+            ShowResult(run != null ? ShowtimeDummy.Id : BossCatalog.FunkyId, FinishPlan.For(FinishLevel.Plain), BossCatalog.Shrine.Color, run != null ? run.grade : DuelGrade.None, next.ToArray());
+            Scene.Medal = run != null ? VictoryScreen.LevelOf(run.grade) : FinishLevel.Defeat;
+            Scene.Ruled = run != null;
+            Say(run != null ? "Dummy Samurai has been outplayed.\nYour saved game was not touched." : "You know enough. The rest is style.\nYour saved game was not touched.");
             if (run == null)
             {
                 UiKit.Label(Extra, "That's the tape.", UiLayout.Tutorial.EndFirst, Palette.Gold, TextAlign.Center, big: true);
                 UiKit.Label(Extra, "Go be somebody.", UiLayout.Tutorial.EndSecond, Palette.Cream, TextAlign.Center, big: true);
+                Begin();
                 return;
             }
-            ShowStats(run, "Score", run.score + " of 100");
-            GradeText.Create(Extra, run.grade, UiLayout.Result.Grade, 3);
+            ShowStats(run, "Score", run.score, " of 100");
+            ShowGrade(run.grade);
+            Begin();
         }
 
         /// <summary>A question was answered with no, so the buttons work again.</summary>

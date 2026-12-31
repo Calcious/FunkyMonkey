@@ -35,6 +35,8 @@ void Mock(string name, Location l, double cx, double cy, int tick, double funky,
     m.SavePng(Path.Combine(prev, name + ".png")); m.Upscale(2).SavePng(Path.Combine(prev, name + "@2x.png"));
 }
 
+// The katana wheel as the game hangs it: six blades there, four still missing. Funky stands where he uses it.
+void RackMock(Location l) { KatanaWheel.Look(l, root, Path.Combine(prev, "katana_plate.png")); Save2(l.Mock(49, 3.625, 20, (s, X, Y) => { KatanaWheel.Draw(s, l, X(49), Y(0), k => k is not (3 or 4 or 8 or 9)); StandIn.Funky(s, X(47.4), Y(0)); }), "shrine_rack"); }
 void StadiumMocks(Location l) { string n = l.Doc.id; Mock(n, l, 15, 3.625, 20, 11, 19, true); Mock(n + "_left", l, 10, 3.625, 40, 6, 14); Mock(n + "_right", l, 20, 3.625, 70, 17, 24, true); Mock(n + "_high", l, 15, 4.375, 90, 13, 16, gate: 4); }
 void Save2(PixelCanvas m, string name) { m.SavePng(Path.Combine(prev, name + ".png")); m.Upscale(2).SavePng(Path.Combine(prev, name + "@2x.png")); }
 // Chase as code will dress it: pillars every 8 units, smashed to the right of the goat, obstacles ahead of Funky.
@@ -50,7 +52,7 @@ PixelCanvas Frame(PixelCanvas a, int i, int w) { var o = new PixelCanvas(w, a.He
 
 var builds = new (string id, Func<string, Location> make, Action<Location> mocks)[]
 {
-    ("shrine", Shrine.Build, l => { Mock("shrine", l, 27, 3.625, 20, 25.2, -99); Mock("shrine_left", l, 10, 3.625, 40, 8.6, -99); Mock("shrine_dojo", l, 15, 3.625, 40, 12.8, -99); Mock("shrine_right", l, 40, 3.625, 40, 41.2, -99, gate: 11); Mock("shrine_devices", l, 35, 3.625, 20, 33.8, -99);  Mock("shrine_terrace", l, 62, 3.625, 20, 61, -99); }),
+    ("shrine", Shrine.Build, l => { Mock("shrine", l, 27, 3.625, 20, 25.2, -99); Mock("shrine_left", l, 10, 3.625, 40, 8.6, -99); Mock("shrine_dojo", l, 15, 3.625, 40, 12.8, -99); Mock("shrine_right", l, 40, 3.625, 40, 41.2, -99, gate: 11); Mock("shrine_devices", l, 35, 3.625, 20, 33.8, -99);  Mock("shrine_terrace", l, 72, 3.625, 20, 71, -99); RackMock(l); }),
     ("metal_lounge", Lounge.Build, l => { Mock("metal_lounge", l, 12, 3.625, 20, 9, 13); Mock("metal_lounge_left", l, 10, 3.625, 40, 6, -99); Mock("metal_lounge_right", l, 14, 3.625, 50, 15, -99, gate: 11); }),
     ("metal_chase", Chase.Build, l => { foreach (var (n, x) in new[] { ("start", 183.0), ("a", 164), ("b", 140), ("mid", 100), ("c", 77), ("d", 45), ("end", 14) }) ChaseMock("metal_chase_" + n, l, x); foreach (double x in new[] { 10.0, 42, 74, 106, 138 }) ChaseBare("chase_bare_" + x, l, x); }),
     ("metal_concert", Stadium.Concert, StadiumMocks), ("metal_inferno", Stadium.Inferno, StadiumMocks),

@@ -17,7 +17,7 @@ namespace FunkyMonkey
         {
             public AudioSource Source;
             public AudioEntry Entry;
-            public float StartedAt, Gain = 1f;
+            public float StartedAt, Gain = 1f, FadeSpeed;   // share of the gain lost per second, for one that is on its way out
             public double BusyUntil; // covers delayed starts, which report isPlaying straight away or not per platform
             public bool Busy => Entry != null && (Source.isPlaying || Time.unscaledTimeAsDouble < BusyUntil);
         }
@@ -70,11 +70,16 @@ namespace FunkyMonkey
         private float master, music, sfx, nextPoll;
         private bool prefsDirty;
         private float duckDepth, duckHold, duckRelease, duck = 1f;
+        private float back = 1f, backWanted = 1f, backSpeed = 1f;   // the band behind a performance, for as long as that takes
+        private MasterCeiling ceiling;
+
+        /// <summary>Every one-shot that really starts, with its id. For tests and tools.</summary>
+        public static event System.Action<string> Played;
 
         // ---------------------------------------------------------------- lifetime
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Instance = null;
+        private static void ResetStatics() { Instance = null; Played = null; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Bootstrap()
@@ -143,12 +148,14 @@ namespace FunkyMonkey
                 ReadSettings(); // the original options menu writes PlayerPrefs directly
                 if (prefsDirty) PlayerPrefs.Save();
                 prefsDirty = false;
+                GuardOutput();
             }
 
             if (duckHold > 0f) { duckHold -= dt; duck = Mathf.MoveTowards(duck, duckDepth, dt / 0.03f); }
             else duck = Mathf.MoveTowards(duck, 1f, dt * (1f - duckDepth) / Mathf.Max(0.05f, duckRelease));
 
-            foreach (Deck d in decks) d.Tick(dt, master * music * duck);
+            back = Mathf.MoveTowards(back, backWanted, dt * backSpeed);
+            foreach (Deck d in decks) d.Tick(dt, master * music * duck * back);
             near = Mathf.MoveTowards(near, nearWanted, dt * 2.5f);
             ambience.Tick(dt, master * sfx * (ambience.Entry != null && ambience.Entry.id == leveled ? near : 1f));
             if (ambience.Entry == null && queuedAmbience != null) StartAmbience(queuedAmbience, 1f);
@@ -157,6 +164,7 @@ namespace FunkyMonkey
             foreach (Voice v in voices)
             {
                 if (v.Entry == null) continue;
+                if (v.FadeSpeed > 0f && (v.Gain -= v.FadeSpeed * dt) <= 0f) { v.Source.Stop(); v.Entry = null; continue; }
                 if (v.Busy) v.Source.volume = v.Entry.volume * v.Gain * (v.Entry.bus == AudioBus.Music ? master * music : bus);
                 else v.Entry = null;
             }
@@ -171,7 +179,8 @@ namespace FunkyMonkey
         }
 
         /// <param name="gain">Share of its usual loudness, for something far away.</param>
-        public bool PlayOneShot(string id, float delay = 0f, float gain = 1f)
+        /// <param name="pitch">1 is as recorded.</param>
+        public bool PlayOneShot(string id, float delay = 0f, float gain = 1f, float pitch = 1f)
         {
             if (library == null || !library.TryGet(id, out AudioEntry e) || e.clips == null || e.clips.Length == 0) return false;
             float now = Time.unscaledTime;
@@ -185,8 +194,9 @@ namespace FunkyMonkey
             AudioSource s = voice.Source;
             s.Stop();
             s.clip = clip;
-            s.pitch = 1f + Random.Range(-e.pitchVariation, e.pitchVariation);
+            s.pitch = pitch + Random.Range(-e.pitchVariation, e.pitchVariation);
             voice.Gain = Mathf.Clamp01(gain);
+            voice.FadeSpeed = 0f;
             s.volume = e.volume * voice.Gain * master * (e.bus == AudioBus.Music ? music : sfx);
             s.ignoreListenerPause = e.bus == AudioBus.Music || id.StartsWith("sfx.ui.", System.StringComparison.Ordinal);
             voice.Entry = e;
@@ -194,6 +204,7 @@ namespace FunkyMonkey
             voice.BusyUntil = Time.unscaledTimeAsDouble + delay + 0.05;
             if (delay > 0f) s.PlayDelayed(delay);
             else s.Play();
+            Played?.Invoke(id);
             return true;
         }
 
@@ -222,6 +233,13 @@ namespace FunkyMonkey
             if (count > 1 && lastClip.TryGetValue(e.id, out int previous) && pick == previous) pick = (pick + 1 + Random.Range(0, count - 1)) % count;
             lastClip[e.id] = pick;
             return e.clips[pick];
+        }
+
+        /// <summary>Lets every one-shot whose id begins like this die away, stingers included.</summary>
+        public void FadeOut(string prefix, float seconds)
+        {
+            foreach (Voice v in voices)
+                if (v.Entry != null && v.Entry.id.StartsWith(prefix, System.StringComparison.Ordinal)) v.FadeSpeed = Mathf.Max(v.FadeSpeed, v.Gain / Mathf.Max(0.01f, seconds));
         }
 
         public void StopAllEffects()
@@ -321,6 +339,32 @@ namespace FunkyMonkey
             duckDepth = duckHold > 0f ? Mathf.Min(duckDepth, depth) : Mathf.Clamp01(depth);
             duckHold = Mathf.Max(duckHold, holdSeconds);
             duckRelease = releaseSeconds;
+        }
+
+        /// <summary>Sends the band to the back and leaves it there until the next call; 1 brings it to the front again. Also ends a Duck that is still held.</summary>
+        public void StepBack(float level, float seconds)
+        {
+            backWanted = Mathf.Clamp01(level);
+            backSpeed = Mathf.Abs(back - backWanted) / Mathf.Max(0.01f, seconds);
+            duckHold = 0f;
+        }
+
+        /// <summary>How much of the music is left right now, 0 to 1, without the volume sliders.</summary>
+        public float MusicShare => duck * back;
+
+        /// <summary>Whether a one-shot whose id begins like this can be heard.</summary>
+        public bool IsSounding(string prefix)
+        {
+            foreach (Voice v in voices) if (v.Busy && v.Entry.id.StartsWith(prefix, System.StringComparison.Ordinal)) return true;
+            return false;
+        }
+
+        /// <summary>Every scene brings its own listener, so the ceiling behind the mix has to move in again.</summary>
+        internal void GuardOutput()
+        {
+            if (ceiling != null && ceiling.isActiveAndEnabled) return;
+            var ear = FindFirstObjectByType<AudioListener>();
+            if (ear != null && !ear.TryGetComponent(out ceiling)) ceiling = ear.gameObject.AddComponent<MasterCeiling>();
         }
 
         /// <summary>The prototype's music objects still exist in some scenes; never let two songs play at once.</summary>

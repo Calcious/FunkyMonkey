@@ -178,11 +178,13 @@ namespace FunkyMonkey.Tests
             Assert.That(GameProgress.IsCleared(BossIds.PunkRat));
             Assert.That(GameProgress.Knows(MoveTechIds.Scurry));
             Assert.That(GameProgress.OwnsOutfit(OutfitIds.RiotGear));
-            Assert.That(GameProgress.RemixAttack, Is.EqualTo(RemixAttacks.GarbageDayId), "the first Remix Attack is equipped by itself");
+            Assert.That(GameProgress.OwnsRemix(RemixAttacks.GarbageDayId));
+            Assert.That(GameProgress.RemixAttack, Is.EqualTo(RemixAttacks.FunkyExplosion), "nothing is swapped behind his back");
+            Assert.That(GameProgress.KatanaIsNew(KatanaIds.Punk));
             var screen = Object.FindFirstObjectByType<VictoryScreen>();
             for (float t = 0f; t < 40f && !screen.IsOpen; t += Time.deltaTime) { director.SkipDialogue(); yield return null; }
             Assert.That(screen.IsOpen);
-            yield return new WaitForSecondsRealtime(1.8f);
+            yield return JourneyTests.ShowOver(screen);
             yield return JourneyTests.Capture("P7_victory");
         }
 

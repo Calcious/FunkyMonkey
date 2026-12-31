@@ -147,7 +147,7 @@ public static partial class FunkyClips
     /// <summary>Lays the finished picture flat, as if it were turning on a plate seen from slightly above. The outline is taken off first and drawn again afterwards, so it stays one pixel wide.</summary>
     static void Plate(Fig g, double k, double upC, double lean)
     {
-        Rgba ink = FunkyLook.Ink; var s = new PixelCanvas(g.W, g.H); Array.Copy(g.C.Px, s.Px, s.Px.Length); var m = (Mat[])g.M.Clone();
+        Rgba ink = FunkyLook.Ink; var s = new PixelCanvas(g.W, g.H); Array.Copy(g.C.Px, s.Px, s.Px.Length); var m = (Mat[])g.M.Clone(); var order = new int[g.Order.Length];
         for (int y = 0; y < g.H; y++) for (int x = 0; x < g.W; x++) if (g.C.Get(x, y) == ink && (g.C.Get(x - 1, y).A == 0 || g.C.Get(x + 1, y).A == 0 || g.C.Get(x, y - 1).A == 0 || g.C.Get(x, y + 1).A == 0)) s.Px[y * g.W + x] = Rgba.Clear;
         Array.Clear(g.C.Px); Array.Clear(g.M); double cy = G - upC;
         for (int y = 0; y < G - 1; y++) for (int x = 1; x < g.W - 1; x++)
@@ -155,9 +155,9 @@ public static partial class FunkyClips
             double v = (y + .5 - cy - (x + .5 - CX) * lean) / k; int sy = (int)Math.Floor(cy + v); if (sy < 0 || sy >= g.H) continue; Rgba c = s.Get(x, sy); int at = sy;
             // of the rows that fall together the brightest wins: blades and hat brims must not blink
             Rgba other = s.Get(x, sy + 1); if (other.A > 0 && (c.A == 0 || other.R + other.G + other.B > c.R + c.G + c.B + 160)) { c = other; at++; }
-            if (c.A > 0) { g.C.Px[y * g.W + x] = c; g.M[y * g.W + x] = m[at * g.W + x]; }
+            if (c.A > 0) { g.C.Px[y * g.W + x] = c; g.M[y * g.W + x] = m[at * g.W + x]; order[y * g.W + x] = g.Order[at * g.W + x]; }
         }
-        g.C.Outline(ink); g.ClearBelow(G);
+        g.C.Outline(ink); g.ClearBelow(G); g.Bent(order, q => new(q.X, cy + (q.Y - cy) * k + (q.X - CX) * lean));
     }
 
     // 36 frames over 0.72 s (20 ms each); the sword comes past the front at 0.12, 0.24 and 0.36 s = frames 6, 12 and 18, the crash is at 0.54 s = frame 27. The game carries him.

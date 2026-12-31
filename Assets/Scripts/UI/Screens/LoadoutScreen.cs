@@ -705,8 +705,8 @@ namespace FunkyMonkey.UI
                 idleTab = tabColor;
                 AddHitArea();
                 body = UiKit.Img(transform, "row_idle", new UiRect(0, 0, r.W, r.H));
-                tab = UiKit.Img(transform, "tab_white", new UiRect(10, 2, 78, 15));
-                UiKit.Label(transform, slotName, new UiRect(10, 1, 78, 16), Palette.Cream, TextAlign.Center);
+                tab = UiKit.Img(transform, "tab_white", new UiRect(10, 1, 78, 15));
+                UiKit.Label(transform, slotName, new UiRect(10, 0, 78, 16), Palette.Cream, TextAlign.Center);
                 emblem = UiKit.Icon(transform, MoveBrand.Funky.Emblem, new UiRect(97, 0, 15, r.H));
                 edge = UiKit.Img(transform, "white", new UiRect(119, r.H - 5, 0, 1));
                 move = UiKit.Label(transform, "", new UiRect(119, -1, 150, r.H), Palette.Cream);

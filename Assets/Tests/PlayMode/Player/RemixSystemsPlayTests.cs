@@ -145,7 +145,7 @@ namespace FunkyMonkey.Tests
             yield return Until(() => player.RemixMeter == 0f, 1f);
             Assert.AreNotEqual(HitOutcome.Hit, Blow(1f, true));
             Object.FindFirstObjectByType<RemixPerformance>().Skip();
-            yield return Until(() => !RemixPerformance.Playing, 4f);
+            yield return Until(() => !RemixPerformance.Playing, 8f);
         }
 
         [UnityTest]
@@ -188,6 +188,83 @@ namespace FunkyMonkey.Tests
             Assert.AreEqual(Mathf.Max(0f, gained - 2f * RemixAttacks.LostPerDamage / 100f), player.RemixMeter, 1e-3f);
         }
 
+        private void Hurt(float amount, bool stage = false) => player.Vitals.ReceiveHit(new DamageInfo { AttackId = "blow", Team = Team.Boss, Amount = amount, Stagger = 200f, FromStage = stage, Point = player.transform.position });
+
+        [UnityTest]
+        public IEnumerator AFullMeterIsLockedUntilHePlaysIt([Values(false, true)] bool fromTheStage)
+        {
+            int calls = 0;
+            GameEvents.RemixMeterReady += who => calls++;
+            player.EquipRemixAttack(RemixAttacks.HellOfASolo);
+            player.FillRemixMeter();
+            yield return new WaitForSeconds(0.1f);
+            Assert.AreEqual(1, calls);
+            for (int i = 0; i < 2; i++)
+            {
+                float health = player.Vitals.Health;
+                Hurt(20f, fromTheStage);
+                Assert.Less(player.Vitals.Health, health, "it did hurt");
+                Assert.AreEqual(1f, player.RemixMeter, "a blow takes nothing");
+                yield return Until(() => (player.State == PlayerState.Grounded || player.State == PlayerState.Airborne) && !player.Vitals.IsInvulnerable, 5f);
+            }
+            foe.Ready = false;
+            input.PressRemix();
+            yield return new WaitForSeconds(0.1f);
+            Assert.AreEqual(1f, player.RemixMeter, "a refused press takes nothing");
+            Assert.AreEqual(1, calls, "it calls once per filling, never again after a blow");
+            foe.Ready = true;
+            player.RemixCinematics = false;
+            input.PressRemix();
+            yield return Until(() => RemixPerformance.Playing, 1f);
+            Assert.AreEqual(0f, player.RemixMeter, "playing it empties it");
+            yield return Until(() => !RemixPerformance.Playing, 3f);
+            player.FillRemixMeter();
+            yield return new WaitForSeconds(0.1f);
+            Assert.AreEqual(2, calls, "and the next filling calls again");
+        }
+
+        [UnityTest]
+        public IEnumerator BelowFullABlowLowersTheMeter()
+        {
+            player.EquipRemixAttack(RemixAttacks.HellOfASolo);
+            player.FillRemixMeter(0.99f);
+            Hurt(20f);
+            Assert.AreEqual(0.99f - 20f * RemixAttacks.LostPerDamage / 100f, player.RemixMeter, 1e-3f);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator TheLastPointWinsAgainstABlowInTheSameStep([Values(false, true)] bool blowFirst)
+        {
+            player.EquipRemixAttack(RemixAttacks.HellOfASolo);
+            player.FillRemixMeter(0.98f);
+            yield return new WaitForFixedUpdate();
+            if (blowFirst) Hurt(20f);
+            player.FillRemixMeter(0.03f);
+            if (!blowFirst) Hurt(20f);
+            Assert.AreEqual(1f, player.RemixMeter);
+        }
+
+        [UnityTest]
+        public IEnumerator ABlowOfAnEarlierStepIsNotForgiven()
+        {
+            player.EquipRemixAttack(RemixAttacks.HellOfASolo);
+            player.FillRemixMeter(0.98f);
+            Hurt(20f);
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            player.FillRemixMeter(0.03f);
+            Assert.AreEqual(0.89f, player.RemixMeter, 1e-3f);
+        }
+
+        [Test]
+        public void ManySmallSharesReachExactlyFull()
+        {
+            player.EquipRemixAttack(RemixAttacks.HellOfASolo);
+            for (int i = 0; i < 300; i++) player.FillRemixMeter(1f / 300f);
+            Assert.AreEqual(1f, player.RemixMeter);
+        }
+
         [UnityTest]
         public IEnumerator TheSceneStopsTheWorldAndCanBeSkipped()
         {
@@ -224,10 +301,10 @@ namespace FunkyMonkey.Tests
             float start = Time.realtimeSinceStartup;
             input.PressRemix();
             yield return Until(() => foe.Hits.Count == 1, 1.5f);
-            Assert.Less(Time.realtimeSinceStartup - start, 1f);
-            Assert.AreEqual(337.5f, foe.Hits[0].Amount, 0.01f, "half again with the relic");
+            Assert.Less(Time.realtimeSinceStartup - start, 1.4f, "about 0.85 s, plus slow frames");
+            Assert.AreEqual(675f, foe.Hits[0].Amount, 0.01f, "half again with the relic");
             yield return Until(() => foe.Hits.Count == 2, 3f);
-            Assert.AreEqual(337.5f * RemixAttacks.ScreamShare, foe.Hits[1].Amount, 0.01f, "the scream comes back");
+            Assert.AreEqual(675f * RemixAttacks.ScreamShare, foe.Hits[1].Amount, 0.01f, "the scream comes back");
         }
 
         [UnityTest]
@@ -533,7 +610,7 @@ namespace FunkyMonkey.Tests
             DamageInfo blow = foe.Hits[0];
             Assert.IsTrue(blow.Remix);
             Assert.AreEqual(RemixAttacks.Damage, blow.Amount, 0.01f);
-            Assert.AreEqual(225f, RemixAttacks.Damage, "a quarter more than the 180 it was");
+            Assert.AreEqual(450f, RemixAttacks.Damage, "twice the 225 it was");
             yield return Until(() => player.State == PlayerState.Grounded, 3f);
         }
 

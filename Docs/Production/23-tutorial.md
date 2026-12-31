@@ -28,7 +28,7 @@ Side B, "The good stuff":
 8. **Turn It Up**: Volume, Tempo and Discord on lent moves: build it, see it, spend it.
 9. **Make It Yours**: the loadout: put a lent boss move into a slot, see the build bonus change, try it at once. Then the dice.
 10. **Borrowed Steps**: three lent Move Techs of clearly different feel, tried one after another.
-11. **House Tour**: what waits in the Shrine: relics (wear a lent one and feel its gain and its price), rematches, jukebox, closet, glossary. Short, on a small model of the Shrine.
+11. **House Tour**: what waits in the Shrine: relics (wear a lent one and feel its gain and its price), rematches, jukebox, closet, glossary; then a few swings with the lent goat katana (one per beaten boss, one bonus each, on the record wheel in the Shrine). Short, on a small model of the Shrine.
 12. **Showtime**: a real little duel: gate, title, a dummy dressed as a samurai with three acts and five readable attacks, everything the player has learned in play, a grade at the end. Losing only means again. Then: "That's the whole tape. Now go be somebody." New Game / Continue / main menu.
 
 ## Where it lives

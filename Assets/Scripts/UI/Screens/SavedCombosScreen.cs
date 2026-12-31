@@ -4,10 +4,10 @@ using UnityEngine.UI;
 
 namespace FunkyMonkey.UI
 {
-    /// <summary>Ten places to keep a combo with its Move Tech, Remix Attack and off-hand. Outside the Shrine they can only be looked at.</summary>
+    /// <summary>Ten places to keep a combo with its Move Tech, Remix Attack, off-hand and katana. Outside the Shrine they can only be looked at.</summary>
     public sealed class SavedCombosScreen : UiScreen
     {
-        private const int Steps = LoadoutList.OffHandSlot + 1;
+        private const int KatanaStep = LoadoutList.OffHandSlot + 1, Steps = KatanaStep + 1;
         private readonly List<UiControl> rows = new List<UiControl>();
         private readonly Image[] emblems = new Image[Steps];
         private readonly PixelText[] stepNames = new PixelText[Steps];
@@ -40,7 +40,7 @@ namespace FunkyMonkey.UI
             setText = UiTerms.On(UiKit.Label(about, "", UiLayout.Saves.SetText, UiTheme.Dim));
             for (int i = 0; i < Steps; i++)
             {
-                UiKit.Label(about, LoadoutList.SlotName(i), UiLayout.Saves.Step.Row(i, UiLayout.Saves.StepStep), UiTheme.Dim);
+                UiKit.Label(about, i == KatanaStep ? "Katana" : LoadoutList.SlotName(i), UiLayout.Saves.Step.Row(i, UiLayout.Saves.StepStep), UiTheme.Dim);
                 emblems[i] = UiKit.Icon(about, MoveBrand.Funky.Emblem, UiLayout.Saves.StepEmblem.Row(i, UiLayout.Saves.StepStep));
                 stepNames[i] = UiKit.Label(about, "", UiLayout.Saves.StepName.Row(i, UiLayout.Saves.StepStep), Palette.Cream);
             }
@@ -102,14 +102,14 @@ namespace FunkyMonkey.UI
                 string id = IdOf(saved, i);
                 bool any = !string.IsNullOrEmpty(id);
                 MoveView move = any ? Find(i, id) : null;
-                MoveBrand brand = MoveBrand.Of(id);
+                MoveBrand brand = i == KatanaStep ? MoveBrand.OfBoss(Katanas.BossOf(id)) : MoveBrand.Of(id);
                 emblems[i].enabled = move != null;
                 emblems[i].sprite = UiTheme.Emblem(brand);
-                stepNames[i].Text = move != null ? move.Name : any ? "No longer known" : saved != null && i != LoadoutList.OffHandSlot ? "None" : "";
+                stepNames[i].Text = move != null ? move.Name : any ? "No longer known" : saved == null || i == LoadoutList.OffHandSlot ? "" : i == KatanaStep ? "Stays as it is" : "None";
                 stepNames[i].color = move != null ? UiTheme.Rgb(brand.TextColor) : any ? Palette.Ember : UiTheme.Dim;
             }
             bool lost = saved != null && HasUnknown(saved);
-            note.Text = lost ? "Loading keeps your current move for that step." : readOnly ? "View only. Change moves at the Shrine." : saved == null ? "Save the combo you have equipped now." : "";
+            note.Text = lost ? "That step keeps what you have now." : readOnly ? "View only. Change moves at the Shrine." : saved == null ? "Save the combo you have equipped now." : "";
             note.color = lost ? Palette.Ember : UiTheme.Dim;
             load.gameObject.SetActive(!readOnly);
             save.gameObject.SetActive(!readOnly);
@@ -132,10 +132,15 @@ namespace FunkyMonkey.UI
         }
 
         private static string IdOf(SavedLoadout saved, int step) =>
-            saved == null ? null : step == LoadoutList.TechSlot ? saved.moveTech : step == LoadoutList.RemixSlot ? saved.remixAttack : step == LoadoutList.OffHandSlot ? saved.offHand : saved.moves[step];
+            saved == null ? null : step == LoadoutList.TechSlot ? saved.moveTech : step == LoadoutList.RemixSlot ? saved.remixAttack : step == LoadoutList.OffHandSlot ? saved.offHand : step == KatanaStep ? saved.katana : saved.moves[step];
 
         private static MoveView Find(int step, string id)
         {
+            if (step == KatanaStep)
+            {
+                Katana katana = KatanaShelf.Current.Owns(id) ? Katanas.Find(id) : null;
+                return katana != null ? new MoveView(katana.Id, katana.Name, katana.Bonus) : null;
+            }
             foreach (MoveView m in LoadoutList.Owned(UiServices.Loadout, step)) if (m.Id == id) return m;
             return null;
         }

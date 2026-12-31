@@ -293,7 +293,7 @@ namespace FunkyMonkey.Tests
                         Assert.AreEqual(spot.prompt, said, spot.kind + " speaks again after closing");
                     }
                     // Between the devices nobody speaks: the mat is quiet.
-                    yield return Place(back ? 2f : 49f);
+                    yield return Place(back ? 2f : spots[spots.Count - 1].transform.position.x + 2.5f);
                 }
                 yield return Place(dummy.transform.position.x);
                 yield return new WaitForSeconds(0.2f);
@@ -309,6 +309,7 @@ namespace FunkyMonkey.Tests
             ShrineSpotKind.Rematch => ui.Rematch,
             ShrineSpotKind.Closet => ui.Closet,
             ShrineSpotKind.Relics => ui.Relics,
+            ShrineSpotKind.Katanas => ui.Katanas,
             _ => ui.Jukebox
         };
 

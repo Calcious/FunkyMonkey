@@ -6,6 +6,8 @@ namespace FunkyMonkey
     public class SpriteFx : MonoBehaviour
     {
         [Min(4)] public int capacity = 72;
+        /// <summary>Everything here goes on while the world stands still for a Remix Attack.</summary>
+        public bool OnStage { get; set; }
 
         private sealed class Slot
         {
@@ -47,7 +49,8 @@ namespace FunkyMonkey
         /// <param name="seconds">How long a clip drawn as a loop stays. One round if left out, so nothing played here can stay for good.</param>
         /// <param name="velocity">Moves the effect, in units per second.</param>
         /// <param name="angle">Turns the effect, in degrees.</param>
-        public void Play(string effect, Vector2 position, float facing = 1f, int order = FxOrder.Spark, Transform follow = null, int startFrame = 0, Color? tint = null, float seconds = 0f, Vector2 velocity = default, float angle = 0f)
+        /// <param name="scale">Whole numbers keep the pixels square.</param>
+        public void Play(string effect, Vector2 position, float facing = 1f, int order = FxOrder.Spark, Transform follow = null, int startFrame = 0, Color? tint = null, float seconds = 0f, Vector2 velocity = default, float angle = 0f, float scale = 1f)
         {
             Prepare();
             VfxClip clip = library != null ? library.Find(effect) : null;
@@ -71,6 +74,7 @@ namespace FunkyMonkey
             slot.velocity = velocity;
             slot.renderer.flipX = facing < 0f;
             slot.renderer.transform.rotation = Quaternion.Euler(0f, 0f, angle);
+            slot.renderer.transform.localScale = new Vector3(scale, scale, 1f);
             slot.renderer.sortingOrder = order;
             slot.renderer.color = tint ?? Color.white;
             slot.renderer.enabled = true;
@@ -83,6 +87,13 @@ namespace FunkyMonkey
             Prepare();
             VfxClip clip = library != null ? library.Find(effect) : null;
             return clip != null ? clip.reducedStart : 0;
+        }
+
+        /// <summary>Ends every copy of one effect.</summary>
+        public void Stop(string effect)
+        {
+            if (slots == null) return;
+            foreach (Slot slot in slots) if (slot.clip != null && slot.clip.name == effect) Stop(slot);
         }
 
         public void StopAll()
@@ -98,7 +109,7 @@ namespace FunkyMonkey
             {
                 Slot slot = slots[i];
                 if (slot.clip == null) continue;
-                float dt = slot.clip.unscaled ? unscaled : scaled;
+                float dt = OnStage ? PixelMath.ShowDelta : slot.clip.unscaled ? unscaled : scaled;
                 slot.time += dt;
                 slot.offset += slot.velocity * dt;
                 slot.left -= dt;
@@ -123,6 +134,13 @@ namespace FunkyMonkey
                 at.y += slot.follow.position.y;
             }
             slot.renderer.transform.position = PixelMath.Snap(at);
+        }
+
+        /// <summary>Ends everything that follows this one.</summary>
+        public void StopFollowing(Transform whom)
+        {
+            if (slots == null) return;
+            foreach (Slot slot in slots) if (slot.clip != null && slot.follow == whom) Stop(slot);
         }
 
         private static void Stop(Slot slot)

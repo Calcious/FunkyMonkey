@@ -10,6 +10,8 @@ namespace FunkyMonkey
     {
         public IReadOnlyList<MoveView> Moves, Techs, Remixes, OffHands;
         public IReadOnlyList<string> Relics, Equipped;
+        /// <summary>Worn while the build is chosen: they count, but are never swapped. Null counts for nothing.</summary>
+        public string Katana, Outfit;
     }
 
     /// <summary>Turns what the menus know into a suggested build with its words. Remembers its comparisons until he learns something or changes relics.</summary>
@@ -31,10 +33,10 @@ namespace FunkyMonkey
 
         public SuggestedBuild For(ShufflePool pool)
         {
-            string key = string.Join(" ", pool.Moves.Select(m => m.Id)) + "|" + string.Join(" ", pool.Relics);
+            string key = string.Join(" ", pool.Moves.Select(m => m.Id)) + "|" + string.Join(" ", pool.Relics) + "|" + pool.Katana + "|" + pool.Outfit;
             if (build != null && known == key) return build;
             known = key;
-            return build = new SuggestedBuild(pool.Moves.Where(m => facts.ContainsKey(m.Id)).Select(m => facts[m.Id]), pool.Relics);
+            return build = new SuggestedBuild(pool.Moves.Where(m => facts.ContainsKey(m.Id)).Select(m => facts[m.Id]), pool.Relics, pool.Katana, pool.Outfit);
         }
 
         /// <param name="keyword">What the build should be about, or null.</param>

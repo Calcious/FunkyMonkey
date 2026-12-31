@@ -38,12 +38,12 @@ namespace FunkyMonkey.UI
 
         private void OnEnable()
         {
-            GameEvents.RemixAttackStarted += OnStarted; GameEvents.RemixAttackImpact += OnImpact; GameEvents.RemixAttackEnded += OnEnded;
+            GameEvents.RemixAttackStarted += OnStarted; GameEvents.RemixAttackImpact += OnImpact; GameEvents.RemixAttackEnded += OnEnded; GameEvents.RemixShowStarted += OnShow;
         }
 
         private void OnDisable()
         {
-            GameEvents.RemixAttackStarted -= OnStarted; GameEvents.RemixAttackImpact -= OnImpact; GameEvents.RemixAttackEnded -= OnEnded;
+            GameEvents.RemixAttackStarted -= OnStarted; GameEvents.RemixAttackImpact -= OnImpact; GameEvents.RemixAttackEnded -= OnEnded; GameEvents.RemixShowStarted -= OnShow;
         }
 
         protected override void Build()
@@ -126,6 +126,9 @@ namespace FunkyMonkey.UI
         private void OnImpact(GameObject player, string id) { if (IsOpen && struckAt < 0f) { struckAt = time; Pose(); } }
 
         private void OnEnded(GameObject player, string id) => End();
+
+        /// <summary>The pictures make way for the show in the arena.</summary>
+        private void OnShow(GameObject player, RemixShow show, ShowStage stage, float secondsToStrike) { if (cinematic) End(); }
 
         private void End()
         {

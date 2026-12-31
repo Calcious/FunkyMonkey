@@ -11,10 +11,10 @@ static partial class Icons
     public static readonly Dictionary<string, (Rgba color, Action<Pen> draw)> RemixArt = new()
     {
         ["remix_goat"] = (K("FF7A1A"), BurningNote), ["remix_hawk"] = (K("9B6CFF"), Convertible), ["remix_crow"] = (K("C98A4B"), BulbAndStool),
-        ["remix_dub"] = (K("3FA9F5"), OneButton), ["remix_rap"] = (K("8CCB3F"), DroppedMic), ["remix_punk"] = (K("2EF58A"), BurningDumpster), ["remix_owl"] = (K("B83A5E"), DearDiary), ["remix_pop"] = (K("FF9AC8"), CostumeChange),
+        ["remix_dub"] = (K("3FA9F5"), OneButton), ["remix_rap"] = (K("8CCB3F"), DroppedMic), ["remix_punk"] = (K("2EF58A"), BurningDumpster), ["remix_owl"] = (K("B83A5E"), DearDiary), ["remix_pop"] = (K("FF9AC8"), CostumeChange), ["remix_funky"] = (K("F2B134"), FunkyBlast),
     };
 
-    public static PixelCanvas DrawRemix(string name, int size) => Draw(RemixArt[name].color, RemixArt[name].draw, size);
+    public static PixelCanvas DrawRemix(string name, int size) => Draw(RemixArt[name].color, name == "remix_funky" && size == 16 ? FunkyBlastSmall : RemixArt[name].draw, size);
 
     /// <summary>One jacket on a hanger that is already another one, under the light.</summary>
     static void CostumeChange(Pen p)
