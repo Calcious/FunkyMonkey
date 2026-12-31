@@ -79,6 +79,8 @@ namespace FunkyMonkey
         }
 
         public const string KatanaTurnForward = "sfx.katana.turn_forward", KatanaTurnBack = "sfx.katana.turn_back", KatanaSettled = "sfx.katana.settle", KatanaRefused = "sfx.katana.refused", KatanasArrive = "sfx.katana.arrive";
+        /// <summary>His own button, the same pair for every katana. Not "draw.": that is the big one, when he takes a blade from the wheel.</summary>
+        public const string SwordDrawn = "sfx.katana.unsheathe", SwordSheathed = "sfx.katana.sheathe";
         public static readonly string KatanaTurnPrefix = "sfx.katana.turn", KatanaHumPrefix = "sfx.katana.hum.", KatanaDrawPrefix = "sfx.katana.draw.";
         /// <summary>The light inside a blade, and the blade as it leaves the wheel, by the name of its pictures.</summary>
         public static string KatanaHum(string art) => KatanaHumPrefix + art;

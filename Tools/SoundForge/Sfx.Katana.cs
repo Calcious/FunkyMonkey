@@ -9,6 +9,8 @@ namespace SoundForge;
 public static partial class Sfx
 {
     public static readonly string[] Blades = { "funky", "goat", "hawk", "crow", "dub", "rap", "punk", "owl", "pop", "mantis" };
+    /// <summary>The slide before the click of the sheath, in seconds: as short as three pictures, so both are one sound.</summary>
+    public const double SheathClick = 0.04;
 
     sealed partial class S
     {
@@ -98,6 +100,11 @@ public static partial class Sfx
             s.Thump(0.62, 210, 70, 0.025, 0.09, 1.1, 1.8).Add(Ins.Block(560, 0.8, 0.02), 0.62, 0.5).Blade(0.62, 0.4, 1, 0.3).Blade(0.65, 0.25, 1.3, 0.3).Horns(0.62, 0.28, 0.8, B3, Ds4, Fs4, B4).Pop(0.62, B2, 0.35, 0.7).Clap(0.62, 0.35);
             foreach (double m in new[] { B2, Fs3, B3, Ds4, Cs5 }) s.Epiano(0.62, m, 1.1, 0.4); s.Glitter(0.7, 0.8, 14, 0.25).Room(0.18, 0.82);
         });
+
+        // ---- his own button, with every blade: out with one clean ring, home with a short slide and a click. Below a swing, for he may do it as often as he likes.
+        Def("unsheathe", 2, -21, 0.42, (s, v) => s.Scrape(0, 0.07, 2600, 5200 + 200 * v, 120, 0.3, 0.8).Whoosh(0, 0.13, 2000, 6800 + 300 * v, 2.6, 0.45, 0.5).Metal(0.045, 2960 + 25 * v, 0.15, 0.75, 1.02).Metal(0.047, 2968 + 25 * v, 0.17, 0.4, 1.02));
+        Def("sheathe", 2, -24, 0.28, (s, v) => s.Scrape(0, SheathClick, 3600 - 200 * v, 1900, 110, 0.3, 0.6).Whoosh(0, SheathClick, 3200, 1500, 2.2, 0.35, 0.6)
+            .Thump(SheathClick, 300 - 15 * v, 170, 0.008, 0.018, 0.9, 1.3).Add(Ins.Block(740 + 40 * v, 0.6, 0.01), SheathClick, 0.45).Metal(SheathClick, 1480 + 20 * v, 0.07, 0.3, 1.01).Crack(SheathClick, 1500, 5500, 0.003, 0.45));
     }
 
     /// <summary>The wheel stays a guest of the shrine song: turning, click and hum lie low, a drawn blade and the arrival stand out, and every blade has a voice of its own.</summary>
@@ -111,6 +118,14 @@ public static partial class Sfx
             var into = d.Name.Contains(".draw.") ? draws : d.Name.Contains(".hum.") ? hums : null; if (into == null) continue; var f = new double[21]; /* seven bands, and how each of them dies away */ for (int b = 0; b < 7; b++) { var h = Biquad.HighPass(edge[b]); var l = Biquad.LowPass(edge[b + 1]); var z = x.Select(v => l.P(h.P(v))).ToArray(); for (int k = 0; k < 3; k++) f[b * 3 + k] = 10 * Math.Log10(z[(int)((0.25 * k) * SR)..(int)((0.25 + 0.25 * k) * SR)].Average(v => v * v) + 1e-9); } double m = f.Average(); into[d.Name] = f.Select(v => v - m).ToArray();
         }
         foreach (var (what, set) in new[] { ("draws", draws), ("hums", hums) }) { if (set.Count != Blades.Length) Say($"{set.Count} {what}"); var near = (from a in set from b in set where string.CompareOrdinal(a.Key, b.Key) < 0 select (a.Key.Split('.')[^1] + "/" + b.Key.Split('.')[^1], Math.Sqrt(a.Value.Zip(b.Value, (u, v) => (u - v) * (u - v)).Average()))).MinBy(p => p.Item2); Console.WriteLine($"  {what}: most alike {near.Item1}, {near.Item2:F1} dB apart"); if (near.Item2 < 2) Say($"{near.Item1} {what} are too much alike"); }
+        // His own button: both lie below a light swing, and the click stands where the picture expects it
+        double swing = Loudest(Render(All.First(d => d.Name == "sfx.player.swing_light_1"))[0]);
+        foreach (var d in all.Where(d => d.Name.Contains("sheathe")))
+        {
+            var x = Render(d)[0]; double top = Loudest(x); int at = Array.IndexOf(x, x.MaxBy(v => Math.Abs(v))); double before = ToDb(x.Take((int)((SheathClick - 0.002) * SR)).Max(v => Math.Abs(v))), peak = ToDb(Math.Abs(x[at]));
+            double heard = Enumerable.Range(0, x.Length / 240).Last(i => 10 * Math.Log10(x.Skip(i * 240).Take(240).Average(v => (double)v * v) + 1e-12) > top - 25) * 0.005; Console.WriteLine($"  {d.Name[11..]}: {top:F1} (light swing {swing:F1}), highest point {peak:F1} at {at / (double)SR * 1000:F0} ms, before {SheathClick * 1000:F0} ms {before:F1}, audible for {heard:F2} s"); if (top > swing - 2) Say($"{d.Name} is as heavy as a swing");
+            if (!d.Name.Contains(".sheathe")) continue; if (at < SheathClick * SR || at > (SheathClick + 0.008) * SR) Say($"{d.Name}: the click is not at {SheathClick}"); if (before > peak - 4) Say($"{d.Name}: the slide hides the click");
+        }
         // Twenty quick presses, as the game plays them (AudioRoutes.TurnPitch and TurnGain, the last one fades in 0.05 s)
         var row = new float[SR * 4]; double last = 0; for (int i = 0; i < 20; i++) { double t = 0.13 * i; var x = Render(all.First(d => d.Name == $"sfx.katana.turn_forward_{1 + i % 4}"))[0]; if (i > 0) FadeAll(row, t, 0.05); Mix(row, x, t, 0.8 * FunkyMonkey.WheelTouch.Gain(i)); if (i == 19) last = t; }
         double one = Loudest(row[..(int)(0.12 * SR)]), many = Loudest(row[(int)(0.13 * 6 * SR)..(int)(last * SR)]); Console.WriteLine($"  the first turn {one:F1}, twenty in a row {many:F1}"); if (many > one) Say("turning piles up"); return bad;

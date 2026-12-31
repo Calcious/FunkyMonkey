@@ -127,5 +127,51 @@ namespace FunkyMonkey.Tests
             yield return Rest();
             Assert.AreEqual(1, Times(AudioRoutes.KatanaSettled));
         }
+
+        /// <summary>His own button in the Shrine: one ring when one sees the blade, one click when it is home, the same pair for every katana. A swing brings the blade out without them.</summary>
+        [UnityTest, Timeout(90000)]
+        public IEnumerator TheButtonRingsAndClicksOnceAndASwingDoesNot()
+        {
+            GameProgress.RecordVictory(BossIds.MetalGoat);
+            yield return Visit();
+            var player = Object.FindFirstObjectByType<PlayerController>();
+            var input = (ScriptedPlayerInput)player.Input;
+            int drawn = 0, sheathed = 0;
+            void Drawn(GameObject who) => drawn++;
+            void Sheathed(GameObject who) => sheathed++;
+            GameEvents.SwordDrawn += Drawn;
+            GameEvents.SwordSheathed += Sheathed;
+            try
+            {
+                foreach (string katana in new[] { null, KatanaIds.Goat })
+                {
+                    if (katana != null) { Assert.IsTrue(GameServices.WearKatana(katana), katana); yield return new WaitForSeconds(0.5f); }
+                    heard.Clear(); drawn = sheathed = 0;
+                    input.PressSword();
+                    for (float t = 0f; t < 4f && (drawn == 0 || player.IsFlourishing); t += Time.deltaTime) yield return null;
+                    Assert.AreEqual(1, drawn);
+                    CollectionAssert.AreEqual(new[] { AudioRoutes.SwordDrawn }, Blade(), katana);
+                    input.PressSword();
+                    for (float t = 0f; t < 4f && (sheathed == 0 || player.IsFlourishing); t += Time.deltaTime) yield return null;
+                    Assert.AreEqual(1, sheathed);
+                    CollectionAssert.AreEqual(new[] { AudioRoutes.SwordDrawn, AudioRoutes.SwordSheathed }, Blade(), katana);
+                }
+                heard.Clear(); drawn = 0;
+                input.PressAttack();
+                for (float t = 0f; t < 2f && !player.SwordOut; t += Time.deltaTime) yield return null;
+                Assert.IsTrue(player.SwordOut);
+                yield return new WaitForSeconds(0.3f);
+                Assert.AreEqual(0, drawn);
+                Assert.IsEmpty(Blade(), "a swing has its own sound");
+                Assert.IsNotEmpty(heard);
+            }
+            finally
+            {
+                GameEvents.SwordDrawn -= Drawn;
+                GameEvents.SwordSheathed -= Sheathed;
+            }
+        }
+
+        private string[] Blade() => heard.Where(h => h.StartsWith("sfx.katana.", StringComparison.Ordinal)).ToArray();
     }
 }

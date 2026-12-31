@@ -1643,8 +1643,7 @@ namespace FunkyMonkey
                     if (KeepsSwordPose()) break;
                     if (!IsGrounded || plunging) animator.Play(Look("fall"));
                     else if (string.IsNullOrEmpty(pose)) animator.Play(Look("idle"));
-                    else if (SwordOut && Look(pose) == pose) PutAway();   // first the blade goes home, then he poses
-                    else animator.Play(Look(pose));
+                    else ShowPose(pose);
                     break;
             }
         }

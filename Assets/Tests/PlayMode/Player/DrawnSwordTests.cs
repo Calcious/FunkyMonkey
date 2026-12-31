@@ -42,7 +42,7 @@ namespace FunkyMonkey.Tests
         private readonly List<Object> spawned = new List<Object>();
         private PlayerController player;
         private ScriptedPlayerInput input;
-        private int clicks;
+        private int clicks, drawn;
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -50,7 +50,8 @@ namespace FunkyMonkey.Tests
             yield return EmptyStage.Clear();
             SharedState.DropTestHandlers();
             Block("Floor", 8, new Vector2(0f, -0.5f), new Vector2(200f, 1f));
-            clicks = 0;
+            clicks = drawn = 0;
+            GameEvents.SwordDrawn += who => { drawn++; if (player.IsFlourishing) Assert.IsFalse(Pose() is { Sheathed: true }, "the picture shows the blade already"); };
             GameEvents.SwordSheathed += who => clicks++;
             yield return NewFunky(SwordClips.Set());
         }
@@ -89,6 +90,7 @@ namespace FunkyMonkey.Tests
 
         private TargetDummy Dummy(float x) => Block("Boss", 10, new Vector2(x, 1f), new Vector2(1f, 2f)).AddComponent<TargetDummy>();
         private string Clip => player.animator.Current;
+        private KatanaPose? Pose() => KatanaFrames.Load().TryFind(player.animator.set, player.spriteRenderer.sprite, out KatanaPose pose) ? pose : (KatanaPose?)null;
 
         private static IEnumerator Until(Func<bool> done, float timeout)
         {
@@ -111,7 +113,12 @@ namespace FunkyMonkey.Tests
             yield return Draw();
             Assert.AreEqual("flourish_funky", Clip);
             Assert.IsTrue(player.SwordOut);
+            Assert.AreEqual(0, drawn, "not before one sees the blade");
+            yield return Until(() => Pose() is { Sheathed: false }, 2f);
+            yield return new WaitForSeconds(0.05f);
+            Assert.AreEqual(1, drawn, "with that picture");
             yield return Until(() => !player.IsFlourishing, 4f);
+            Assert.AreEqual(1, drawn);
             Assert.AreEqual("idle_drawn", Clip);
             Assert.AreEqual(0, clicks);
 
@@ -183,6 +190,7 @@ namespace FunkyMonkey.Tests
             if (what == "walk") Assert.Less(player.transform.position.x, 0.1f, "with his first step");
             if (what != "attack" && what != "remix") Assert.AreEqual(drawing, player.SwordOut, "cut short while drawing it is out, while sheathing it is in");
             Assert.AreEqual(0, clicks, "a sheathing that was cut short does not click");
+            Assert.AreEqual(0, drawn, "nor does a flourish that was cut short before the blade was out");
             input.Move = Vector2.zero;
             if (what == "remix") for (float end = Time.realtimeSinceStartup + 8f; player.IsPerforming && Time.realtimeSinceStartup < end;) yield return null;
         }
@@ -195,6 +203,7 @@ namespace FunkyMonkey.Tests
             Assert.AreEqual("quick_draw", Clip, "from the sheath");
             yield return Until(() => player.State == PlayerState.Grounded, 1f);
             Assert.IsTrue(player.SwordOut);
+            Assert.AreEqual(0, drawn, "an attack has its own sounds");
             Assert.IsFalse(player.IsFlourishing, "no flourish in a fight");
             Assert.AreEqual("idle_drawn", Clip);
             yield return new WaitForSeconds(1f);
@@ -246,6 +255,7 @@ namespace FunkyMonkey.Tests
             input.PressSword();
             yield return Until(() => player.SwordOut, 0.3f);
             Assert.IsFalse(player.IsFlourishing);
+            Assert.AreEqual(1, drawn, "at once");
             yield return Until(() => Clip == "run_drawn", 0.1f);
             input.PressSword();
             yield return Until(() => !player.SwordOut, 0.3f);
@@ -288,7 +298,7 @@ namespace FunkyMonkey.Tests
         }
 
         [UnityTest]
-        public IEnumerator LockedTheButtonDoesNothingAndAPosePutsItAwayFirst()
+        public IEnumerator LockedTheButtonDoesNothingAndAPoseWithoutTheBladePutsItAwayFirst()
         {
             player.SetControlEnabled(false);
             input.PressSword();
@@ -303,10 +313,38 @@ namespace FunkyMonkey.Tests
             Assert.IsFalse(player.IsFlourishing, "a scene ends it");
             yield return new WaitForSeconds(0.1f);
             Assert.AreEqual("idle_drawn", Clip);
-            player.SetLockedPose("victory");
+            player.SetLockedPose("look_up");
             yield return Until(() => Clip == PlayerController.SheatheClip, 0.2f);
-            yield return Until(() => Clip == "victory", 3f);
+            yield return Until(() => Clip == "look_up", 3f);
             Assert.IsFalse(player.SwordOut);
+            Assert.AreEqual(1, clicks);
+        }
+
+        [UnityTest]
+        public IEnumerator TheWinSheathesByItselfAndClicksWithThatPicture([Values] bool bladeOut)
+        {
+            if (bladeOut)
+            {
+                yield return Draw();
+                yield return Until(() => !player.IsFlourishing, 4f);
+            }
+            player.SetControlEnabled(false);
+            yield return new WaitForSeconds(0.1f);
+            player.SetLockedPose("victory");
+            yield return Until(() => PlayerController.IsClipOrTwin(Clip, "victory"), 0.1f);
+            Assert.AreEqual(bladeOut, Pose() is { Sheathed: false }, "it begins as he stands there");
+            yield return Until(() => Pose() is { Sheathed: false }, 1f);
+            while (Pose() is { Sheathed: false })
+            {
+                Assert.AreEqual(0, clicks, "not while the blade is out");
+                Assert.IsTrue(PlayerController.IsClipOrTwin(Clip, "victory"));
+                yield return null;
+            }
+            yield return new WaitForSeconds(0.06f);
+            Assert.AreEqual(1, clicks);
+            Assert.IsFalse(player.SwordOut);
+            yield return Until(() => player.animator.Finished, 3f);
+            Assert.IsTrue(PlayerController.IsClipOrTwin(Clip, "victory"), "he holds the end of the pose");
             Assert.AreEqual(1, clicks);
         }
 

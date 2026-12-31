@@ -3308,6 +3308,16 @@ MonoBehaviour:
     maxSimultaneous: 1
     minInterval: 0.1
     loop: 0
+  - id: sfx.katana.sheathe
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 27529caafa2ce254a9c8dee5913c2023, type: 3}
+    - {fileID: 8300000, guid: 90aaee13cb4cb8f45a1c8e3e2f439408, type: 3}
+    volume: 0.8
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.1
+    loop: 0
   - id: sfx.katana.turn_back
     bus: 2
     clips:
@@ -3331,6 +3341,16 @@ MonoBehaviour:
     pitchVariation: 0
     maxSimultaneous: 2
     minInterval: 0.07
+    loop: 0
+  - id: sfx.katana.unsheathe
+    bus: 2
+    clips:
+    - {fileID: 8300000, guid: 9d3f08c0c282ea94e9580786705a3d40, type: 3}
+    - {fileID: 8300000, guid: dd61688f1d9d8d345854b087a42afe08, type: 3}
+    volume: 0.8
+    pitchVariation: 0
+    maxSimultaneous: 1
+    minInterval: 0.1
     loop: 0
   - id: sfx.mantis.act_change
     bus: 2

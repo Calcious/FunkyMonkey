@@ -8,7 +8,8 @@ Asked for by the owner: one button draws and sheathes the katana, each katana wi
 - Attack, jump, Move Tech, off-hand, heal, a blow, a Remix Attack and walking all end the picture at once. Pressed while he walks, the blade is out or in without a picture.
 - Every scene starts with the blade in, and so does a new attempt after a defeat.
 - A move leaves the blade as its last picture shows it. So the first swing brings it out, and Execution, Laser Draw, Silent Wing and Final Goodbye put it away. A clip without a blade changes nothing. After a Remix Attack its last picture counts.
-- A pose of a scene without a twin (the win, looking up at the rack) waits until he has sheathed. The win keeps its timing; the sheathing comes out of the time of the pose.
+- The win sheathes by itself. With the blade out its pose begins at the first picture that shows the blade, with the blade in at the start, and it clicks when that pose puts the blade away. The timing of the encounter does not change. Looking up at the rack shows no blade: there he sheathes first.
+- `GameEvents.SwordDrawn`: the button brought the blade out, sent with the first picture of the flourish that shows it, or at once when he walks. Not for an attack, and not if the flourish is cut short before. `GameEvents.SwordSheathed`: the blade clicks into the sheath, by the button or in the win.
 - With the blade out he does not fidget.
 
 ## Who does what

@@ -226,9 +226,9 @@ namespace FunkyMonkey.Tests
                 yield return new WaitForSeconds(0.1f);
             }
             float won = Time.time;
-            yield return Until(() => player.State == PlayerState.Locked && Clip == PlayerController.SheatheClip, 3f, "he sheathes");
-            yield return Until(() => Clip == "victory", 3f, "then he poses");
-            Assert.IsFalse(player.SwordOut);
+            yield return Until(() => PlayerController.IsClipOrTwin(Clip, "victory"), 3f, "he poses");
+            Assert.IsTrue(player.SwordOut, "straight from the blade in his hand");
+            yield return Until(() => !player.SwordOut, 3f, "the pose sheathes");
             Assert.AreEqual(1, clicks);
             Assert.Less(Time.time - won, director.victoryPause, "within the usual time");
         }

@@ -15,7 +15,7 @@ namespace FunkyMonkey.Tests
         [Test]
         public void EveryKatanaHumsAndIsDrawnInItsOwnVoiceAndNoSoundIsLeftOver()
         {
-            var used = new List<string> { AudioRoutes.KatanaTurnForward, AudioRoutes.KatanaTurnBack, AudioRoutes.KatanaSettled, AudioRoutes.KatanaRefused, AudioRoutes.KatanasArrive };
+            var used = new List<string> { AudioRoutes.KatanaTurnForward, AudioRoutes.KatanaTurnBack, AudioRoutes.KatanaSettled, AudioRoutes.KatanaRefused, AudioRoutes.KatanasArrive, AudioRoutes.SwordDrawn, AudioRoutes.SwordSheathed };
             foreach (Katana k in Katanas.All) { used.Add(AudioRoutes.KatanaHum(k.Art)); used.Add(AudioRoutes.KatanaDraw(k.Art)); }
             Assert.That(Rendered(), Is.EquivalentTo(used));
         }

@@ -57,6 +57,7 @@ namespace FunkyMonkey
         /// <summary>How full Funky's own stagger bar is, 0 to 1.</summary>
         public static Action<float> PlayerBalanceChanged;
         public static Action<GameObject, float> PlayerStaggered;                   // player, seconds
+        public static Action<GameObject> SwordDrawn;                               // the blade comes out by the button, when the picture shows it; an attack does not send this
         public static Action<GameObject> SwordSheathed;                            // the blade clicks into the sheath; not when the sheathing was cut short
         public static Action PlayerDied;
         public static Action<GameObject> PlayerRegenerated;                        // a relic restored some health
@@ -153,6 +154,7 @@ namespace FunkyMonkey
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void ResetAll()
         {
+            SwordDrawn = SwordSheathed = null;
             HitResolved = null; PlayerAttackStarted = null; AttackActive = null; MoveTechUsed = null;
             PlayerJumped = PlayerAirJumped = PlayerLanded = Footstep = null; PlayerHealthChanged = null; FlasksChanged = null; FlaskCharge = null; PlayerDied = null;
             BossTelegraph = null; BossHealthChanged = null; BossPhaseChanged = null; BossDashMarked = null; BossBlinked = null; PadBounced = null; BossDied = null; BossStaggered = null; BossAbsorbed = null; SceneryBroken = null; TravelStarted = null; TravelEnded = null; RunSignal = null;

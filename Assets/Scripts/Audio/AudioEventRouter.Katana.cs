@@ -16,6 +16,7 @@ namespace FunkyMonkey
             KatanaRack.Settled += OnWheelSettled;
             KatanaRack.Taken += OnKatanaTaken;
             KatanaRack.Refused += OnKatanaRefused;
+            GameEvents.SwordDrawn += OnSwordDrawn;
             GameEvents.SwordSheathed += OnSwordSheathed;
         }
 
@@ -25,6 +26,7 @@ namespace FunkyMonkey
             KatanaRack.Settled -= OnWheelSettled;
             KatanaRack.Taken -= OnKatanaTaken;
             KatanaRack.Refused -= OnKatanaRefused;
+            GameEvents.SwordDrawn -= OnSwordDrawn;
             GameEvents.SwordSheathed -= OnSwordSheathed;
         }
 
@@ -64,8 +66,14 @@ namespace FunkyMonkey
             director.Duck(0.3f, 0.75f, 0.7f);   // it sounds in the key of its boss, not in that of the Shrine
         }
 
-        /// <summary>Borrowed from the wheel until it has a sound of its own.</summary>
-        private void OnSwordSheathed(GameObject player) => director.PlayOneShot(AudioRoutes.KatanaSettled, 0f, 0.5f);
+        private void OnSwordDrawn(GameObject player) => director.PlayOneShot(AudioRoutes.SwordDrawn);
+
+        /// <summary>The steel stops ringing once it is in the wood.</summary>
+        private void OnSwordSheathed(GameObject player)
+        {
+            director.FadeOut(AudioRoutes.SwordDrawn, 0.04f);
+            director.PlayOneShot(AudioRoutes.SwordSheathed);
+        }
 
         private void OnKatanaRefused(Katana katana) => director.PlayOneShot(AudioRoutes.KatanaRefused);
     }

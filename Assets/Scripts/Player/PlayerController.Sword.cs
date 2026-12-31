@@ -20,7 +20,7 @@ namespace FunkyMonkey
         private SpriteAnimSet twinsOf;
         private PressBuffer swordPress;
         private string swordPose;                 // the flourish or the sheathing he is showing, or null
-        private float clickIn, homeIn;            // seconds until the sheathing clicks; until the clip in progress puts the blade away
+        private float drawIn, clickIn, homeIn;    // seconds until the flourish shows the blade; until it clicks into the sheath; until the move in progress puts it away
 
         /// <summary>The blade is in his hand. Every scene starts with it in the sheath.</summary>
         public bool SwordOut { get; private set; }
@@ -37,7 +37,9 @@ namespace FunkyMonkey
             EndSwordPose();
             Katana worn = Katanas.Find(katanaId);
             string own = worn != null ? FlourishPrefix + worn.Art : null;
-            ShowSword(own != null && HasClip(own) ? own : FlourishPrefix + KatanaFrames.DefaultArt);
+            string flourish = own != null && HasClip(own) ? own : FlourishPrefix + KatanaFrames.DefaultArt;
+            if (ShowSword(flourish)) drawIn = Mathf.Max(0.01f, FirstOut(flourish) / animator.set.Find(flourish).fps);
+            else GameEvents.SwordDrawn?.Invoke(gameObject);
         }
 
         private void PutAway()
@@ -63,7 +65,7 @@ namespace FunkyMonkey
         private void EndSwordPose()
         {
             swordPose = null;
-            clickIn = 0f;
+            drawIn = clickIn = 0f;
         }
 
         /// <summary>Still showing it? Walking off or its last picture ends it.</summary>
@@ -78,7 +80,34 @@ namespace FunkyMonkey
         private void TickSword(float dt)
         {
             if (homeIn > 0f && (homeIn -= dt) <= 0f) SwordOut = false;
-            if (clickIn > 0f && (clickIn -= dt) <= 0f) GameEvents.SwordSheathed?.Invoke(gameObject);
+            if (drawIn > 0f && (drawIn -= dt) <= 0f) GameEvents.SwordDrawn?.Invoke(gameObject);
+            if (clickIn > 0f && (clickIn -= dt) <= 0f)
+            {
+                SwordOut = false;
+                GameEvents.SwordSheathed?.Invoke(gameObject);
+            }
+        }
+
+        /// <summary>
+        /// A pose of a scene. One that sheathes by itself, like the win, is the sheathing: with the blade out it begins at its first picture that shows the blade.
+        /// Before any other pose without a twin the blade goes home first.
+        /// </summary>
+        private void ShowPose(string clip)
+        {
+            if (Shows(clip) || !HasClip(clip)) return;
+            string look = Look(clip);
+            float home = HomeAt(look);
+            if (home > 0f && home < 1f)
+            {
+                SpriteClip shown = animator.set.Find(look);
+                float from = SwordOut ? (FirstOut(look) + 0.5f) / shown.frames.Length : 0f;
+                if (SwordOut) animator.Pose(look, from);
+                else animator.Play(look);
+                SwordOut = true;
+                clickIn = Mathf.Max(0.01f, (home - from) * shown.Length);
+            }
+            else if (SwordOut && look == clip) PutAway();
+            else animator.Play(look);
         }
 
         /// <summary>A clip that shows the blade leaves it in his hand, or in the sheath if it ends there, like Execution. A clip without a blade changes nothing.</summary>
@@ -100,6 +129,13 @@ namespace FunkyMonkey
             if (poses == null) return -1f;
             for (int i = poses.Length - 1; i >= 0; i--) if (poses[i].HasValue && !poses[i].Value.Sheathed) return (i + 1f) / poses.Length;
             return -1f;
+        }
+
+        /// <summary>The first picture of the clip with the blade out of its sheath, counted from 0; also 0 if there is none.</summary>
+        private static int FirstOut(string clip)
+        {
+            KatanaPose?[] poses = KatanaFrames.Load()?.Poses(clip);
+            return poses == null ? 0 : Mathf.Max(0, Array.FindIndex(poses, p => p.HasValue && !p.Value.Sheathed));
         }
 
         /// <summary>After a Remix Attack he goes on as the last picture of the show left him.</summary>

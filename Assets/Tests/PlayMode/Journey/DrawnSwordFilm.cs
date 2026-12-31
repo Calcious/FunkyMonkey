@@ -199,7 +199,7 @@ namespace FunkyMonkey.Tests
         }
 
         [UnityTest, Timeout(300000)]
-        public IEnumerator Victory()
+        public IEnumerator Victory([Values] bool bladeOut)
         {
             GameProgress.SetKatana(KatanaIds.Funky);
             UiServices.Navigation.RetryBoss(BossIds.EmoOwl);
@@ -207,9 +207,9 @@ namespace FunkyMonkey.Tests
             for (float end = Time.realtimeSinceStartup + 40f; Time.realtimeSinceStartup < end && (director == null || director.State != EncounterState.Fighting); director = Object.FindFirstObjectByType<EncounterDirector>()) yield return null;
             director.boss.enabled = false;
             yield return Meet();
-            input.PressSword();
+            if (bladeOut) input.PressSword();
             yield return new WaitForSeconds(2f);
-            Assert.IsTrue(player.SwordOut);
+            Assert.AreEqual(bladeOut, player.SwordOut);
             director.boss.enabled = true;
             player.Vitals.LeastHealth = 1f;
             while (director.State != EncounterState.Victory)
@@ -218,7 +218,7 @@ namespace FunkyMonkey.Tests
                 yield return null;
             }
             yield return Roll(2.4f);
-            Develop("victory");
+            Develop(bladeOut ? "victory_blade_out" : "victory_blade_in");
         }
     }
 }
