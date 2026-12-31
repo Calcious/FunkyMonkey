@@ -93,8 +93,9 @@ namespace FunkyMonkey
             return true;
         }
 
-        /// <summary>The blade is out, but he only runs, jumps, dodges or stands with it. Its trail is then the thin line of a sheathed one.</summary>
-        private bool Carried => player != null && player.CurrentMoveId == null && animator != null && animator.Current.EndsWith(PlayerController.DrawnClip, System.StringComparison.Ordinal);
+        /// <summary>The blade is out, but he only runs, jumps, dodges or stands with it. Its trail is then the thin line of a sheathed one. In the victory pose he twirls it, so that one keeps its arcs.</summary>
+        private bool Carried => player != null && player.CurrentMoveId == null && animator != null && animator.Current.EndsWith(PlayerController.DrawnClip, System.StringComparison.Ordinal)
+            && !PlayerController.IsClipOrTwin(animator.Current, "victory");
 
         /// <summary>A light runs along the blade to a small star at the point.</summary>
         public void Gleam() { if (BladeView.Now != null) gleam = BladeView.Now.GleamSeconds; }

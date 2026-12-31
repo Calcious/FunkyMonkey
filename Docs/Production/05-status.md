@@ -5,6 +5,13 @@
 - In Unity: open `Assets/Scenes/MainMenu.unity` and press Play.
 - The button list lives in `Assets/Scripts/UI/Shared/ControlsGuide.cs` and feeds the Controls screen and every on-screen hint. A test checks it against the real bindings.
 
+## In work: 0.17 (not released)
+
+- One button draws and sheathes the katana; the blade stays out in duels. Spec: `28-the-drawn-sword.md`. Three flourishes exist (Funky, Emo Owl, Punk Rat), the other katanas use the first.
+- `OutfitLibrary` loads one outfit at a time (`Assets/Resources/Outfits`); the closet shows small mirror sets.
+- `CharacterArtImporter.ImportAll` resets the pivots of 8 files in `goat/fx` and `pop/fx`: restore them from git after using it.
+- Open for the owner: the way he carries the blade, Execution ending in the sheath, the seven other flourishes, both sounds.
+
 ## Added in 0.16 (requested 2026-12-31)
 
 - The blade is in plain sight in every swing: `BladeView` draws it, `SwingHold` keeps it out for a moment at the end of a swing, `KatanaTrail` and `SlashArc.shader` let the slash follow the blade. The slash color belongs to the move (its boss), the blade to the katana. Timing, reach, damage and hitstop are those of 0.15 and are locked by the owner. Setting `BladeView.Look` to `BladeLook.One` in a test shows the old look for a comparison.

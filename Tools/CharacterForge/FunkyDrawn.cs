@@ -29,7 +29,7 @@ public static partial class FunkyClips
         yield return ("throw_drawn", 20, false, ThrowOut()); yield return ("throw_air_drawn", 20, false, ThrowAir().Select((p, i) => Carry(p, "fall", i / 4.0, true))); yield return ("heal_drawn", 12, false, HealOut());
         yield return ("phase_shift_drawn", 27, false, PhaseOut()); yield return ("shoulder_rush_drawn", 31, false, RushOut()); yield return ("bass_leap_drawn", 33, false, LeapOut());
         yield return ("scurry_drawn", 50, false, ScurryOut()); yield return ("shadow_glide_drawn", 40, false, GlideOut()); yield return ("spotlight_step_drawn", 40, false, LightOut());
-        yield return ("death_drawn", 11, false, DeathOut()); yield return ("dizzy_drawn", 14, false, DizzyOut());
+        yield return ("death_drawn", 11, false, DeathOut()); yield return ("dizzy_drawn", 14, false, DizzyOut()); yield return ("victory_drawn", 11, false, VictoryOut());
     }
 
     /// <summary>The same pose with changes, and its effects kept.</summary>
@@ -132,6 +132,13 @@ public static partial class FunkyClips
     {
         int i = 0; foreach (var p in Death()) { int k = i++; yield return k < 2 ? Held(p, 19, -4, -26 - k * 8) : k == 2 ? Held(p, 19, 3, -14) : k < 6 ? Held(p, 14, 18, 14) : k == 6 ? Held(p, 20, 10, 12) : Held(p, 23, 5, 3); }
     }
+    /// <summary>From the guard into the headstand: the other hand takes the ground and he holds the hilt up to his tail, which has it in the next picture.</summary>
+    static IEnumerable<FunkyPose> VictoryOut() => Victory().Select((p, i) => i switch
+    {
+        0 => Twin(Carry(p, "idle"), q => { q.HNX = 15; q.HNY = 11; q.Sword = 12; }),
+        1 => Held(p, -17, -17, 122, q => { q.NPlant = false; q.FPlant = true; q.HFX = p.HNX; q.HFY = p.HNY; q.EF = 1; q.EN = -1; q.Tail = 246; }),
+        _ => p
+    });
     static IEnumerable<FunkyPose> DizzyOut()
     {
         int i = 0; foreach (var p in Dizzy()) { int k = i++; yield return k < 17 ? p : k == 17 ? Held(p, 12, 13, 34, q => q.Blade = 1) : Carry(p, "idle", 0, k == 18); }
