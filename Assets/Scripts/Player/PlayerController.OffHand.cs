@@ -121,6 +121,7 @@ namespace FunkyMonkey
                 FreeThrow().Begin(offHand, body.position + new Vector2(0f, from.y - body.position.y), from, Facing, slant + (i - (several - 1) * 0.5f) * OffHands.FanSpread, !IsGrounded, throwNumber);
             if (State != PlayerState.Attacking)
             {
+                EndSwordPose();
                 string clip = State == PlayerState.OnWall ? ThrowWallClip : IsGrounded ? ThrowClip : ThrowAirClip;
                 if (HasClip(clip)) { Play(clip, ThrowPoseSeconds); throwPose = ThrowPoseSeconds; }
             }

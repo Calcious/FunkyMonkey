@@ -39,7 +39,8 @@ namespace FunkyMonkey
             waiting = holding = false;
             if (BladeView.Now == null || player == null || who != player.gameObject || animator == null || animator.set == null || player.library == null) return;
             MoveDefinition move = player.library.Find(moveId);
-            clip = move != null ? animator.set.Find(move.clip) : null;
+            // the clip that runs: with the blade out already it may be the twin
+            clip = move != null && PlayerController.IsClipOrTwin(animator.Current, move.clip) ? animator.set.Find(animator.Current) : null;
             if (clip == null || clip.frames == null || clip.frames.Length == 0 || move.Duration <= 0f) return;
             from = Mathf.CeilToInt((move.startup + move.active) / move.Duration * clip.frames.Length - 0.01f);
             waiting = true;

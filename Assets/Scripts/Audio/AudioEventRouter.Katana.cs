@@ -16,6 +16,7 @@ namespace FunkyMonkey
             KatanaRack.Settled += OnWheelSettled;
             KatanaRack.Taken += OnKatanaTaken;
             KatanaRack.Refused += OnKatanaRefused;
+            GameEvents.SwordSheathed += OnSwordSheathed;
         }
 
         private void LeaveWheel()
@@ -24,6 +25,7 @@ namespace FunkyMonkey
             KatanaRack.Settled -= OnWheelSettled;
             KatanaRack.Taken -= OnKatanaTaken;
             KatanaRack.Refused -= OnKatanaRefused;
+            GameEvents.SwordSheathed -= OnSwordSheathed;
         }
 
         /// <summary>The wheel itself answers these presses, so the click of the menu would only be in the way. "Denied" stays for the one he already wears: there the wheel says nothing.</summary>
@@ -61,6 +63,9 @@ namespace FunkyMonkey
             director.PlayOneShot(AudioRoutes.KatanaDraw(katana.Art));
             director.Duck(0.3f, 0.75f, 0.7f);   // it sounds in the key of its boss, not in that of the Shrine
         }
+
+        /// <summary>Borrowed from the wheel until it has a sound of its own.</summary>
+        private void OnSwordSheathed(GameObject player) => director.PlayOneShot(AudioRoutes.KatanaSettled, 0f, 0.5f);
 
         private void OnKatanaRefused(Katana katana) => director.PlayOneShot(AudioRoutes.KatanaRefused);
     }

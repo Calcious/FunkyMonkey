@@ -7,7 +7,7 @@ namespace FunkyMonkey
     public struct PlayerInputFrame
     {
         public Vector2 Move;
-        public bool JumpHeld, AttackHeld, JumpPressed, AttackPressed, MoveTechPressed, HealPressed, RemixPressed, OffHandPressed;
+        public bool JumpHeld, AttackHeld, JumpPressed, AttackPressed, MoveTechPressed, HealPressed, RemixPressed, OffHandPressed, SwordPressed;
         /// <summary>A direction was tapped twice. Only a Move Tech that travels answers to it.</summary>
         public bool DirectionTapped;
     }
@@ -48,7 +48,8 @@ namespace FunkyMonkey
                 DirectionTapped = tapped,
                 HealPressed = player.Heal.WasPressedThisFrame(),
                 RemixPressed = player.Remix.WasPressedThisFrame(),
-                OffHandPressed = player.Offhand.WasPressedThisFrame()
+                OffHandPressed = player.Offhand.WasPressedThisFrame(),
+                SwordPressed = player.Sword.WasPressedThisFrame()
             };
         }
 
@@ -75,13 +76,14 @@ namespace FunkyMonkey
         public void PressHeal() => frame.HealPressed = true;
         public void PressRemix() => frame.RemixPressed = true;
         public void PressOffHand() => frame.OffHandPressed = true;
+        public void PressSword() => frame.SwordPressed = true;
 
         public void SetActive(bool active) { }
 
         public PlayerInputFrame Read()
         {
             PlayerInputFrame result = frame;
-            frame.JumpPressed = frame.AttackPressed = frame.MoveTechPressed = frame.HealPressed = frame.RemixPressed = frame.OffHandPressed = frame.DirectionTapped = false;
+            frame.JumpPressed = frame.AttackPressed = frame.MoveTechPressed = frame.HealPressed = frame.RemixPressed = frame.OffHandPressed = frame.SwordPressed = frame.DirectionTapped = false;
             return result;
         }
     }

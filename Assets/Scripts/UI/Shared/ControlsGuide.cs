@@ -69,6 +69,7 @@ namespace FunkyMonkey.UI
                 AKey, DKey), List(East, ControlPiece.Say("or double-tap"), Stick)),
             new ControlRow("Heal", List(QKey), List(Shoulder)),
             new ControlRow("Remix Attack", List(RKey), List(Trigger)),
+            new ControlRow("Draw or sheathe", List(ControlPiece.Cap("Middle mouse", "Sword", "<Mouse>/middleButton")), List(ControlPiece.Say("press"), ControlPiece.Cap("Right stick", "Sword", G + "rightStickPress"))),
             new ControlRow("Interact", List(EKey), List(North)),
             new ControlRow("Drop through platform", List(ControlPiece.Cap("S", "Move", K + "s"), Or, ControlPiece.Cap("Down", "Move", K + "downArrow")), List(Stick, ControlPiece.Say("down"), Or, MenuPad, ControlPiece.Say("down"))),
             new ControlRow("Pause", List(Escape), List(Start))

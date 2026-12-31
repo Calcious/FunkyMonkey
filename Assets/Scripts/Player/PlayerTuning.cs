@@ -32,6 +32,7 @@ namespace FunkyMonkey
         public float healBuffer = 0.1f;
         public float remixBuffer = 0.2f;
         public float offHandBuffer = 0.15f;
+        public float swordBuffer = 0.1f;
 
         [Header("Walls")]
         public float wallHangSeconds = 0.7f;

@@ -115,6 +115,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "Sword",
+                    "type": "Button",
+                    "id": "6d2f8b43-17ce-4a95-b0e6-93f51c7a2d84",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "Dash",
                     "type": "Button",
                     "id": "ed7648f9-dbe8-4512-aa4e-b9e9c8f75e62",
@@ -615,6 +624,28 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Offhand",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "e8a35c1f-0b94-4d67-8c2a-5f7e1d903b46",
+                    "path": "<Mouse>/middleButton",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Sword",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "40c9d7e2-b6f5-4813-9a7d-2e8b6c0f15a3",
+                    "path": "<Gamepad>/rightStickPress",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "Sword",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

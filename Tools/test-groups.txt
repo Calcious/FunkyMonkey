@@ -7,16 +7,16 @@
 # [Explicit] never run by themselves and stand under "on request", so that nobody overlooks them.
 
 smoke      : EditMode/* TitleTests PlayerCombatTests KatanaMenuTests SharedStateGuardTests
-on request : BotDuel MantisDuel FilmProof TrailerShots BladeViewTests.Film
+on request : BotDuel MantisDuel FilmProof TrailerShots BladeViewTests.Film DrawnSwordFilm
 extra duels: MantisDuel BotDuel.Average BotDuel.HawkAverage BotDuel.CrowAverage BotDuel.DubAverage BotDuel.RapAverage BotDuel.PunkAverage BotDuel.OwlAverage BotDuel.PopAverage
 slow       : SuggestedBuildTests MainstreamMantisRulesTests
 
 # Funky, his moves and his gear
-Scripts/(Player|Core|Input)/                      : PlayerCombatTests HeldAttackTests RemixSystemsPlayTests OffHandAndWallTests GearBonusPlayTests FreshSaveGearTests MantisRewardPlayTests ShrinePracticeTests
+Scripts/(Player|Core|Input)/                      : PlayerCombatTests HeldAttackTests RemixSystemsPlayTests OffHandAndWallTests GearBonusPlayTests FreshSaveGearTests MantisRewardPlayTests ShrinePracticeTests DrawnSwordTests DrawnSwordSceneTests
 Scripts/Player/Remix|Core/Remix|ShowFx|CalmShow|FlashBudget|PresentationRoot\.Show|Art/Remix/ : RemixShowTourTests RemixTourTests HitmakerTourTests LiveShowAudioTests
 Scripts/Player/ComboFlow|BuildShuffle|SuggestedBuild|SuggestedWords|Core/(Build|MoveTraits|Outfit|Katanas|OffHands) : SuggestedBuildTests ShuffleTourTests GearBonusPlayTests FreshSaveGearTests
 Data/Moves/                                       : PlayerCombatTests RemixSystemsPlayTests RemixTourTests SuggestedBuildTests
-Characters/funky|SwingHold|BladeView|KatanaInHand|KatanaTrail|KatanaFrames|Art/Katanas/ : BladeViewTests KatanaInHandTests PlayerCombatTests RemixTourTests
+Characters/funky|SwingHold|BladeView|KatanaInHand|KatanaTrail|KatanaFrames|Art/Katanas/ : BladeViewTests KatanaInHandTests PlayerCombatTests RemixTourTests DrawnSwordTests DrawnSwordSceneTests
 
 # The Shrine and the katanas
 Katana|WheelMotion|WheelTouch|Environments/shrine/ : KatanaInHandTests KatanaMenuTests ShrineRackTests LiveKatanaAudioTests BladeViewTests

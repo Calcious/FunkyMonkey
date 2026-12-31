@@ -80,6 +80,22 @@ namespace FunkyMonkey
             return along * Mathf.Max(1f, tip - back) - edge * lift;
         }
 
+        private const float FullShare = 1.05f, LongestShare = 1.5f;   // in the table; beyond the first the picture asks for a blade as long as in a swing
+
+        /// <param name="longer">0 to 1: how much of the length of a swing this picture asks for.</param>
+        private bool Find(Sprite sprite, out KatanaPose pose, out float longer)
+        {
+            longer = 0f;
+            if (!frames.TryFind(animator != null ? animator.set : wardrobe, sprite, out pose)) return false;
+            if (pose.Blade <= FullShare) return true;
+            longer = Mathf.Clamp01((pose.Blade - 1f) / (LongestShare - 1f));
+            pose = new KatanaPose(pose.Hand, pose.Angle, 1f, pose.Mirrored);
+            return true;
+        }
+
+        /// <summary>The blade is out, but he only runs, jumps, dodges or stands with it. Its trail is then the thin line of a sheathed one.</summary>
+        private bool Carried => player != null && player.CurrentMoveId == null && animator != null && animator.Current.EndsWith(PlayerController.DrawnClip, System.StringComparison.Ordinal);
+
         /// <summary>A light runs along the blade to a small star at the point.</summary>
         public void Gleam() { if (BladeView.Now != null) gleam = BladeView.Now.GleamSeconds; }
 
@@ -243,20 +259,24 @@ namespace FunkyMonkey
 
             Sprite sprite = body.sprite;
             KatanaPose pose = default;
-            bool shown = body.enabled && frames.TryFind(animator != null ? animator.set : wardrobe, sprite, out pose);
+            float longer = 0f;
+            bool shown = body.enabled && Find(sprite, out pose, out longer);
             view = player != null && !RemixPerformance.OnStage ? BladeView.Now : null;
             flying = false;
             if (body.enabled && (!shown || pose.Sheathed) && Flies(out KatanaPose away)) { pose = away; flying = shown = true; }
             if (picture.enabled != shown) picture.enabled = shown;
             bool strikes = view != null && player.CurrentMoveId != null;
             grown = view == null ? 0f : Mathf.MoveTowards(grown, strikes ? 1f : 0f, delta / GrowSeconds);
+            if (view != null && !strikes && longer > 0f) { grown = longer; ahead = behind = 0f; }   // a cut in a flourish has no reach to keep to
             gleam = Mathf.Max(0f, gleam - delta);
             Bare = shown && !pose.Sheathed;
             Point = Bare ? (Vector2)World(pose.Hand + ToPoint(pose)) : Vector2.zero;
             if (player != null)
             {
-                Vector2 grip = Bare && view != null ? (Vector2)World(pose.Hand) : Vector2.zero;
-                Shader.SetGlobalVector(KatanaLine, Bare && view != null ? new Vector4(grip.x, grip.y, Point.x, Point.y) : Vector4.zero);
+                // only a blade at work leads the arcs; one that he merely carries leaves the end of a slash alone
+                bool leads = Bare && view != null && !Carried;
+                Vector2 grip = leads ? (Vector2)World(pose.Hand) : Vector2.zero;
+                Shader.SetGlobalVector(KatanaLine, leads ? new Vector4(grip.x, grip.y, Point.x, Point.y) : Vector4.zero);
             }
             if (!shown) { point.enabled = false; lastSprite = null; trail.Clear(); motes.Tick(delta, default, default, 0f, false, body); return; }
 
@@ -295,7 +315,7 @@ namespace FunkyMonkey
             if (copy == null || mesh == null) return false;
             KatanaPose pose = default;
             Sprite sprite = body != null ? body.sprite : null;
-            bool shown = enabled && frames != null && body.enabled && frames.TryFind(animator != null ? animator.set : wardrobe, sprite, out pose);
+            bool shown = enabled && frames != null && body.enabled && Find(sprite, out pose, out _);
             copy.enabled = shown;
             if (!shown) return false;
             if (look == null || !ReferenceEquals(worn, Chosen)) Wear();
@@ -419,7 +439,7 @@ namespace FunkyMonkey
 
             Vector2 hand = World(pose.Hand), tip = World(pose.Hand + ToPoint(pose));
             Vector2 blade = tip - hand;
-            if (delta > 0f) trail.Move(hand, blade.normalized, pose.Sheathed ? 0f : blade.magnitude, sprite != lastSprite);
+            if (delta > 0f) trail.Move(hand, blade.normalized, pose.Sheathed || Carried ? 0f : blade.magnitude, sprite != lastSprite);
             trail.Tick(delta, body, grown > 0f && !pose.Sheathed ? view.Order - 1 : body.sortingOrder - 2);
             motes.Tick(delta, pose.Sheathed ? (Vector3)hand : World(pose.Hand + pose.Direction * 8f), pose.Sheathed ? (Vector3)hand : (Vector3)tip, PresentationSettings.ReducedFlashing ? heat * 0.4f : heat, true, body);
 

@@ -469,6 +469,7 @@ namespace FunkyMonkey
             dropPress.Tick(dt);
             remixPress.Tick(dt);
             offHandPress.Tick(dt);
+            swordPress.Tick(dt);
 
             PlayerInputFrame frame = input.Read();
             if (Led != 0f) frame = new PlayerInputFrame { Move = new Vector2(Mathf.Sign(Led), 0f) };
@@ -488,7 +489,7 @@ namespace FunkyMonkey
                 moveInput = frame.Move;
                 jumpHeld = frame.JumpHeld;
                 // The button that closed the last dialogue line is also jump or attack; it must not do both.
-                if (Time.frameCount == controlReturnedFrame) frame.JumpPressed = frame.AttackPressed = frame.MoveTechPressed = frame.HealPressed = frame.RemixPressed = frame.OffHandPressed = frame.DirectionTapped = false;
+                if (Time.frameCount == controlReturnedFrame) frame.JumpPressed = frame.AttackPressed = frame.MoveTechPressed = frame.HealPressed = frame.RemixPressed = frame.OffHandPressed = frame.SwordPressed = frame.DirectionTapped = false;
                 if (downPressed) dropPress.Press(tuning.jumpBuffer);
                 if (frame.JumpPressed) jumpPress.Press(tuning.jumpBuffer);
                 if (frame.AttackPressed) attackPress.Press(tuning.attackBuffer);
@@ -496,6 +497,7 @@ namespace FunkyMonkey
                 if (frame.HealPressed) healPress.Press(tuning.healBuffer);
                 if (frame.RemixPressed) remixPress.Press(tuning.remixBuffer);
                 if (frame.OffHandPressed) offHandPress.Press(tuning.offHandBuffer);
+                if (frame.SwordPressed) swordPress.Press(tuning.swordBuffer);
             }
             if (spriteRenderer != null) spriteRenderer.flipX = Facing < 0f;
         }
@@ -509,6 +511,7 @@ namespace FunkyMonkey
             dropPress.Clear();
             remixPress.Clear();
             offHandPress.Clear();
+            swordPress.Clear();
             moveInput = Vector2.zero;
             jumpHeld = false;
         }
@@ -526,6 +529,7 @@ namespace FunkyMonkey
             RestoreDroppedPlatforms(dt);
             UpdateGround(dt);
             TickWallTimers(dt);
+            TickSword(dt);
             TickShowtime(dt);
             if (aimLeft > 0f) aimLeft -= dt;
             calm = State == PlayerState.Attacking || !controlEnabled ? 0f : calm + dt;
@@ -658,6 +662,7 @@ namespace FunkyMonkey
             if (moveInput.x != 0f) Face(moveInput.x);
 
             if (TryMoveTech() || TryAttack() || TryDrop() || TryWallJump() || TryJump() || TryHeal() || TryGrabWall()) return;
+            TrySword();
 
             if (wallPush <= 0f || moveInput.x * wallSide < 0f) Run(dt);
             if (jumpRising && !jumpHeld && velocity.y > 0f)
@@ -1311,6 +1316,7 @@ namespace FunkyMonkey
         private void LandRemix(RemixAttack played, IDamageable target, float damage, in ShowStage stage)
         {
             TakePlace(stage.Home);
+            TakeSwordFromPicture();
             Face(stage.Way);
             GameEvents.RemixAttackEnded?.Invoke(gameObject, played.Id);
             vitals.GrantSafety(AfterShowSafety);
@@ -1367,6 +1373,7 @@ namespace FunkyMonkey
         private void StopAction()
         {
             attackQueued = jumpQueued = healQueued = dropQueued = false;
+            EndSwordPose();
             bool leftACut = State == PlayerState.Attacking && DetachLateCut();   // it takes the echo along
             if (echo != null) echo.StopRecording();
             echo = null;
@@ -1410,6 +1417,8 @@ namespace FunkyMonkey
             if (State == PlayerState.MoveTech && next != PlayerState.Dead && next != PlayerState.Locked) SpotlightOn();
             State = next;
             stateTime = 0f;
+            homeIn = 0f;
+            EndSwordPose();
         }
 
         private void OnDamaged(DamageInfo hit)
@@ -1480,7 +1489,11 @@ namespace FunkyMonkey
             ClearThrown();
             feathersOwed = 0;
             FillOffHand();
-            if (State == PlayerState.Dead) EnterNeutral();
+            if (State == PlayerState.Dead)
+            {
+                SwordOut = false;
+                EnterNeutral();
+            }
             vitals.IsProtected = !controlEnabled;
         }
 
@@ -1601,7 +1614,9 @@ namespace FunkyMonkey
 
         private void Play(string clip, float duration = 0f)
         {
-            if (animator != null) animator.Play(clip, duration, true);
+            string look = Look(clip);
+            if (animator != null) animator.Play(look, duration, true);
+            FollowClip(clip, look, duration);
         }
 
         private void Animate(float dt)
@@ -1612,19 +1627,24 @@ namespace FunkyMonkey
             switch (State)
             {
                 case PlayerState.Grounded:
-                    if (plunging) animator.Play("fall");
-                    else if (Mathf.Abs(velocity.x) > 0.5f && moveInput.x != 0f) animator.Play("run");
-                    else if (landPoseLeft > 0f) animator.Play("land");
+                    if (KeepsSwordPose()) break;
+                    if (plunging) animator.Play(Look("fall"));
+                    else if (Mathf.Abs(velocity.x) > 0.5f && moveInput.x != 0f) animator.Play(Look("run"));
+                    else if (landPoseLeft > 0f) animator.Play(Look("land"));
                     else Idle(dt);
                     break;
                 case PlayerState.Airborne:
-                    if (flipping && (animator.Current == AirJumpClip || animator.Current == WallJumpClip) && !animator.Finished) break;
+                    if (flipping && (Shows(AirJumpClip) || animator.Current == WallJumpClip) && !animator.Finished) break;
                     flipping = false;
-                    animator.Play(velocity.y > 0f ? "jump" : "fall");
+                    animator.Play(Look(velocity.y > 0f ? "jump" : "fall"));
                     break;
                 case PlayerState.OnWall: AnimateWall(); break;
                 case PlayerState.Locked:
-                    animator.Play(!IsGrounded || plunging ? "fall" : string.IsNullOrEmpty(pose) ? "idle" : pose);
+                    if (KeepsSwordPose()) break;
+                    if (!IsGrounded || plunging) animator.Play(Look("fall"));
+                    else if (string.IsNullOrEmpty(pose)) animator.Play(Look("idle"));
+                    else if (SwordOut && Look(pose) == pose) PutAway();   // first the blade goes home, then he poses
+                    else animator.Play(Look(pose));
                     break;
             }
         }
@@ -1632,10 +1652,12 @@ namespace FunkyMonkey
         // Left alone for a while, Funky gets restless.
         private void Idle(float dt)
         {
-            if (animator.Current == "idle") idleTime += dt;
-            else if (animator.Current != "idle_fidget" || animator.Finished) idleTime = 0f;
+            if (Shows("idle")) idleTime += dt;
+            else if (!Shows("idle_fidget") || animator.Finished) idleTime = 0f;
             else return;
-            animator.Play(idleTime >= tuning.fidgetAfter ? "idle_fidget" : "idle");
+            // With the blade out he only fidgets if there is a clip for it, or the sword would jump into the sheath.
+            bool fidgets = idleTime >= tuning.fidgetAfter && (!SwordOut || Look("idle_fidget") != "idle_fidget");
+            animator.Play(Look(fidgets ? "idle_fidget" : "idle"));
         }
 
         private void OnDrawGizmosSelected()
