@@ -272,6 +272,7 @@ namespace FunkyMonkey
         }
 
         public SpriteAnimSet Animations(string outfitId) => OutfitLibrary.Load() != null ? OutfitLibrary.Load().Find(outfitId) : null;
+        public SpriteAnimSet Mirror(string outfitId) => OutfitLibrary.Load() != null ? OutfitLibrary.Load().Mirror(outfitId) : null;
 
         // ---------------------------------------------------------------- katanas
 

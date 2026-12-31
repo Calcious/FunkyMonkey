@@ -119,8 +119,10 @@ namespace FunkyMonkey.UI
         IReadOnlyList<OutfitView> Outfits { get; }
         string Worn { get; }
         void Wear(string outfitId);
-        /// <summary>His animations in that outfit, for the mirror. Null shows his portrait instead.</summary>
+        /// <summary>All his animations in that outfit. Loads about 180 MB unless he wears it; the mirror asks for Mirror.</summary>
         SpriteAnimSet Animations(string outfitId);
+        /// <summary>Only his idle clip in that outfit. Null shows his portrait instead.</summary>
+        SpriteAnimSet Mirror(string outfitId);
     }
 
     /// <summary>Scene flow. Implementations should ignore calls while a transition is running.</summary>

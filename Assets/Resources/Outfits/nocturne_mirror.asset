@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c9dcbf2409fb814faa77679cf89223e, type: 3}
+  m_Name: nocturne_mirror
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.SpriteAnimSet
+  clips:
+  - name: idle
+    frames:
+    - {fileID: 505980491, guid: c65f1478cfbc85b4599319e81265fdf5, type: 3}
+    - {fileID: -1426795546, guid: c65f1478cfbc85b4599319e81265fdf5, type: 3}
+    - {fileID: -375821044, guid: c65f1478cfbc85b4599319e81265fdf5, type: 3}
+    - {fileID: 1960385764, guid: c65f1478cfbc85b4599319e81265fdf5, type: 3}
+    - {fileID: -936568595, guid: c65f1478cfbc85b4599319e81265fdf5, type: 3}
+    - {fileID: 1605146710, guid: c65f1478cfbc85b4599319e81265fdf5, type: 3}
+    - {fileID: -447589018, guid: c65f1478cfbc85b4599319e81265fdf5, type: 3}
+    - {fileID: 1668597432, guid: c65f1478cfbc85b4599319e81265fdf5, type: 3}
+    - {fileID: 400894238, guid: c65f1478cfbc85b4599319e81265fdf5, type: 3}
+    - {fileID: 1944295890, guid: c65f1478cfbc85b4599319e81265fdf5, type: 3}
+    - {fileID: -8463275037163403790, guid: c65f1478cfbc85b4599319e81265fdf5, type: 3}
+    - {fileID: 2599178105423738516, guid: c65f1478cfbc85b4599319e81265fdf5, type: 3}
+    fps: 10
+    loop: 1

@@ -93,7 +93,7 @@ namespace FunkyMonkey.UI
                 int index = window.At(i);
                 hangers[i].Show(outfits[index], index == carousel.Index, outfits[index].Id == UiServices.Wardrobe.Worn);
             }
-            clothes = UiServices.Wardrobe.Animations(outfit.Id);
+            clothes = UiServices.Wardrobe.Mirror(outfit.Id);
             clip = clothes != null ? clothes.Find("idle") : null;
             if (clip != null && (clip.frames == null || clip.frames.Length == 0)) clip = null;
             DrawMirror();

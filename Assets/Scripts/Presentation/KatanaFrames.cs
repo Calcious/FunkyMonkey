@@ -48,7 +48,8 @@ namespace FunkyMonkey
 
         private readonly Dictionary<string, KatanaPose?[]> clips = new Dictionary<string, KatanaPose?[]>();
         private readonly Dictionary<string, KatanaLook> looks = new Dictionary<string, KatanaLook>();
-        private readonly Dictionary<SpriteAnimSet, Dictionary<Sprite, KatanaPose>> sets = new Dictionary<SpriteAnimSet, Dictionary<Sprite, KatanaPose>>();
+        // by instance id: a table that held the pictures themselves would keep every outfit he ever wore in memory
+        private readonly Dictionary<int, Dictionary<int, KatanaPose>> sets = new Dictionary<int, Dictionary<int, KatanaPose>>();
         private static KatanaFrames loaded;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -114,18 +115,19 @@ namespace FunkyMonkey
         {
             pose = default;
             if (set == null || picture == null) return false;
-            if (!sets.TryGetValue(set, out Dictionary<Sprite, KatanaPose> known)) sets[set] = known = Read(set);
-            return known.TryGetValue(picture, out pose);
+            int id = set.GetInstanceID();
+            if (!sets.TryGetValue(id, out Dictionary<int, KatanaPose> known)) sets[id] = known = Read(set);
+            return known.TryGetValue(picture.GetInstanceID(), out pose);
         }
 
-        private Dictionary<Sprite, KatanaPose> Read(SpriteAnimSet set)
+        private Dictionary<int, KatanaPose> Read(SpriteAnimSet set)
         {
-            var known = new Dictionary<Sprite, KatanaPose>(1800);
+            var known = new Dictionary<int, KatanaPose>(1800);
             foreach (SpriteClip clip in set.clips)
             {
                 if (clip.frames == null || !clips.TryGetValue(clip.name, out KatanaPose?[] poses)) continue;
                 for (int i = 0; i < clip.frames.Length && i < poses.Length; i++)
-                    if (clip.frames[i] != null && poses[i].HasValue) known[clip.frames[i]] = poses[i].Value;
+                    if (clip.frames[i] != null && poses[i].HasValue) known[clip.frames[i].GetInstanceID()] = poses[i].Value;
             }
             return known;
         }

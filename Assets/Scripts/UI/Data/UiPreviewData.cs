@@ -174,6 +174,7 @@ namespace FunkyMonkey.UI
         public string Worn { get; private set; } = OutfitIds.Classic;
         public void Wear(string outfitId) => Worn = outfitId;
         public SpriteAnimSet Animations(string outfitId) => null;
+        public SpriteAnimSet Mirror(string outfitId) => null;
 
         public void NewGame() => Report("New Game");
         public void Continue() => Report("Continue");

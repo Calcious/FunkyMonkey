@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c9dcbf2409fb814faa77679cf89223e, type: 3}
+  m_Name: main_stage_mirror
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.SpriteAnimSet
+  clips:
+  - name: idle
+    frames:
+    - {fileID: 164183211, guid: 30a75771e5db03640b84b005d98cff4d, type: 3}
+    - {fileID: 850588291, guid: 30a75771e5db03640b84b005d98cff4d, type: 3}
+    - {fileID: 1220882799, guid: 30a75771e5db03640b84b005d98cff4d, type: 3}
+    - {fileID: 600221142, guid: 30a75771e5db03640b84b005d98cff4d, type: 3}
+    - {fileID: 1471874876, guid: 30a75771e5db03640b84b005d98cff4d, type: 3}
+    - {fileID: 270048378, guid: 30a75771e5db03640b84b005d98cff4d, type: 3}
+    - {fileID: 1569351469, guid: 30a75771e5db03640b84b005d98cff4d, type: 3}
+    - {fileID: 1268256597, guid: 30a75771e5db03640b84b005d98cff4d, type: 3}
+    - {fileID: 1924042038, guid: 30a75771e5db03640b84b005d98cff4d, type: 3}
+    - {fileID: -1721442726, guid: 30a75771e5db03640b84b005d98cff4d, type: 3}
+    - {fileID: -137454867910511135, guid: 30a75771e5db03640b84b005d98cff4d, type: 3}
+    - {fileID: -6775606276012083434, guid: 30a75771e5db03640b84b005d98cff4d, type: 3}
+    fps: 10
+    loop: 1

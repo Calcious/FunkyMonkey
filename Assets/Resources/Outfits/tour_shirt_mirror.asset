@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c9dcbf2409fb814faa77679cf89223e, type: 3}
+  m_Name: tour_shirt_mirror
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.SpriteAnimSet
+  clips:
+  - name: idle
+    frames:
+    - {fileID: -18910226, guid: 5e1667808283c0445aa7900ed1557438, type: 3}
+    - {fileID: 1841564765, guid: 5e1667808283c0445aa7900ed1557438, type: 3}
+    - {fileID: -611581908, guid: 5e1667808283c0445aa7900ed1557438, type: 3}
+    - {fileID: 1032369291, guid: 5e1667808283c0445aa7900ed1557438, type: 3}
+    - {fileID: -2065638390, guid: 5e1667808283c0445aa7900ed1557438, type: 3}
+    - {fileID: 1729803636, guid: 5e1667808283c0445aa7900ed1557438, type: 3}
+    - {fileID: -2061473882, guid: 5e1667808283c0445aa7900ed1557438, type: 3}
+    - {fileID: -709845166, guid: 5e1667808283c0445aa7900ed1557438, type: 3}
+    - {fileID: -1963658780, guid: 5e1667808283c0445aa7900ed1557438, type: 3}
+    - {fileID: -1657725967, guid: 5e1667808283c0445aa7900ed1557438, type: 3}
+    - {fileID: 5924108122544780486, guid: 5e1667808283c0445aa7900ed1557438, type: 3}
+    - {fileID: 1748089871567531530, guid: 5e1667808283c0445aa7900ed1557438, type: 3}
+    fps: 10
+    loop: 1

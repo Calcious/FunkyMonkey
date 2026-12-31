@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c9dcbf2409fb814faa77679cf89223e, type: 3}
+  m_Name: flannel_drifter_mirror
+  m_EditorClassIdentifier: FunkyMonkey.Game::FunkyMonkey.SpriteAnimSet
+  clips:
+  - name: idle
+    frames:
+    - {fileID: 1052939237, guid: de91611c1c14ada41a18f429f79f763f, type: 3}
+    - {fileID: 1229047337, guid: de91611c1c14ada41a18f429f79f763f, type: 3}
+    - {fileID: -1494990971, guid: de91611c1c14ada41a18f429f79f763f, type: 3}
+    - {fileID: -1476017185, guid: de91611c1c14ada41a18f429f79f763f, type: 3}
+    - {fileID: -1460237779, guid: de91611c1c14ada41a18f429f79f763f, type: 3}
+    - {fileID: -2065290186, guid: de91611c1c14ada41a18f429f79f763f, type: 3}
+    - {fileID: -470687447, guid: de91611c1c14ada41a18f429f79f763f, type: 3}
+    - {fileID: 1265988629, guid: de91611c1c14ada41a18f429f79f763f, type: 3}
+    - {fileID: -2037243971, guid: de91611c1c14ada41a18f429f79f763f, type: 3}
+    - {fileID: 1555429742, guid: de91611c1c14ada41a18f429f79f763f, type: 3}
+    - {fileID: -8919083888032025964, guid: de91611c1c14ada41a18f429f79f763f, type: 3}
+    - {fileID: -8205094659038151321, guid: de91611c1c14ada41a18f429f79f763f, type: 3}
+    fps: 10
+    loop: 1

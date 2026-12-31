@@ -1033,22 +1033,35 @@ namespace FunkyMonkey.EditorTools
             }
             AssetDatabase.CreateAsset(portraits, "Assets/Resources/PortraitLibrary.asset");
 
-            var outfits = ScriptableObject.CreateInstance<OutfitLibrary>();
-            outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.Classic, animations = Anims("funky") });
-            outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.SaturdayNight, animations = Anims("funky_saturday") });
-            outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.TourShirt, animations = Anims("funky_tour") });
-            outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.NeonRider, animations = Anims("funky_neon") });
-            outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.FlannelDrifter, animations = Anims("funky_flannel") });
-            outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.MainStage, animations = Anims("funky_stage") });
-            outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.GoldenEra, animations = Anims("funky_golden") });
-            outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.RiotGear, animations = Anims("funky_riot") });
-            outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.Nocturne, animations = Anims("funky_nocturne") });
-            outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.Headliner, animations = Anims("funky_headliner") });
-            outfits.entries.Add(new OutfitLibrary.Entry { id = OutfitIds.Hitmaker, animations = Anims("funky_hitmaker") });
-            AssetDatabase.CreateAsset(outfits, "Assets/Resources/OutfitLibrary.asset");
+            BuildOutfits();
 
             BuildRemixArt();
             BuildIntros();
+        }
+
+        /// <summary>One file per outfit, so that the game loads only the one he wears, and a small one for the mirror.</summary>
+        [MenuItem("Funky Monkey/Rebuild Outfit List")]
+        public static void BuildOutfits()
+        {
+            if (!AssetDatabase.IsValidFolder("Assets/Resources/Outfits")) AssetDatabase.CreateFolder("Assets/Resources", "Outfits");
+            var outfits = ScriptableObject.CreateInstance<OutfitLibrary>();
+            foreach (var (id, folder) in new[]
+            {
+                (OutfitIds.Classic, "funky"), (OutfitIds.SaturdayNight, "funky_saturday"), (OutfitIds.TourShirt, "funky_tour"), (OutfitIds.NeonRider, "funky_neon"),
+                (OutfitIds.FlannelDrifter, "funky_flannel"), (OutfitIds.MainStage, "funky_stage"), (OutfitIds.GoldenEra, "funky_golden"), (OutfitIds.RiotGear, "funky_riot"),
+                (OutfitIds.Nocturne, "funky_nocturne"), (OutfitIds.Headliner, "funky_headliner"), (OutfitIds.Hitmaker, "funky_hitmaker")
+            })
+            {
+                var art = ScriptableObject.CreateInstance<OutfitArt>();
+                art.animations = Anims(folder);
+                AssetDatabase.CreateAsset(art, $"Assets/Resources/{OutfitLibrary.Folder}{id}.asset");
+                var mirror = ScriptableObject.CreateInstance<SpriteAnimSet>();
+                mirror.clips.Add(art.animations.Find("idle"));
+                AssetDatabase.CreateAsset(mirror, $"Assets/Resources/{OutfitLibrary.Folder}{id}{OutfitLibrary.MirrorEnding}.asset");
+                outfits.entries.Add(new OutfitLibrary.Entry { id = id });
+            }
+            AssetDatabase.CreateAsset(outfits, "Assets/Resources/OutfitLibrary.asset");
+            AssetDatabase.SaveAssets();
         }
 
         /// <summary>The pictures of the Remix Attacks (Tools/RemixForge) and all effects with their props (Tools/VfxForge). No scene is touched.</summary>
