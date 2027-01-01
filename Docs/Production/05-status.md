@@ -5,12 +5,13 @@
 - In Unity: open `Assets/Scenes/MainMenu.unity` and press Play.
 - The button list lives in `Assets/Scripts/UI/Shared/ControlsGuide.cs` and feeds the Controls screen and every on-screen hint. A test checks it against the real bindings.
 
-## In work: 0.17 (not released)
+## Added in 0.17 (requested 2026-12-31)
 
 - One button draws and sheathes the katana; the blade stays out in duels. Spec: `28-the-drawn-sword.md`. He carries it on his shoulder. All ten katanas have their own flourish, a thin light follows the swings, and the aura of a boss who can't be hurt is calmer.
 - `OutfitLibrary` loads one outfit at a time (`Assets/Resources/Outfits`); the closet shows small mirror sets.
 - `CharacterArtImporter.ImportAll` resets the pivots of 8 files in `goat/fx` and `pop/fx`: restore them from git after using it.
-- Open for the owner: Execution ending in the sheath, both sounds, the name "Draw!".
+- Tab and View open the loadout. Mainstream Mantis grows with every beaten rival, has four rematch levels, and act 6 has bar surges and three times the records (`22-mainstream-mantis.md`). Every boss is wholly in the picture at the first meeting.
+- The owner has not commented on: Execution ending in the sheath, and both sounds. View and the right stick are untested on a real gamepad.
 
 ## Added in 0.16 (requested 2026-12-31)
 

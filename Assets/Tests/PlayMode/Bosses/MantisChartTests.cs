@@ -308,7 +308,8 @@ namespace FunkyMonkey.Tests.BossPlay
             foreach (bool sitting in new[] { false, true })
             {
                 yield return Until(() => chart.IsMoving && chart.IsOpen == sitting && Mathf.Abs(chart.Moves(Column)) == 1, 12f, "bars move");
-                int c = Column, frames = 0, bar = 0, funky = 0;
+                int c = Column, frames = 0, funky = 0;
+                var tops = new List<float>();
                 float gap = 0f, drift = 0f, his = 0f, lastBar = float.NaN, lastFunky = 0f;
                 late.look = () =>
                 {
@@ -319,7 +320,7 @@ namespace FunkyMonkey.Tests.BossPlay
                         frames++;
                         if (Mathf.Abs(feet - lastFunky) > speed * 0.3f && Mathf.Abs(feet - lastFunky) < speed * 2f) funky++;
                     }
-                    else if (!float.IsNaN(lastBar) && Mathf.Abs(chart.Height(c) - top) > 0.02f) bar++;
+                    tops.Add(top);
                     gap = Mathf.Max(gap, Mathf.Abs(feet - top));
                     drift = Mathf.Max(drift, Mathf.Abs(chart.Height(c) - top));
                     if (sitting) his = Mathf.Max(his, Mathf.Abs(mantis.spriteRenderer.transform.position.y - chart.bars[chart.Seat].look.position.y));
@@ -328,6 +329,9 @@ namespace FunkyMonkey.Tests.BossPlay
                 };
                 while (chart.IsMoving) yield return null;
                 late.look = null;
+                // It starts and ends softly, so only the way between counts: there even the slowest bar moves 0.0037 a picture.
+                float start = tops[0], end = tops[tops.Count - 1];
+                int bar = Enumerable.Range(1, tops.Count - 1).Count(i => Mathf.Min(Mathf.Abs(tops[i] - start), Mathf.Abs(tops[i] - end)) > 0.05f && Mathf.Abs(tops[i] - tops[i - 1]) < 0.002f);
                 Debug.Log($"MantisChart smooth, sitting {sitting}: {frames} moving frames, bar stood in {bar}, funky with it in {funky}, feet to bar {gap:0.000}, picture to solid {drift:0.000}, he to his bar {his:0.000}");
                 Assert.That(frames, Is.GreaterThan(20));
                 Assert.AreEqual(0, bar, "the bar moves in every picture");

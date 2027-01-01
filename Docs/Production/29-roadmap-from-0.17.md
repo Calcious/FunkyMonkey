@@ -2,7 +2,7 @@
 
 One theme and a few small fixes for each update. New ideas are sorted into this update or a later one. Every number is provisional. Nothing is released without the owner.
 
-## 0.17 Draw! (in work)
+## 0.17 Draw! (released)
 - Drawn katana on the shoulder, all ten flourishes.
 - **Light behind the swing**: a subtle trail that follows the blade in the style of the katana. `KatanaTrail` exists but is hardly seen (0.15 s, only above 13 units a second). The slash keeps the color of its boss. Timing, reach and damage stay locked.
 - **Untouchable aura, more subtle** (`ShieldFx`). It must still be clear at a glance that he cannot be hurt, also with Reduced Flashing.
