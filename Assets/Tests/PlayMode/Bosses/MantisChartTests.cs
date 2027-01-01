@@ -215,7 +215,7 @@ namespace FunkyMonkey.Tests.BossPlay
         private int Column => MantisChartRules.ColumnAt(player.transform.position.x);
         private bool OnTop => Column == chart.Seat && Mathf.Abs(Feet - MantisChartRules.Top) < 0.3f;
 
-        /// <summary>Runs to number one with nothing but the normal jump, as far as "reach" from its middle.</summary>
+        /// <summary>Runs to number one with nothing but the two normal jumps, as far as "reach" from its middle.</summary>
         private void Climb(float reach)
         {
             input.JumpHeld = true;
@@ -225,6 +225,7 @@ namespace FunkyMonkey.Tests.BossPlay
             input.Move = new Vector2(side, 0f);
             float wall = (chart.XOf(next) - side * 1.5f - player.transform.position.x) * side;
             if (player.IsGrounded && Column != chart.Seat && chart.Height(next) > Feet + 0.05f && wall < 1.3f) input.PressJump();
+            else if (!player.IsGrounded && player.GetComponent<Rigidbody2D>().linearVelocity.y < 3f && Mathf.Max(chart.Height(next), chart.Height(Column)) > Feet) input.PressJump();
         }
 
         /// <summary>Not at every step: a refill also takes back what he has thrown.</summary>
@@ -235,9 +236,9 @@ namespace FunkyMonkey.Tests.BossPlay
         // ---------------------------------------------------------------- tests
 
         [UnityTest, Timeout(300000)]
-        public IEnumerator NumberOneIsReachedWithNormalJumpsWhateverMoveTechHeHas([ValueSource(nameof(Techs))] string tech)
+        public IEnumerator NumberOneIsReachedWithNormalJumpsWhateverMoveTechHeHas([ValueSource(nameof(Techs))] string tech, [Values(0, 8)] int rivals)
         {
-            player.tuning.airJumps = 0;
+            mantis.Grow(rivals);
             player.EquipMoveTech(tech);
             yield return ToTheChart();
             float slowest = 0f;
@@ -258,7 +259,7 @@ namespace FunkyMonkey.Tests.BossPlay
                 }
                 slowest = Mathf.Max(slowest, climbed);
             }
-            Debug.Log($"MantisChart {tech}: slowest climb {slowest:0.0} s, {blows} records met");
+            Debug.Log($"MantisChart {tech}, {rivals} rivals: slowest climb {slowest:0.0} s, {blows} records met, {hurt:0} damage");
             input.Move = Vector2.zero;
             yield return Until(() => mantis.Act == MainstreamMantisBoss.FinaleAct && !chart.IsShown, 4f, "act 7 on a normal floor");
             yield return Until(() => player.IsGrounded, 1f, "and Funky stands on it");
@@ -271,16 +272,19 @@ namespace FunkyMonkey.Tests.BossPlay
             player.transform.position = new Vector3(x, 0.02f);
             yield return ToTheChart();
             int off = 0, steps = 0;
+            float early = 0f;
             yield return Until(() =>
             {
                 steps++;
                 if (!player.IsGrounded) off++;
+                if (steps * Time.fixedDeltaTime < 15f) early = hurt;
+                KeepAlive();
                 return !chart.IsShown;
             }, 34f, "thirty seconds");
             Assert.AreEqual(MainstreamMantisBoss.FinaleAct, mantis.Act, "it ends by itself");
             Debug.Log($"MantisChart still at {x}: {blows} records, {hurt:0} damage in 30 s, off the ground {off}/{steps}");
             Assert.That(blows, Is.GreaterThan(2), "it is not free");
-            Assert.That(hurt, Is.LessThanOrEqualTo(player.Vitals.maxHealth * 0.5f), "half of the health at most");
+            Assert.That(early, Is.LessThan(player.Vitals.maxHealth * 0.75f), "but there is time to understand it");
             Assert.That(off / (float)steps, Is.LessThan(0.25f), "he keeps his feet on the ground except when a record hits him");
             Assert.That(Feet, Is.LessThan(0.1f));
         }
@@ -408,9 +412,11 @@ namespace FunkyMonkey.Tests.BossPlay
             yield return JourneyTests.Capture("C6_03_record_warning");
             yield return new WaitForSeconds(0.8f);
             yield return JourneyTests.Capture("C6_04_record_rolls");
-            yield return Until(() => !chart.IsMoving && Enumerable.Range(0, 8).Any(i => chart.Moves(i) != 0), 6f, "a trade");
+            yield return Until(() => !chart.IsMoving && Enumerable.Range(0, 8).Any(i => chart.Moves(i) != 0), 6f, "a surge");
             yield return new WaitForSeconds(0.4f);
-            yield return JourneyTests.Capture("C6_05_trade");
+            yield return JourneyTests.Capture("C6_05_surge_announced");
+            yield return new WaitForSeconds(0.7f);
+            yield return JourneyTests.Capture("C6_06_surge");
             for (int visit = 1; visit <= 3; visit++)
             {
                 yield return Until(() => chart.IsOpen, 4f, "he sits");

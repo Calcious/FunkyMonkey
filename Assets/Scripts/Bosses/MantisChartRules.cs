@@ -11,9 +11,12 @@ namespace FunkyMonkey
     public static class MantisChartRules
     {
         public const int Columns = 8;
-        public const float First = 2.5f, Width = 3f, Top = 5.5f, StepPerRank = 0.7f;
+        public const float First = 2.5f, Width = 3f, Top = 5.6f, StepPerRank = 0.75f;
         /// <summary>The highest step a layout may ask for. His normal jump goes a good bit higher.</summary>
-        public const float SafeReach = 2.2f;
+        public const float SafeReach = 2.3f;
+        /// <summary>The highest step after a surge. That takes the second jump, which goes a good bit higher again.</summary>
+        public const float SurgeReach = 3.8f;
+        private static readonly List<int[]>[] surges = new List<int[]>[Columns];
 
         /// <summary>One for each place number one can have. Never a plain staircase: every way up has a valley or a big step in it.</summary>
         public static readonly int[][] Layouts =
@@ -43,25 +46,42 @@ namespace FunkyMonkey
             return true;
         }
 
-        /// <summary>Which two bars may trade places without spoiling the way up. Number one never does.</summary>
-        public static List<(int a, int b)> Trades(int[] ranks)
+        /// <summary>Every layout with number one on this bar that leaves a way up for two jumps.</summary>
+        public static List<int[]> Surges(int leader)
         {
-            var found = new List<(int, int)>();
-            for (int a = 0; a < Columns; a++)
-                for (int b = a + 1; b < Columns; b++)
+            if (surges[leader] != null) return surges[leader];
+            var found = new List<int[]>();
+            var ranks = new int[Columns];
+            ranks[leader] = 1;
+            void Fill(int column, int used)
+            {
+                if (column == Columns) { if (Climbable(ranks, SurgeReach)) found.Add((int[])ranks.Clone()); return; }
+                if (column == leader) { Fill(column + 1, used); return; }
+                for (int rank = 2; rank <= Columns; rank++)
                 {
-                    if (ranks[a] == 1 || ranks[b] == 1 || Mathf.Abs(ranks[a] - ranks[b]) > 2) continue;
-                    if (Climbable(Traded(ranks, a, b), SafeReach)) found.Add((a, b));
+                    if ((used & 1 << rank) != 0) continue;
+                    ranks[column] = rank;
+                    Fill(column + 1, used | 1 << rank);
                 }
-            return found;
+            }
+            Fill(0, 0);
+            return surges[leader] = found;
         }
 
-        public static int[] Traded(int[] ranks, int a, int b)
+        /// <summary>The next layout while he stays where he is: high bars drop, low ones shoot up, the one below Funky above all.</summary>
+        public static int[] Surge(System.Random rng, int[] ranks, int funky)
         {
-            var next = (int[])ranks.Clone();
-            next[a] = ranks[b];
-            next[b] = ranks[a];
-            return next;
+            List<int[]> all = Surges(Leader(ranks));
+            int[] best = null;
+            int most = -1;
+            for (int i = 0; i < 24; i++)
+            {
+                int[] l = all[rng.Next(all.Count)];
+                int score = 3 * Math.Abs(l[funky] - ranks[funky]);
+                for (int c = 0; c < Columns; c++) score += Math.Abs(l[c] - ranks[c]);
+                if (score > most) { most = score; best = l; }
+            }
+            return (int[])best.Clone();
         }
 
         /// <summary>A layout with number one far from Funky, and not where it was.</summary>

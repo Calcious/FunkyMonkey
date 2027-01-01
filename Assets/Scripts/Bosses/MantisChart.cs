@@ -46,15 +46,15 @@ namespace FunkyMonkey
         [Tooltip("How high he leaps over the chart.")] public float leapHeight = 1.4f;
         [Tooltip("Where a blow finds him while he sits on his records. The offset is seen from his feet when he looks to the right.")] public Vector2 seatedSize = new Vector2(1.6f, 3.6f), seatedMiddle = new Vector2(-0.3f, 1.8f);
 
-        [Header("Two bars trade places")]
-        public float tradeEvery = 3f;
-        public float tradeSeconds = 0.6f;
+        [Header("Surge: every bar but his goes somewhere else")]
+        [Tooltip("Seconds of rest before the next one is announced.")] public float surgeEvery = 2f;
+        public float surgeSeconds = 0.7f;
 
         [Header("Records")]
-        [Tooltip("Seconds between two throws, by hits taken.")] public float[] recordEvery = { 4.5f, 3.4f, 2.6f };
+        [Tooltip("Seconds between two throws, by hits taken.")] public float[] recordEvery = { 1.5f, 1.13f, 0.87f };
         [Tooltip("Share of the attack's damage. Thirty seconds without a step cost about half of the health.")] public float recordShare = 0.67f;
-        [Tooltip("For each growth level: how much sooner the next record comes and two bars trade, and how much faster records roll.")] public float grownSooner = 0.15f, grownFaster = 0.08f;
-        public float firstRecord = 1.3f, recordWarning = 0.7f, recordSpeed = 5.5f, recordGravity = 30f, recordHop = 0.9f, recordSize = 0.8f, recordLife = 6f, recordKnockback = 4f;
+        [Tooltip("For each growth level: how much sooner the next record and the next surge come, and how much faster records roll.")] public float grownSooner = 0.15f, grownFaster = 0.08f;
+        public float firstRecord = 0.43f, recordWarning = 0.7f, recordSpeed = 5.5f, recordGravity = 30f, recordHop = 0.9f, recordSize = 0.8f, recordLife = 6f, recordKnockback = 4f;
         [Tooltip("Whoever is this close to him gets no record.")] public float recordSpares = 2f;
         public Vector2 hand = new Vector2(1.2f, 2.9f);
 
@@ -64,7 +64,7 @@ namespace FunkyMonkey
         {
             public BossHazard hazard;
             public Vector2 at, velocity;
-            public float wait;
+            public float wait, gravity;
             public bool glinted;
         }
 
@@ -81,11 +81,11 @@ namespace FunkyMonkey
         private Collider2D funkyBox;
         private System.Random rng;
         private Phase phase = Phase.Hidden;
-        private float clock, phaseTime, nextRecord, nextTrade, tradeTime, arrowTime;
+        private float clock, phaseTime, nextRecord, nextSurge, surgeTime, arrowTime;
         private const float Rest = 0.015f;
         private int seat, lastSeat = -1;
         private Vector2 leapFrom;
-        private bool finished, trading;
+        private bool finished, surging;
         // Pictures between two physics steps.
         private Transform funkyLook, hisLook;
         private Vector3 funkyRest, hisRest;
@@ -103,7 +103,7 @@ namespace FunkyMonkey
         /// <summary>1 it is about to rise or rising, -1 the other way, 0 it stays.</summary>
         public int Moves(int column) => moves[column];
         /// <summary>Bars move right now, not only announced.</summary>
-        public bool IsMoving => phase == Phase.Moving || phase == Phase.Sinking || trading && tradeTime >= warnSeconds;
+        public bool IsMoving => phase == Phase.Moving || phase == Phase.Sinking || surging && surgeTime >= warnSeconds;
         public int RecordCount => records.Count;
         public Vector2 RecordAt(int index) => records[index].at;
         public Vector2 RecordVelocity(int index) => records[index].wait > 0f ? Vector2.zero : records[index].velocity;
@@ -177,7 +177,7 @@ namespace FunkyMonkey
                     break;
                 case Phase.Moving: TickMove(); break;
                 case Phase.Sitting:
-                    TickTrade(dt);
+                    TickSurge(dt);
                     TickThrow(dt);
                     break;
                 case Phase.Falling:
@@ -219,7 +219,7 @@ namespace FunkyMonkey
             if (next == BossState.Attacking || phase == Phase.Hidden) return;
             Forget();
             ClearRecords();
-            trading = false;
+            surging = false;
             Array.Clear(moves, 0, Columns);
             Array.Copy(heights, from, Columns);
             Into(Phase.Sinking);
@@ -272,7 +272,7 @@ namespace FunkyMonkey
             if (funkyLook != null) funkyLook.localPosition = funkyRest;
             funkyLook = null;
             boss = null;
-            trading = false;
+            surging = false;
             Array.Clear(heights, 0, Columns);
             Array.Clear(moves, 0, Columns);
             foreach (MantisChartBar bar in bars) if (bar.root != null) bar.root.gameObject.SetActive(false);
@@ -285,7 +285,7 @@ namespace FunkyMonkey
         /// <summary>New numbers for everybody. First they light up, then they go there.</summary>
         private void Reshuffle()
         {
-            trading = false;
+            surging = false;
             goal = MantisChartRules.Pick(rng, ColumnAt(FunkyX), lastSeat);
             seat = MantisChartRules.Leader(goal);
             for (int i = 0; i < Columns; i++) Send(i, MantisChartRules.HeightOf(goal[i]));
@@ -311,7 +311,7 @@ namespace FunkyMonkey
             Array.Clear(moves, 0, Columns);
             lastSeat = seat;
             nextRecord = firstRecord * Wait;
-            nextTrade = tradeEvery * 0.6f * Wait;
+            nextSurge = surgeEvery * 0.6f * Wait;
             Into(Phase.Sitting);
         }
 
@@ -321,39 +321,33 @@ namespace FunkyMonkey
             for (int i = 0; i < Columns; i++) heights[i] = Mathf.Lerp(from[i], to[i], soft);
         }
 
-        private void TickTrade(float dt)
+        private void TickSurge(float dt)
         {
-            if (!trading)
+            if (!surging)
             {
-                nextTrade -= dt;
-                if (nextTrade > 0f) return;
-                List<(int a, int b)> all = MantisChartRules.Trades(goal);
-                nextTrade = tradeEvery * Wait;
-                if (all.Count == 0) return;
-                // Rather the one Funky stands on: a chart is nothing to rest on.
-                int here = ColumnAt(FunkyX);
-                List<(int a, int b)> near = all.FindAll(t => t.a == here || t.b == here);
-                if (near.Count > 0) all = near;
-                (int a, int b) = all[rng.Next(all.Count)];
-                goal = MantisChartRules.Traded(goal, a, b);
-                Array.Copy(heights, from, Columns);
-                Array.Copy(heights, to, Columns);
-                Send(a, MantisChartRules.HeightOf(goal[a]));
-                Send(b, MantisChartRules.HeightOf(goal[b]));
-                trading = true;
-                tradeTime = arrowTime = 0f;
+                nextSurge -= dt;
+                if (nextSurge > 0f) return;
+                nextSurge = surgeEvery * Wait;
+                goal = MantisChartRules.Surge(rng, goal, ColumnAt(FunkyX));
+                for (int i = 0; i < Columns; i++) Send(i, MantisChartRules.HeightOf(goal[i]));
+                surging = true;
+                surgeTime = arrowTime = 0f;
                 return;
             }
-            tradeTime += dt;
-            if (tradeTime < warnSeconds) return;
-            Shift(Mathf.Clamp01((tradeTime - warnSeconds) / tradeSeconds));
-            if (tradeTime >= warnSeconds + tradeSeconds) Settle();
+            surgeTime += dt;
+            if (surgeTime < warnSeconds) return;
+            Shift(Mathf.Clamp01((surgeTime - warnSeconds) / surgeSeconds));
+            if (surgeTime >= warnSeconds + surgeSeconds) Settle();
         }
+
+        /// <summary>How high a bar will be so many seconds from now. A surge is announced longer than any record flies, so this holds.</summary>
+        private float HeightIn(int column, float seconds) => !surging ? heights[column]
+            : Mathf.Lerp(from[column], to[column], Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((surgeTime + seconds - warnSeconds) / surgeSeconds)));
 
         /// <summary>What was moving stays where it is announced to go only if it is there already.</summary>
         private void Settle()
         {
-            trading = false;
+            surging = false;
             Array.Clear(moves, 0, Columns);
         }
 
@@ -478,10 +472,10 @@ namespace FunkyMonkey
                     Stagger = BossBlows.Stagger(boss.definition.id, damage, false)
                 }
             });
-            records.Add(new Record { hazard = hazard, at = at, wait = recordWarning, velocity = new Vector2(side * recordSpeed * (1f + grownFaster * boss.GrowthLevel), 2f) });
+            records.Add(new Record { hazard = hazard, at = at, wait = recordWarning, velocity = new Vector2(side * recordSpeed * (1f + grownFaster * boss.GrowthLevel), 0f) });
         }
 
-        /// <summary>They hop from bar to bar, one bounce each, over whatever stands in the way.</summary>
+        /// <summary>They hop from the middle of a bar to the middle of the next. No bar ever stands in their way: each hop knows how high it has to go.</summary>
         private void TickRecords(float dt)
         {
             for (int i = records.Count - 1; i >= 0; i--)
@@ -496,6 +490,7 @@ namespace FunkyMonkey
                         GameEvents.BossGlint?.Invoke(boss.gameObject, boss.Position + new Vector2(boss.Facing * 0.3f, 2.9f), r.wait);
                     }
                     r.wait -= dt;
+                    if (r.wait <= 0f) Throw(r);
                     continue;
                 }
                 Roll(r, dt);
@@ -505,24 +500,48 @@ namespace FunkyMonkey
             }
         }
 
+        /// <summary>From his hand over the next bar onto the second, or hard onto the next one if that is in the way.</summary>
+        private void Throw(Record r)
+        {
+            int side = r.velocity.x > 0f ? 1 : -1, first = ColumnAt(r.at.x) + side, second = first + side;
+            if (second >= 0 && second < Columns)
+            {
+                Aim(r, second, recordGravity);
+                float edge = (XOf(first) + side * MantisChartRules.Width * 0.5f - r.at.x) / r.velocity.x;
+                float low = r.at.y - Home.y - recordSize * 0.5f + r.velocity.y * edge - 0.5f * r.gravity * edge * edge;
+                if (low > HeightIn(first, edge) + 0.1f) return;
+            }
+            Aim(r, first, recordGravity);
+        }
+
+        /// <summary>The upward speed that brings it down in the middle of this bar, wherever the bar is by then.</summary>
+        private void Aim(Record r, int column, float gravity)
+        {
+            float time = (XOf(column) - r.at.x) / r.velocity.x, top = HeightIn(Mathf.Clamp(column, 0, Columns - 1), time);
+            r.gravity = gravity;
+            r.velocity.y = (Home.y + top + recordSize * 0.5f - r.at.y) / time + 0.5f * gravity * time;
+        }
+
         private void Roll(Record r, float dt)
         {
-            float radius = recordSize * 0.5f, low = r.at.y - radius - Home.y;
-            r.velocity.y -= recordGravity * dt;
-            int here = ColumnAt(r.at.x), next = ColumnAt(r.at.x + r.velocity.x * dt);
-            bool wall = next != here && heights[next] > low;
-            if (!wall) r.at.x += r.velocity.x * dt;
-            else r.velocity.y = Mathf.Max(r.velocity.y, Speed(heights[next] - low + 0.3f));
-            r.at.y += r.velocity.y * dt;
-            float top = heights[ColumnAt(r.at.x)];
+            float radius = recordSize * 0.5f;
+            r.velocity.y -= r.gravity * dt;
+            r.at += r.velocity * dt;
+            int here = ColumnAt(r.at.x);
+            float top = heights[here];
             if (r.at.y - radius - Home.y > top) return;
             r.at.y = Home.y + top + radius;
             if (r.velocity.y > 0f) return;
-            int ahead = Mathf.Clamp(ColumnAt(r.at.x) + (r.velocity.x > 0f ? 1 : -1), 0, Columns - 1);
-            r.velocity.y = Speed(Mathf.Max(0f, heights[ahead] - top) + recordHop);
+            int next = here + (r.velocity.x > 0f ? 1 : -1);
+            // Over the edge between the two with room to spare, and down in the middle: the higher the wall, the harder it bounces.
+            float time = (XOf(next) - r.at.x) / r.velocity.x, edge = ((XOf(here) + XOf(next)) * 0.5f - r.at.x) / r.velocity.x, gravity = recordGravity;
+            if (next >= 0 && next < Columns && edge > 0.02f)
+            {
+                float rise = HeightIn(next, time) - top, clear = Mathf.Max(HeightIn(next, edge), HeightIn(here, edge)) - top + recordHop;
+                gravity = Mathf.Max(gravity, 2f * (clear - rise * edge / time) / (edge * (time - edge)));
+            }
+            Aim(r, next, gravity);
         }
-
-        private float Speed(float height) => Mathf.Sqrt(2f * recordGravity * Mathf.Max(0f, height));
 
         private void ClearRecords()
         {

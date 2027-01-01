@@ -41977,14 +41977,14 @@ MonoBehaviour:
   leapHeight: 1.4
   seatedSize: {x: 1.6, y: 3.6}
   seatedMiddle: {x: -0.3, y: 1.8}
-  tradeEvery: 3
-  tradeSeconds: 0.6
+  surgeEvery: 2
+  surgeSeconds: 0.7
   recordEvery:
-  - 4.5
-  - 3.4
-  - 2.6
+  - 1.5
+  - 1.13
+  - 0.87
   recordShare: 0.67
-  firstRecord: 1.3
+  firstRecord: 0.43
   recordWarning: 0.7
   recordSpeed: 5.5
   recordGravity: 30

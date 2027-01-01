@@ -48,22 +48,6 @@ namespace FunkyMonkey.Tests.BossEdit
 
         private void Sit() => Assert.IsTrue(rig.RunUntil(() => chart.IsOpen, 4f), "he sits down");
 
-        /// <summary>Every layout the act can ever show: the eight it starts from and all that trades make of them.</summary>
-        private static List<int[]> AllLayouts()
-        {
-            var seen = new Dictionary<string, int[]>();
-            var open = new Queue<int[]>(MantisChartRules.Layouts);
-            while (open.Count > 0)
-            {
-                int[] l = open.Dequeue();
-                string key = string.Join(",", l);
-                if (seen.ContainsKey(key)) continue;
-                seen[key] = l;
-                foreach ((int a, int b) in MantisChartRules.Trades(l)) open.Enqueue(MantisChartRules.Traded(l, a, b));
-            }
-            return seen.Values.ToList();
-        }
-
         [Test]
         public void ANormalJumpGoesWellOverTheHighestStep()
         {
@@ -71,19 +55,83 @@ namespace FunkyMonkey.Tests.BossEdit
             float feet = MantisChartRules.JumpHeight(tuning.jumpVelocity, tuning.gravity, 0.02f);
             Assert.That(feet, Is.InRange(2.8f, 3.07f), "what the jump really does at 50 steps a second");
             Assert.That(feet, Is.GreaterThan(MantisChartRules.SafeReach + 0.5f), "without the second jump, and with room for a late press");
+            Assert.That(tuning.airJumps, Is.GreaterThanOrEqualTo(1));
+            Assert.That(feet + MantisChartRules.JumpHeight(tuning.airJumpVelocity, tuning.gravity, 0.02f), Is.GreaterThan(MantisChartRules.SurgeReach + 1f), "with it, after a surge");
         }
 
         [Test]
         public void FromEveryBarNumberOneCanBeReachedInEveryLayout()
         {
-            List<int[]> all = AllLayouts();
-            Debug.Log($"MantisChart: {all.Count} layouts can occur");
-            Assert.That(all.Count, Is.GreaterThan(MantisChartRules.Layouts.Length));
-            foreach (int[] l in all)
+            foreach (int[] l in MantisChartRules.Layouts) Assert.IsTrue(MantisChartRules.Climbable(l, MantisChartRules.SafeReach), string.Join(",", l));
+            for (int seat = 0; seat < 8; seat++)
             {
-                CollectionAssert.AreEquivalent(Enumerable.Range(1, 8), l);
-                Assert.IsTrue(MantisChartRules.Climbable(l, MantisChartRules.SafeReach), string.Join(",", l));
+                List<int[]> all = MantisChartRules.Surges(seat);
+                Debug.Log($"MantisChart: {all.Count} layouts with him on bar {seat}");
+                Assert.That(all.Count, Is.GreaterThan(50));
+                foreach (int[] l in all)
+                {
+                    Assert.AreEqual(8, l.Distinct().Count());
+                    Assert.AreEqual(seat, MantisChartRules.Leader(l));
+                    Assert.IsTrue(MantisChartRules.Climbable(l, MantisChartRules.SurgeReach), string.Join(",", l));
+                }
             }
+        }
+
+        [Test]
+        public void ASurgeThrowsTheBarsFarUpAndDown()
+        {
+            var rng = new System.Random(5);
+            float here = 0f, all = 0f, far = 0f;
+            int count = 0;
+            foreach (int[] start in MantisChartRules.Layouts)
+                for (int funky = 0; funky < 8; funky++)
+                {
+                    int[] l = start;
+                    if (MantisChartRules.Leader(l) == funky) continue;
+                    for (int i = 0; i < 10; i++, count++)
+                    {
+                        int[] next = MantisChartRules.Surge(rng, l, funky);
+                        float[] by = Enumerable.Range(0, 8).Select(c => Mathf.Abs(MantisChartRules.HeightOf(next[c]) - MantisChartRules.HeightOf(l[c]))).ToArray();
+                        here += by[funky];
+                        all += by.Sum() / 7f;
+                        far += by.Max();
+                        l = next;
+                    }
+                }
+            Debug.Log($"MantisChart surge: the bar under Funky {here / count:0.00}, all {all / count:0.00}, the furthest {far / count:0.00} units");
+            Assert.That(here / count, Is.GreaterThan(2.2f));
+            Assert.That(all / count, Is.GreaterThan(2f));
+            Assert.That(far / count, Is.GreaterThan(3.7f));
+        }
+
+        [Test]
+        public void NoBarEverBlocksARecord([Values(0, 8)] int rivals, [Values(1, 2, 3, 4)] int seed)
+        {
+            Mantis.seed = seed;
+            Mantis.Grow(rivals);
+            ToTheChart();
+            var last = new Dictionary<BossHazard, Vector2>();
+            int flights = 0, landed = 0;
+            for (float t = 0f; t < 28f && !chart.Finished; t += Tick)
+            {
+                Step();
+                var now = new Dictionary<BossHazard, Vector2>();
+                foreach (BossHazard h in Mantis.hazards.All.Where(h => h.InUse && h.Spec.Hit.AttackId == MantisChart.RecordId))
+                {
+                    now[h] = h.Position;
+                    int column = MantisChartRules.ColumnAt(h.Position.x);
+                    Assert.That(h.Position.y, Is.GreaterThanOrEqualTo(chart.Height(column) + chart.recordSize * 0.5f - 0.01f), "in no bar");
+                    if (!last.TryGetValue(h, out Vector2 before) || before == h.Position || Mathf.Abs(h.Position.x - before.x) > 1f) continue;
+                    flights++;
+                    Assert.That(Mathf.Abs(h.Position.x - before.x), Is.EqualTo(chart.recordSpeed * (1f + chart.grownFaster * Mantis.GrowthLevel) * Tick).Within(0.01f), $"never held up, at {t:0.00}");
+                    if (MantisChartRules.ColumnAt(before.x) != column)
+                        Assert.That(before.y - chart.recordSize * 0.5f, Is.GreaterThan(chart.Height(column) - 0.05f), $"over the edge of bar {column}, not through it, at {t:0.00}");
+                    if (h.Position.y - chart.recordSize * 0.5f < chart.Height(column) + 0.01f) landed++;
+                }
+                last = now;
+            }
+            Assert.Greater(flights, 500);
+            Assert.Greater(landed, 20);
         }
 
         [Test]
@@ -98,7 +146,7 @@ namespace FunkyMonkey.Tests.BossEdit
                 Assert.That(valleys, Is.GreaterThanOrEqualTo(1), "and a detour: " + string.Join(",", l));
             }
             Assert.That(MantisChartRules.StepPerRank, Is.GreaterThan(0.3f), "no step can be walked");
-            Assert.That(MantisChartRules.HeightOf(1), Is.LessThanOrEqualTo(5.5f));
+            Assert.That(MantisChartRules.HeightOf(1), Is.LessThanOrEqualTo(5.6f), "he stays in the picture");
             Assert.That(MantisChartRules.HeightOf(8), Is.GreaterThan(0.3f));
         }
 
@@ -139,7 +187,7 @@ namespace FunkyMonkey.Tests.BossEdit
                     {
                         moved++;
                         Assert.That(lit[i], Is.GreaterThan(0.6f), $"bar {i} at {t:0.00} was announced");
-                        Assert.That(Mathf.Abs(by), Is.LessThan(0.16f), "smoothly");
+                        Assert.That(Mathf.Abs(by), Is.LessThan(0.24f), "smoothly");
                     }
                     lit[i] = chart.Moves(i) != 0 ? lit[i] + Tick : 0f;
                 }

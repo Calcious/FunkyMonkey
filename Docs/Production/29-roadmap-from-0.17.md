@@ -15,7 +15,7 @@ One theme and a few small fixes for each update. New ideas are sorted into this 
 2. **A way out for every boss**: about two combos' worth of damage in a short time, and he leaves with his Move Tech or something like it, readable and in character.
    - Now: Hawk, Crowbain, Bamboo and Flamingo answer after three blows, but only at the end of a recovery (`BossController.Answers`), and only Hawk moves away. Goat, Peacock, Rat, Owl and Mantis have no such answer.
    - Rules to keep: a stagger stays the player's reward and is never cut short; the escape has a pause, so that he can't be chased for ever; no change to Funky's attacks.
-3. **Mantis harder**: a first step is in 0.17 (growth). Still open above all act 6, the chart with the rolling records. In the stored test duels act 6 lasted 13 to 15 s and cost no health in 8 of 8 visits. Act 3 cost none in any of 12 duels either: look at it too.
+3. **Mantis harder**: a first step is in 0.17 (growth). Still open above all act 6, the chart with the rolling records. In the stored test duels act 6 lasted 13 to 15 s and cost no health in 8 of 8 visits. The third 0.17 test copy led to big surges and three times the records (see 22): measure again with a player who doesn't dodge. Act 3 cost none in any of 12 duels either: look at it too.
 
 ## 0.19 Know your goal
 - **End screens show what the next rank takes**: what each hit, flask and slow finish cost, and the points still missing. The rule exists (`DuelGrading`: 90 S, 75 A, 55 B; a hit 3, a flask 6, time up to 25) but the player is never told.

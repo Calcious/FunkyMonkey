@@ -100,6 +100,7 @@ namespace FunkyMonkey.Tests
             input.Move = new Vector2(side, 0f);
             float wall = (chart.XOf(next) - side * 1.5f - me.x) * side;
             if (player.IsGrounded && column != chart.Seat && chart.Height(next) > me.y + 0.05f && wall < 1.3f) input.PressJump();
+            else if (!player.IsGrounded && player.GetComponent<Rigidbody2D>().linearVelocity.y < 3f && Mathf.Max(chart.Height(next), chart.Height(column)) > me.y) input.PressJump();
             for (int i = 0; i < chart.RecordCount; i++)
                 if (chart.RecordVelocity(i).x * (me.x - chart.RecordAt(i).x) > 0f && Vector2.Distance(chart.RecordAt(i), me) < 2f && player.IsGrounded && Random.value < skill) input.PressJump();
         }

@@ -41,7 +41,7 @@ Palette: Ivory FFF8E7, Pearl E8E2D0, Gold FFC83D, Deep Gold B8862B, Mantis Green
 | 3 | The Pressing Plant: a platforming chase. Presses stamp gold records out of a belt that runs the wrong way; he rides on the closing machines behind Funky, bored | `main_plant`, course about 35 s | Run through the right wall of the awards | the end of the course |
 | 4 | Greatest Hits, side B: covers of Bamboo, Rat, Owl, Flamingo | Rooftop of the tower with billboards of himself (`main_roof`, 30) | freight lift | health threshold |
 | 5 | Cover Version: he takes off the jacket and fights with **Funky's own five moves**, in the order of the combo. No platforms, no hazards, an empty white studio: a pure duel | `main_studio`, 24 | the billboard falls over them like a page | health threshold |
-| 6 | Number One, short gimmick: the bars of a chart rise and fall; he sits on top. Climb to number one and hit him, three times | `main_chart`, 26, vertical | the floor becomes the chart | three hits, or 30 s |
+| 6 | Number One, short gimmick: the bars of a chart shoot up and drop like a level meter; he sits on top. Climb to number one and hit him, three times | `main_chart`, 26, vertical | the floor becomes the chart | three hits, or 30 s |
 | 7 | Off the Record: the true form. The suit tears, four wings, both claws unfolded, the glasses break. Own moves, medleys of two covers, the longest act | the tower top, open sky (`main_finale`, 32) | Ignite | health 0 |
 
 Health 7000 (the grown owl has about 3000; 4200 was the first idea and lasted only two and a half minutes). In this duel a flask refills for 450 damage dealt instead of 240, or the longest duel would also be the one with the most to drink. Approved after the bot series: 3 to 4, 1 and 0 wins of 4 for the 90, 65 and 25 percent player, won fights last 4 to 5 minutes. Numbers are provisional. **Since 0.17 he grows** (owner's request of 2026-12-31), see below.
@@ -55,7 +55,8 @@ The owner wanted harder rematches and that Mantis gains from the beaten rivals l
 - Twist (2): **encore**. After the hook one more blow of his own, the straight claw near him, the three lines further away. The bow comes after it and is as long as before.
 - Ability (4): **medleys** already in act 4, not only in act 7.
 - Passive (6): **royalties**, 15 % more damage, like his relic.
-- Act 6, each level: records and trading bars come 15 % sooner, records roll 8 % faster.
+- Act 6, each level: records and surges come 15 % sooner, records roll 8 % faster.
+- Act 6 since the third 0.17 test copy (owner: bolder bars, three times the records, no bar may block a record): every 2 s all bars but his go somewhere else, by up to 4.5 units, announced 0.8 s ahead. After a surge the way up may need the second jump (`SurgeReach`), at the start of a round it doesn't. A record hops from middle to middle and aims at where the bar will be (`MantisChart.Roll`).
 - Test duels, wins of 4 before and after: 90 percent player 4 and 3, 65 percent player 4 and 2, 25 percent player 0 and 0. Rematches with the 65 percent player: 3, 4, 1 for the levels 0, 2, 4. Four duels each, so only a rough picture.
 - Act 6 still costs the test player next to nothing. That stays a task for 0.18.
 
