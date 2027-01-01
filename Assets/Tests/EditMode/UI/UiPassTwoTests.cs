@@ -13,7 +13,7 @@ namespace FunkyMonkey.Tests
         private static IEnumerable<ControlPiece> Pieces()
         {
             foreach (ControlRow row in ControlsGuide.Rows)
-                foreach (ControlPiece p in row.Keyboard.Concat(row.Gamepad)) if (p.Word == null) yield return p;
+                foreach (ControlPiece p in row.Keyboard.Concat(row.Gamepad)) if (p.Word == null && p.Key != "Tab" && p.Key != "View") yield return p;   // menu buttons, LoadoutKeyTests presses them
             foreach (InputKind kind in new[] { InputKind.KeyboardMouse, InputKind.Xbox })
                 foreach (PromptAction a in new[] { PromptAction.Heal, PromptAction.Dash, PromptAction.Interact, PromptAction.Pause }) yield return ControlsGuide.Hint(a, kind);
         }

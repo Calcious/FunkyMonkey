@@ -161,10 +161,9 @@ namespace FunkyMonkey
             Write();
         }
 
-        /// <summary>How many of his rivals are beaten. Mainstream Mantis is nobody's rival and has none.</summary>
+        /// <summary>How many other samurai are beaten. Mainstream Mantis is nobody's rival, but he hears about all of them.</summary>
         public static int Rivals(string bossId)
         {
-            if (bossId == BossIds.MainstreamMantis) return 0;
             int n = 0;
             foreach (string id in Data.completedLevels) if (id != bossId && id != BossIds.MainstreamMantis) n++;
             return n;

@@ -44,10 +44,20 @@ Palette: Ivory FFF8E7, Pearl E8E2D0, Gold FFC83D, Deep Gold B8862B, Mantis Green
 | 6 | Number One, short gimmick: the bars of a chart rise and fall; he sits on top. Climb to number one and hit him, three times | `main_chart`, 26, vertical | the floor becomes the chart | three hits, or 30 s |
 | 7 | Off the Record: the true form. The suit tears, four wings, both claws unfolded, the glasses break. Own moves, medleys of two covers, the longest act | the tower top, open sky (`main_finale`, 32) | Ignite | health 0 |
 
-Health 7000 (the grown owl has about 3000; 4200 was the first idea and lasted only two and a half minutes). In this duel a flask refills for 450 damage dealt instead of 240, or the longest duel would also be the one with the most to drink. Approved after the bot series: 3 to 4, 1 and 0 wins of 4 for the 90, 65 and 25 percent player, won fights last 4 to 5 minutes. Numbers are provisional. He does not grow: he is always met after eight rivals.
+Health 7000 (the grown owl has about 3000; 4200 was the first idea and lasted only two and a half minutes). In this duel a flask refills for 450 damage dealt instead of 240, or the longest duel would also be the one with the most to drink. Approved after the bot series: 3 to 4, 1 and 0 wins of 4 for the 90, 65 and 25 percent player, won fights last 4 to 5 minutes. Numbers are provisional. **Since 0.17 he grows** (owner's request of 2026-12-31), see below.
 Rule for act 3 as for every passage: a real challenge, different from goat, owl and flamingo in at least two ideas of movement (belt against the running direction, stamping presses on an even beat); one mistake is never the end; all nine Move Techs pass.
 
 The plant as built (`PlantCourse`, `PlantLayout`, `PlantBuilder`, 168 units): belts push back at 2 units/s; the presses stamp every fourth beat of the song (157 BPM) and are a wall while they are down; trays on chains come toward Funky over two pits; records roll at him or drop in a beat; two claw strikes from behind have to be jumped. A mistake costs 5 health and he is carried to the next safe ground. The first press leaves out, once, the stamp that would meet whoever simply runs in, and comes down behind him instead. The course ends in a loading dock, where the lift of act 4 starts at once. He stands on a tray of the machines because his walk would slide at running speed. Numbers are provisional.
+
+## Growth (0.17)
+The owner wanted harder rematches and that Mantis gains from the beaten rivals like the others. The first meeting is always after eight rivals, so it is the hardest level; the rematch offers 0, 2, 4 and 7. Code: `MainstreamMantisBoss.Growth.cs`.
+- Health: 2.5 % for each rival (others 4 %, he has so much already): 8400 at the first meeting instead of 7000.
+- Twist (2): **encore**. After the hook one more blow of his own, the straight claw near him, the three lines further away. The bow comes after it and is as long as before.
+- Ability (4): **medleys** already in act 4, not only in act 7.
+- Passive (6): **royalties**, 15 % more damage, like his relic.
+- Act 6, each level: records and trading bars come 15 % sooner, records roll 8 % faster.
+- Test duels, wins of 4 before and after: 90 percent player 4 and 3, 65 percent player 4 and 2, 25 percent player 0 and 0. Rematches with the 65 percent player: 3, 4, 1 for the levels 0, 2, 4. Four duels each, so only a rough picture.
+- Act 6 still costs the test player next to nothing. That stays a task for 0.18.
 
 ## Attacks (snake_case ids, clips `telegraph_<id>` and `attack_<id>`)
 
@@ -85,7 +95,7 @@ Act 5, his versions of Funky's moves (`stolen_quick_draw`, `stolen_rake`, `stole
 - All eight beaten (`GameProgress`): the next visit plays a short, skippable scene once: the eight samurai arrive one after another, light changes to warm gold dusk, the door appears behind them. Remembered in the save.
 - From then on the rivals stay in the Shrine, idle, each with one line on click (dialogue never advances by itself). They stand clear of all devices and the practice dummy. The rivals and the light are the "changed Shrine" of the GDD; all devices work as before.
 - The door is a `ShrineSpot` ("Face the Mantis"), near the Venture gate. It never shows before all eight are beaten.
-- Rematch: from the arcade cabinet after his defeat, without a growth level.
+- Rematch: from the arcade cabinet after his defeat, with the same four levels as everybody (since 0.17).
 
 ## Rewards
 
@@ -109,7 +119,7 @@ Chart pop, 118 to 122 BPM, major, flawless and a little empty: clean claps, pitc
 Songs (made with Suno, in the project since 2026-12-30): `music.main.meeting`, `.hits_a`, `.plant`, `.hits_b`, `.cover`, `.chart`, `.finale`, `.credits` (plays once, 2:57, clear ending). `.lounge` is synthesized. His songs go on a record of his own in the jukebox once he is beaten.
 
 ## Code contracts (written first; owners may not rename them)
-- `BossIds.MainstreamMantis = "Main"`, not in `BossIds.Standard`. `GameProgress` records him separately where it lists standard bosses: he may be cleared, recorded, rematched and rewarded, but `Rivals` never counts him and he never grows. `GameProgress.MantisUnlocked`: all of `BossIds.Standard` are cleared.
+- `BossIds.MainstreamMantis = "Main"`, not in `BossIds.Standard`. `GameProgress` records him separately where it lists standard bosses: he may be cleared, recorded, rematched and rewarded, but `Rivals` never counts him as a rival of others. He himself counts all of them. `GameProgress.MantisUnlocked`: all of `BossIds.Standard` are cleared.
 - Scene `Main`; `MainstreamMantisBoss` (partial class: `.cs` own attacks, `.Covers.cs`, `.Stolen.cs`, `.Finale.cs`), `MainstreamMantisContent`, hazard prefixes `mantis_*`, events in `GameEvents` prefixed `Mantis`.
 - Act constants `MeetingAct = 1 ... FinaleAct = 7`. Stages as in the other scenes (`BossStages`); act 3 is a course, act 6 is climbed.
 - `mantis_remix.<sign_here|fine_print|leaf_sway|swarm|final_cut>`, `tech.stand_still`, `special.mantis`, `hand.gold_record`, outfit `hitmaker`, relic `royalties`, `funky.true.<quick_draw|rake|banana_boogie|cyclone|execution>`.

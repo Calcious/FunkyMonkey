@@ -53,6 +53,7 @@ namespace FunkyMonkey
         [Header("Records")]
         [Tooltip("Seconds between two throws, by hits taken.")] public float[] recordEvery = { 4.5f, 3.4f, 2.6f };
         [Tooltip("Share of the attack's damage. Thirty seconds without a step cost about half of the health.")] public float recordShare = 0.67f;
+        [Tooltip("For each growth level: how much sooner the next record comes and two bars trade, and how much faster records roll.")] public float grownSooner = 0.15f, grownFaster = 0.08f;
         public float firstRecord = 1.3f, recordWarning = 0.7f, recordSpeed = 5.5f, recordGravity = 30f, recordHop = 0.9f, recordSize = 0.8f, recordLife = 6f, recordKnockback = 4f;
         [Tooltip("Whoever is this close to him gets no record.")] public float recordSpares = 2f;
         public Vector2 hand = new Vector2(1.2f, 2.9f);
@@ -107,6 +108,7 @@ namespace FunkyMonkey
         public Vector2 RecordAt(int index) => records[index].at;
         public Vector2 RecordVelocity(int index) => records[index].wait > 0f ? Vector2.zero : records[index].velocity;
 
+        private float Wait => 1f - grownSooner * boss.GrowthLevel;
         private Vector2 Home => transform.position;
         public float XOf(int column) => Home.x + MantisChartRules.CenterOf(column);
         private int ColumnAt(float x) => MantisChartRules.ColumnAt(x - Home.x);
@@ -308,8 +310,8 @@ namespace FunkyMonkey
             if (share < 1f) return;
             Array.Clear(moves, 0, Columns);
             lastSeat = seat;
-            nextRecord = firstRecord;
-            nextTrade = tradeEvery * 0.6f;
+            nextRecord = firstRecord * Wait;
+            nextTrade = tradeEvery * 0.6f * Wait;
             Into(Phase.Sitting);
         }
 
@@ -326,7 +328,7 @@ namespace FunkyMonkey
                 nextTrade -= dt;
                 if (nextTrade > 0f) return;
                 List<(int a, int b)> all = MantisChartRules.Trades(goal);
-                nextTrade = tradeEvery;
+                nextTrade = tradeEvery * Wait;
                 if (all.Count == 0) return;
                 // Rather the one Funky stands on: a chart is nothing to rest on.
                 int here = ColumnAt(FunkyX);
@@ -462,7 +464,7 @@ namespace FunkyMonkey
             if (nextRecord > 0f || boss.hazards == null || attack == null) return;
             float away = FunkyX - boss.Position.x;
             if (Mathf.Abs(away) < recordSpares) return;
-            nextRecord = recordEvery.Length > 0 ? recordEvery[Mathf.Min(Hits, recordEvery.Length - 1)] : 3f;
+            nextRecord = (recordEvery.Length > 0 ? recordEvery[Mathf.Min(Hits, recordEvery.Length - 1)] : 3f) * Wait;
             int side = away > 0f ? 1 : -1;
             Vector2 at = boss.Position + new Vector2(hand.x * side, hand.y);
             float damage = attack.damage * recordShare;
@@ -476,7 +478,7 @@ namespace FunkyMonkey
                     Stagger = BossBlows.Stagger(boss.definition.id, damage, false)
                 }
             });
-            records.Add(new Record { hazard = hazard, at = at, wait = recordWarning, velocity = new Vector2(side * recordSpeed, 2f) });
+            records.Add(new Record { hazard = hazard, at = at, wait = recordWarning, velocity = new Vector2(side * recordSpeed * (1f + grownFaster * boss.GrowthLevel), 2f) });
         }
 
         /// <summary>They hop from bar to bar, one bounce each, over whatever stands in the way.</summary>

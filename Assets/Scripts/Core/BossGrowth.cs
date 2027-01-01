@@ -17,6 +17,6 @@ namespace FunkyMonkey
             return level;
         }
 
-        public static float HealthTimes(int rivals) => 1f + HealthPerRival * Math.Max(0, rivals);
+        public static float HealthTimes(int rivals, float perRival = HealthPerRival) => 1f + perRival * Math.Max(0, rivals);
     }
 }

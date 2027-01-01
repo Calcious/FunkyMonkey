@@ -295,18 +295,20 @@ namespace FunkyMonkey.Tests
         /// <summary>On the graphics card, uncompressed, as they are imported.</summary>
         private static float Mb(IEnumerable<Texture2D> textures) => textures.Sum(t => t.width * (float)t.height * (t.format == TextureFormat.RGB24 || t.format == TextureFormat.RGBA32 ? 4f : throw new Exception(t.name + " is " + t.format))) / 1048576f;
 
-        /// <summary>He is in the arcade cabinet once beaten, and never with a level.</summary>
+        /// <summary>He is in the arcade cabinet once beaten, with the same levels as everybody.</summary>
         [Test]
-        public void ARematchWithHimHasNoLevels()
+        public void ARematchWithHimHasLevelsToo()
         {
             Beat(8);
             Assert.IsFalse(GameProgress.IsCleared(BossIds.MainstreamMantis));
             GameProgress.RecordVictory(BossIds.MainstreamMantis);
             Assert.IsTrue(GameProgress.MantisUnlocked);
-            Assert.AreEqual(0, GameProgress.Rivals(BossIds.MainstreamMantis));
+            Assert.AreEqual(8, GameProgress.Rivals(BossIds.MainstreamMantis));
             List<BossCard> beaten = RematchScreen.Beaten(UiServices.Progress);
             Assert.AreEqual(1, beaten.Count(c => c.Id == BossIds.MainstreamMantis));
-            Assert.AreEqual(0, RematchHeat.Rivals(BossIds.MainstreamMantis, RematchHeat.Count - 1), "not even if asked for");
+            RematchHeat.Choose(BossIds.MainstreamMantis, 1);
+            Assert.AreEqual(2, RematchHeat.Rivals(BossIds.MainstreamMantis, 8));
+            RematchHeat.Forget();
         }
 
         /// <summary>Notes where the door wants to go, for his scene is not in every build.</summary>

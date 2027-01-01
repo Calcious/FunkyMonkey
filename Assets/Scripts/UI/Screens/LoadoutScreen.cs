@@ -394,6 +394,7 @@ namespace FunkyMonkey.UI
             base.Update();
             if (IsOpen && shuffleTime >= 0f) { shuffleTime += Time.unscaledDeltaTime; Spin(); }
             if (!IsTop || !Ready) return;
+            if (UiInput.TakeLoadout()) { UiSignals.PlaySound(UiSignals.SoundBack); Close(); return; }
             if (!readOnly && UiInput.TakeDice()) Shuffle();
             else if (UiInput.TakeFilter()) { UseFilter(); return; }
             else if (UiInput.TakeSaves()) { UiSignals.PlaySound(UiSignals.SoundConfirm); OpenSaves(); return; }

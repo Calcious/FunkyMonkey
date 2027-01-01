@@ -279,7 +279,7 @@ namespace FunkyMonkey.UI
             public static readonly UiRect Name = new UiRect(34, 74, 150, 16);
             public static readonly UiRect Keyboard = new UiRect(190, 74, 214, 16);
             public static readonly UiRect Gamepad = new UiRect(424, 74, 186, 16);
-            public const int HeaderY = 54, Step = 18, Gap = 5, LineUp = 1;
+            public const int HeaderY = 54, Step = 17, Gap = 5, LineUp = 1;
             public static readonly UiRect Glossary = new UiRect(150, 298, 160, 22), Back = new UiRect(330, 298, 160, 22);
         }
 

@@ -9,7 +9,7 @@ namespace FunkyMonkey.UI
     public static class UiInput
     {
         private static int polledFrame, consumedFrame;
-        private static bool back, advance, pause, dice, saves, terms, filter, press;
+        private static bool back, advance, pause, dice, saves, terms, filter, loadout, press;
 
         public static InputKind Kind { get; private set; }
         public static bool PointerLast { get; private set; } = true;
@@ -18,7 +18,7 @@ namespace FunkyMonkey.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
-            polledFrame = consumedFrame = -1; back = advance = pause = dice = saves = terms = filter = false;
+            polledFrame = consumedFrame = -1; back = advance = pause = dice = saves = terms = filter = loadout = false;
             Kind = InputKind.KeyboardMouse; PointerLast = true; KindChanged = null;
         }
 
@@ -28,6 +28,8 @@ namespace FunkyMonkey.UI
         public static bool AnyPress { get { Poll(); return press; } }
         public static bool TakeAdvance() { Poll(); return Take(advance); }
         public static bool TakePause() { Poll(); return Take(pause); }
+        /// <summary>Opens the loadout from the game and closes it again.</summary>
+        public static bool TakeLoadout() { Poll(); return Take(loadout); }
         /// <summary>Loadout only: shuffle the combo, open the saved combos.</summary>
         public static bool TakeDice() { Poll(); return Take(dice); }
         public static bool TakeSaves() { Poll(); return Take(saves); }
@@ -47,7 +49,7 @@ namespace FunkyMonkey.UI
         {
             if (polledFrame == Time.frameCount) return;
             polledFrame = Time.frameCount;
-            back = advance = pause = dice = saves = terms = filter = press = false;
+            back = advance = pause = dice = saves = terms = filter = loadout = press = false;
 
             Keyboard keys = Keyboard.current;
             if (keys != null)
@@ -58,6 +60,7 @@ namespace FunkyMonkey.UI
                 saves = keys.fKey.wasPressedThisFrame;
                 filter = keys.qKey.wasPressedThisFrame;
                 terms = keys.tKey.wasPressedThisFrame;
+                loadout = keys.tabKey.wasPressedThisFrame && !keys.altKey.isPressed;   // Alt+Tab belongs to Windows
                 advance = keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame || keys.spaceKey.wasPressedThisFrame;
                 if (keys.anyKey.wasPressedThisFrame) { press = true; PointerLast = false; SetKind(InputKind.KeyboardMouse); }
             }
@@ -75,6 +78,7 @@ namespace FunkyMonkey.UI
                 back |= pad.buttonEast.wasPressedThisFrame;
                 advance |= pad.buttonSouth.wasPressedThisFrame;
                 pause |= pad.startButton.wasPressedThisFrame;
+                loadout |= pad.selectButton.wasPressedThisFrame;
                 dice |= pad.buttonWest.wasPressedThisFrame;
                 saves |= pad.buttonNorth.wasPressedThisFrame;
                 filter |= pad.leftShoulder.wasPressedThisFrame;

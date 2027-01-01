@@ -33,6 +33,6 @@ namespace FunkyMonkey
             if (attack.id == StolenOrder[2]) Position = new Vector2(Position.x, FloorY + 4f * boogieHeight * (time / moves) * (1f - time / moves));
         }
 
-        protected override float ExtraRecovery(BossAttackDefinition attack) => attack.id == StolenOrder[4] && !stolenLanded ? missedRest : 0f;
+        protected override float ExtraRecovery(BossAttackDefinition attack) => attack.id == StolenOrder[4] && !stolenLanded ? missedRest : attack.id == encoreId ? encoreBow : 0f;
     }
 }

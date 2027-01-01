@@ -132,6 +132,12 @@ namespace FunkyMonkey
             d.playerLostLines = new List<BossDialogueLine> { new BossDialogueLine(mantis, "Lovely demo. We will be in touch. We will not.") };
         }
 
+        /// <summary>What he learns from rivals who fell. See BossGrowth.</summary>
+        public static void Grow(BossDefinition d, int level)
+        {
+            if (level >= BossGrowth.Ability) d.FindAttack(MainstreamMantisBoss.Medley).acts = Acts(MainstreamMantisBoss.SideBAct, MainstreamMantisBoss.FinaleAct);
+        }
+
         /// <summary>His version: reach, rhythm and step come from the move itself, so a change there arrives here too.</summary>
         private static BossAttackDefinition Stolen(int index)
         {

@@ -23,6 +23,7 @@ namespace FunkyMonkey
         public float victoryPause = 1.8f;
         public float defeatPause = 1.6f;
         public float leaveDelay = 0.6f;
+        [Tooltip("He waits no further from the entry than this, so that both fit into the picture with his wings spread.")] public float meetingDistance = 15.7f;
 
         public EncounterState State { get; private set; } = EncounterState.Inactive;
         /// <summary>Set before Start on a retry: the visit opens with the boss, without the leisure area or dialogue.</summary>
@@ -73,7 +74,15 @@ namespace FunkyMonkey
             FindPlayer();
             FindSinks();
             if (rewards != null) boss.Grow(rewards.Rivals(BossId));
+            StandInView();
             if (StartInArena) BeginIntro(); else Enter(EncounterState.OuterArea);
+        }
+
+        private void StandInView()
+        {
+            Vector2 at = boss.transform.position;
+            if (boss.State != BossState.Dormant || EntryX == float.MinValue || at.x <= EntryX + meetingDistance) return;
+            boss.MoveTo(new Vector2(EntryX + meetingDistance, at.y), null);
         }
 
         private void FindPlayer()

@@ -131,6 +131,13 @@ namespace FunkyMonkey.Tests
             Assert.AreEqual(7f, CameraMath.Frame(0f, 100f, 0.5f, 10f, 3f), 1e-4f);
         }
 
+        [TestCase(4f, 0f, 10f, 4f)]    // he is in the picture: nothing changes
+        [TestCase(6.3f, 0f, 15f, 7.2f)]
+        [TestCase(-6.3f, 0f, -15f, -7.2f)]
+        [TestCase(7f, 0f, 30f, 9.2f)]    // too far away: the player stays in the picture
+        public void AtTheFirstMeetingAllOfTheBossIsSeen(float usual, float player, float boss, float expected) =>
+            Assert.AreEqual(expected, CameraMath.Meet(usual, player, boss, 10f, 0.8f, 2.2f), 1e-4f);
+
         [Test]
         public void ShakeStrengthZeroIsStill() => Assert.AreEqual(0f, CameraMath.ShakeAmount(1f, 0f, 0.4f));
 

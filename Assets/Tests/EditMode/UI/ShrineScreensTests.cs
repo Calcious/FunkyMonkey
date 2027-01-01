@@ -152,6 +152,19 @@ namespace FunkyMonkey.Tests
         }
 
         [Test]
+        public void MainstreamMantisPracticesToo()
+        {
+            data.GrowthOf = id => 3;
+            data.RematchIntros = false;
+            RematchScreen screen = OpenRematch(new[] { BossIds.MainstreamMantis }, new[] { BossIds.MainstreamMantis });
+            Assert.AreEqual(3, screen.Heat);
+            foreach (string name in RematchHeat.Names) Assert.IsTrue(Control("Heat " + name).gameObject.activeInHierarchy);
+            Call(Control("Heat Rehearsed"), "Confirm");
+            screen.Play();
+            Assert.AreEqual("Rematch " + BossIds.MainstreamMantis + " 1", data.LastRequest);
+        }
+
+        [Test]
         public void WithoutIntrosTheFightLoadsAtOnce()
         {
             RematchScreen screen = OpenRematch(new[] { BossIds.MetalGoat }, new[] { BossIds.MetalGoat });

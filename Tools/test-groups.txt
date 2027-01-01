@@ -39,7 +39,8 @@ TapePilot|ShowPilot|Pilot                         : ParadeTests PlantTests OwlBr
 
 # What the player sees and hears around the fights
 Scripts/Presentation/|Art/VFX/                    : RemixShowTourTests FinishTourTests SceneTourTests PlayerCombatTests FiveActTests
-Scripts/UI/|Art/(UI|Title|Portraits|Intros)/      : JourneyTests SceneTourTests TitleTests FinishTourTests KatanaMenuTests ShrineRackTests TutorialTests
+Scripts/UI/|Art/(UI|Title|Portraits|Intros)/      : JourneyTests SceneTourTests TitleTests FinishTourTests KatanaMenuTests ShrineRackTests TutorialTests LoadoutKeyTests
+ArenaCamera|Encounter/EncounterDirector|Scenes/(Metal|Synth|Grunge|Dub|Rap|Punk|Emo|Pop|Main)\.unity : BossEntranceTests
 UI/.*(Finish|Victory|Result|Defeat)|AudioEventRouter\.Finish : FinishTourTests FinaleTests LiveShowAudioTests
 Scripts/Audio/|Assets/Audio/|AudioLibrary         : LiveShowAudioTests LiveKatanaAudioTests FinishTourTests JourneyTests
 Ending|Music                                      : EndingTests FinaleTests

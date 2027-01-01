@@ -44,6 +44,52 @@ namespace FunkyMonkey.Tests.BossEdit
         };
         private static IEnumerable<string> Covers => MainstreamMantisBoss.SideA.Concat(MainstreamMantisBoss.SideB);
 
+        /// <summary>Which attacks he announces in the first seconds when only the goat's cover is open to him.</summary>
+        private List<string> AfterACover(int rivals, float distance)
+        {
+            rig.Dispose();
+            Fresh(7);
+            Mantis.Grow(rivals);
+            BossDefinition own = Mantis.definition;
+            foreach (BossAttackDefinition a in own.attacks) if (a.id != MainstreamMantisBoss.CoverGoat) a.weight = 0f;
+            own.FindAttack(MainstreamMantisBoss.CoverGoat).acts = new List<int> { 1 };
+            rig.Player.transform.position = new Vector3(rig.Fighter.transform.position.x - distance, 0f);
+            var seen = new List<string>();
+            Mantis.StateChanged += s => { if (s == BossState.Telegraph) seen.Add(Mantis.CurrentAttackId); };
+            Mantis.StartFight();
+            for (float t = 0f; t < 20f && !(seen.Count > 1 && Mantis.State == BossState.Recovering); t += Tick) Mantis.Tick(Tick);
+            Assert.AreEqual(BossState.Recovering, Mantis.State);
+            return seen;
+        }
+
+        [TestCase(0, 0)]
+        [TestCase(2, 1)]
+        [TestCase(8, 1)]
+        public void WhoHeardOfTwoRivalsPlaysAnEncoreAndBowsAfterIt(int rivals, int encores)
+        {
+            List<string> seen = AfterACover(rivals, 3f);
+            Assert.AreEqual(2 + encores, seen.Count, string.Join(", ", seen));
+            Assert.AreEqual(MainstreamMantisBoss.CoverGoat, seen[0]);
+            Assert.AreEqual(MainstreamMantisBoss.Hook, seen[1]);
+            if (encores > 0) CollectionAssert.Contains(new[] { MainstreamMantisBoss.SignHere, MainstreamMantisBoss.FinePrint }, seen[2]);
+            Assert.GreaterOrEqual(Mantis.StateDuration, 1.6f, "the bow is as long as ever");
+        }
+
+        [TestCase(0, 7000f, false, 1f)]
+        [TestCase(2, 7350f, false, 1f)]
+        [TestCase(4, 7700f, true, 1f)]
+        [TestCase(8, 8400f, true, 1.15f)]
+        public void HeTakesSomethingFromEveryRival(int rivals, float health, bool medleyOnSideB, float damage)
+        {
+            BossAttackDefinition shared = rig.Definition.FindAttack(MainstreamMantisBoss.Medley);
+            Mantis.Grow(rivals);
+            Assert.AreEqual(health, Mantis.Health, 1f);
+            Assert.AreEqual(medleyOnSideB, Mantis.definition.FindAttack(MainstreamMantisBoss.Medley).AllowedIn(MainstreamMantisBoss.SideBAct));
+            Assert.IsTrue(Mantis.definition.FindAttack(MainstreamMantisBoss.Medley).AllowedIn(MainstreamMantisBoss.FinaleAct));
+            Assert.IsFalse(shared.AllowedIn(MainstreamMantisBoss.SideBAct), "the shared data stays as it is");
+            Assert.AreEqual(damage, Mantis.GrowthLevel >= BossGrowth.Passive ? Mantis.royalties : 1f, 0.001f);
+        }
+
         [Test]
         public void EveryAttackIsAnnouncedAndCanBePunished()
         {

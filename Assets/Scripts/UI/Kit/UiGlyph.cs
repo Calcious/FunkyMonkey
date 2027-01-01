@@ -9,7 +9,7 @@ namespace FunkyMonkey.UI
         {
             UiTheme.EnsureLoaded();
             if (piece.Word != null) return UiTheme.Body.Measure(piece.Word);
-            if (piece.Key != null) return Mathf.Max(16, UiTheme.Body.Measure(piece.Key) + 10);
+            if (piece.Key != null) return Mathf.Max(16, UiTheme.Body.Measure(piece.Cap(kind)) + 10);
             Sprite sprite = UiTheme.Get(piece.Sprite(kind));
             return sprite != null ? Mathf.RoundToInt(sprite.rect.width) : 16;
         }
@@ -20,7 +20,7 @@ namespace FunkyMonkey.UI
             int width = Width(piece, kind);
             if (piece.Word != null) UiKit.Label(parent, piece.Word, new UiRect(x, y, width, 16), UiTheme.Dim);
             else UiKit.Img(parent, piece.Key != null ? "key" : piece.Sprite(kind), new UiRect(x, y, width, 16));
-            if (piece.Key != null) UiKit.Label(parent, piece.Key, new UiRect(x, y, width, 13), Palette.Ink, TextAlign.Center).Shadow = false;
+            if (piece.Key != null) UiKit.Label(parent, piece.Cap(kind), new UiRect(x, y, width, 13), Palette.Ink, TextAlign.Center).Shadow = false;
             return width;
         }
     }

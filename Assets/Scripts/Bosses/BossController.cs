@@ -127,10 +127,13 @@ namespace FunkyMonkey
             if (rivals <= 0 || IsFighting || GrowthLevel > 0) return;
             GrowthLevel = BossGrowth.Level(rivals);
             definition = Instantiate(definition);
-            definition.maxHealth = Mathf.Round(definition.maxHealth * BossGrowth.HealthTimes(rivals));
+            definition.maxHealth = Mathf.Round(definition.maxHealth * BossGrowth.HealthTimes(rivals, HealthPerRival));
             Health = definition.maxHealth;
             if (GrowthLevel > 0) OnGrown(GrowthLevel);
         }
+
+        /// <summary>Health he gains for each rival who fell, as a share of his own.</summary>
+        protected virtual float HealthPerRival => BossGrowth.HealthPerRival;
 
         /// <summary>His own passive, from growth level 3: what is left of a blow, and what his own blows gain. 1 changes nothing.</summary>
         protected virtual float PassiveHide => 1f;

@@ -27,8 +27,8 @@ namespace FunkyMonkey
         public static void Choose(string bossId, int atStep) { boss = bossId; step = atStep; }
         public static void Forget() => boss = null;
 
-        /// <summary>The chosen number of rivals, or the real one when nothing was chosen for this boss. Mainstream Mantis never grows, whatever was chosen.</summary>
-        public static int Rivals(string bossId, int real) => bossId == BossIds.MainstreamMantis ? 0 : boss != null && boss == bossId ? RivalsAt(step) : real;
+        /// <summary>The chosen number of rivals, or the real one when nothing was chosen for this boss.</summary>
+        public static int Rivals(string bossId, int real) => boss != null && boss == bossId ? RivalsAt(step) : real;
 
         /// <summary>A scene is about to load. Only the boss it was chosen for keeps the choice; boss scenes are named after their boss.</summary>
         public static void Entering(string sceneName) { if (sceneName != boss) Forget(); }

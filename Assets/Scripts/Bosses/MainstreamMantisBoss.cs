@@ -6,8 +6,8 @@ namespace FunkyMonkey
 {
     /// <summary>
     /// Mainstream Mantis, in seven acts. His own blows begin with complete stillness and one glint on the glasses, always equally long
-    /// before the blow. Everything else he plays is somebody else's: the covers (.Covers.cs), Funky's five moves (.Stolen.cs) and the
-    /// true form (.Finale.cs). See Docs/Production/22-mainstream-mantis.md.
+    /// before the blow. Everything else he plays is somebody else's: the covers (.Covers.cs), Funky's five moves (.Stolen.cs), the
+    /// true form (.Finale.cs) and what he takes from every rival who falls (.Growth.cs). See Docs/Production/22-mainstream-mantis.md.
     /// </summary>
     public partial class MainstreamMantisBoss : StagedBoss
     {
@@ -137,6 +137,7 @@ namespace FunkyMonkey
         {
             base.OnTelegraphStarted(attack, seconds);
             nextGlint = fired = 0;
+            encoreId = null;
             if (IsCover(attack.id) || attack.id == Medley) Announce(attack, seconds);
             if (attack.id == StolenOrder[0]) stolenLanded = false;
         }
@@ -202,6 +203,7 @@ namespace FunkyMonkey
                 return true;
             }
             if (attack.id != Hook) lastWasCover = false;
+            else if (PlaysEncore) { BeginEncore(); return true; }
             int step = Array.IndexOf(StolenOrder, attack.id);
             if (step < 0 || step == StolenOrder.Length - 1 || !CanAct) return false;
             BeginTelegraph(definition.FindAttack(StolenOrder[step + 1]));

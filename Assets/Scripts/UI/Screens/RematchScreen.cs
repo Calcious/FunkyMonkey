@@ -20,7 +20,7 @@ namespace FunkyMonkey.UI
         private UiControl start;
         private UiButton intros;
         private Image portrait;
-        private PixelText nameText, genreText, heatTitle;
+        private PixelText nameText, genreText;
         private UiFlames fire, frontFire;
         private bool leaving;
 
@@ -92,7 +92,7 @@ namespace FunkyMonkey.UI
             UiRect first = UiLayout.Arcade.Rival(0, records.Count), last = UiLayout.Arcade.Rival(records.Count - 1, records.Count);
             carousel.AddArrows(page, new UiRect(first.X, first.Y, last.Right - first.X, first.H));
 
-            heatTitle = UiKit.Label(page, HeatQuestion, UiLayout.Arcade.HeatTitle, Palette.Gold);
+            UiKit.Label(page, HeatQuestion, UiLayout.Arcade.HeatTitle, Palette.Gold);
             for (int i = 0; i < RematchHeat.Count; i++)
             {
                 int step = i;
@@ -115,9 +115,7 @@ namespace FunkyMonkey.UI
             ShowRival();
         }
 
-        private const string HeatQuestion = "How much have they practiced?", NoPractice = "He never practices. He has people for that.";
-        /// <summary>Mainstream Mantis has no levels of practice, so there is only one way to fight him.</summary>
-        private bool Practices => System.Array.IndexOf(BossIds.Standard, Shown.Id) >= 0;
+        private const string HeatQuestion = "How much have they practiced?";
 
         private void ShowRival()
         {
@@ -127,9 +125,6 @@ namespace FunkyMonkey.UI
             nameText.color = UiTheme.Rgb(MoveBrand.OfBoss(card.Id).TextColor);
             genreText.Text = card.Genre;
             for (int i = 0; i < rivals.Count; i++) rivals[i].Show(i == carousel.Index);
-            heatTitle.Text = Practices ? HeatQuestion : NoPractice;
-            for (int i = 1; i < heats.Count; i++) heats[i].gameObject.SetActive(Practices);
-            heats[0].Link(start, intros, null, Practices && heats.Count > 1 ? (UiControl)heats[1] : start);
             ChooseHeat(UiServices.Progress.Growth(card.Id)); // starts at what the boss would be today
         }
 
@@ -137,7 +132,7 @@ namespace FunkyMonkey.UI
         public void ChooseHeat(int step)
         {
             if (leaving) return;
-            Heat = Practices ? Mathf.Clamp(step, 0, RematchHeat.Count - 1) : 0;
+            Heat = Mathf.Clamp(step, 0, RematchHeat.Count - 1);
             ShowStats(UiServices.Progress.Record(Shown.Id));
             fire.Level = Heat;
             frontFire.Level = Mathf.Min(Heat, 1);

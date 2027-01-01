@@ -10,6 +10,8 @@ namespace FunkyMonkey.UI
         public readonly string Word;
         /// <summary>Text on a key cap. Null when a sprite is drawn.</summary>
         public readonly string Key;
+        /// <summary>Set when the button has another name on a PlayStation pad.</summary>
+        public string PlayStationKey { get; private set; }
         public readonly string Xbox, PlayStation;
         /// <summary>Input action and binding paths this glyph promises. Checked against the input asset by a test.</summary>
         public readonly string Action;
@@ -24,6 +26,10 @@ namespace FunkyMonkey.UI
         public static ControlPiece Cap(string key, string action, params string[] paths) => new ControlPiece(null, key, null, null, action, paths);
         public static ControlPiece Pad(string xbox, string playStation, string action, params string[] paths) => new ControlPiece(null, null, xbox, playStation, action, paths);
 
+        /// <summary>A pad button without a picture of its own, by its names. A menu button: UiInput reads it, not an input action.</summary>
+        public static ControlPiece Named(string xbox, string playStation) => new ControlPiece(null, xbox, null, null, null, new string[0]) { PlayStationKey = playStation };
+
+        public string Cap(InputKind kind) => kind == InputKind.PlayStation && PlayStationKey != null ? PlayStationKey : Key;
         public string Sprite(InputKind kind) => kind == InputKind.PlayStation ? PlayStation : Xbox;
     }
 
@@ -72,6 +78,7 @@ namespace FunkyMonkey.UI
             new ControlRow("Draw or sheathe", List(ControlPiece.Cap("Middle mouse", "Sword", "<Mouse>/middleButton")), List(ControlPiece.Say("press"), ControlPiece.Cap("Right stick", "Sword", G + "rightStickPress"))),
             new ControlRow("Interact", List(EKey), List(North)),
             new ControlRow("Drop through platform", List(ControlPiece.Cap("S", "Move", K + "s"), Or, ControlPiece.Cap("Down", "Move", K + "downArrow")), List(Stick, ControlPiece.Say("down"), Or, MenuPad, ControlPiece.Say("down"))),
+            new ControlRow("Loadout", List(ControlPiece.Named("Tab", null)), List(ControlPiece.Named("View", "Share"))),
             new ControlRow("Pause", List(Escape), List(Start))
         };
 

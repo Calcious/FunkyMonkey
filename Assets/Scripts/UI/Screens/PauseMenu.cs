@@ -3,13 +3,13 @@ using UnityEngine;
 
 namespace FunkyMonkey.UI
 {
-    /// <summary>Pause for the Shrine and boss scenes. Opens on Escape or Start when nothing else is open.</summary>
+    /// <summary>Pause for the Shrine and boss scenes. Opens on Escape or Start when nothing else is open. Tab goes straight to the loadout and back.</summary>
     public sealed class PauseMenu : UiScreen
     {
         private readonly List<UiControl> buttons = new List<UiControl>();
         private OptionsMenu options;
         private ConfirmDialog confirm;
-        private bool leaving;
+        private bool leaving, direct; // direct: the loadout is open without this menu below it
 
         /// <summary>Turn off during cutscenes that must not be interrupted.</summary>
         public bool CanPause { get; set; } = true;
@@ -53,9 +53,32 @@ namespace FunkyMonkey.UI
             base.Update();
             if (IsOpen)
             {
-                if (IsTop && Ready && UiInput.TakePause()) Close();
+                if (!IsTop || !Ready) return;
+                if (UiInput.TakePause()) Close();
+                else if (Loadout != null && UiInput.TakeLoadout()) { UiSignals.PlaySound(UiSignals.SoundConfirm); Loadout.Show(!InShrine); }
             }
-            else if (CanPause && !leaving && !RemixPerformance.Playing && !BlocksGameplay && UiInput.TakePause()) Open();
+            else if (CanPause && !leaving && !RemixPerformance.Playing && !BlocksGameplay)
+            {
+                if (UiInput.TakePause()) Open();
+                else if (Loadout != null && UiInput.TakeLoadout()) OpenLoadout();
+            }
+        }
+
+        /// <summary>The game stands still behind the loadout and goes on when it closes.</summary>
+        private void OpenLoadout()
+        {
+            direct = true;
+            Time.timeScale = 0f;
+            Loadout.Closed += LoadoutClosed;
+            UiSignals.PlaySound(UiSignals.SoundConfirm);
+            Loadout.Show(!InShrine);
+        }
+
+        private void LoadoutClosed()
+        {
+            Loadout.Closed -= LoadoutClosed;
+            direct = false;
+            Time.timeScale = 1f;
         }
 
         protected override void OnOpened() { Time.timeScale = 0f; UiSignals.PlaySound(UiSignals.SoundConfirm); }
@@ -71,7 +94,7 @@ namespace FunkyMonkey.UI
 
         protected override void OnDestroy()
         {
-            if (IsOpen) Time.timeScale = 1f;
+            if (IsOpen || direct) Time.timeScale = 1f;
             base.OnDestroy();
         }
     }

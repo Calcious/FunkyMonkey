@@ -22,6 +22,13 @@ namespace FunkyMonkey
             return Mathf.Clamp(Mathf.Lerp(player, boss, weight), player - reach, player + reach);
         }
 
+        /// <summary>Goes on from a framed view until all of the boss is in it, unless that would push the player out on the other side.</summary>
+        public static float Meet(float view, float player, float boss, float halfWidth, float playerRoom, float bossRoom)
+        {
+            view = Mathf.Clamp(view, boss + bossRoom - halfWidth, boss - bossRoom + halfWidth);
+            return Mathf.Clamp(view, player + playerRoom - halfWidth, player - playerRoom + halfWidth);
+        }
+
         /// <summary>Shake grows with the square of trauma, so small hits stay small.</summary>
         public static float ShakeAmount(float trauma, float strength, float maxOffset) => trauma * trauma * strength * maxOffset;
     }
@@ -56,6 +63,7 @@ namespace FunkyMonkey
         [Range(0f, 0.6f)] public float bossWeight = 0.42f;
         [Tooltip("Closest the player may get to the screen edge.")] public float playerMargin = 3f;
         public float framingBlendSeconds = 0.6f;
+        [Tooltip("At the first meeting all of him is seen: room for the player and for the boss, from their middle to the screen edge.")] public float meetingPlayerRoom = 1.3f, meetingBossRoom = 3.2f;
 
         [Header("Shake and punch")]
         public float maxShake = 0.4f;
@@ -77,7 +85,7 @@ namespace FunkyMonkey
         private float look, lookVelocity;
         private float lastTargetX;
         private float framing;
-        private bool inArena, duel, joined;
+        private bool inArena, duel, joined, meeting, fighting;
         private bool placed;
         private float trauma, rumble, rumbleLeft;
         private float punchLeft, punchStrength, baseSize;
@@ -194,7 +202,9 @@ namespace FunkyMonkey
         public void SetEncounterState(EncounterState state)
         {
             duel = state == EncounterState.Intro || state == EncounterState.Fighting || state == EncounterState.PhaseTransition || state == EncounterState.Victory;
+            meeting = state == EncounterState.Intro || meeting && state == EncounterState.Fighting;
             joined = state == EncounterState.GateOpening;
+            fighting = state == EncounterState.Fighting;
             inArena = duel || state == EncounterState.Defeat || state == EncounterState.Leaving;
         }
 
@@ -250,7 +260,17 @@ namespace FunkyMonkey
             float x = player.x + look * (1f - framing * 0.6f);
             if (Lead != 0f) x = player.x + Lead;
             else if (boss != null && framing > 0f)
-                x = Mathf.Lerp(x, CameraMath.Frame(x, boss.position.x, bossWeight, half.x, playerMargin), Mathf.SmoothStep(0f, 1f, framing));
+            {
+                float framed = CameraMath.Frame(x, boss.position.x, bossWeight, half.x, playerMargin);
+                if (meeting)
+                {
+                    float met = CameraMath.Meet(framed, player.x, boss.position.x, half.x, meetingPlayerRoom, meetingBossRoom);
+                    // Once the usual view shows him too, the first meeting is over.
+                    if (fighting && Mathf.Approximately(met, framed)) meeting = false;
+                    framed = met;
+                }
+                x = Mathf.Lerp(x, framed, Mathf.SmoothStep(0f, 1f, framing));
+            }
 
             Vector2 goal = new Vector2(x, focusY + heightOffset);
             Rect bounds = Bounds();
